@@ -1,0 +1,69 @@
+{
+ "about": "The property schema of the fake DOM the preact parity oracle (parity/preact_dom.cjs) and its Go twin (internal/preactspec/dom.go) both implement. Kinds: str:ATTR reflects a string attribute; bool:ATTR reflects a boolean attribute; num:ATTR:DEFAULT reflects an integer attribute; value / checked / selected are form state (a dirty value over the attribute); fvalue:INTERFACE is a double that throws for non-finite values; size:INTERFACE an unsigned long that throws for 0; ro is read-only (null; assignments are ignored); content is a template's fragment; bprop:DEFAULT and sprop:DEFAULT are plain boolean and string properties; handler is an event handler IDL attribute (null).",
+ "node": ["nodeType", "nodeName", "parentNode", "childNodes", "firstChild", "lastChild", "nextSibling", "previousSibling", "ownerDocument", "textContent", "isConnected", "insertBefore", "appendChild", "removeChild", "contains", "hasChildNodes"],
+ "characterData": ["data", "nodeValue", "length"],
+ "element": ["localName", "tagName", "namespaceURI", "attributes", "style", "innerHTML", "children", "setAttribute", "removeAttribute", "getAttribute", "hasAttribute", "addEventListener", "removeEventListener", "dispatchEvent"],
+ "events": ["onabort", "onanimationend", "onanimationiteration", "onanimationstart", "onbeforeinput", "onblur", "onchange", "onclick", "oncompositionend", "oncompositionstart", "oncompositionupdate", "oncontextmenu", "oncopy", "oncut", "ondblclick", "ondrag", "ondragend", "ondragenter", "ondragleave", "ondragover", "ondragstart", "ondrop", "onerror", "onfocus", "ongotpointercapture", "oninput", "oninvalid", "onkeydown", "onkeypress", "onkeyup", "onload", "onlostpointercapture", "onmousedown", "onmouseenter", "onmouseleave", "onmousemove", "onmouseout", "onmouseover", "onmouseup", "onpaste", "onpointercancel", "onpointerdown", "onpointerenter", "onpointerleave", "onpointermove", "onpointerout", "onpointerover", "onpointerup", "onreset", "onresize", "onscroll", "onselect", "onsubmit", "ontoggle", "ontouchcancel", "ontouchend", "ontouchmove", "ontouchstart", "ontransitionend", "onwheel"],
+ "html": {
+  "id": "str:id", "className": "str:class", "title": "str:title", "lang": "str:lang", "dir": "str:dir",
+  "hidden": "bool:hidden", "inert": "bool:inert", "autofocus": "bool:autofocus", "tabIndex": "num:tabindex:-1",
+  "accessKey": "str:accesskey", "draggable": "bprop:false", "spellcheck": "bprop:true", "translate": "bprop:true",
+  "contentEditable": "sprop:inherit", "nonce": "sprop:", "slot": "str:slot", "part": "ro"
+ },
+ "other": {
+  "id": "str:id", "className": "ro", "tabIndex": "num:tabindex:-1", "nonce": "sprop:", "autofocus": "bool:autofocus"
+ },
+ "tags": {
+  "input": {
+   "value": "value", "checked": "checked", "defaultValue": "str:value", "defaultChecked": "bool:checked",
+   "type": "str:type", "name": "str:name", "disabled": "bool:disabled", "placeholder": "str:placeholder",
+   "readOnly": "bool:readonly", "required": "bool:required", "multiple": "bool:multiple", "min": "str:min",
+   "max": "str:max", "step": "str:step", "pattern": "str:pattern", "maxLength": "num:maxlength:-1",
+   "size": "size:HTMLInputElement", "accept": "str:accept", "src": "str:src", "alt": "str:alt",
+   "width": "num:width:0", "height": "num:height:0", "form": "ro", "list": "ro", "indeterminate": "bprop:false",
+   "autocomplete": "str:autocomplete"
+  },
+  "textarea": {
+   "value": "value", "defaultValue": "sprop:", "name": "str:name", "rows": "num:rows:2", "cols": "num:cols:20",
+   "disabled": "bool:disabled", "placeholder": "str:placeholder", "readOnly": "bool:readonly",
+   "required": "bool:required", "wrap": "str:wrap", "form": "ro", "maxLength": "num:maxlength:-1"
+  },
+  "select": {
+   "value": "value", "selectedIndex": "num:selectedindex:-1", "multiple": "bool:multiple", "name": "str:name",
+   "disabled": "bool:disabled", "size": "num:size:0", "required": "bool:required", "form": "ro"
+  },
+  "option": {
+   "value": "str:value", "selected": "selected", "defaultSelected": "bool:selected", "label": "str:label",
+   "disabled": "bool:disabled", "text": "sprop:"
+  },
+  "button": {
+   "type": "str:type", "disabled": "bool:disabled", "name": "str:name", "value": "str:value", "form": "ro"
+  },
+  "form": {
+   "action": "str:action", "method": "str:method", "name": "str:name", "target": "str:target",
+   "noValidate": "bool:novalidate", "enctype": "str:enctype"
+  },
+  "a": {
+   "href": "str:href", "target": "str:target", "rel": "str:rel", "download": "str:download",
+   "hreflang": "str:hreflang", "type": "str:type"
+  },
+  "img": {
+   "src": "str:src", "alt": "str:alt", "width": "num:width:0", "height": "num:height:0", "loading": "str:loading",
+   "srcset": "str:srcset", "sizes": "str:sizes", "crossOrigin": "str:crossorigin"
+  },
+  "label": {"htmlFor": "str:for", "form": "ro"},
+  "progress": {"value": "fvalue:HTMLProgressElement", "max": "str:max"},
+  "meter": {"value": "fvalue:HTMLMeterElement", "min": "str:min", "max": "str:max"},
+  "td": {"colSpan": "num:colspan:1", "rowSpan": "num:rowspan:1", "headers": "str:headers"},
+  "th": {"colSpan": "num:colspan:1", "rowSpan": "num:rowspan:1", "headers": "str:headers", "scope": "str:scope"},
+  "li": {"value": "num:value:0"},
+  "ol": {"start": "num:start:1", "reversed": "bool:reversed", "type": "str:type"},
+  "template": {"content": "content"},
+  "details": {"open": "bool:open"},
+  "dialog": {"open": "bool:open"},
+  "video": {"src": "str:src", "controls": "bool:controls", "autoplay": "bool:autoplay", "loop": "bool:loop", "muted": "bprop:false", "poster": "str:poster"},
+  "audio": {"src": "str:src", "controls": "bool:controls", "autoplay": "bool:autoplay", "loop": "bool:loop", "muted": "bprop:false"},
+  "iframe": {"src": "str:src", "name": "str:name", "width": "str:width", "height": "str:height"},
+  "script": {"src": "str:src", "type": "str:type", "async": "bool:async", "defer": "bool:defer"}
+ }
+}

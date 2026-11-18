@@ -1,0 +1,194 @@
+{
+ "node": "v25.9.0",
+ "preact": "10.28.4",
+ "results": [
+  {
+   "name": "core: smoke: a div with text",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has id: true",
+    "#4.id = \"a\"",
+    "text #5 \"hello\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "dom root: <div id=\"root\"><div id=\"a\">hello</div></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><div id=\"a\">hello</div></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: raw DOM methods",
+   "trace": [
+    "#3.setAttribute(\"data-x\", \"1\")",
+    "log true",
+    "#3.removeAttribute(\"id\")",
+    "end t=0",
+    "dom root: <div data-x=\"1\"></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: re-render changes attributes",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has id: true",
+    "#4.id = \"a\"",
+    "#4 has className: true",
+    "#4.className = \"x\"",
+    "#4.style.cssText = \"color: red\"",
+    "text #5 \"one\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#4 has className: true",
+    "#4.className = \"\"",
+    "#4 has id: true",
+    "#4.id = \"b\"",
+    "#4 has title: true",
+    "#4.title = \"t\"",
+    "#4.style.cssText = \"\"",
+    "#4.style.color = \"blue\"",
+    "#4.style.width = \"10px\"",
+    "#5.data = \"two\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><div id=\"b\" class=\"\" style=\"color: blue; width: 10px;\" title=\"t\">two</div></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: function component with defaultProps",
+   "trace": [
+    "render Greet {\"name\":\"Ann\",\"punct\":\"!\"}",
+    "create #4 span in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"Hi \"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \"Ann\"",
+    "#4.insertBefore(#6, null)",
+    "text #7 \" \"",
+    "#4.insertBefore(#7, null)",
+    "text #8 \"!\"",
+    "#4.insertBefore(#8, null)",
+    "#3.insertBefore(#4, null)",
+    "render Greet {\"name\":\"Bob\",\"punct\":\"?\"}",
+    "#6.data = \"Bob\"",
+    "#8.data = \"?\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><span>Hi Bob ?</span></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: class component setState",
+   "trace": [
+    "new Counter {}",
+    "Counter.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"before flush\"",
+    "Counter.render({}, {\"n\":1}, {})",
+    "#5.data = 1",
+    "Counter.render({}, {\"n\":2}, {})",
+    "#5.data = 2",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>2</b></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: keyed list reorder",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#9, #5)",
+    "#4.removeChild(#9)",
+    "#4.removeChild(#5)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>b</li><li>d</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: click handler",
+   "trace": [
+    "new Btn {}",
+    "Btn.render({}, {\"n\":0}, {})",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"n=\"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \"0\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "dispatch click on #4",
+    "#4 handles click with L1",
+    "event.u = 0",
+    "log clicked \"click\"",
+    "listener throws TypeError(Cannot read properties of undefined (reading 'x'))",
+    "end t=0",
+    "dom root: <div id=\"root\"><button>n=0</button></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: context provider and consumer",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"light\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"dark\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><i>light</i><b>dark</b></div></div>"
+   ]
+  },
+  {
+   "name": "core: smoke: error boundary",
+   "trace": [
+    "new Boundary {}",
+    "Boundary.render({}, {}, {})",
+    "render Boom {}",
+    "Boundary.componentDidCatch(Error(boom), {})",
+    "Boundary.render({}, {\"failed\":true}, {})",
+    "text #4 \"failed\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">failed</div>"
+   ]
+  },
+  {
+   "name": "core: smoke: unmount",
+   "trace": [
+    "new Life {}",
+    "Life.render({}, {}, {})",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"x\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "Life.componentDidMount()",
+    "Life.componentWillUnmount()",
+    "#3.removeChild(#4)",
+    "create #6 div in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#6, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  }
+ ]
+}

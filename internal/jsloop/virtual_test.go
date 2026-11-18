@@ -160,6 +160,73 @@ func TestVirtualTicksAfterUncaught(t *testing.T) {
 	}
 }
 
+// Unhandled rejections are reported once the microtask queue is empty, all of
+// them, and then the ticks and microtasks their handlers queued run. The order
+// is Node v25.9.0's for the same program, with the rejections made by
+// promises (Promise.resolve().then(() => { throw ... }), Promise.reject).
+func TestVirtualUnhandledRejections(t *testing.T) {
+	v := NewVirtual(0)
+	var log []string
+	rec := func(s string) func() { return func() { log = append(log, s) } }
+	v.OnUnhandledRejection = func(r any) {
+		log = append(log, fmt.Sprint("unhandled ", r))
+		v.QueueMicrotask(rec("m-after"))
+		v.NextTick(rec("tick-after"))
+	}
+	v.QueueMicrotask(func() { rec("m1")(); v.UnhandledRejection("x") })
+	v.QueueMicrotask(rec("m2"))
+	v.QueueMicrotask(func() { rec("m3")(); v.UnhandledRejection("y") })
+	v.SetTimeout(func() {
+		rec("t")()
+		v.QueueMicrotask(func() { v.UnhandledRejection("z") })
+		v.QueueMicrotask(rec("m-in-t"))
+	}, 0)
+	v.SetTimeout(rec("t2"), 0)
+	v.Run()
+	want := "m1|m2|m3|unhandled x|unhandled y|tick-after|tick-after|m-after|m-after|t|m-in-t|unhandled z|tick-after|m-after|t2"
+	if got := strings.Join(log, "|"); got != want {
+		t.Fatalf("order:\n got %s\nwant %s", got, want)
+	}
+
+	// Without a listener a rejection is an uncaught exception.
+	v = NewVirtual(0)
+	var caught []any
+	v.Uncaught = func(r any) { caught = append(caught, r) }
+	v.QueueMicrotask(func() { v.UnhandledRejection("r") })
+	v.Run()
+	if fmt.Sprint(caught) != "[r]" {
+		t.Fatalf("caught %v", caught)
+	}
+}
+
+// RunMicrotasks runs no task; RunUntil runs the tasks due by a time and moves
+// the clock there.
+func TestVirtualRunMicrotasksAndUntil(t *testing.T) {
+	v := NewVirtual(0)
+	var log []string
+	rec := func(s string) func() { return func() { log = append(log, fmt.Sprintf("%d %s", v.Now(), s)) } }
+	v.SetTimeout(rec("t1"), 1)
+	v.SetTimeout(func() { rec("t5")(); v.QueueMicrotask(rec("m5")) }, 5)
+	v.SetTimeout(rec("t9"), 9)
+	v.QueueMicrotask(rec("m0"))
+	v.RunMicrotasks()
+	if got := strings.Join(log, "|"); got != "0 m0" || v.Pending() != 3 {
+		t.Fatalf("RunMicrotasks: %s, pending %d", got, v.Pending())
+	}
+	v.RunUntil(5)
+	if got := strings.Join(log, "|"); got != "0 m0|1 t1|5 t5|5 m5" || v.Now() != 5 {
+		t.Fatalf("RunUntil(5): %s, now %d", got, v.Now())
+	}
+	v.RunUntil(7)
+	if v.Now() != 7 || v.Pending() != 1 {
+		t.Fatalf("RunUntil(7): now %d pending %d", v.Now(), v.Pending())
+	}
+	v.Run()
+	if got := strings.Join(log, "|"); got != "0 m0|1 t1|5 t5|5 m5|9 t9" {
+		t.Fatalf("Run: %s", got)
+	}
+}
+
 func TestVirtualMaxTasks(t *testing.T) {
 	v := NewVirtual(0)
 	v.MaxTasks = 10

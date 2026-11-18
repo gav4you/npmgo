@@ -119,6 +119,25 @@ func TestToInt32(t *testing.T) {
 	}
 }
 
+// The expected values are Node v25.9.0's x >>> 0.
+func TestToUint32(t *testing.T) {
+	inf := math.Inf(1)
+	for _, c := range []struct {
+		in   float64
+		want uint32
+	}{
+		{0, 0}, {math.Copysign(0, -1), 0}, {1.9, 1}, {-1.9, 4294967295}, {-1, 4294967295}, {4294967296, 0},
+		{4294967297, 1}, {-1.5, 4294967295}, {1e21, 3735027712}, {-1e21, 559939584}, {9007199254740992, 0},
+		{4294967295.5, 4294967295}, {1e10, 1410065408}, {-1e10, 2884901888}, {2147483648, 2147483648},
+		{1.7976931348623157e308, 0}, {math.NaN(), 0}, {inf, 0}, {-inf, 0}, {-4294967296.5, 0}, {0.5, 0},
+		{-0.5, 0},
+	} {
+		if got := ToUint32(c.in); got != c.want {
+			t.Errorf("ToUint32(%v) = %d, want %d", c.in, got, c.want)
+		}
+	}
+}
+
 func TestPow(t *testing.T) {
 	nan, inf, negZero := math.NaN(), math.Inf(1), math.Copysign(0, -1)
 	for _, c := range []struct{ x, y, want float64 }{

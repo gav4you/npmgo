@@ -37,6 +37,10 @@ import (
 //     task is due. A microtask that panics goes to Uncaught and the others
 //     still run, as Node reports an exception thrown by a queueMicrotask
 //     callback and carries on.
+//   - UnhandledRejection queues the reason of a promise rejection nothing
+//     handles; once the tick and microtask queues are empty the reasons are
+//     reported to OnUnhandledRejection, in order, and the queues are drained
+//     again, as Node's processTicksAndRejections emits 'unhandledRejection'.
 //
 // A Virtual is not safe for concurrent use.
 type Virtual struct {
@@ -44,16 +48,22 @@ type Virtual struct {
 	// tick callback, and Run carries on (an uncaught exception the process
 	// survives). If nil, the panic propagates out of Run.
 	Uncaught func(r any)
+	// OnUnhandledRejection receives the reasons queued with
+	// UnhandledRejection (Node's 'unhandledRejection' listener). If nil, a
+	// reason goes to Uncaught (or panics), as Node's default mode raises it as
+	// an uncaught exception.
+	OnUnhandledRejection func(reason any)
 	// MaxTasks, if positive, makes Run panic when it is about to run more
 	// than that many tasks: a guard against runaway timers in tests.
 	MaxTasks int
 
-	now   int64
-	seq   uint64
-	ticks []func()
-	micro []func()
-	tasks taskQueue
-	ran   int
+	now        int64
+	seq        uint64
+	ticks      []func()
+	micro      []func()
+	rejections []any
+	tasks      taskQueue
+	ran        int
 	// held is set after an uncaught exception: the ticks wait for the next
 	// task due now, if any, to complete.
 	held bool
@@ -142,8 +152,8 @@ func (v *Virtual) Run() {
 }
 
 // drainTicksAndMicrotasks is Node's processTicksAndRejections: the queued
-// ticks, then the microtasks, again while ticks were queued; it stops, with
-// held set, at a tick that throws.
+// ticks, then the microtasks, again while ticks were queued or unhandled
+// rejections were reported; it stops, with held set, at a tick that throws.
 func (v *Virtual) drainTicksAndMicrotasks() {
 	for {
 		v.drainTicks()
@@ -152,8 +162,69 @@ func (v *Virtual) drainTicksAndMicrotasks() {
 		}
 		v.drainMicrotasks()
 		if len(v.ticks) == 0 {
-			return
+			if len(v.rejections) == 0 {
+				return
+			}
+			v.processRejections()
 		}
+	}
+}
+
+// UnhandledRejection queues reason, the reason of a rejected promise that has
+// no handler, to be reported once the microtask queue is empty.
+func (v *Virtual) UnhandledRejection(reason any) { v.rejections = append(v.rejections, reason) }
+
+// processRejections reports the queued rejections (Node's
+// processPromiseRejections).
+func (v *Virtual) processRejections() {
+	list := v.rejections
+	v.rejections = nil
+	for _, r := range list {
+		r := r
+		v.call(func() {
+			if v.OnUnhandledRejection != nil {
+				v.OnUnhandledRejection(r)
+				return
+			}
+			panic(r)
+		})
+	}
+}
+
+// RunMicrotasks drains the tick and microtask queues (reporting unhandled
+// rejections), running no task: what a turn of the event loop does after the
+// code that is running returns.
+func (v *Virtual) RunMicrotasks() {
+	v.held = false
+	v.drainTicksAndMicrotasks()
+}
+
+// RunUntil runs, like Run, the tasks due at or before time t, then sets the
+// clock to t if it reads less.
+func (v *Virtual) RunUntil(t int64) {
+	for {
+		if !v.held || len(v.tasks) == 0 || v.tasks[0].due > v.now {
+			v.held = false
+			v.drainTicksAndMicrotasks()
+			if v.held {
+				continue
+			}
+		}
+		if len(v.tasks) == 0 || v.tasks[0].due > t {
+			break
+		}
+		if v.MaxTasks > 0 && v.ran >= v.MaxTasks {
+			panic(fmt.Sprintf("jsloop: virtual loop ran more than %d tasks", v.MaxTasks))
+		}
+		v.ran++
+		task := heap.Pop(&v.tasks).(*vtask)
+		if task.due > v.now {
+			v.now = task.due
+		}
+		v.held = !v.call(task.fn)
+	}
+	if t > v.now {
+		v.now = t
 	}
 }
 

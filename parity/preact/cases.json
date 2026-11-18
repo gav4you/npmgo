@@ -1,0 +1,947 @@
+{
+ "cases": [
+  {
+   "name": "core: smoke: a div with text",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "a"
+        ]
+       ]
+      },
+      "c": [
+       "hello"
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: raw DOM methods",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "container",
+       "n": "root"
+      },
+      "m": "setAttribute",
+      "a": [
+       "data-x",
+       "1"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "mcall",
+      "o": {
+       "$": "container",
+       "n": "root"
+      },
+      "m": "hasAttribute",
+      "a": [
+       "data-x"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "container",
+       "n": "root"
+      },
+      "m": "removeAttribute",
+      "a": [
+       "id"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: re-render changes attributes",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "a"
+        ],
+        [
+         "className",
+         "x"
+        ],
+        [
+         "style",
+         "color: red"
+        ]
+       ]
+      },
+      "c": [
+       "one"
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "b"
+        ],
+        [
+         "title",
+         "t"
+        ],
+        [
+         "style",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "color",
+            "blue"
+           ],
+           [
+            "width",
+            10
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": [
+       "two"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: function component with defaultProps",
+   "config": "core",
+   "comps": [
+    [
+     "Greet",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "span",
+       "p": null,
+       "c": [
+        "Hi ",
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "name"
+        },
+        " ",
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "punct"
+        }
+       ]
+      },
+      "defaultProps": {
+       "$": "obj",
+       "p": [
+        [
+         "punct",
+         "!"
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Greet"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         "Ann"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Greet"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         "Bob"
+        ],
+        [
+         "punct",
+         "?"
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: class component setState",
+   "config": "core",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "b",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "state"
+            },
+            "k": "n"
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "c",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Counter"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "c"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "n",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "str",
+      "v": "before flush"
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "c"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [
+         "s"
+        ],
+        "ret": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           {
+            "$": "add",
+            "a": {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "s"
+             },
+             "k": "n"
+            },
+            "b": 1
+           }
+          ]
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: keyed list reorder",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          "c"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          "c"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: click handler",
+   "config": "core",
+   "comps": [
+    [
+     "Btn",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "button",
+          "p": {
+           "$": "obj",
+           "p": [
+            [
+             "onClick",
+             {
+              "$": "fn",
+              "ps": [
+               "e"
+              ],
+              "body": [
+               {
+                "log": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "e"
+                 },
+                 "k": "type"
+                },
+                "label": "clicked"
+               },
+               {
+                "do": {
+                 "$": "mcall",
+                 "o": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "this"
+                  },
+                  "k": "x"
+                 },
+                 "m": "y",
+                 "a": []
+                }
+               }
+              ]
+             }
+            ]
+           ]
+          },
+          "c": [
+           "n=",
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "state"
+            },
+            "k": "n"
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Btn"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: context provider and consumer",
+   "config": "core",
+   "ctxs": [
+    [
+     "theme",
+     {
+      "default": "light"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "consumer",
+         "n": "theme"
+        },
+        "p": null,
+        "c": [
+         {
+          "$": "fn",
+          "ps": [
+           "t"
+          ],
+          "ret": {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            {
+             "$": "var",
+             "n": "t"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "ctx",
+         "n": "theme"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "value",
+           "dark"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "consumer",
+           "n": "theme"
+          },
+          "p": null,
+          "c": [
+           {
+            "$": "fn",
+            "ps": [
+             "t"
+            ],
+            "ret": {
+             "$": "h",
+             "t": "b",
+             "p": null,
+             "c": [
+              {
+               "$": "var",
+               "n": "t"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: error boundary",
+   "config": "core",
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "boom"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "Boundary",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "failed",
+                true
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ps": [
+          "e",
+          "info"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "failed"
+          },
+          "t": "failed",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "Boom"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Boundary"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "core: smoke: unmount",
+   "config": "core",
+   "comps": [
+    [
+     "Life",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "p",
+          "p": null,
+          "c": [
+           "x"
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Life"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": null
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  }
+ ]
+}

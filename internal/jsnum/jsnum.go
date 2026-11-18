@@ -161,6 +161,20 @@ func ToInt32(x float64) int32 {
 	return int32(uint32(m))
 }
 
+// ToUint32 matches the ECMAScript ToUint32 conversion (the >>> operator and the
+// unsigned long WebIDL conversions): the number truncated toward zero and
+// wrapped modulo 2^32 into [0, 2^32). NaN, the infinities and the zeros give 0.
+func ToUint32(x float64) uint32 {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return 0
+	}
+	m := math.Mod(math.Trunc(x), 1<<32) // exact
+	if m < 0 {
+		m += 1 << 32
+	}
+	return uint32(m)
+}
+
 // Pow matches the JavaScript ** operator and Math.pow. It is math.Pow except
 // where ECMAScript differs from IEEE 754: a NaN exponent always gives NaN
 // (1 ** NaN) and so does (+-1) ** +-Infinity.

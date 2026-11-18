@@ -1,0 +1,113 @@
+// Copyright (c) 2015-present Jason Miller. MIT License; see LICENSE.
+// Translated to Go by the npmgo contributors from preact 10.28.4, src/clone-element.js (the behaviour of
+// dist/preact.js).
+
+package preact
+
+import (
+	"github.com/gav4you/npmgo/internal/js"
+	"github.com/gav4you/npmgo/internal/jsvalue"
+)
+
+// CloneElement is cloneElement(vnode, props, ...children): a new vnode with vnode's type, its props merged with
+// props (an undefined value takes the type's default prop, when the type has defaultProps), and the given
+// children replacing props.children. The key and ref are props' when truthy, otherwise vnode's.
+func CloneElement(vnode any, props any, children ...any) *VNode {
+	normalizedProps := js.Assign(&jsvalue.Object{}, js.Get(vnode, "props"))
+	vtype := js.Get(vnode, "type")
+	var key, ref any = jsvalue.Undefined{}, jsvalue.Undefined{}
+
+	var defaultProps any = jsvalue.Undefined{}
+	if js.Truthy(vtype) {
+		if dp := propOfType(vtype, "defaultProps"); js.Truthy(dp) {
+			defaultProps = dp
+		}
+	}
+
+	for _, i := range js.ForIn(props) {
+		switch {
+		case i == "key":
+			key = js.Get(props, i)
+		case i == "ref":
+			ref = js.Get(props, i)
+		case jsvalue.IsUndefined(js.Get(props, i)) && !jsvalue.IsNullish(defaultProps):
+			normalizedProps.Put(i, js.Get(defaultProps, i))
+		default:
+			normalizedProps.Put(i, js.Get(props, i))
+		}
+	}
+
+	if len(children) > 0 {
+		if len(children) > 1 {
+			normalizedProps.Put("children", append([]any(nil), children...))
+		} else {
+			normalizedProps.Put("children", children[0])
+		}
+	}
+
+	if !js.Truthy(key) {
+		key = js.Get(vnode, "key")
+	}
+	if !js.Truthy(ref) {
+		ref = js.Get(vnode, "ref")
+	}
+	return createVNode(vtype, normalizedProps, key, ref, nil)
+}
+
+// propOfType reads a property of a component type (type.defaultProps and so on); a string type reads a String
+// property (undefined for these names).
+func propOfType(t any, name string) any {
+	switch x := t.(type) {
+	case *Func:
+		switch name {
+		case "defaultProps":
+			if x.DefaultProps == nil {
+				return jsvalue.Undefined{}
+			}
+			return x.DefaultProps
+		case "displayName":
+			if x.DisplayName == "" {
+				return jsvalue.Undefined{}
+			}
+			return x.DisplayName
+		case "name":
+			return x.Name
+		}
+		if v, ok := x.Statics[name]; ok {
+			return v
+		}
+		return jsvalue.Undefined{}
+	case *Class:
+		switch name {
+		case "defaultProps":
+			if dp := x.defaultProps(); dp != nil {
+				return dp
+			}
+			return jsvalue.Undefined{}
+		case "displayName":
+			if d := x.DisplayNameOf(); d != "" {
+				return d
+			}
+			return jsvalue.Undefined{}
+		case "name":
+			return x.Name
+		}
+		return jsvalue.Undefined{}
+	case *Context:
+		switch name {
+		case "displayName":
+			if x.DisplayName == "" {
+				return jsvalue.Undefined{}
+			}
+			return x.DisplayName
+		case "name":
+			return "l"
+		}
+		return jsvalue.Undefined{}
+	}
+	return js.Get(t, name)
+}
+
+// PropOfType reads a property of a component type (displayName, name, defaultProps, ...), as JavaScript reads
+// a function's property; other values are read as objects.
+func PropOfType(t any, name string) any { return propOfType(t, name) }
