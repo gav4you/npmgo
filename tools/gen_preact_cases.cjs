@@ -2257,4 +2257,104 @@ cp('lazy: a loader that returns no thenable', {
     render(h(C('B'), { key: 5 }, Sus('wait', h(C('LO'))))), flush, dom(),
   ],
 });
+// cases for behaviour the mutation check showed nothing was looking at
+core('context: getChildContext adds to the context from above', {
+  comps: [
+    ['Outer', cls({ getChildContext: m(o({ a: 'outer a', b: 'outer b' })), render: m(TP('children')) }, { quiet: true })],
+    ['Inner', cls({ getChildContext: m(o({ b: 'inner b' })), render: m(TP('children')) }, { quiet: true })],
+    ['Leaf', fc(h('p', null, str(get(v('context'), 'a')), ' / ', str(get(v('context'), 'b'))), null, { quiet: true })],
+  ],
+  steps: [render(h(C('Outer'), null, h(C('Leaf')), h(C('Inner'), null, h(C('Leaf'))))), dom()],
+});
+core('errors: a component whose render threw is forced at the next render, past its shouldComponentUpdate', {
+  comps: [
+    ['T', cls({ shouldComponentUpdate: m(not(g('block'))), render: m(h('p', null, 't'), [if_(g('boom'), [do_(gset('boom', false)), do_(gset('block', true)), throw_(err('boom'))])]) }, { ctor: [keep('t')] })],
+    ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ n: 1 })))], { ps: ['e'] }), render: m(h(C('T'))) }, { ctor: [pset(self, 'state', o({}))] })],
+  ],
+  steps: [render(h(C('B'))), doo(gset('boom', true)), doo(mcall(g('t'), 'setState', o({}))), flush, flush, dom(),
+    doo(mcall(g('t'), 'setState', o({}))), flush, dom()],
+});
+core('hydrate: comments between the server nodes are stepped over, and a comment is not taken for a text node', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'a'], { '#comment': 'between' }, ['p', null, 'b'], { '#comment': 'before the text' }, 'tail']]],
+  steps: [hydrate(arr(h('p', null, 'a'), h('p', null, 'b'), 'tail')), dom(), render(arr(h('p', null, 'a'), h('p', null, 'b'), 'end')), dom()],
+});
+hk('effects: a render that sets state runs again, and only the effects of the last pass run', {
+  comps: [['R', fc(h('p', null, get(v('s'), 0)), [
+    let_('s', api('useState', 0)),
+    do_(api('useEffect', fn([], fn([], U, [log_(cat('effect cleanup ', str(get(v('s'), 0))))]), [log_(cat('effect ', str(get(v('s'), 0))))]))),
+    do_(api('useLayoutEffect', fn([], U, [log_(cat('layout ', str(get(v('s'), 0))))]))),
+    if_(lt(get(v('s'), 0), 2), [do_(call(get(v('s'), 1), add(get(v('s'), 0), 1)))]),
+  ])]],
+  steps: [render(h(C('R'))), run, dom()],
+});
+hk('effects: a cleanup runs once, also when the effect that follows it throws', {
+  comps: [
+    ['E', fc(h('p', null, P('n')), [do_(api('useLayoutEffect', fn([], fn([], U, [log_(cat('cleanup ', str(P('n'))))]), [log_(cat('effect ', str(P('n')))), if_(eq(P('n'), 1), [throw_(err('effect failed'))])]), arr(P('n'))))])],
+    ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ failed: true })))], { ps: ['e'] }), render: m(cond(S('failed'), 'failed', TP('children'))) }, { ctor: [pset(self, 'state', o({}))] })],
+  ],
+  steps: [render(h(C('B'), null, h(C('E'), { n: 0 }))), render(h(C('B'), null, h(C('E'), { n: 1 }))), flush, run, dom()],
+});
+// The component's pending effect, run when its next render starts, renders null into the same container: that
+// unmounts the tree being built, the component's own new vnode included, whose _parent is then undefined. useId's
+// walk to the root goes on past an undefined parent (only null ends it) and reads _mask of undefined.
+hk('useId: after an effect of the rendering component unmounted the tree, the walk to the root reads past an undefined parent', {
+  comps: [['C', fc(h('p', null, v('id')), [
+    do_(api('useEffect', fn([], U, [if_(g('nuke'), [do_(gset('nuke', false)), log_('unmounting from the effect'), do_(api('render', null, container('root')))])]))),
+    let_('id', cond(P('withId'), api('useId'), 'none')),
+  ])]],
+  steps: [render(h(C('C'), { withId: false })), doo(gset('nuke', true)), render(h(C('C'), { withId: true })), dom(), run, render(h(C('C'), { withId: true })), dom(), run],
+});
+cp('useSyncExternalStore: 0 and -0 are different snapshots, NaN is the same snapshot as NaN', {
+  comps: [['S', fc(h('p', null, 'store'), [do_(api('useSyncExternalStore', g('subscribe'), g('getSnapshot')))])]],
+  steps: [
+    doo(gset('subscribe', fn(['cb'], fn([], U), [do_(gset('notify', v('cb')))]))), doo(gset('getSnapshot', fn([], g('snap')))), doo(gset('snap', 0)),
+    render(h(C('S'))), run,
+    doo(gset('snap', num('-0'))), doo(call(g('notify'))), flush, run,
+    doo(gset('snap', num('NaN'))), doo(call(g('notify'))), flush, run,
+    doo(call(g('notify'))), flush, run,
+  ],
+});
+cp('Suspense: an effect registered before a suspended hydration waits for the component to resume', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server']]]],
+  promises: [{ n: 'p' }],
+  comps: [['S', fc(h('p', null, 'server'), [do_(api('useEffect', fn([], U, [log_('effect')]))), if_(not(g('ready_p')), [throw_(promise('p'))])])]],
+  steps: [hydrate(Sus('fb', h(C('S'), null))), run, dom(), doo(gset('ready_p', true)), resolve('p'), flush, flush, run, dom()],
+});
+cp('memo: a comparer that says equal does not stop an update that changes the ref', {
+  comps: [['Inner', fc(h('p', null, P('x')))], ['M', expr(api('memo', C('Inner'), fn(['a', 'b'], true, [log_('compared')])))]],
+  steps: [
+    doo(gset('r1', api('createRef'))), doo(gset('r2', api('createRef'))),
+    render(h(C('M'), op(['x', 1], ['ref', g('r1')]))),
+    render(h(C('M'), op(['x', 2], ['ref', g('r1')]))),
+    render(h(C('M'), op(['x', 3], ['ref', g('r2')]))),
+    logs(get(g('r1'), 'current')), logs(typeOf(get(g('r2'), 'current'))), dom(),
+  ],
+});
+cp('Suspense: resolving after it was unmounted moves nothing back', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'S')]],
+  steps: [render(h('div', null, Sus('fb', h('b', null, 'before'), h(C('S'), null)))), flush, dom(), render(h('div', null, 'gone')), doo(gset('ready_p', true)), resolve('p'), flush, flush, run, dom()],
+});
+cp('Suspense: a vnode unmounted while its hydration is suspended loses its type', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server']]]],
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'S')]],
+  steps: [doo(gset('v', h(C('S'), null))), hydrate(Sus('fb', g('v'))), logs(typeOf(get(g('v'), 'type'))), render(null), logs(get(g('v'), 'type')), logs(typeOf(get(g('v'), '__c'))), dom()],
+});
+jx('jsx: defaultProps fill the props that are undefined, not those that are null', {
+  comps: [['D', fc(null, null, { defaultProps: o({ a: 'da', b: 'db', c: 'dc' }) })]],
+  steps: [logs(get(api('jsx', C('D'), op(['a', null], ['b', U])), 'props'))],
+});
+tu('teardown forgets the queued flush once it ran it', {
+  comps: [['C', cls({ render: m(h('p', null, S('n'))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('c')] })]],
+  steps: [
+    render(h(C('C'))),
+    doo(api('act', fn([], U, [do_(mcall(g('c'), 'setState', o({ n: 1 })))]))),
+    doo(mcall(g('c'), 'setState', o({ n: 2 }))), logs(str('before teardown')), doo(api('teardown')), logs(str('after teardown')), flush, dom(),
+  ],
+});
+dbg('a hook called while a class component is constructed is reported', {
+  comps: [['K', cls({ render: m('k') }, { ctor: [do_(api('useState', 0))] })]],
+  steps: [render(h(C('K')))],
+});
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

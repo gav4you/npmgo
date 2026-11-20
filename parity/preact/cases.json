@@ -93072,6 +93072,2155 @@
      "dom": "root"
     }
    ]
+  },
+  {
+   "name": "core: context: getChildContext adds to the context from above",
+   "config": "core",
+   "comps": [
+    [
+     "Outer",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "getChildContext",
+        {
+         "ret": {
+          "$": "obj",
+          "p": [
+           [
+            "a",
+            "outer a"
+           ],
+           [
+            "b",
+            "outer b"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "get",
+          "o": {
+           "$": "get",
+           "o": {
+            "$": "this"
+           },
+           "k": "props"
+          },
+          "k": "children"
+         }
+        }
+       ]
+      ],
+      "quiet": true
+     }
+    ],
+    [
+     "Inner",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "getChildContext",
+        {
+         "ret": {
+          "$": "obj",
+          "p": [
+           [
+            "b",
+            "inner b"
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "get",
+          "o": {
+           "$": "get",
+           "o": {
+            "$": "this"
+           },
+           "k": "props"
+          },
+          "k": "children"
+         }
+        }
+       ]
+      ],
+      "quiet": true
+     }
+    ],
+    [
+     "Leaf",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "context"
+          },
+          "k": "a"
+         }
+        },
+        " / ",
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "context"
+          },
+          "k": "b"
+         }
+        }
+       ]
+      },
+      "quiet": true
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Outer"
+      },
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Leaf"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Inner"
+        },
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Leaf"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: errors: a component whose render threw is forced at the next render, past its shouldComponentUpdate",
+   "config": "core",
+   "comps": [
+    [
+     "T",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": {
+          "$": "not",
+          "v": {
+           "$": "g",
+           "n": "block"
+          }
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "g",
+            "n": "boom"
+           },
+           "then": [
+            {
+             "do": {
+              "$": "gset",
+              "n": "boom",
+              "v": false
+             }
+            },
+            {
+             "do": {
+              "$": "gset",
+              "n": "block",
+              "v": true
+             }
+            },
+            {
+             "throw": {
+              "$": "error",
+              "m": "boom"
+             }
+            }
+           ]
+          }
+         ],
+         "ret": {
+          "$": "h",
+          "t": "p",
+          "p": null,
+          "c": [
+           "t"
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "t",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "n",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "T"
+          },
+          "p": null,
+          "c": []
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "boom",
+      "v": true
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "t"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "t"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: hydrate: comments between the server nodes are stepped over, and a comment is not taken for a text node",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "p",
+       null,
+       "a"
+      ],
+      {
+       "#comment": "between"
+      },
+      [
+       "p",
+       null,
+       "b"
+      ],
+      {
+       "#comment": "before the text"
+      },
+      "tail"
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "arr",
+      "items": [
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": [
+         "a"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": [
+         "b"
+        ]
+       },
+       "tail"
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "arr",
+      "items": [
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": [
+         "a"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": [
+         "b"
+        ]
+       },
+       "end"
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "hooks: effects: a render that sets state runs again, and only the effects of the last pass run",
+   "config": "hooks",
+   "comps": [
+    [
+     "R",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "effect cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "if": {
+         "$": "lt",
+         "a": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         },
+         "b": 2
+        },
+        "then": [
+         {
+          "do": {
+           "$": "call",
+           "f": {
+            "$": "get",
+            "o": {
+             "$": "var",
+             "n": "s"
+            },
+            "k": 1
+           },
+           "a": [
+            {
+             "$": "add",
+             "a": {
+              "$": "get",
+              "o": {
+               "$": "var",
+               "n": "s"
+              },
+              "k": 0
+             },
+             "b": 1
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "s"
+         },
+         "k": 0
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "R"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "hooks: effects: a cleanup runs once, also when the effect that follows it throws",
+   "config": "hooks",
+   "comps": [
+    [
+     "E",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "props"
+                 },
+                 "k": "n"
+                }
+               }
+              ]
+             }
+            },
+            {
+             "if": {
+              "$": "eq",
+              "a": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "props"
+               },
+               "k": "n"
+              },
+              "b": 1
+             },
+             "then": [
+              {
+               "throw": {
+                "$": "error",
+                "m": "effect failed"
+               }
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "props"
+                  },
+                  "k": "n"
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          },
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "props"
+             },
+             "k": "n"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "n"
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "failed",
+                true
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "failed"
+          },
+          "t": "failed",
+          "f": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "props"
+           },
+           "k": "children"
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "E"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "E"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           1
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "hooks: useId: after an effect of the rendering component unmounted the tree, the walk to the root reads past an undefined parent",
+   "config": "hooks",
+   "comps": [
+    [
+     "C",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "if": {
+              "$": "g",
+              "n": "nuke"
+             },
+             "then": [
+              {
+               "do": {
+                "$": "gset",
+                "n": "nuke",
+                "v": false
+               }
+              },
+              {
+               "log": "unmounting from the effect"
+              },
+              {
+               "do": {
+                "$": "api",
+                "f": "render",
+                "a": [
+                 null,
+                 {
+                  "$": "container",
+                  "n": "root"
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "let": "id",
+        "v": {
+         "$": "cond",
+         "c": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "withId"
+         },
+         "t": {
+          "$": "api",
+          "f": "useId",
+          "a": []
+         },
+         "f": "none"
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "var",
+         "n": "id"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "C"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "withId",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "nuke",
+      "v": true
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "C"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "withId",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "run": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "C"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "withId",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "compat: useSyncExternalStore: 0 and -0 are different snapshots, NaN is the same snapshot as NaN",
+   "config": "compat",
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useSyncExternalStore",
+         "a": [
+          {
+           "$": "g",
+           "n": "subscribe"
+          },
+          {
+           "$": "g",
+           "n": "getSnapshot"
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        "store"
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "subscribe",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "cb"
+       ],
+       "body": [
+        {
+         "do": {
+          "$": "gset",
+          "n": "notify",
+          "v": {
+           "$": "var",
+           "n": "cb"
+          }
+         }
+        }
+       ],
+       "ret": {
+        "$": "fn",
+        "ps": [],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "getSnapshot",
+      "v": {
+       "$": "fn",
+       "ps": [],
+       "ret": {
+        "$": "g",
+        "n": "snap"
+       }
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "snap",
+      "v": 0
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "S"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "snap",
+      "v": {
+       "$": "num",
+       "v": "-0"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "notify"
+      },
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "snap",
+      "v": {
+       "$": "num",
+       "v": "NaN"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "notify"
+      },
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "notify"
+      },
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "compat: Suspense: an effect registered before a suspended hydration waits for the component to resume",
+   "config": "compat",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "p",
+       null,
+       "server"
+      ]
+     ]
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "effect"
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        "server"
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "fb"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "S"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_p",
+      "v": true
+     }
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: memo: a comparer that says equal does not stop an update that changes the ref",
+   "config": "compat",
+   "comps": [
+    [
+     "Inner",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "x"
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "M",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "memo",
+       "a": [
+        {
+         "$": "comp",
+         "n": "Inner"
+        },
+        {
+         "$": "fn",
+         "ps": [
+          "a",
+          "b"
+         ],
+         "body": [
+          {
+           "log": "compared"
+          }
+         ],
+         "ret": true
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "r1",
+      "v": {
+       "$": "api",
+       "f": "createRef",
+       "a": []
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "r2",
+      "v": {
+       "$": "api",
+       "f": "createRef",
+       "a": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "x",
+         1
+        ],
+        [
+         "ref",
+         {
+          "$": "g",
+          "n": "r1"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "x",
+         2
+        ],
+        [
+         "ref",
+         {
+          "$": "g",
+          "n": "r1"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "x",
+         3
+        ],
+        [
+         "ref",
+         {
+          "$": "g",
+          "n": "r2"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "r1"
+      },
+      "k": "current"
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "r2"
+       },
+       "k": "current"
+      }
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: Suspense: resolving after it was unmounted moves nothing back",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "S"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "fb"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": "b",
+          "p": null,
+          "c": [
+           "before"
+          ]
+         },
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "S"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       "gone"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_p",
+      "v": true
+     }
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: Suspense: a vnode unmounted while its hydration is suspended loses its type",
+   "config": "compat",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "p",
+       null,
+       "server"
+      ]
+     ]
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "S"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": {
+        "$": "comp",
+        "n": "S"
+       },
+       "p": null,
+       "c": []
+      }
+     }
+    },
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "fb"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "g",
+        "n": "v"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "type"
+      }
+     }
+    },
+    {
+     "render": null
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "type"
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "__c"
+      }
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsx: defaultProps fill the props that are undefined, not those that are null",
+   "config": "jsx",
+   "comps": [
+    [
+     "D",
+     {
+      "kind": "fn",
+      "ret": null,
+      "defaultProps": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         "da"
+        ],
+        [
+         "b",
+         "db"
+        ],
+        [
+         "c",
+         "dc"
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "api",
+       "f": "jsx",
+       "a": [
+        {
+         "$": "comp",
+         "n": "D"
+        },
+        {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           null
+          ],
+          [
+           "b",
+           {
+            "$": "undef"
+           }
+          ]
+         ]
+        }
+       ]
+      },
+      "k": "props"
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: teardown forgets the queued flush once it ran it",
+   "config": "testutils",
+   "comps": [
+    [
+     "C",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "p",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "state"
+            },
+            "k": "n"
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "c",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "C"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "mcall",
+           "o": {
+            "$": "g",
+            "n": "c"
+           },
+           "m": "setState",
+           "a": [
+            {
+             "$": "obj",
+             "p": [
+              [
+               "n",
+               1
+              ]
+             ]
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "c"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "n",
+          2
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "str",
+      "v": "before teardown"
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "teardown",
+      "a": []
+     }
+    },
+    {
+     "log": {
+      "$": "str",
+      "v": "after teardown"
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "debug: a hook called while a class component is constructed is reported",
+   "config": "debug",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
   }
  ]
 }

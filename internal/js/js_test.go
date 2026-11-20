@@ -190,3 +190,25 @@ func TestNotCallable(t *testing.T) {
 		}
 	}
 }
+
+// A function's length is the number of parameters it declares (a variadic parameter is a rest parameter and does
+// not count); any other property of a Go func reads undefined.
+func TestFunctionLength(t *testing.T) {
+	for _, c := range []struct {
+		f    any
+		want float64
+	}{
+		{func() {}, 0},
+		{func(a any) any { return a }, 1},
+		{func(a, b any, c string) {}, 3},
+		{func(args ...any) {}, 0},
+		{func(a any, rest ...any) {}, 1},
+	} {
+		if got := Get(c.f, "length"); !Same(got, c.want) {
+			t.Errorf("length of %T = %v, want %v", c.f, got, c.want)
+		}
+	}
+	if got := Get(func() {}, "name"); !IsUndefined(got) {
+		t.Errorf("another property of a Go func reads %v", got)
+	}
+}

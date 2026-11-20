@@ -14143,6 +14143,262 @@
     "end t=0",
     "dom root: <div id=\"root\">caught TypeError: e.then is not a function</div>"
    ]
+  },
+  {
+   "name": "core: context: getChildContext adds to the context from above",
+   "trace": [
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"outer a\"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \" / \"",
+    "#4.insertBefore(#6, null)",
+    "text #7 \"outer b\"",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "create #8 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #9 \"outer a\"",
+    "#8.insertBefore(#9, null)",
+    "text #10 \" / \"",
+    "#8.insertBefore(#10, null)",
+    "text #11 \"inner b\"",
+    "#8.insertBefore(#11, null)",
+    "#3.insertBefore(#8, null)",
+    "dom root: <div id=\"root\"><p>outer a / outer b</p><p>outer a / inner b</p></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>outer a / outer b</p><p>outer a / inner b</p></div>"
+   ]
+  },
+  {
+   "name": "core: errors: a component whose render threw is forced at the next render, past its shouldComponentUpdate",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "new T {}",
+    "T.render({}, {}, {})",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"t\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "T.shouldComponentUpdate({}, {}, {})",
+    "T.render({}, {}, {})",
+    "B.componentDidCatch(Error(boom), {})",
+    "B.render({}, {\"n\":1}, {})",
+    "T.render({}, {}, {})",
+    "dom root: <div id=\"root\"><p>t</p></div>",
+    "T.shouldComponentUpdate({}, {}, {})",
+    "dom root: <div id=\"root\"><p>t</p></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>t</p></div>"
+   ]
+  },
+  {
+   "name": "core: hydrate: comments between the server nodes are stepped over, and a comment is not taken for a text node",
+   "trace": [
+    "#4 has setAttribute: true",
+    "#5 has setAttribute: false",
+    "#5.data -> \"a\"",
+    "#6 has setAttribute: false",
+    "#7 has setAttribute: true",
+    "#8 has setAttribute: false",
+    "#8.data -> \"b\"",
+    "#6 has setAttribute: false",
+    "#9 has setAttribute: false",
+    "#10 has setAttribute: false",
+    "#10.data -> \"tail\"",
+    "dom root: <div id=\"root\"><p>a</p><!--between--><p>b</p><!--before the text-->tail</div>",
+    "#10.data = \"end\"",
+    "dom root: <div id=\"root\"><p>a</p><!--between--><p>b</p><!--before the text-->end</div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>a</p><!--between--><p>b</p><!--before the text-->end</div>"
+   ]
+  },
+  {
+   "name": "hooks: effects: a render that sets state runs again, and only the effects of the last pass run",
+   "trace": [
+    "render R {}",
+    "render R {}",
+    "render R {}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"2\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 2\"",
+    "log \"effect 2\"",
+    "dom root: <div id=\"root\"><p>2</p></div>",
+    "end t=36",
+    "dom root: <div id=\"root\"><p>2</p></div>"
+   ]
+  },
+  {
+   "name": "hooks: effects: a cleanup runs once, also when the effect that follows it throws",
+   "trace": [
+    "new B {\"children\":V(E {\"n\":0})}",
+    "B.render({\"children\":V(E {\"n\":0})}, {}, {})",
+    "render E {\"n\":0}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"effect 0\"",
+    "B.render({\"children\":V(E {\"n\":1})}, {}, {})",
+    "render E {\"n\":1}",
+    "#5.data = 1",
+    "log \"cleanup 0\"",
+    "log \"effect 1\"",
+    "B.componentDidCatch(Error(effect failed), {})",
+    "B.render({\"children\":V(E {\"n\":1})}, {\"failed\":true}, {})",
+    "#3.removeChild(#4)",
+    "text #6 \"failed\"",
+    "#3.insertBefore(#6, null)",
+    "dom root: <div id=\"root\">failed</div>",
+    "end t=0",
+    "dom root: <div id=\"root\">failed</div>"
+   ]
+  },
+  {
+   "name": "hooks: useId: after an effect of the rendering component unmounted the tree, the walk to the root reads past an undefined parent",
+   "trace": [
+    "render C {\"withId\":false}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"none\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"unmounting from the effect\"",
+    "render C {\"withId\":true}",
+    "throws TypeError(Cannot read properties of undefined (reading '__m'))",
+    "dom root: <div id=\"root\"><p>none</p></div>",
+    "render C {\"withId\":true}",
+    "create #6 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"P0-0\"",
+    "#6.insertBefore(#7, null)",
+    "#3.insertBefore(#6, null)",
+    "dom root: <div id=\"root\"><p>none</p><p>P0-0</p></div>",
+    "end t=72",
+    "dom root: <div id=\"root\"><p>none</p><p>P0-0</p></div>"
+   ]
+  },
+  {
+   "name": "compat: useSyncExternalStore: 0 and -0 are different snapshots, NaN is the same snapshot as NaN",
+   "trace": [
+    "render S {}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"store\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "render S {}",
+    "render S {}",
+    "end t=36",
+    "dom root: <div id=\"root\"><p>store</p></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: an effect registered before a suspended hydration waits for the component to resume",
+   "trace": [
+    "render S {}",
+    "dom root: <div id=\"root\"><p>server</p></div>",
+    "log \"effect\"",
+    "render S {}",
+    "#4 has setAttribute: true",
+    "#5 has setAttribute: false",
+    "#5.data -> \"server\"",
+    "log \"effect\"",
+    "dom root: <div id=\"root\"><p>server</p></div>",
+    "end t=72",
+    "dom root: <div id=\"root\"><p>server</p></div>"
+   ]
+  },
+  {
+   "name": "compat: memo: a comparer that says equal does not stop an update that changes the ref",
+   "trace": [
+    "render Inner {\"x\":1}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"1\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"compared\"",
+    "log \"compared\"",
+    "render Inner {\"x\":3}",
+    "#5.data = 3",
+    "log null",
+    "log \"object\"",
+    "dom root: <div id=\"root\"><p>3</p></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>3</p></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: resolving after it was unmounted moves nothing back",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"before\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "render S {}",
+    "#3.insertBefore(#4, null)",
+    "create #7 div",
+    "#4.removeChild(#5)",
+    "text #8 \"fb\"",
+    "#4.insertBefore(#8, null)",
+    "dom root: <div id=\"root\"><div>fb</div></div>",
+    "#4.removeChild(#8)",
+    "text #9 \"gone\"",
+    "#4.insertBefore(#9, null)",
+    "dom root: <div id=\"root\"><div>gone</div></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>gone</div></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: a vnode unmounted while its hydration is suspended loses its type",
+   "trace": [
+    "render S {}",
+    "log \"function\"",
+    "#3.removeChild(#4)",
+    "log null",
+    "log \"undefined\"",
+    "dom root: <div id=\"root\"></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsx: defaultProps fill the props that are undefined, not those that are null",
+   "trace": [
+    "log {\"a\":null,\"b\":\"db\",\"c\":\"dc\"}",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "testutils: teardown forgets the queued flush once it ran it",
+   "trace": [
+    "new C {}",
+    "C.render({}, {\"n\":0}, {})",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "C.render({}, {\"n\":1}, {})",
+    "#5.data = 1",
+    "log \"before teardown\"",
+    "log \"after teardown\"",
+    "C.render({}, {\"n\":2}, {})",
+    "#5.data = 2",
+    "dom root: <div id=\"root\"><p>2</p></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>2</p></div>"
+   ]
+  },
+  {
+   "name": "debug: a hook called while a class component is constructed is reported",
+   "trace": [
+    "new K {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Hook can only be invoked from render methods.)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
   }
  ]
 }
