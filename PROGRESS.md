@@ -55,7 +55,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @babel/types (`pkgs/babel/types`) | 7.29.0 | MIT | ✅ match (reviewed) | 15,933 traces in the default environment and 13,263 with `BABEL_TYPES_8_BREAKING`: the 1,356 exports, every table entry (1,183 lines, with the sharing of arrays, objects and validators), 308 `is*` and 308 `assert*` over 297 values (182,952 outcomes, 4,620 messages), 676 option checks, 8,710 builder calls (257 builders under 596 names: valid, each argument invalid, missing), 3,364 calls of the other exports, 27 deprecation warnings |
 | @babel/helper-validator-identifier (`pkgs/babel/helper-validator-identifier`) | 7.28.5 | MIT | ✅ match (reviewed) | 2,228,784 checks: isIdentifierStart / isIdentifierChar on every code point and 32 other numbers, isIdentifierName on 48 strings, the keyword predicates on 60 words |
 | @babel/helper-string-parser (`pkgs/babel/helper-string-parser`) | 7.27.1 | MIT | ✅ match (reviewed) | 3,606 cases: readStringContents (1,751: template, double and single quotes, 1,500 of them fuzzed), readInt (1,827), readCodePoint (28), with every call to the errors object |
-| preact (`pkgs/preact` with `hooks`, `compat`, `jsx-runtime`, `test-utils`, `debug`, `devtools`) | 10.28.4 | MIT | ✅ match (review pending) | 298 cases, 4,560 trace lines in 8 configurations (core 165, hooks 38, compat 43, jsx-runtime 10, test-utils 11, debug 23, debug with compat 5, devtools 3): every DOM mutation, `in` check, listener call, option call, console call, timer exception and unhandled rejection over a fake DOM on a virtual clock; 54/54 mutations caught |
+| preact (`pkgs/preact` with `hooks`, `compat`, `compat/scheduler`, `jsx-runtime`, `test-utils`, `debug`, `devtools`) | 10.28.4 | MIT | ✅ match (reviewed) | 455 cases, 12,215 trace lines in 8 configurations (core 233, hooks 67, compat 81, jsx-runtime 12, test-utils 15, debug 35, debug with compat 7, devtools 5), 54 of them seeded: every DOM mutation, `in` check, listener call, option call, console call, timer exception and unhandled rejection over a fake DOM on a virtual clock; 187/187 mutations caught. Plus Go API tests with plain Go funcs (`api_test.go`, clean under `-race`) |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -870,23 +870,6 @@ these differences):
 - `react.CloneElement(nil)` reports "you passed null." (JavaScript distinguishes `undefined`).
 - Functions have no source text: where JavaScript would stringify a function (an `<option>` /
   `<textarea>` function child, `String(fn)` in the `use()` error) Go prints a placeholder.
-- Vnodes and component instances are Go structs: `VNode.Keys` (for-in over a vnode) lists the properties other entry
-  points add in a fixed order (`__source`, `__self`, `__o`, `$$typeof`, `containerInfo`, `__m`; JavaScript lists them in
-  the order they were set), `__source` and `__self` exist together (debug sets them independently), lifecycle methods are
-  fields of the instance (JavaScript has a class's methods on its prototype), and the private state of compat's
-  Suspense and SuspenseList instances (`__u`, `o`, `__b`, `i`, `l`) is not readable as properties of the instance. A
-  hook slot keeps `_component` and `_cleanup` apart (the dist build stores both as `__c`; they differ only if a
-  component changes the order of its hooks between renders).
-- A context provider notifies a snapshot of its subscribers (a JavaScript `Set` would also visit subscribers added
-  while it iterates; none can be).
-- Some functions run with `this` undefined where JavaScript passes an object: an effect callback and a cleanup run by
-  compat's Suspense (JavaScript: the hook slot), a reducer (the hook slot), useSyncExternalStore's `getSnapshot`
-  (the store instance).
-- Some TypeErrors for arguments of the wrong type have other texts or do not occur: `Children.map` / `forEach` with a
-  callback that is not a function (`e is not a function`, V8 names the value), `useImperativeHandle` dependencies
-  that are a string (the port throws `r.concat is not a function`; JavaScript concatenates the string), a `lazy`
-  loader that returns no thenable (not parity-checked), and preact/jsx-runtime's style names that are
-  `Object.prototype` names (`constructor`, `toString`: JavaScript reads them from its `JS_TO_CSS` cache's prototype).
 - Strings cannot hold lone UTF-16 surrogates; `toLowerCase` special cases (e.g. U+0130) differ in the
   `data-` / `aria-` prefix check of non-ASCII attribute names.
 - `Object.is` on Go closures, slices and maps (e.g. `useMemo` deps) compares code / data pointers.
@@ -899,10 +882,10 @@ these differences):
 - `StreamOptions` zero values mean "not passed" (so `progressiveChunkSize: 0` cannot be expressed).
 - Byte boundaries of individual writes to the destination are not verified (the HTML is).
 
-## preact (`pkgs/preact`, `hooks`, `compat`, `jsx-runtime`, `test-utils`, `debug`, `devtools`)
-Translated from preact 10.28.4's sources (`src/`, `hooks/src`, `compat/src`, `compat/client.js`, `jsx-runtime/src`,
-`test-utils/src`, `debug/src`, `devtools/src`), checked against the behaviour of the CommonJS dist builds that
-`require('preact')` loads. Each entry point is its own Go package; importing one installs its option hooks on
+## preact (`pkgs/preact`, `hooks`, `compat`, `compat/scheduler`, `jsx-runtime`, `test-utils`, `debug`, `devtools`)
+Translated from preact 10.28.4's sources (`src/`, `hooks/src`, `compat/src`, `compat/client.js`, `compat/scheduler.js`,
+`jsx-runtime/src`, `test-utils/src`, `debug/src`, `devtools/src`), checked against the behaviour of the CommonJS dist
+builds that `require('preact')` loads. Each entry point is its own Go package; importing one installs its option hooks on
 `preact.Options` (and compat's and debug's changes to `Component.prototype`, held in `preact.ComponentPrototype`), as
 loading the module does, in the order the dist builds apply them.
 
@@ -920,30 +903,44 @@ re-render) wait for the next flush step, in both.
 
 | Configuration | Entry points | Test | Cases | Trace lines |
 |---|---|---|---|---|
-| core | preact | `pkgs/preact` | 165 | 2,676 |
-| hooks | + preact/hooks | `pkgs/preact/hooks` | 38 | 505 |
-| compat | + preact/hooks, preact/compat (and preact/compat/client) | `pkgs/preact/compat` | 43 | 652 |
-| jsx | + preact/jsx-runtime | `pkgs/preact/jsx-runtime` | 10 | 113 |
-| testutils | + preact/hooks, preact/test-utils | `pkgs/preact/test-utils` | 11 | 182 |
-| debug | + preact/devtools, preact/debug, preact/hooks | `pkgs/preact/debug` | 23 | 368 |
-| debugcompat | + preact/devtools, preact/debug, preact/hooks, preact/compat | `internal/preactspec/debugcompat` | 5 | 46 |
-| devtools | + preact/devtools | `pkgs/preact/devtools` | 3 | 18 |
+| core | preact | `pkgs/preact` | 233 | 7,022 |
+| hooks | + preact/hooks | `pkgs/preact/hooks` | 67 | 2,287 |
+| compat | + preact/hooks, preact/compat (and preact/compat/client, preact/compat/scheduler) | `pkgs/preact/compat` | 81 | 1,941 |
+| jsx | + preact/jsx-runtime | `pkgs/preact/jsx-runtime` | 12 | 123 |
+| testutils | + preact/hooks, preact/test-utils | `pkgs/preact/test-utils` | 15 | 250 |
+| debug | + preact/devtools, preact/debug, preact/hooks | `pkgs/preact/debug` | 35 | 501 |
+| debugcompat | + preact/devtools, preact/debug, preact/hooks, preact/compat | `internal/preactspec/debugcompat` | 7 | 66 |
+| devtools | + preact/devtools | `pkgs/preact/devtools` | 5 | 25 |
 
-Total: 298 cases, 4,560 trace lines, 0 mismatches (Node v25.9.0, win32-x64). Statement coverage of each package by
-its own configuration's cases: core 74% (core cases alone), hooks 94%, compat 86%, jsx-runtime 99%, test-utils 88%,
-debug 88%, devtools 100%.
+Total: 455 cases, 12,215 trace lines, 0 mismatches (Node v25.9.0, win32-x64). 54 of the cases are generated from a seed,
+as a differential fuzz of the reconciler: 10 sequences of keyed, unkeyed and mixed child lists, 12 sequences of props on
+one element, 10 sequences of props through compat's normalisation, 12 forests of class components that are rendered
+again, set state, force updates and unmount in random order, and 10 forests of function components with state, memos,
+layout effects and effects whose timers run only sometimes. Statement coverage of each package by the tests of its own
+configuration (the parity cases and the package's Go API tests): core 80.8%, hooks 97.4%, compat 89.9%,
+compat/scheduler 100%, jsx-runtime 97.8%, test-utils 100%, debug 90.6%, devtools 100%; by all configurations
+together: core 87.1%, hooks 98.8%, compat 90.0%, debug 95.0%. The review notes say what the rest is.
 
-Mutation check: `node tools/mutate_preact.cjs` applies 54 deliberate changes (to the core diff, children
-reconciliation, props and events, the render queue, refs, context, error boundaries, every entry point, and to
-`internal/js`, `internal/jsloop` and `internal/modstate`) and runs the targeted configuration's parity test:
-54/54 mutations caught.
+Mutation check: `node tools/mutate_preact.cjs` (on a clean tree; an argument selects mutations by a regular expression
+over their descriptions) applies 187 deliberate changes and runs the targeted configuration's parity test: 63 to the
+core (the diff of components and elements, children reconciliation and placement, hydration, props and events, the
+render queue, refs, context, error boundaries, undefined against null pointers), 23 to hooks, 39 to compat and its
+scheduler, 13 to the jsx runtime, 7 to test-utils, 27 to debug, 3 to devtools, and 12 to what the port runs on
+(`internal/js` 5, `internal/jsvalue` 1, `internal/jsloop` 2, `internal/modstate` 1, the Go side's case interpreter 1
+and its fake DOM 2). 187/187 are caught: 183 by a trace that differs, three by the test's 60 s timeout (the mutated
+render never ends) and one by a case the interpreter cannot go on with.
 
 Shared runtime: `internal/jsloop`'s `Virtual` gained `UnhandledRejection` / `OnUnhandledRejection` (Node's
 'unhandledRejection', reported once the tick and microtask queues are empty, as `processTicksAndRejections` does),
 `RunMicrotasks` and `RunUntil`; the graceful-fs and OpenTelemetry parity tests, which use `Virtual`, are unchanged
-and pass. `internal/jsnum` gained `ToUint32` (tested against Node's `x >>> 0`). `internal/js` (property reads,
-`in`, strict and loose equality, for-in and calls, with V8's TypeErrors) and `internal/modstate` (module-state resets
-for the parity tests) are new.
+and pass. `internal/jsnum` gained `ToUint32` (tested against Node's `x >>> 0`, and in review on 40,000 doubles).
+`internal/js` (property reads, `in`, `===`, `==` and `Object.is`, for-in and calls, with V8's TypeErrors) and
+`internal/modstate` (module-state resets for the parity tests) are new; `internal/js` has unit tests against Node's
+results (the three equalities over 31 values, function identity, V8's not-callable messages, a function's length).
+One change to a package the earlier ports use: `jsvalue.ToString` printed every error as `Error: message`; it now prints
+a `*TypeError` and a `*RangeError` with their names, and the name alone for an empty message, as
+`Error.prototype.toString` does (preact renders such strings as text and attributes; no recorded case of the earlier
+packages stringifies one, and their parity tests pass unchanged).
 
 Go API: JavaScript-shaped, as the other Phase 1 ports. Values are `any` in the `internal/jsvalue` model (props and
 state are `*jsvalue.Object`, arrays `[]any` or `*jsvalue.Array`, undefined `jsvalue.Undefined{}`, null `nil`).
@@ -951,17 +948,19 @@ state are `*jsvalue.Object`, arrays `[]any` or `*jsvalue.Array`, undefined `jsva
 `IsValidElement`, `Fragment`, `Options`; components are `*preact.Func` (a function and its properties:
 `DisplayName`, `DefaultProps`, `ContextType`...) or `*preact.Class` (a constructor that sets the lifecycle methods
 on the instance, a `*preact.Component`, whose fields are `this.props`, `this.state`, `render`,
-`componentDidMount`...). The hooks are package functions (`hooks.UseState`, `UseEffect`...), as in JavaScript.
-The DOM is an interface (`preact.Node`, `preact.Document`; `preact.CurrentDocument` is the global `document`),
-and the microtask queue and timers preact schedules on are a `preact.Host` (`preact.CurrentHost`).
+`componentDidMount`...), or plain Go funcs. The hooks are package functions (`hooks.UseState`, `UseEffect`...), as in
+JavaScript. The DOM is an interface (`preact.Node`, `preact.Document`; `preact.CurrentDocument` is the global
+`document`), and the microtask queue and timers preact schedules on are a `preact.Host` (`preact.CurrentHost`).
+The parity cases reach the API through the case language's function objects; `api_test.go` in `pkgs/preact`, `hooks`,
+`compat` and `compat/scheduler` call it as a Go program does, with plain Go funcs as components, handlers, refs,
+reducers, effects, loaders and stores (`preactspec.NewTestEnv` gives them the fake DOM and a virtual clock), and cover
+what only Go funcs reach: the side tables for a ref's cleanup and a handler's attach time, identity of closures, and a
+host with `requestAnimationFrame`.
 
 ### Known limits
 Not ported:
 - `preact/compat/server` (`renderToString`, `renderToPipeableStream`...): it only re-exports the separate
   `preact-render-to-string` package, which is not part of the tarball (and throws without it).
-- `preact/compat/scheduler`: a stub of React's scheduler (priority constants, `unstable_runWithPriority(p, cb)` that
-  calls `cb`, `unstable_now` bound to the wall clock `performance.now`). It could be translated, but its clock cannot be
-  parity-tested deterministically, and nothing in preact uses it; it is not ported rather than ported unverified.
 - compat's `default` export object (the same functions as the named exports) and the re-exports under other module
   names, which are the same code: `preact/jsx-dev-runtime` (`jsxruntime.JsxDEV`), `preact/compat/jsx-runtime` and
   `preact/compat/jsx-dev-runtime` (import `compat` and `jsx-runtime`), `preact/compat/test-utils` (`test-utils`).
@@ -973,12 +972,28 @@ Behaviour that differs, by design or because Go cannot reproduce it:
   in another order (compat before debug, for example) by ordering its imports; a Go program cannot. One consequence:
   debug's search for a Suspense above a thrown promise in its `_catchError` is unreachable with compat linked, because
   compat's `_catchError`, which runs first, hands such a promise to the Suspense.
+- Vnodes, component instances, refs, hook slots and the options object are Go structs, not objects with a table of
+  properties. A vnode has the properties preact and its entry points give it: an assignment of any other property
+  does nothing (`VNode.Set` writes `type`, `props`, `key` and `ref`), `VNode.Keys` (for-in over a vnode) lists the
+  properties other entry points add in a fixed order (`__source`, `__self`, `__o`, `$$typeof`, `containerInfo`, `__m`;
+  JavaScript lists them in the order they were set), `__source` and `__self` exist together (debug sets each when its
+  prop is there), and a `containerInfo` that is null reads as absent. A ref made by `createRef` holds `current` only.
+  An instance's lifecycle methods are fields of the instance (JavaScript has a class's methods on its prototype), and
+  a function assigned to one is wrapped, so reading the property back gives another function value; its other own
+  properties are kept as assigned. The private state of compat's Suspense and SuspenseList instances (`__u`, `o`,
+  `__b`, `i`, `l`) is not readable as properties of the instance. A hook slot keeps `_component` and `_cleanup` apart
+  (the dist build stores both as `__c`; they differ only if a component changes the order of its hooks between
+  renders). Where preact calls a function as a method of a slot (an effect, a reducer, `useErrorBoundary`'s callback)
+  or of the options object (an option), the function gets that struct as `this` and can compare it, but it has no
+  properties to read. A `setState` or `forceUpdate` callback that is an object is never taken for a hook slot
+  (JavaScript's `_commit` of preact/hooks would run its `__` property as an effect).
 - preact keeps a function ref's cleanup on the ref function (`ref._unmount`) and an event handler's attach time on
   the handler (`handler._attached`). A function value that can hold properties (`preact.FuncProps`, which the case
   language's functions implement) holds them exactly as in JavaScript; a plain Go func cannot, so preact keeps them
   in side tables: a ref's cleanup is forgotten once it ran for a null ref (JavaScript keeps it and calls it again if
   the same function is used as a ref again), and a handler's attach time is kept per node and event (JavaScript keeps
-  one per function, shared by every node the function handles).
+  one per function, shared by every node the function handles). A plain Go func has no `this` either: the receiver
+  preact calls a function with reaches only a function value that takes one (`preact.ThisCaller`).
 - compat's `IS_DOM` (`typeof document !== 'undefined'`, which decides whether `<noscript>` children are dropped) and
   preact/hooks' `HAS_RAF` are evaluated when used, not when the module loads: Go's `init` runs before a program sets
   `preact.CurrentDocument` or `preact.CurrentHost`.
@@ -992,21 +1007,32 @@ Behaviour that differs, by design or because Go cannot reproduce it:
 - compat's `CAMEL_PROPS` regular expression has lookaheads, which Go's RE2 lacks; `isCamelProp` applies them by hand.
   The props whose `className` compat turns into a non-enumerable getter for `class` are a `classNameProps` wrapper
   (a `*jsvalue.Object` cannot have accessors).
+- Conversion of an object to a string runs an own `toString` that is a Go func (`func() string`, `func() any`), not
+  one that is another kind of function value, and neither `valueOf` (which `'' + object` asks first) nor
+  `Symbol.toPrimitive`; where JavaScript throws "Cannot convert object to primitive value" the port prints
+  `[object Object]`. Functions have no source text: where JavaScript would put one into a string (a function as the
+  ref of `useImperativeHandle` when its dependencies are a string) Go has a placeholder.
 - Promises: `internal/jspromise` does not track unhandled rejections; the rejections of preact's own render debounce
   (an exception escaping a re-render) are reported to the host (`preact.RejectionTracker`), others (a rejected
   promise returned by `testutils.Act` and not handled) are not.
 - preact/devtools' global hook (`globalThis.__PREACT_DEVTOOLS__`) is the package variable `devtools.PREACT_DEVTOOLS`;
   preact/debug's console is `debug.ConsoleError` / `debug.ConsoleWarn` (standard error by default).
+- `scheduler.UnstableNow` is the milliseconds since the program started on Go's monotonic clock, as `performance.now`
+  is Node's; the two clocks are not compared, only that it is a number that does not run backwards.
 - Like JavaScript, the port keeps its state in packages (`Options`, the render queue, the component being rendered):
   renders, hooks and event dispatches must not run on several goroutines at once.
-- Strings cannot hold lone UTF-16 surrogates; `Object.is` on Go closures compares function objects (each evaluation
-  of a capturing func literal is a new function, a non-capturing one is always the same function), and two empty Go
-  slices are the same array (use `*jsvalue.Array` where an array's identity matters).
+- Strings cannot hold lone UTF-16 surrogates; `Object.is` and `===` on Go closures compare function objects (each
+  evaluation of a capturing func literal is a new function, a non-capturing one is always the same function), and two
+  empty Go slices are the same array (use `*jsvalue.Array` where an array's identity matters).
 
 Not verified by parity: a real browser DOM (the cases run over the fake DOM, whose two twins agree with each other;
-`dom.json` lists the properties it models and how), the devtools extension itself, and a host with
-`requestAnimationFrame` / `cancelAnimationFrame` (`preact.AnimationFrameHost`: Node has none, so effects run after
-preact/hooks' 35 ms timeout, and that path of `afterNextFrame` is untested).
+`dom.json` lists the properties it models and how), the devtools extension itself, and what only a Go program can
+reach, which the Go API tests cover instead: a host with `requestAnimationFrame` / `cancelAnimationFrame`
+(`preact.AnimationFrameHost`: Node has none, so the cases' effects run after preact/hooks' 35 ms timeout), plain Go
+funcs in every role, and a SuspenseList whose children are Go closures. Nothing verifies the calls of an option that
+an entry point replaced where no entry point before it installs one (debug's component stack and its `_hook`,
+preact/hooks' `_commit` and `unmount`, compat's `event`): with the fixed initialisation order they are absent in
+every configuration.
 
 Review notes:
 - The WIP judged against the sources: function refs' stale cleanups and shared handlers' attach times were moved
@@ -1015,3 +1041,93 @@ Review notes:
 - The case generator's own mistakes void cases silently (a step that throws for the case's fault looks like a
   result): the spec and the oracle reject a statement list that is not an array, an unknown container and an unknown
   name; `parity/preact/expected.json` should still be scanned for unintended `throws` lines when cases are added.
+- Pre-push review (Fable 5.2, 2026-11-20), function by function against a fresh extraction of the tarball (the sources
+  and, for every name, coercion and call form, the dist builds): the core (createElement, cloneElement, the diff of
+  components and elements with its catch block, children reconciliation with the skew, findMatchingIndex, insert and
+  getDomSibling, refs, unmount, setProperty with styles and events, the render queue, context, catchError, render and
+  hydrate), hooks (every hook, the `_diff`, `_render`, `diffed`, `_commit` and `unmount` options, the effect queues),
+  compat (the prop normalisation, memo, forwardRef, PureComponent, portals, Suspense, SuspenseList, lazy, Children, the
+  store hook, the client and scheduler entries), the jsx runtime, test-utils, debug and devtools; then the oracle, the
+  fake DOM and their Go twins. Before any change the case generator and the oracle, re-run with Node v25.9.0,
+  reproduced `cases.json` and `expected.json` byte for byte (298 cases, 4,560 lines, all matching), and they do again
+  after the last one.
+- Found and fixed in that review, each with a case that mismatched before (the numbers are the cases added):
+  - core (5): preact leaves `_dom` undefined on a vnode that rendered no DOM node, sets `_dom`, `_parent` and
+    `_component` to undefined when it unmounts one, and starts a first diff with an undefined `oldDom`; the port kept
+    them all as nil. A component that rendered a symbol (or another child that is not a vnode) returned that
+    undefined and reset the place of what followed: a sibling mounted after it was appended at the end of the parent
+    instead of before the existing nodes. The ref of a component whose constructor threw received null, `this.base`
+    read null for a component that rendered nothing, and an unmounted vnode's pointers read null.
+  - core (2): a context provider notified a snapshot of its subscribers where `Set.prototype.forEach` also visits a
+    member added during the walk (a consumer mounted by a re-render that a synchronous `debounceRendering` runs at
+    once) and skips one deleted before its turn. `IS_NON_DIMENSIONAL` and the `Capture` suffix are `/i` expressions
+    without `u`, which fold case in ASCII only: Go's `(?i)` and `strings.ToLower` took U+017F for `s` and U+0130 for
+    `i` (checked against Node on 30,000 random names).
+  - core (22 cases, 2 of them mismatching): a function component's `this.state` is undefined after its first render
+    (it read null); a lifecycle method or `render` that is not a function threw "this.constructor is not a function"
+    instead of V8's text for the call (`h.render`, `n.call`...).
+  - hooks (7): `useMemo(() => null)` and `useCallback(null)` returned undefined; dependencies that are not an array
+    counted as unchanged where JavaScript throws "t.some is not a function"; `useImperativeHandle` with string
+    dependencies threw where JavaScript concatenates; a hook's index advanced after `getHookState` was called.
+  - hooks (1): `_commit` empties its own queue variable in its catch block, and the loop that clears the components'
+    callbacks reads that variable, so a second layout effect that throws in one commit clears nothing; the port walked
+    the original queue both times (visible when a nested render that threw left callbacks behind).
+  - compat (5): `Children.map` / `forEach` with a callback that is not a function threw "e is not a function", and
+    nothing for an empty list (`Array.prototype.map` checks first and V8 describes the value: "number 5 is not a
+    function"); a multiple select's `defaultValue` without `indexOf` named `u.value.indexOf`; `findDOMNode` took a
+    `nodeType` of `"1"` for an element; `CAMEL_PROPS`' `image(!S)` is a literal, not a lookahead; `readContext` before
+    the first render read the component of null, not of undefined.
+  - compat: `Object.is` (the store hook's snapshot comparison) and the keys of a SuspenseList's Map compared Go
+    closures by their code, so two closures of one literal were one snapshot and one key: a store that went from one
+    to the other did not update, and a Suspense after two such children never revealed its content (Go API tests; the
+    case language's functions are not Go closures).
+  - compat (1): a `lazy` loader that returns a value without a `then` method throws "e.then is not a function" (the
+    port said "(intermediate value).then"; the limits listed it as not checked).
+  - debug (5) and jsx-runtime (1): a prop type that is not a function was reported as `t[n]` (the dist build calls
+    `n[o]`); a lazy component with `propTypes` that loaded nothing made the render throw where JavaScript's try
+    block catches it; `serializeVNode` printed an array prop as `[object Object]` and ignored the length of a
+    function passed as children; a style name that `Object.prototype` has (`constructor`, `toString`) reads that
+    built-in from jsxAttr's cache object.
+  - every entry point (6): the functions preact calls as methods got no receiver: a Consumer's children function
+    (`this` is its props), a provider's `sub`, a thenable's `then`, an effect, a reducer and `useErrorBoundary`'s
+    callback (their hook slot), an effect cleanup that Suspense runs for a suspended tree (the slot),
+    `getSnapshot` when the store is checked (the store instance), a prop type checker (the `propTypes` object).
+    `preact.CallMethod` passes it; the case language's `setOption` passes the options object to the options that
+    preact calls as methods (`_diff`, `_render` and `diffed` it calls plainly).
+  - `jsvalue.ToString` of a TypeError (above), found by the lazy case.
+- Found in the harness: the oracle's fake DOM nodes had no `constructor`, so preact took a node used as a child for a
+  vnode (a real node has one); the Go fake DOM refused astral characters in names that the JavaScript one accepts; the
+  Go devtools hook's trace line asserted what it was attached with instead of comparing it; nothing could set
+  `options._skipEffects`, `_catchError`, `_commit` or `_root`, so those branches were never taken (the case language's
+  `setOption` knows them now). No bug was found that both sides share: the oracle's interpreter and fake DOM were read
+  side by side with their Go twins (the encoders tell null from undefined, -0 from 0 and a TypeError from an Error),
+  the 153 recorded `throws`, `uncaught` and `unhandledRejection` lines were read for cases voided by a mistake of their
+  own (none), and three mutations of the Go twins (insertBefore's reference node, bubbling, an option's receiver)
+  show that the traces depend on them.
+- Added in that review: `preact/compat/scheduler` (it was listed as not ported for its clock; its constants and
+  `unstable_runWithPriority` are verified, 3 cases); the notices of React's use-sync-external-store shim and of
+  prop-types, from which preact says `useSyncExternalStore` and `checkPropTypes` are taken (see LICENSING.md); 157
+  cases in all (298 to 455, 4,560 to 12,215 trace lines), 54 of them seeded; the Go API tests; and this section's
+  limits, four of which had been written into the React section.
+- The mutation check was extended from 54 mutations (all caught at the start of the review; one of them no longer
+  applied after the comparison of hook dependencies was rewritten) to 187. The first full run of the longer list
+  caught 157 of 178. Two verdicts were wrong: a trace containing "undefined:" was read as a build error (the check
+  now looks for go's "[build failed]" alone). One mutation did not build (it left a variable unused; rewritten). Two
+  were not for parity to catch and were dropped: the length of a plain Go func (the case language's functions carry
+  their own; a unit test of `internal/js` covers it) and a node inserted before itself (preact never does that). One
+  had its case in another configuration. And 15 survived for want of a case; 14 cases were added: `getChildContext`
+  merging into the context above, components forced after an error, comments in hydrated markup (stepped over when
+  placing and never taken for a text node: two mutations), a re-render started by `setState` in render dropping the
+  first pass's effects, a cleanup that must not run again when the next effect throws, `useId`'s walk past an
+  undefined parent, `Object.is` on -0, an effect registered before a suspended hydration, memo's comparer with a
+  changed ref, a Suspense resolved after it was unmounted, the type of a vnode unmounted mid-hydration, jsx
+  `defaultProps` for null, the queue `teardown` forgets, and a hook called while a class is constructed. All 187 are
+  caught now.
+- What the tests do not reach (the merged coverage, read block by block): the accessors of vnodes, instances, portal
+  parents and types for property names no case reads (most of the rest of the core's and compat's); the guards that
+  throw V8's TypeError for states preact cannot be in without a program corrupting its vnodes (`_children` of null in
+  getDomSibling, a commit queue entry without a vnode); the calls of replaced options that no configuration has (see
+  above); debug's Suspense search, its check of a vnode without a type as a child (its `_diff` throws first) and the
+  parent name of an element without a parent; a null entry in Suspense's `_suspenders`; `getDomSibling` from a child
+  that is not a vnode; and the exported wrappers the other entry points do not call.
+- Judged unavoidable: the limits above. `go vet`, `gofmt`, the whole suite and the suite under `-race` pass.
