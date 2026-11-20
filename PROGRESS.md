@@ -870,6 +870,23 @@ these differences):
 - `react.CloneElement(nil)` reports "you passed null." (JavaScript distinguishes `undefined`).
 - Functions have no source text: where JavaScript would stringify a function (an `<option>` /
   `<textarea>` function child, `String(fn)` in the `use()` error) Go prints a placeholder.
+- Vnodes and component instances are Go structs: `VNode.Keys` (for-in over a vnode) lists the properties other entry
+  points add in a fixed order (`__source`, `__self`, `__o`, `$typeof`, `containerInfo`, `__m`; JavaScript lists them in
+  the order they were set), `__source` and `__self` exist together (debug sets them independently), lifecycle methods are
+  fields of the instance (JavaScript has a class's methods on its prototype), and the private state of compat's
+  Suspense and SuspenseList instances (`__u`, `o`, `__b`, `i`, `l`) is not readable as properties of the instance. A
+  hook slot keeps `_component` and `_cleanup` apart (the dist build stores both as `__c`; they differ only if a
+  component changes the order of its hooks between renders).
+- A context provider notifies a snapshot of its subscribers (a JavaScript `Set` would also visit subscribers added
+  while it iterates; none can be).
+- Some functions run with `this` undefined where JavaScript passes an object: an effect callback and a cleanup run by
+  compat's Suspense (JavaScript: the hook slot), a reducer (the hook slot), useSyncExternalStore's `getSnapshot`
+  (the store instance).
+- Some TypeErrors for arguments of the wrong type have other texts or do not occur: `Children.map` / `forEach` with a
+  callback that is not a function (`e is not a function`, V8 names the value), `useImperativeHandle` dependencies
+  that are a string (the port throws `r.concat is not a function`; JavaScript concatenates the string), a `lazy`
+  loader that returns no thenable (not parity-checked), and preact/jsx-runtime's style names that are
+  `Object.prototype` names (`constructor`, `toString`: JavaScript reads them from its `JS_TO_CSS` cache's prototype).
 - Strings cannot hold lone UTF-16 surrogates; `toLowerCase` special cases (e.g. U+0130) differ in the
   `data-` / `aria-` prefix check of non-ASCII attribute names.
 - `Object.is` on Go closures, slices and maps (e.g. `useMemo` deps) compares code / data pointers.
@@ -942,14 +959,20 @@ and the microtask queue and timers preact schedules on are a `preact.Host` (`pre
 Not ported:
 - `preact/compat/server` (`renderToString`, `renderToPipeableStream`...): it only re-exports the separate
   `preact-render-to-string` package, which is not part of the tarball (and throws without it).
-- `preact/compat/scheduler`: a stand-in for React's scheduler (priority constants, `unstable_runWithPriority(p, cb)`
-  that calls `cb`, `unstable_now` bound to `performance.now`); nothing in preact uses it.
+- `preact/compat/scheduler`: a stub of React's scheduler (priority constants, `unstable_runWithPriority(p, cb)` that
+  calls `cb`, `unstable_now` bound to the wall clock `performance.now`). It could be translated, but its clock cannot be
+  parity-tested deterministically, and nothing in preact uses it; it is not ported rather than ported unverified.
 - compat's `default` export object (the same functions as the named exports) and the re-exports under other module
   names, which are the same code: `preact/jsx-dev-runtime` (`jsxruntime.JsxDEV`), `preact/compat/jsx-runtime` and
   `preact/compat/jsx-dev-runtime` (import `compat` and `jsx-runtime`), `preact/compat/test-utils` (`test-utils`).
 - The UMD and ES module builds (the same code as the CommonJS builds).
 
 Behaviour that differs, by design or because Go cannot reproduce it:
+- The order in which the entry points wrap `preact.Options` is Go's initialisation order, fixed by the import graph:
+  preact, devtools, debug, hooks, compat (whichever of them a program links). A JavaScript application can load them
+  in another order (compat before debug, for example) by ordering its imports; a Go program cannot. One consequence:
+  debug's search for a Suspense above a thrown promise in its `_catchError` is unreachable with compat linked, because
+  compat's `_catchError`, which runs first, hands such a promise to the Suspense.
 - preact keeps a function ref's cleanup on the ref function (`ref._unmount`) and an event handler's attach time on
   the handler (`handler._attached`). A function value that can hold properties (`preact.FuncProps`, which the case
   language's functions implement) holds them exactly as in JavaScript; a plain Go func cannot, so preact keeps them
@@ -981,8 +1004,9 @@ Behaviour that differs, by design or because Go cannot reproduce it:
   slices are the same array (use `*jsvalue.Array` where an array's identity matters).
 
 Not verified by parity: a real browser DOM (the cases run over the fake DOM, whose two twins agree with each other;
-`dom.json` lists the properties it models and how), the devtools extension itself, and requestAnimationFrame (Node
-has none, so effects run after preact's 35 ms timeout).
+`dom.json` lists the properties it models and how), the devtools extension itself, and a host with
+`requestAnimationFrame` / `cancelAnimationFrame` (`preact.AnimationFrameHost`: Node has none, so effects run after
+preact/hooks' 35 ms timeout, and that path of `afterNextFrame` is untested).
 
 Review notes:
 - The WIP judged against the sources: function refs' stale cleanups and shared handlers' attach times were moved
