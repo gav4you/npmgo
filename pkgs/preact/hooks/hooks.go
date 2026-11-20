@@ -8,6 +8,8 @@
 package hooks
 
 import (
+	"strconv"
+
 	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsnum"
 	"github.com/gav4you/npmgo/internal/jsvalue"
@@ -259,6 +261,13 @@ func getHookState(index int, kind int) *preact.HookState {
 	return hooks.List[index]
 }
 
+// nextIndex is currentIndex++.
+func nextIndex() int {
+	i := currentIndex
+	currentIndex++
+	return i
+}
+
 // UseState is useState(initialState): [state, setState]. initialState may be a function that computes it.
 func UseState(initialState ...any) []any {
 	currentHook = 1
@@ -270,8 +279,7 @@ var invokeOrReturnFunc = func(arg, f any) any { return invokeOrReturn(arg, f) }
 
 // UseReducer is useReducer(reducer, initialState, init): [state, dispatch].
 func UseReducer(reducer, initialState any, init ...any) []any {
-	hookState := getHookState(currentIndex, 2)
-	currentIndex++
+	hookState := getHookState(nextIndex(), 2)
 	hookState.Reducer = reducer
 	if hookState.Component == nil {
 		var first any
@@ -392,8 +400,7 @@ func UseReducer(reducer, initialState any, init ...any) []any {
 // UseEffect is useEffect(callback, args): callback runs after the next paint when args changed (args nil or
 // undefined: after every render). A function it returns is the cleanup.
 func UseEffect(callback any, args ...any) {
-	state := getHookState(currentIndex, 3)
-	currentIndex++
+	state := getHookState(nextIndex(), 3)
 	deps := arg(args, 0)
 	if !options.SkipEffects && argsChanged(state.Args, deps) {
 		state.Value = callback
@@ -407,8 +414,7 @@ func UseEffect(callback any, args ...any) {
 // UseLayoutEffect is useLayoutEffect(callback, args): like UseEffect, but the callback runs when the render
 // commits.
 func UseLayoutEffect(callback any, args ...any) {
-	state := getHookState(currentIndex, 4)
-	currentIndex++
+	state := getHookState(nextIndex(), 4)
 	deps := arg(args, 0)
 	if !options.SkipEffects && argsChanged(state.Args, deps) {
 		state.Value = callback
@@ -432,7 +438,10 @@ func UseImperativeHandle(ref, createHandle any, args ...any) {
 	currentHook = 6
 	deps := arg(args, 0)
 	var effectArgs any = deps
-	if !jsvalue.IsNullish(deps) {
+	if d, ok := deps.(string); ok {
+		// String.prototype.concat: the dependencies become one string (which the next render cannot compare)
+		effectArgs = d + jsvalue.ToString(ref)
+	} else if !jsvalue.IsNullish(deps) {
 		// args.concat(ref): a new array; an array ref is spread into it
 		if !jsvalue.IsArray(deps) {
 			panic(js.NotAFunction("r.concat"))
@@ -468,8 +477,7 @@ func UseImperativeHandle(ref, createHandle any, args ...any) {
 
 // UseMemo is useMemo(factory, args): factory()'s result, computed again when args change.
 func UseMemo(factory any, args ...any) any {
-	state := getHookState(currentIndex, 7)
-	currentIndex++
+	state := getHookState(nextIndex(), 7)
 	deps := arg(args, 0)
 	if argsChanged(state.Args, deps) {
 		state.Value = js.Call(factory, "t")
@@ -477,7 +485,7 @@ func UseMemo(factory any, args ...any) any {
 		state.Factory = factory
 	}
 
-	return value(state.Value)
+	return state.Value
 }
 
 // UseCallback is useCallback(callback, args): callback, kept while args do not change.
@@ -493,8 +501,7 @@ func UseContext(context *preact.Context) any {
 	// We could skip this call here, but than we'd not call
 	// `options._hook`. We need to do that in order to make
 	// the devtools aware of this hook.
-	state := getHookState(currentIndex, 9)
-	currentIndex++
+	state := getHookState(nextIndex(), 9)
 	// The devtools needs access to the context object to
 	// be able to pull of the default value when no provider
 	// is present in the tree.
@@ -523,8 +530,7 @@ func UseDebugValue(value any, formatter ...any) {
 // UseErrorBoundary is useErrorBoundary(cb): [error, resetError]; the component catches the errors of its
 // children, and cb (if given) is called with each.
 func UseErrorBoundary(cb ...any) []any {
-	state := getHookState(currentIndex, 10)
-	currentIndex++
+	state := getHookState(nextIndex(), 10)
 	errState := UseState()
 	state.Value = arg(cb, 0)
 	c := current("componentDidCatch")
@@ -544,8 +550,7 @@ func UseErrorBoundary(cb ...any) []any {
 
 // UseId is useId(): an id unique within the root (or the nearest async boundary), stable across renders.
 func UseId() string {
-	state := getHookState(currentIndex, 11)
-	currentIndex++
+	state := getHookState(nextIndex(), 11)
 	if !js.Truthy(state.Value) {
 		// Grab either the root node or the nearest async boundary node.
 		root := preact.MaskRoot(current("__v").VNode)
@@ -652,7 +657,12 @@ func invokeEffect(hook *preact.HookState) {
 	currentComponent, componentUndefined = comp, undef
 }
 
-// argsChanged reports whether a hook's dependencies changed.
+// argsChanged reports whether a hook's dependencies changed:
+//
+//	!oldArgs || oldArgs.length !== newArgs.length || newArgs.some((arg, index) => arg !== oldArgs[index])
+//
+// Dependencies that are not an array throw as in JavaScript once there are old ones to compare them with: a
+// missing list has no length to read, and a string or a number of the same length has no some method.
 func argsChanged(oldArgs, newArgs any) bool {
 	if !js.Truthy(oldArgs) {
 		return true
@@ -660,13 +670,11 @@ func argsChanged(oldArgs, newArgs any) bool {
 	if !js.Same(js.Get(oldArgs, "length"), js.Get(newArgs, "length")) {
 		return true
 	}
-	old := jsvalue.Items(oldArgs)
+	if !jsvalue.IsArray(newArgs) {
+		panic(js.NotAFunction("t.some"))
+	}
 	for i, a := range jsvalue.Items(newArgs) {
-		var o any = jsvalue.Undefined{}
-		if i < len(old) {
-			o = old[i]
-		}
-		if !js.Same(a, o) {
+		if !js.Same(a, js.Get(oldArgs, strconv.Itoa(i))) {
 			return true
 		}
 	}
@@ -687,14 +695,6 @@ func arg(args []any, i int) any {
 		return args[i]
 	}
 	return jsvalue.Undefined{}
-}
-
-// value is a hook slot's value as JavaScript reads it (an absent value is undefined).
-func value(v any) any {
-	if v == nil {
-		return jsvalue.Undefined{}
-	}
-	return v
 }
 
 // sameFunc compares two option functions by identity (nil is undefined).

@@ -1573,4 +1573,34 @@ core('style: non-dimensional names and Capture suffixes fold case in ASCII only'
   render(h('div', op(['style', o({ 'owſ': 5, 'exſ': 3, 'flexGrow': 2, 'OWS': 1, 'EXN': 7, 'gRiD': 9 })], ['onGotPoİnterCapture', fn([], 1)], ['onClicKCapture', fn([], 2)], ['onLostPOINTERCAPTURE', fn([], 3)], ['onKeyDownCAPTURE', fn([], 4)]))),
 ] });
 
+// hooks: null is a value like any other; dependencies that are not arrays
+hk('useMemo and useCallback: null and undefined values', {
+  comps: [['M', fc(null, [log_(api('useMemo', fn([], null), arr()), 'memo'), log_(api('useCallback', null, arr()), 'cb'), log_(api('useMemo', fn([], U), arr()), 'undef'), log_(api('useMemo', fn([], 0), arr()), 'zero'), log_(get(api('useRef', null), 'current'), 'ref'), log_(get(api('useRef'), 'current'), 'ref undef')])]],
+  steps: [render(h(C('M'), null)), render(h(C('M'), null))],
+});
+hk('useEffect: dependencies that are a string cannot be compared', {
+  comps: [['E', fc('e', [do_(api('useEffect', fn([], U, [log_('effect')]), P('d')))])]],
+  steps: [render(h(C('E'), op(['d', 'ab']))), run, render(h(C('E'), op(['d', 'ab']))), run, render(h(C('E'), op(['d', 'abc']))), run],
+});
+hk('useMemo: dependencies that are a number cannot be compared', {
+  comps: [['M', fc(str(api('useMemo', fn([], 1, [log_('compute')]), P('d'))))]],
+  steps: [render(h(C('M'), op(['d', 5]))), render(h(C('M'), op(['d', 5])))],
+});
+hk('useMemo: dependencies that change kind, and that go missing', {
+  comps: [['M', fc(str(api('useMemo', fn([], 1, [log_('compute')]), P('d'))))]],
+  steps: [render(h(C('M'), op(['d', 'ab']))), render(h(C('M'), op(['d', arr('a', 'b')]))), render(h(C('M'), op(['d', arr('a', 'c')]))), render(h(C('M'), op(['d', 7]))), render(h(C('M'), op(['d', arr(1)]))), render(h(C('M'), op(['d', o({ length: 1, 0: 1 })]))), render(h(C('M'), op(['d', arr(1)]))), render(h(C('M'), op(['d', U])))],
+});
+hk('useLayoutEffect: null dependencies run every time, missing ones after a list throw', {
+  comps: [['L', fc('l', [do_(api('useLayoutEffect', fn([], U, [log_('layout')]), P('d')))])]],
+  steps: [render(h(C('L'), op(['d', null]))), render(h(C('L'), op(['d', null]))), render(h(C('L'), op(['d', arr()]))), render(h(C('L'), op(['d', arr()]))), render(h(C('L'), op(['d', null])))],
+});
+hk('useImperativeHandle: string dependencies are concatenated with the ref', {
+  comps: [['I', fc('i', [do_(api('useImperativeHandle', g('r'), fn([], 'handle', [log_('create')]), P('d')))])]],
+  steps: [doo(gset('r', api('createRef'))), render(h(C('I'), op(['d', 'ab']))), logs(get(g('r'), 'current')), render(h(C('I'), op(['d', 'abc']))), render(h(C('I'), op(['d', 'abc'])))],
+});
+hk('useImperativeHandle: dependencies without concat', {
+  comps: [['I', fc('i', [do_(api('useImperativeHandle', g('r'), fn([], 'handle', [log_('create')]), P('d')))])]],
+  steps: [doo(gset('r', api('createRef'))), render(h(C('I'), op(['d', 5]))), render(h(C('I'), op(['d', o({})]))), render(h(C('I'), op(['d', true])))],
+});
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

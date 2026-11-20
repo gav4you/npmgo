@@ -38664,6 +38664,949 @@
      }
     }
    ]
+  },
+  {
+   "name": "hooks: useMemo and useCallback: null and undefined values",
+   "config": "hooks",
+   "comps": [
+    [
+     "M",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "log": {
+         "$": "api",
+         "f": "useMemo",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": null
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        },
+        "label": "memo"
+       },
+       {
+        "log": {
+         "$": "api",
+         "f": "useCallback",
+         "a": [
+          null,
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        },
+        "label": "cb"
+       },
+       {
+        "log": {
+         "$": "api",
+         "f": "useMemo",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        },
+        "label": "undef"
+       },
+       {
+        "log": {
+         "$": "api",
+         "f": "useMemo",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": 0
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        },
+        "label": "zero"
+       },
+       {
+        "log": {
+         "$": "get",
+         "o": {
+          "$": "api",
+          "f": "useRef",
+          "a": [
+           null
+          ]
+         },
+         "k": "current"
+        },
+        "label": "ref"
+       },
+       {
+        "log": {
+         "$": "get",
+         "o": {
+          "$": "api",
+          "f": "useRef",
+          "a": []
+         },
+         "k": "current"
+        },
+        "label": "ref undef"
+       }
+      ],
+      "ret": null
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useEffect: dependencies that are a string cannot be compared",
+   "config": "hooks",
+   "comps": [
+    [
+     "E",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "effect"
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "props"
+           },
+           "k": "d"
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "e"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "ab"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "ab"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "abc"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "hooks: useMemo: dependencies that are a number cannot be compared",
+   "config": "hooks",
+   "comps": [
+    [
+     "M",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "api",
+        "f": "useMemo",
+        "a": [
+         {
+          "$": "fn",
+          "ps": [],
+          "body": [
+           {
+            "log": "compute"
+           }
+          ],
+          "ret": 1
+         },
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "d"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         5
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         5
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useMemo: dependencies that change kind, and that go missing",
+   "config": "hooks",
+   "comps": [
+    [
+     "M",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "api",
+        "f": "useMemo",
+        "a": [
+         {
+          "$": "fn",
+          "ps": [],
+          "body": [
+           {
+            "log": "compute"
+           }
+          ],
+          "ret": 1
+         },
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "d"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "ab"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "arr",
+          "items": [
+           "a",
+           "b"
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "arr",
+          "items": [
+           "a",
+           "c"
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         7
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "arr",
+          "items": [
+           1
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "0",
+            1
+           ],
+           [
+            "length",
+            1
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "arr",
+          "items": [
+           1
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useLayoutEffect: null dependencies run every time, missing ones after a list throw",
+   "config": "hooks",
+   "comps": [
+    [
+     "L",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "layout"
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "props"
+           },
+           "k": "d"
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "l"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "L"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "L"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "L"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "arr",
+          "items": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "L"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "arr",
+          "items": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "L"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useImperativeHandle: string dependencies are concatenated with the ref",
+   "config": "hooks",
+   "comps": [
+    [
+     "I",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useImperativeHandle",
+         "a": [
+          {
+           "$": "g",
+           "n": "r"
+          },
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "create"
+            }
+           ],
+           "ret": "handle"
+          },
+          {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "props"
+           },
+           "k": "d"
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "i"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "r",
+      "v": {
+       "$": "api",
+       "f": "createRef",
+       "a": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "ab"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "r"
+      },
+      "k": "current"
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "abc"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "abc"
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useImperativeHandle: dependencies without concat",
+   "config": "hooks",
+   "comps": [
+    [
+     "I",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useImperativeHandle",
+         "a": [
+          {
+           "$": "g",
+           "n": "r"
+          },
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "create"
+            }
+           ],
+           "ret": "handle"
+          },
+          {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "props"
+           },
+           "k": "d"
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "i"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "r",
+      "v": {
+       "$": "api",
+       "f": "createRef",
+       "a": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         5
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         {
+          "$": "obj",
+          "p": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
   }
  ]
 }
