@@ -2021,4 +2021,41 @@ dbg('the devtools hook receives preact\'s options, Fragment and Component', { de
     core('props: seeded sequence ' + c + ' on <' + tag + '>', { steps });
   }
 }
+// compat: seeded sets of props through the vnode hook's normalisation (event names, value and defaultValue,
+// download and translate, camel-case SVG names, class and className, select values), rendered and updated
+{
+  let seed = 9029;
+  const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  const pick = list => list[rnd(list.length)];
+  const handlers = [g('h1'), g('h2'), null, U];
+  const scalars = ['a', 'b', '', 0, 1, true, false, null, U];
+  const pools = {
+    onChange: handlers, onDoubleClick: handlers, onFocus: handlers, onBlur: handlers, onInput: handlers, oninput: handlers, onAnimationEnd: handlers,
+    onTransitionEnd: handlers, onTouchStart: handlers, onBeforeInput: handlers, onCompositionEnd: handlers, onClick: handlers, onChangeCapture: handlers,
+    value: ['v', '', 0, null, U, arr('a'), arr('b', 'c'), arr()], defaultValue: ['d', '', null, U, 'b', arr('a', 'c')], download: [true, false, 'file', '', null, U],
+    translate: ['no', 'yes', true, false, null, U], Translate: ['no', 'yes'], class: ['x', '', null, U, false, 0], className: ['y', '', null, U, false],
+    strokeWidth: [2, '3', null, U], fillOpacity: [0.5, null], clipPath: ['url(#c)', U], clipPathUnits: ['userSpaceOnUse', U], textAnchor: ['middle', null], xHeight: [1, U],
+    'aria-label': scalars, title: scalars, type: ['checkbox', 'file', 'radio', 'range', 'text', U, null, 5], multiple: [true, false, U, 1, ''],
+    children: ['kid', U, null, arr(h('option', op(['value', 'a']), 'A'), h('option', op(['value', 'b'], ['class', 'o']), 'B'), h('option', op(['value', 'c']))), h('option', op(['value', 'a']))],
+  };
+  const names = Object.keys(pools);
+  const tags = ['input', 'textarea', 'select', 'select', 'div', 'svg', 'my-el', 'noscript', 'input', 'select'];
+  for (let c = 1; c <= 10; c++) {
+    const tag = tags[c - 1];
+    const steps = [doo(gset('h1', fn(['e'], U, [log_('h1')], { name: 'h1' }))), doo(gset('h2', fn(['e'], U, [log_('h2')], { name: 'h2' })))];
+    for (let s = 0; s < 6; s++) {
+      const pairs = [];
+      const used = new Set();
+      for (let n = 1 + rnd(8); n > 0; n--) {
+        const name = pick(names);
+        if (used.has(name)) continue;
+        used.add(name);
+        pairs.push([name, pick(pools[name])]);
+      }
+      steps.push(doo(gset('v', h(tag, op(...pairs)))), logs(g('v')), logs(get(get(g('v'), 'props'), 'className')), render(g('v')));
+    }
+    steps.push(dom(), dispatch(node('root', 0), 'input'), dispatch(node('root', 0), 'focusin'), dispatch(node('root', 0), 'dblclick'));
+    cp('props: seeded sequence ' + c + ' on <' + tag + '>', { steps });
+  }
+}
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

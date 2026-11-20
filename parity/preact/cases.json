@@ -57521,6 +57521,4535 @@
      "type": "input"
     }
    ]
+  },
+  {
+   "name": "compat: props: seeded sequence 1 on <input>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "strokeWidth",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onAnimationEnd",
+          null
+         ],
+         [
+          "clipPathUnits",
+          "userSpaceOnUse"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "translate",
+          "yes"
+         ],
+         [
+          "multiple",
+          false
+         ],
+         [
+          "clipPath",
+          "url(#c)"
+         ],
+         [
+          "onChange",
+          null
+         ],
+         [
+          "fillOpacity",
+          0.5
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "children",
+          {
+           "$": "h",
+           "t": "option",
+           "p": {
+            "$": "obj",
+            "p": [
+             [
+              "value",
+              "a"
+             ]
+            ]
+           },
+           "c": []
+          }
+         ],
+         [
+          "defaultValue",
+          "b"
+         ],
+         [
+          "xHeight",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "translate",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onDoubleClick",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "fillOpacity",
+          null
+         ],
+         [
+          "xHeight",
+          1
+         ],
+         [
+          "onChange",
+          null
+         ],
+         [
+          "download",
+          ""
+         ],
+         [
+          "class",
+          false
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 2 on <textarea>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "textarea",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "value",
+          ""
+         ],
+         [
+          "onChange",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "translate",
+          "no"
+         ],
+         [
+          "xHeight",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "multiple",
+          false
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "textarea",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "aria-label",
+          true
+         ],
+         [
+          "onDoubleClick",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onChangeCapture",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "Translate",
+          "no"
+         ],
+         [
+          "textAnchor",
+          null
+         ],
+         [
+          "type",
+          "range"
+         ],
+         [
+          "onChange",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "multiple",
+          true
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "textarea",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "download",
+          null
+         ],
+         [
+          "onAnimationEnd",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "clipPath",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "textarea",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "className",
+          false
+         ],
+         [
+          "multiple",
+          ""
+         ],
+         [
+          "strokeWidth",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "textarea",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "className",
+          ""
+         ],
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onDoubleClick",
+          null
+         ],
+         [
+          "Translate",
+          "no"
+         ],
+         [
+          "children",
+          "kid"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "textarea",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "download",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 3 on <select>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "aria-label",
+          "a"
+         ],
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "title",
+          1
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onAnimationEnd",
+          null
+         ],
+         [
+          "value",
+          "v"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "title",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "aria-label",
+          false
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onTouchStart",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "className",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "fillOpacity",
+          null
+         ],
+         [
+          "Translate",
+          "no"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onBlur",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "value",
+          "v"
+         ],
+         [
+          "onChange",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "clipPathUnits",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "translate",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "fillOpacity",
+          null
+         ],
+         [
+          "children",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 4 on <select>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "value",
+          0
+         ],
+         [
+          "multiple",
+          ""
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "xHeight",
+          1
+         ],
+         [
+          "clipPath",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "className",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onChange",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "children",
+          null
+         ],
+         [
+          "xHeight",
+          1
+         ],
+         [
+          "clipPathUnits",
+          "userSpaceOnUse"
+         ],
+         [
+          "className",
+          false
+         ],
+         [
+          "strokeWidth",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onAnimationEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "download",
+          ""
+         ],
+         [
+          "fillOpacity",
+          0.5
+         ],
+         [
+          "multiple",
+          true
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "xHeight",
+          1
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "xHeight",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "oninput",
+          null
+         ],
+         [
+          "onTransitionEnd",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "clipPathUnits",
+          "userSpaceOnUse"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 5 on <div>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onInput",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "aria-label",
+          false
+         ],
+         [
+          "translate",
+          "no"
+         ],
+         [
+          "onTransitionEnd",
+          null
+         ],
+         [
+          "strokeWidth",
+          null
+         ],
+         [
+          "textAnchor",
+          null
+         ],
+         [
+          "className",
+          false
+         ],
+         [
+          "onDoubleClick",
+          null
+         ],
+         [
+          "onCompositionEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "translate",
+          false
+         ],
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onDoubleClick",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "onBlur",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "xHeight",
+          1
+         ],
+         [
+          "onBeforeInput",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "clipPath",
+          "url(#c)"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onChangeCapture",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "clipPathUnits",
+          "userSpaceOnUse"
+         ],
+         [
+          "clipPath",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "type",
+          5
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "xHeight",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "value",
+          "v"
+         ],
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "download",
+          true
+         ],
+         [
+          "type",
+          "radio"
+         ],
+         [
+          "fillOpacity",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 6 on <svg>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "svg",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onInput",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "textAnchor",
+          null
+         ],
+         [
+          "download",
+          true
+         ],
+         [
+          "onTouchStart",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "type",
+          "radio"
+         ],
+         [
+          "strokeWidth",
+          "3"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "svg",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "translate",
+          "yes"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "svg",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onDoubleClick",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "svg",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "className",
+          "y"
+         ],
+         [
+          "onTransitionEnd",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "aria-label",
+          null
+         ],
+         [
+          "onTouchStart",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onClick",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "onFocus",
+          null
+         ],
+         [
+          "onChange",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "svg",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "oninput",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onInput",
+          null
+         ],
+         [
+          "onCompositionEnd",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "xHeight",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onAnimationEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "class",
+          false
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "svg",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "value",
+          null
+         ],
+         [
+          "aria-label",
+          ""
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 7 on <my-el>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "my-el",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onTouchStart",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "my-el",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "className",
+          null
+         ],
+         [
+          "onCompositionEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "my-el",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onTransitionEnd",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "strokeWidth",
+          2
+         ],
+         [
+          "onBlur",
+          null
+         ],
+         [
+          "type",
+          "text"
+         ],
+         [
+          "children",
+          "kid"
+         ],
+         [
+          "clipPathUnits",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "className",
+          ""
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "my-el",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onAnimationEnd",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "my-el",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "aria-label",
+          1
+         ],
+         [
+          "onDoubleClick",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "textAnchor",
+          null
+         ],
+         [
+          "onBeforeInput",
+          null
+         ],
+         [
+          "onTransitionEnd",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "children",
+          "kid"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "my-el",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "translate",
+          true
+         ],
+         [
+          "defaultValue",
+          null
+         ],
+         [
+          "aria-label",
+          false
+         ],
+         [
+          "fillOpacity",
+          null
+         ],
+         [
+          "multiple",
+          1
+         ],
+         [
+          "type",
+          "checkbox"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 8 on <noscript>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "noscript",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onBlur",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "children",
+          {
+           "$": "h",
+           "t": "option",
+           "p": {
+            "$": "obj",
+            "p": [
+             [
+              "value",
+              "a"
+             ]
+            ]
+           },
+           "c": []
+          }
+         ],
+         [
+          "onInput",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "title",
+          "a"
+         ],
+         [
+          "download",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "noscript",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onChange",
+          null
+         ],
+         [
+          "textAnchor",
+          null
+         ],
+         [
+          "onChangeCapture",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "noscript",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "clipPathUnits",
+          "userSpaceOnUse"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "noscript",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onBlur",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onChange",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onCompositionEnd",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onFocus",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "noscript",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "Translate",
+          "no"
+         ],
+         [
+          "onFocus",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onTransitionEnd",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "noscript",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onChangeCapture",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "onFocus",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "title",
+          null
+         ],
+         [
+          "children",
+          null
+         ],
+         [
+          "fillOpacity",
+          0.5
+         ],
+         [
+          "clipPath",
+          "url(#c)"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 9 on <input>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "children",
+          {
+           "$": "h",
+           "t": "option",
+           "p": {
+            "$": "obj",
+            "p": [
+             [
+              "value",
+              "a"
+             ]
+            ]
+           },
+           "c": []
+          }
+         ],
+         [
+          "onClick",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "download",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "clipPathUnits",
+          "userSpaceOnUse"
+         ],
+         [
+          "clipPath",
+          "url(#c)"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "defaultValue",
+          "d"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "fillOpacity",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "aria-label",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onDoubleClick",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "translate",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "textAnchor",
+          "middle"
+         ],
+         [
+          "fillOpacity",
+          null
+         ],
+         [
+          "onFocus",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "clipPath",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onFocus",
+          null
+         ],
+         [
+          "oninput",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onTouchStart",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "input",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "strokeWidth",
+          "3"
+         ],
+         [
+          "title",
+          "b"
+         ],
+         [
+          "translate",
+          true
+         ],
+         [
+          "onTransitionEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "clipPath",
+          "url(#c)"
+         ],
+         [
+          "onChangeCapture",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: seeded sequence 10 on <select>",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "defaultValue",
+          ""
+         ],
+         [
+          "onAnimationEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "onChange",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "translate",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "textAnchor",
+          null
+         ],
+         [
+          "multiple",
+          1
+         ],
+         [
+          "aria-label",
+          "a"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onFocus",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "multiple",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "Translate",
+          "no"
+         ],
+         [
+          "onTouchStart",
+          null
+         ],
+         [
+          "class",
+          0
+         ],
+         [
+          "onTransitionEnd",
+          null
+         ],
+         [
+          "onBeforeInput",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "fillOpacity",
+          0.5
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onDoubleClick",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ],
+         [
+          "class",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "aria-label",
+          "b"
+         ],
+         [
+          "onAnimationEnd",
+          {
+           "$": "g",
+           "n": "h1"
+          }
+         ],
+         [
+          "oninput",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onCompositionEnd",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "g",
+           "n": "h2"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "strokeWidth",
+          2
+         ],
+         [
+          "clipPathUnits",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "download",
+          {
+           "$": "undef"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "select",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "xHeight",
+          {
+           "$": "undef"
+          }
+         ],
+         [
+          "onDoubleClick",
+          null
+         ],
+         [
+          "onBeforeInput",
+          null
+         ],
+         [
+          "class",
+          false
+         ],
+         [
+          "onAnimationEnd",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "k": "className"
+     }
+    },
+    {
+     "render": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "focusin"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "dblclick"
+    }
+   ]
   }
  ]
 }
