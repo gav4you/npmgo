@@ -20,7 +20,7 @@ func setStyle(style any, key string, value any) {
 		}
 		sd, ok := style.(StyleDeclaration)
 		if !ok || jsvalue.IsNull(style) {
-			js.Call(js.Get(style, "setProperty"), "n.setProperty", key, v)
+			CallMethod(js.Get(style, "setProperty"), style, "n.setProperty", key, v)
 			return
 		}
 		sd.SetProperty(key, v)

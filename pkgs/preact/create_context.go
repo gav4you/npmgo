@@ -42,7 +42,7 @@ func CreateContext(defaultValue any) *Context {
 
 	ctx.Consumer = &Func{
 		Fn: func(props, contextValue any) any {
-			return js.Call(js.Get(props, "children"), "n.children", contextValue)
+			return CallMethod(js.Get(props, "children"), props, "n.children", contextValue)
 		},
 		ContextType: ctx,
 	}

@@ -274,7 +274,7 @@ func didSnapshotChange(inst any) (changed bool) {
 			changed = true
 		}
 	}()
-	return !is(js.Get(inst, "__"), js.Call(js.Get(inst, "u"), "n.u"))
+	return !is(js.Get(inst, "__"), preact.CallMethod(js.Get(inst, "u"), inst, "n.u"))
 }
 
 // StartTransition is startTransition(cb): it calls cb.

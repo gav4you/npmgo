@@ -67,7 +67,7 @@ func detachedClone(vnode *preact.VNode, detachedParent, parentDom preact.Node) *
 			for _, effect := range c.Hooks.List {
 				// _cleanup and _component are the same property (__c) in the dist build: only functions run
 				if js.IsFunction(effect.Cleanup) {
-					js.Call(effect.Cleanup, "n.__c")
+					preact.CallMethod(effect.Cleanup, effect, "n.__c")
 				}
 			}
 
@@ -375,7 +375,7 @@ func Lazy(loader any) *preact.Func {
 			}, func(e any) {
 				err = e
 				resolved = true
-			}, "(intermediate value).then")
+			}, "e.then")
 		}
 
 		if js.Truthy(err) {

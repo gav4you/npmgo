@@ -405,7 +405,7 @@ func subscribe(provider any, c *Component, expr string) {
 		p.Sub(c)
 		return
 	}
-	js.Call(getProp(provider, "sub"), expr, c)
+	CallMethod(getProp(provider, "sub"), provider, expr, c)
 }
 
 // ProviderValue is provider.props.value for a context provider found in a global context.
@@ -818,7 +818,7 @@ func applyRef(ref, value any, vnode *VNode) {
 			}
 			hasRefUnmount := js.IsFunction(cleanup)
 			if hasRefUnmount {
-				callMethod(cleanup, ref, "n.__u")
+				CallMethod(cleanup, ref, "n.__u")
 			}
 
 			if !hasRefUnmount || !jsvalue.IsNullish(value) {

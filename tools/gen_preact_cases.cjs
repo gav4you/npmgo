@@ -2190,4 +2190,71 @@ hk('options._skipEffects: no effect is registered while it is set', {
     render(null), run,
   ],
 });
+// `this` of the functions preact calls as methods of an object: a Consumer's children function (its props), an
+// option that preact calls as options.name(...) (the options object; _diff, _render and diffed are read into a
+// variable first and called without one), an effect, a reducer and useErrorBoundary's callback (their hook slot; a
+// cleanup and a memo factory are called plainly), useSyncExternalStore's getSnapshot when the store is checked (the
+// store instance; plainly at render), an effect cleanup that Suspense runs for a suspended tree (the hook slot), and
+// a prop type checker (the propTypes object).
+core('this: a Consumer calls its children function as a method of its props', {
+  ctxs: [['theme', { default: 'light' }]],
+  steps: [render(h(consumer('theme'), { id: 'p' }, fn(['t'], h('i', null, v('t'), ' ', typeOf(self), ' ', str(get(self, 'id'))))))],
+});
+core('this: the options preact calls as methods of the options object, and those it calls plainly', {
+  steps: [
+    ...['vnode', 'diff', 'render', 'diffed', 'commit', 'unmount', 'root', 'event'].map(name =>
+      doo(api('setOption', name, fn(['x'], name === 'event' ? v('x') : U, [log_(typeOf(self), name + ' this')])))),
+    render(h(C('Btn'))), dispatch(node('root', 0), 'click'), render(null),
+  ],
+  comps: [['Btn', fc(h('button', { onClick: fn([], U) }, 'b'), null, { quiet: true })]],
+});
+hk('this: an effect, a reducer and an error boundary callback are called as methods of their hook slot', {
+  comps: [
+    ['T', fc(h('p', null, get(v('r'), 0)), [
+      let_('r', api('useReducer', fn(['s', 'a'], add(v('s'), v('a')), [log_(typeOf(self), 'reducer this')]), 0)),
+      do_(gset('dispatch', get(v('r'), 1))),
+      do_(api('useEffect', fn([], U, [log_(typeOf(self), 'effect this'), if_(g('slot'), [log_(eq(self, g('slot')), 'the same slot')]), do_(gset('slot', self))]))),
+      do_(api('useLayoutEffect', fn([], fn([], U, [log_(typeOf(self), 'cleanup this')]), [log_(typeOf(self), 'layout effect this')]))),
+      do_(api('useMemo', fn([], 1, [log_(typeOf(self), 'factory this')]), arr())),
+    ])],
+    ['Boom', fc(null, [throw_(err('boom'))])],
+    ['EB', fc(cond(get(v('eb'), 0), 'failed', h(C('Boom'))), [let_('eb', api('useErrorBoundary', fn(['e'], U, [log_(typeOf(self), 'boundary callback this')])))])],
+  ],
+  steps: [render(h(C('T'))), run, doo(call(g('dispatch'), 2)), flush, run, render(h(C('EB'))), flush, run],
+});
+cp('this: getSnapshot is called as a method of the store instance when the store is checked', {
+  comps: [['S', fc(h('p', null, v('x')), [
+    let_('x', api('useSyncExternalStore', fn(['cb'], fn([], U)), fn([], 'snap', [log_(cond(eq(typeOf(self), 'object'), cat('the instance, whose value is ', str(get(self, '__'))), typeOf(self)), 'getSnapshot this')]))),
+  ])]],
+  steps: [render(h(C('S'))), run],
+});
+cp('this: Suspense runs the effect cleanups of a suspended tree as methods of their hook slots', {
+  promises: [{ n: 'p' }],
+  comps: [['Eff', fc('eff', [do_(api('useEffect', fn([], fn([], U, [log_(typeOf(self), 'cleanup this')]), [log_('effect')]), arr()))])], ['S', suspender('p', 'S')],
+    ['App', cls({ render: m(Sus('fb', h(C('Eff'), null), cond(S('show'), h(C('S'), null), null))) }, { ctor: [pset(self, 'state', o({})), keep('app')] })]],
+  steps: [render(h(C('App'), null)), run, doo(mcall(g('app'), 'setState', o({ show: true }))), flush, run, doo(gset('ready_p', true)), resolve('p'), flush, flush, run],
+});
+dbg('this: a prop type checker is called as a method of the propTypes object', {
+  comps: [['P', fc('p', null, { propTypes: o({ a: fn(['props', 'name'], null, [log_(cat(typeOf(self), ' ', str(has(self, 'a')), ' ', v('name')), 'checker this')]) }) })]],
+  steps: [render(h(C('P'), { a: 1 }))],
+});
+
+// compat: a lazy loader that returns no promise. undefined has no then to read (and the loader is asked again at the
+// next render); a number or an object without a then method has none to call, and is then thrown itself, as the
+// promise would be.
+cp('lazy: a loader that returns no thenable', {
+  comps: [
+    ['LU', expr(api('lazy', fn([], U, [log_('the undefined loader is called')])))],
+    ['LN', expr(api('lazy', fn([], 5, [log_('the number loader is called')])))],
+    ['LO', expr(api('lazy', fn([], o({ then: 1 }), [log_('the object loader is called')])))],
+    ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ e: cat('caught ', str(v('e'))) })))], { ps: ['e'] }), render: m(cond(S('e'), S('e'), TP('children'))) }, { ctor: [pset(self, 'state', o({}))] })],
+  ],
+  steps: [
+    render(h(C('B'), { key: 1 }, Sus('wait', h(C('LU'))))), flush, dom(),
+    render(h(C('B'), { key: 2 }, Sus('wait', h(C('LU'))))), flush, dom(),
+    render(h(C('B'), { key: 3 }, Sus('wait', h(C('LN'))))), flush, dom(),
+    render(h(C('B'), { key: 4 }, Sus('wait', h(C('LN'))))), flush, dom(),
+    render(h(C('B'), { key: 5 }, Sus('wait', h(C('LO'))))), flush, dom(),
+  ],
+});
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

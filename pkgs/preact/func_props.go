@@ -92,10 +92,15 @@ func setAttached(handler any, l *Listeners, key string, at any) {
 	}
 }
 
-// callMethod is fn.call(this) (a method call such as ref._unmount()); expr names fn in V8's TypeError.
-func callMethod(fn, this any, expr string) any {
+// CallMethod is the method call this.name(args...) for the function fn that the property holds: a function value
+// that takes a receiver (a ThisCaller) gets this, a plain Go func has none. expr is the call's source text, for
+// V8's TypeError when fn is not a function. preact calls these as methods: a function ref's cleanup
+// (ref._unmount()), a Consumer's children (props.children(value)), a provider's sub, a thenable's then, and, in
+// the other entry points, an effect, a reducer and useErrorBoundary's callback (of their hook slot), a store's
+// getSnapshot (of the store instance) and a prop type checker (of the propTypes object).
+func CallMethod(fn, this any, expr string, args ...any) any {
 	if t, ok := fn.(ThisCaller); ok && !jsvalue.IsNull(fn) {
-		return t.CallThis(this)
+		return t.CallThis(this, args...)
 	}
-	return js.Call(fn, expr)
+	return js.Call(fn, expr, args...)
 }

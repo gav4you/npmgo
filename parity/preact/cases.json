@@ -91500,6 +91500,1578 @@
      "run": true
     }
    ]
+  },
+  {
+   "name": "core: this: a Consumer calls its children function as a method of its props",
+   "config": "core",
+   "ctxs": [
+    [
+     "theme",
+     {
+      "default": "light"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "consumer",
+       "n": "theme"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "p"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "fn",
+        "ps": [
+         "t"
+        ],
+        "ret": {
+         "$": "h",
+         "t": "i",
+         "p": null,
+         "c": [
+          {
+           "$": "var",
+           "n": "t"
+          },
+          " ",
+          {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          " ",
+          {
+           "$": "str",
+           "v": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "id"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: this: the options preact calls as methods of the options object, and those it calls plainly",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "vnode",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "vnode this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "diff",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "diff this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "render",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "render this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "diffed",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "diffed this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "commit",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "commit this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "unmount",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "unmount this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "root",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "root this"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "event",
+       {
+        "$": "fn",
+        "ps": [
+         "x"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          },
+          "label": "event this"
+         }
+        ],
+        "ret": {
+         "$": "var",
+         "n": "x"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Btn"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "render": null
+    }
+   ],
+   "comps": [
+    [
+     "Btn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        "b"
+       ]
+      },
+      "quiet": true
+     }
+    ]
+   ]
+  },
+  {
+   "name": "hooks: this: an effect, a reducer and an error boundary callback are called as methods of their hook slot",
+   "config": "hooks",
+   "comps": [
+    [
+     "T",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "r",
+        "v": {
+         "$": "api",
+         "f": "useReducer",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [
+            "s",
+            "a"
+           ],
+           "body": [
+            {
+             "log": {
+              "$": "typeof",
+              "v": {
+               "$": "this"
+              }
+             },
+             "label": "reducer this"
+            }
+           ],
+           "ret": {
+            "$": "add",
+            "a": {
+             "$": "var",
+             "n": "s"
+            },
+            "b": {
+             "$": "var",
+             "n": "a"
+            }
+           }
+          },
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "dispatch",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "r"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "typeof",
+              "v": {
+               "$": "this"
+              }
+             },
+             "label": "effect this"
+            },
+            {
+             "if": {
+              "$": "g",
+              "n": "slot"
+             },
+             "then": [
+              {
+               "log": {
+                "$": "eq",
+                "a": {
+                 "$": "this"
+                },
+                "b": {
+                 "$": "g",
+                 "n": "slot"
+                }
+               },
+               "label": "the same slot"
+              }
+             ]
+            },
+            {
+             "do": {
+              "$": "gset",
+              "n": "slot",
+              "v": {
+               "$": "this"
+              }
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "typeof",
+              "v": {
+               "$": "this"
+              }
+             },
+             "label": "layout effect this"
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "typeof",
+               "v": {
+                "$": "this"
+               }
+              },
+              "label": "cleanup this"
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useMemo",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "typeof",
+              "v": {
+               "$": "this"
+              }
+             },
+             "label": "factory this"
+            }
+           ],
+           "ret": 1
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "r"
+         },
+         "k": 0
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "boom"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "EB",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "eb",
+        "v": {
+         "$": "api",
+         "f": "useErrorBoundary",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [
+            "e"
+           ],
+           "body": [
+            {
+             "log": {
+              "$": "typeof",
+              "v": {
+               "$": "this"
+              }
+             },
+             "label": "boundary callback this"
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "eb"
+        },
+        "k": 0
+       },
+       "t": "failed",
+       "f": {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Boom"
+        },
+        "p": null,
+        "c": []
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "T"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "dispatch"
+      },
+      "a": [
+       2
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "EB"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "compat: this: getSnapshot is called as a method of the store instance when the store is checked",
+   "config": "compat",
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "x",
+        "v": {
+         "$": "api",
+         "f": "useSyncExternalStore",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [
+            "cb"
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          },
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cond",
+              "c": {
+               "$": "eq",
+               "a": {
+                "$": "typeof",
+                "v": {
+                 "$": "this"
+                }
+               },
+               "b": "object"
+              },
+              "t": {
+               "$": "cat",
+               "a": [
+                "the instance, whose value is ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "this"
+                  },
+                  "k": "__"
+                 }
+                }
+               ]
+              },
+              "f": {
+               "$": "typeof",
+               "v": {
+                "$": "this"
+               }
+              }
+             },
+             "label": "getSnapshot this"
+            }
+           ],
+           "ret": "snap"
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "var",
+         "n": "x"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "S"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "compat: this: Suspense runs the effect cleanups of a suspended tree as methods of their hook slots",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "Eff",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "effect"
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "typeof",
+               "v": {
+                "$": "this"
+               }
+              },
+              "label": "cleanup this"
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "eff"
+     }
+    ],
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "S"
+     }
+    ],
+    [
+     "App",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "value",
+           "n": "Suspense"
+          },
+          "p": {
+           "$": "obj",
+           "p": [
+            [
+             "fallback",
+             "fb"
+            ]
+           ]
+          },
+          "c": [
+           {
+            "$": "h",
+            "t": {
+             "$": "comp",
+             "n": "Eff"
+            },
+            "p": null,
+            "c": []
+           },
+           {
+            "$": "cond",
+            "c": {
+             "$": "get",
+             "o": {
+              "$": "get",
+              "o": {
+               "$": "this"
+              },
+              "k": "state"
+             },
+             "k": "show"
+            },
+            "t": {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "S"
+             },
+             "p": null,
+             "c": []
+            },
+            "f": null
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "app",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "App"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "app"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "show",
+          true
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_p",
+      "v": true
+     }
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "debug: this: a prop type checker is called as a method of the propTypes object",
+   "config": "debug",
+   "comps": [
+    [
+     "P",
+     {
+      "kind": "fn",
+      "ret": "p",
+      "propTypes": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         {
+          "$": "fn",
+          "ps": [
+           "props",
+           "name"
+          ],
+          "body": [
+           {
+            "log": {
+             "$": "cat",
+             "a": [
+              {
+               "$": "typeof",
+               "v": {
+                "$": "this"
+               }
+              },
+              " ",
+              {
+               "$": "str",
+               "v": {
+                "$": "has",
+                "o": {
+                 "$": "this"
+                },
+                "k": "a"
+               }
+              },
+              " ",
+              {
+               "$": "var",
+               "n": "name"
+              }
+             ]
+            },
+            "label": "checker this"
+           }
+          ],
+          "ret": null
+         }
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "P"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: lazy: a loader that returns no thenable",
+   "config": "compat",
+   "comps": [
+    [
+     "LU",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "lazy",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "body": [
+          {
+           "log": "the undefined loader is called"
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "LN",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "lazy",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "body": [
+          {
+           "log": "the number loader is called"
+          }
+         ],
+         "ret": 5
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "LO",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "lazy",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "body": [
+          {
+           "log": "the object loader is called"
+          }
+         ],
+         "ret": {
+          "$": "obj",
+          "p": [
+           [
+            "then",
+            1
+           ]
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                {
+                 "$": "cat",
+                 "a": [
+                  "caught ",
+                  {
+                   "$": "str",
+                   "v": {
+                    "$": "var",
+                    "n": "e"
+                   }
+                  }
+                 ]
+                }
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "f": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "props"
+           },
+           "k": "children"
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "key",
+         1
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "wait"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "LU"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "key",
+         2
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "wait"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "LU"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "key",
+         3
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "wait"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "LN"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "key",
+         4
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "wait"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "LN"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "key",
+         5
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "wait"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "LO"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
   }
  ]
 }

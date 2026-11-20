@@ -55,7 +55,7 @@ func CallThen(v any, onFulfilled, onRejected func(any), expr string) {
 			return
 		}
 	}
-	js.Call(getProp(v, "then"), expr, onFulfilled, onRejected)
+	CallMethod(getProp(v, "then"), v, expr, onFulfilled, onRejected)
 }
 
 // CallJS calls the then method: then(onFulfilled, onRejected) on the promise or thenable (a non-function handler

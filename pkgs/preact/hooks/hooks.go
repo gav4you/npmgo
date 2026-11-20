@@ -297,7 +297,7 @@ func UseReducer(reducer, initialState any, init ...any) []any {
 			} else {
 				currentValue = js.Get(hookState.Value, "0")
 			}
-			nextValue := js.Call(hookState.Reducer, "i.t", currentValue, action)
+			nextValue := preact.CallMethod(hookState.Reducer, hookState, "i.t", currentValue, action)
 
 			if !js.Same(currentValue, nextValue) {
 				hookState.NextValue = []any{nextValue, js.Get(hookState.Value, "1")}
@@ -539,7 +539,7 @@ func UseErrorBoundary(cb ...any) []any {
 	if c.ComponentDidCatch == nil {
 		c.ComponentDidCatch = func(err, errorInfo any) {
 			if js.Truthy(state.Value) {
-				js.Call(state.Value, "u.__", err, errorInfo)
+				preact.CallMethod(state.Value, state, "u.__", err, errorInfo)
 			}
 			js.Call(errState[1], "o[1]", err)
 		}
@@ -651,11 +651,11 @@ func invokeCleanupOf(cb any) {
 	}
 }
 
-// invokeEffect invokes a hook's effect. A hook call can introduce a call to render which creates a new root,
-// this will call options.vnode and move the currentComponent away.
+// invokeEffect invokes a hook's effect (hook._value(), a method call of the hook slot). A hook call can introduce
+// a call to render which creates a new root, this will call options.vnode and move the currentComponent away.
 func invokeEffect(hook *preact.HookState) {
 	comp, undef := currentComponent, componentUndefined
-	hook.Cleanup = js.Call(hook.Value, "n.__")
+	hook.Cleanup = preact.CallMethod(hook.Value, hook, "n.__")
 	currentComponent, componentUndefined = comp, undef
 }
 

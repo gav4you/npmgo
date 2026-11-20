@@ -236,7 +236,7 @@ func checkPropTypes(typeSpecs, values any, location, componentName string, getSt
 					err = preact.Caught(r)
 				}
 			}()
-			err = js.Call(js.Get(typeSpecs, typeSpecName), "n[o]", values, typeSpecName, componentName, location, nil,
+			err = preact.CallMethod(js.Get(typeSpecs, typeSpecName), typeSpecs, "n[o]", values, typeSpecName, componentName, location, nil,
 				reactPropTypesSecret)
 		}()
 		if js.Truthy(err) {
@@ -451,7 +451,7 @@ func beforeDiff(vnode *preact.VNode) {
 				// the whole try block: a lazy component that loaded nothing returns null, whose display name
 				// cannot be read, and that too is caught
 				if _, threw := tryCatch(func() {
-					lazyVNode := js.Call(vnode.Type, "n.type")
+					lazyVNode := preact.CallMethod(vnode.Type, vnode, "n.type")
 					lazyPropTypes[js.Identity(vnode.Type)] = true
 					ConsoleWarn(m + "Component wrapped in lazy() is " + GetDisplayName(lazyVNode))
 				}); threw {

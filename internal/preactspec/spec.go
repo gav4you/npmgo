@@ -1424,7 +1424,15 @@ func (env *Env) setOption(name string, value any) {
 	o := preact.Options
 	env.options[name] = value
 	none := jsvalue.IsNullish(value)
-	call := func(args ...any) any { return env.call(value, jsvalue.Undefined{}, args) }
+	// preact reads _diff, _render and diffed into a variable and calls that; the other options it calls as
+	// methods of the options object (as it does the two schedulers, through `(prevDebounce || defer)(process)`,
+	// without one).
+	var this any = o
+	switch name {
+	case "diff", "render", "diffed", "debounceRendering", "requestAnimationFrame":
+		this = jsvalue.Undefined{}
+	}
+	call := func(args ...any) any { return env.call(value, this, args) }
 	vnodeFn := func() func(*preact.VNode) {
 		if none {
 			return nil

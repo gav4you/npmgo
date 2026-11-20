@@ -49,7 +49,7 @@ func then(value any, onFulfilled, onRejected func(any) any) any {
 	if p, ok := value.(*jspromise.Promise); ok && p != nil {
 		return p.Then(onFulfilled, onRejected)
 	}
-	return js.Call(preact.ThenOf(value), "i.then", onFulfilled, onRejected)
+	return preact.CallMethod(preact.ThenOf(value), value, "i.then", onFulfilled, onRejected)
 }
 
 // resolved is Promise.resolve().
