@@ -871,7 +871,7 @@ these differences):
 - Functions have no source text: where JavaScript would stringify a function (an `<option>` /
   `<textarea>` function child, `String(fn)` in the `use()` error) Go prints a placeholder.
 - Vnodes and component instances are Go structs: `VNode.Keys` (for-in over a vnode) lists the properties other entry
-  points add in a fixed order (`__source`, `__self`, `__o`, `$typeof`, `containerInfo`, `__m`; JavaScript lists them in
+  points add in a fixed order (`__source`, `__self`, `__o`, `$$typeof`, `containerInfo`, `__m`; JavaScript lists them in
   the order they were set), `__source` and `__self` exist together (debug sets them independently), lifecycle methods are
   fields of the instance (JavaScript has a class's methods on its prototype), and the private state of compat's
   Suspense and SuspenseList instances (`__u`, `o`, `__b`, `i`, `l`) is not readable as properties of the instance. A
