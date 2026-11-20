@@ -979,4 +979,52 @@ hk('hooks: effects of a component unmounted before the paint', {
   steps: [render(h(C('U'), null)), render(null), run],
 });
 
+// ==== jsx-runtime ===================================================================================================
+const jx = (name, c) => add_('jsx', name, c);
+const jsx = (...a) => api('jsx', ...a);
+jx('jsx: props object is the vnode props, ref is copied out', {
+  comps: [['D', fc(null, null, { defaultProps: o({ a: 'da', b: 'db' }) })]],
+  steps: [
+    doo(gset('p', o({ id: 'x', children: 'c' }))), doo(gset('v', jsx('div', g('p'), 'k'))), vdump(g('v')), logs(eq(get(g('v'), 'props'), g('p'))),
+    logs(get(g('v'), '__source')), logs(has(g('v'), '__self')),
+    doo(gset('r', o({ ref: 'theRef', id: 'y' }))), doo(gset('w', api('jsxs', 'p', g('r')))), logs(g('w')), logs(eq(get(g('w'), 'props'), g('r'))),
+    doo(gset('q', o({ b: U }))), doo(gset('dv', api('jsxDEV', C('D'), g('q'), U, false, o({ fileName: 'f.js', lineNumber: 3 }), 'self'))), logs(g('dv')), logs(g('q')),
+    logs(get(g('dv'), '__source')), logs(get(g('dv'), '__self')),
+    logs(jsx('i', null)), logs(jsx('i', U, 0)), logs(jsx('i', false)),
+  ],
+});
+jx('jsx: vnodes render and get negative originals', {
+  spy: ['vnode'],
+  steps: [render(jsx('ul', o({ children: arr(jsx('li', o({ children: 'a' }), 'a'), jsx('li', o({ children: 'b' }), 'b')) }))), render(jsx('ul', o({ children: arr(jsx('li', o({ children: 'b' }), 'b'), jsx('li', o({ children: 'a' }), 'a')) }))), vdump(jsx('b', null)), vdump(h('i', null))],
+});
+jx('jsx: components and Fragment', {
+  comps: [['Hello', fc(jsx(val('Fragment'), o({ children: arr('hi ', P('name')) })))]],
+  steps: [render(jsx(C('Hello'), o({ name: 'there' }))), render(jsx('div', o({ ref: fn(['el'], U, [log_(v('el'), 'ref')]), children: 'r' })))],
+});
+jx('jsx: props that are not objects', { steps: [doo(jsx('i', 'str')), doo(jsx('i', 5))] });
+jx('jsxTemplate: a fragment keyed by its id', {
+  steps: [doo(gset('t', api('jsxTemplate', arr('<p>', '</p>'), 'x', 1))), logs(g('t')), vdump(g('t'))],
+});
+jx('jsxAttr: values', { steps: [
+  logs(api('jsxAttr', 'id', 'a"b&c<d>')), logs(api('jsxAttr', 'disabled', true)), logs(api('jsxAttr', 'x', false)), logs(api('jsxAttr', 'x', null)),
+  logs(api('jsxAttr', 'x', U)), logs(api('jsxAttr', 'x', 0)), logs(api('jsxAttr', 'x', num('-0'))), logs(api('jsxAttr', 'x', 1.5e21)), logs(api('jsxAttr', 'x', fn([], 1))),
+  logs(api('jsxAttr', 'x', o({}))), logs(api('jsxAttr', 'x', arr(1))), logs(api('jsxAttr', 'key', 'k')), logs(api('jsxAttr', 'ref', 'r')),
+  logs(api('jsxAttr', 'x', o({ valueOf: fn([], 'unwrapped') }))), logs(api('jsxAttr', 'x', big('7'))), logs(api('jsxAttr', 'x', '')),
+] });
+jx('jsxAttr: style objects', { steps: [
+  logs(api('jsxAttr', 'style', o({ color: 'red', fontSize: 12, lineHeight: 1.5, WebkitTransition: 'none', '--custom': 4, msFlex: 1, zIndex: 2, empty: '', nil: null, gridColumn: 2, flex: 1 }))),
+  logs(api('jsxAttr', 'style', o({ fontSize: 3 }))), logs(api('jsxAttr', 'style', o({}))), logs(api('jsxAttr', 'style', 'color: red')), logs(api('jsxAttr', 'style', o({ content: '"&<' }))),
+  logs(api('jsxAttr', 'style', null)),
+] });
+jx('jsxAttr: options.attr', { steps: [
+  doo(api('setOption', 'attr', fn(['name', 'value'], cond(eq(v('name'), 'custom'), 'custom="from option"', U), [log_(cat('attr ', v('name')))]))),
+  logs(api('jsxAttr', 'custom', 1)), logs(api('jsxAttr', 'other', 2)),
+] });
+jx('jsxEscape: values', { steps: [
+  logs(api('jsxEscape', 'a<b&"c"')), logs(api('jsxEscape', null)), logs(api('jsxEscape', U)), logs(api('jsxEscape', true)), logs(api('jsxEscape', fn([], 1))),
+  logs(api('jsxEscape', 3)), logs(api('jsxEscape', h('b', null))), logs(api('jsxEscape', o({ a: 1 }))),
+  doo(gset('a', arr('<', arr('&', null), false, h('i', null)))), logs(api('jsxEscape', g('a'))), logs(g('a')),
+] });
+jx('jsxEscape: a symbol throws', { steps: [doo(api('jsxEscape', sym('s')))] });
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

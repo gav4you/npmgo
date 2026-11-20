@@ -4061,6 +4061,169 @@
     "end t=36",
     "dom root: <div id=\"root\"></div>"
    ]
+  },
+  {
+   "name": "jsx: jsx: props object is the vnode props, ref is copied out",
+   "trace": [
+    "vdump {V(\"div\" key=\"k\" {\"id\":\"x\",\"children\":\"c\"}) depth=0 index=-1 flags=0 original=-1 dom=null children=null}",
+    "log true",
+    "log undefined",
+    "log true",
+    "log V(\"p\" ref=\"theRef\" {\"id\":\"y\"})",
+    "log false",
+    "log V(D {\"b\":\"db\",\"a\":\"da\"})",
+    "log {\"b\":\"db\",\"a\":\"da\"}",
+    "log {\"fileName\":\"f.js\",\"lineNumber\":3}",
+    "log \"self\"",
+    "log V(\"i\" {})",
+    "log V(\"i\" key=0 {})",
+    "log V(\"i\" {})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsx: vnodes render and get negative originals",
+   "trace": [
+    "opt.vnode \"li\"#\"a\"",
+    "opt.vnode \"li\"#\"b\"",
+    "opt.vnode \"ul\"",
+    "opt.vnode Fragment",
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "opt.vnode #text",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "opt.vnode #text",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "opt.vnode \"li\"#\"b\"",
+    "opt.vnode \"li\"#\"a\"",
+    "opt.vnode \"ul\"",
+    "opt.vnode Fragment",
+    "opt.vnode #text",
+    "opt.vnode #text",
+    "#4.insertBefore(#5, null)",
+    "opt.vnode \"b\"",
+    "vdump {V(\"b\" {}) depth=0 index=-1 flags=0 original=-7 dom=null children=null}",
+    "opt.vnode \"i\"",
+    "vdump {V(\"i\" {}) depth=0 index=-1 flags=0 original=7 dom=null children=null}",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>b</li><li>a</li></ul></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsx: components and Fragment",
+   "trace": [
+    "render Hello {\"name\":\"there\"}",
+    "text #4 \"hi \"",
+    "#3.insertBefore(#4, null)",
+    "text #5 \"there\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#4)",
+    "#3.removeChild(#5)",
+    "create #6 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"r\"",
+    "#6.insertBefore(#7, null)",
+    "#3.insertBefore(#6, null)",
+    "log ref #6",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>r</div></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsx: props that are not objects",
+   "trace": [
+    "throws TypeError(Cannot use 'in' operator to search for 'ref' in str)",
+    "throws TypeError(Cannot use 'in' operator to search for 'ref' in 5)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxTemplate: a fragment keyed by its id",
+   "trace": [
+    "log V(Fragment key=-1 {\"tpl\":[\"<p>\",\"</p>\"],\"exprs\":[\"x\",1]})",
+    "vdump {V(Fragment key=-1 {\"tpl\":[\"<p>\",\"</p>\"],\"exprs\":[\"x\",1]}) depth=0 index=-1 flags=0 original=-1 dom=null children=null}",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: values",
+   "trace": [
+    "log \"id=\\\"a&quot;b&amp;c&lt;d>\\\"\"",
+    "log \"disabled\"",
+    "log \"\"",
+    "log \"\"",
+    "log \"\"",
+    "log \"x=\\\"0\\\"\"",
+    "log \"x=\\\"0\\\"\"",
+    "log \"x=\\\"1.5e+21\\\"\"",
+    "log \"\"",
+    "log \"\"",
+    "log \"\"",
+    "log \"\"",
+    "log \"\"",
+    "log \"x=\\\"unwrapped\\\"\"",
+    "log \"x=\\\"7\\\"\"",
+    "log \"x=\\\"\\\"\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: style objects",
+   "trace": [
+    "log \"style=\\\"color:red;font-size:12px;line-height:1.5px;-webkit-transition:none;--custom:4;ms-flex:1;z-index:2;grid-column:2;flex:1;\\\"\"",
+    "log \"style=\\\"font-size:3px;\\\"\"",
+    "log \"style=\\\"\\\"\"",
+    "log \"style=\\\"color: red\\\"\"",
+    "log \"style=\\\"content:&quot;&amp;&lt;;\\\"\"",
+    "log \"style=\\\"\\\"\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: options.attr",
+   "trace": [
+    "log \"attr custom\"",
+    "log \"custom=\\\"from option\\\"\"",
+    "log \"attr other\"",
+    "log \"other=\\\"2\\\"\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxEscape: values",
+   "trace": [
+    "log \"a&lt;b&amp;&quot;c&quot;\"",
+    "log null",
+    "log null",
+    "log null",
+    "log null",
+    "log \"3\"",
+    "log V(\"b\" {})",
+    "log \"[object Object]\"",
+    "log [\"&lt;\",[\"&amp;\",null],null,V(\"i\" {})]",
+    "log [\"&lt;\",[\"&amp;\",null],null,V(\"i\" {})]",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxEscape: a symbol throws",
+   "trace": [
+    "throws TypeError(Cannot convert a Symbol value to a string)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
   }
  ]
 }

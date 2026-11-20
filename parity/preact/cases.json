@@ -22782,6 +22782,1164 @@
      "run": true
     }
    ]
+  },
+  {
+   "name": "jsx: jsx: props object is the vnode props, ref is copied out",
+   "config": "jsx",
+   "comps": [
+    [
+     "D",
+     {
+      "kind": "fn",
+      "ret": null,
+      "defaultProps": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         "da"
+        ],
+        [
+         "b",
+         "db"
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "p",
+      "v": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "x"
+        ],
+        [
+         "children",
+         "c"
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "api",
+       "f": "jsx",
+       "a": [
+        "div",
+        {
+         "$": "g",
+         "n": "p"
+        },
+        "k"
+       ]
+      }
+     }
+    },
+    {
+     "vdump": {
+      "$": "g",
+      "n": "v"
+     }
+    },
+    {
+     "log": {
+      "$": "eq",
+      "a": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "v"
+       },
+       "k": "props"
+      },
+      "b": {
+       "$": "g",
+       "n": "p"
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "__source"
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "__self"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "r",
+      "v": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "theRef"
+        ],
+        [
+         "id",
+         "y"
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "w",
+      "v": {
+       "$": "api",
+       "f": "jsxs",
+       "a": [
+        "p",
+        {
+         "$": "g",
+         "n": "r"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "w"
+     }
+    },
+    {
+     "log": {
+      "$": "eq",
+      "a": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "w"
+       },
+       "k": "props"
+      },
+      "b": {
+       "$": "g",
+       "n": "r"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "q",
+      "v": {
+       "$": "obj",
+       "p": [
+        [
+         "b",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "dv",
+      "v": {
+       "$": "api",
+       "f": "jsxDEV",
+       "a": [
+        {
+         "$": "comp",
+         "n": "D"
+        },
+        {
+         "$": "g",
+         "n": "q"
+        },
+        {
+         "$": "undef"
+        },
+        false,
+        {
+         "$": "obj",
+         "p": [
+          [
+           "fileName",
+           "f.js"
+          ],
+          [
+           "lineNumber",
+           3
+          ]
+         ]
+        },
+        "self"
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "dv"
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "q"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "dv"
+      },
+      "k": "__source"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "dv"
+      },
+      "k": "__self"
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "i",
+       null
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "i",
+       {
+        "$": "undef"
+       },
+       0
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "i",
+       false
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsx: vnodes render and get negative originals",
+   "config": "jsx",
+   "spy": [
+    "vnode"
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "ul",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "children",
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "api",
+             "f": "jsx",
+             "a": [
+              "li",
+              {
+               "$": "obj",
+               "p": [
+                [
+                 "children",
+                 "a"
+                ]
+               ]
+              },
+              "a"
+             ]
+            },
+            {
+             "$": "api",
+             "f": "jsx",
+             "a": [
+              "li",
+              {
+               "$": "obj",
+               "p": [
+                [
+                 "children",
+                 "b"
+                ]
+               ]
+              },
+              "b"
+             ]
+            }
+           ]
+          }
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "ul",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "children",
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "api",
+             "f": "jsx",
+             "a": [
+              "li",
+              {
+               "$": "obj",
+               "p": [
+                [
+                 "children",
+                 "b"
+                ]
+               ]
+              },
+              "b"
+             ]
+            },
+            {
+             "$": "api",
+             "f": "jsx",
+             "a": [
+              "li",
+              {
+               "$": "obj",
+               "p": [
+                [
+                 "children",
+                 "a"
+                ]
+               ]
+              },
+              "a"
+             ]
+            }
+           ]
+          }
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "vdump": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "b",
+       null
+      ]
+     }
+    },
+    {
+     "vdump": {
+      "$": "h",
+      "t": "i",
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsx: components and Fragment",
+   "config": "jsx",
+   "comps": [
+    [
+     "Hello",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "api",
+       "f": "jsx",
+       "a": [
+        {
+         "$": "value",
+         "n": "Fragment"
+        },
+        {
+         "$": "obj",
+         "p": [
+          [
+           "children",
+           {
+            "$": "arr",
+            "items": [
+             "hi ",
+             {
+              "$": "get",
+              "o": {
+               "$": "var",
+               "n": "props"
+              },
+              "k": "name"
+             }
+            ]
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       {
+        "$": "comp",
+        "n": "Hello"
+       },
+       {
+        "$": "obj",
+        "p": [
+         [
+          "name",
+          "there"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "div",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "ref",
+          {
+           "$": "fn",
+           "ps": [
+            "el"
+           ],
+           "body": [
+            {
+             "log": {
+              "$": "var",
+              "n": "el"
+             },
+             "label": "ref"
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ],
+         [
+          "children",
+          "r"
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsx: props that are not objects",
+   "config": "jsx",
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "i",
+       "str"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "jsx",
+      "a": [
+       "i",
+       5
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxTemplate: a fragment keyed by its id",
+   "config": "jsx",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "t",
+      "v": {
+       "$": "api",
+       "f": "jsxTemplate",
+       "a": [
+        {
+         "$": "arr",
+         "items": [
+          "<p>",
+          "</p>"
+         ]
+        },
+        "x",
+        1
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "t"
+     }
+    },
+    {
+     "vdump": {
+      "$": "g",
+      "n": "t"
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: values",
+   "config": "jsx",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "id",
+       "a\"b&c<d>"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "disabled",
+       true
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       false
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       null
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       0
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "num",
+        "v": "-0"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       1.5e+21
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "fn",
+        "ps": [],
+        "ret": 1
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "obj",
+        "p": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "arr",
+        "items": [
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "key",
+       "k"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "ref",
+       "r"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "valueOf",
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": "unwrapped"
+          }
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       {
+        "$": "big",
+        "v": "7"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "x",
+       ""
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: style objects",
+   "config": "jsx",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "color",
+          "red"
+         ],
+         [
+          "fontSize",
+          12
+         ],
+         [
+          "lineHeight",
+          1.5
+         ],
+         [
+          "WebkitTransition",
+          "none"
+         ],
+         [
+          "--custom",
+          4
+         ],
+         [
+          "msFlex",
+          1
+         ],
+         [
+          "zIndex",
+          2
+         ],
+         [
+          "empty",
+          ""
+         ],
+         [
+          "nil",
+          null
+         ],
+         [
+          "gridColumn",
+          2
+         ],
+         [
+          "flex",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "fontSize",
+          3
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       "color: red"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "content",
+          "\"&<"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       null
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: options.attr",
+   "config": "jsx",
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "attr",
+       {
+        "$": "fn",
+        "ps": [
+         "name",
+         "value"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "cat",
+           "a": [
+            "attr ",
+            {
+             "$": "var",
+             "n": "name"
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "cond",
+         "c": {
+          "$": "eq",
+          "a": {
+           "$": "var",
+           "n": "name"
+          },
+          "b": "custom"
+         },
+         "t": "custom=\"from option\"",
+         "f": {
+          "$": "undef"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "custom",
+       1
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "other",
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxEscape: values",
+   "config": "jsx",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       "a<b&\"c\""
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       null
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       true
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "ret": 1
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       3
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       {
+        "$": "h",
+        "t": "b",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "a",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "a",
+      "v": {
+       "$": "arr",
+       "items": [
+        "<",
+        {
+         "$": "arr",
+         "items": [
+          "&",
+          null
+         ]
+        },
+        false,
+        {
+         "$": "h",
+         "t": "i",
+         "p": null,
+         "c": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       {
+        "$": "g",
+        "n": "a"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxEscape: a symbol throws",
+   "config": "jsx",
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "jsxEscape",
+      "a": [
+       {
+        "$": "sym",
+        "d": "s"
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

@@ -1382,6 +1382,11 @@ func (env *Env) setOption(name string, value any) {
 		if !none {
 			o.Event = func(e any) any { return call(e) }
 		}
+	case "attr":
+		o.Attr = nil
+		if !none {
+			o.Attr = func(name string, v any) any { return call(name, v) }
+		}
 	case "debounceRendering", "requestAnimationFrame":
 		var f func(cb func())
 		if !none {
