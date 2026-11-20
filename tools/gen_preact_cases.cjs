@@ -2103,4 +2103,47 @@ dbg('the devtools hook receives preact\'s options, Fragment and Component', { de
     core('components: seeded tree ' + c, { comps: [['T', T]], steps });
   }
 }
+// hooks: seeded trees of one function component with state, a memo, a layout effect and an effect (each with a
+// cleanup, keyed on the state); between renders of a new random forest over the same ids, random setters are
+// called (several before one flush, those of unmounted components too), and the clock runs only sometimes, so
+// that effects are still pending when the next render or unmount comes.
+{
+  let seed = 314159;
+  const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  const tag = (what) => cat(what, ' ', P('id'), ':', str(get(v('s'), 0)));
+  const F = fc(cond(P('frag'), arr(cat(P('id'), ':', str(get(v('s'), 0)), '/', str(v('m'))), map(P('kids'), fn(['k'], h(C('F'), op(['key', get(v('k'), 'id')], ['id', get(v('k'), 'id')], ['frag', get(v('k'), 'frag')], ['kids', get(v('k'), 'kids')]))))),
+    h('div', null, cat(P('id'), ':', str(get(v('s'), 0)), '/', str(v('m'))), map(P('kids'), fn(['k'], h(C('F'), op(['key', get(v('k'), 'id')], ['id', get(v('k'), 'id')], ['frag', get(v('k'), 'frag')], ['kids', get(v('k'), 'kids')])))))), [
+    let_('s', api('useState', 0)),
+    do_(psetx(g('set'), P('id'), get(v('s'), 1))),
+    let_('m', api('useMemo', fn([], mul(get(v('s'), 0), 10), [log_(tag('memo'))]), arr(get(v('s'), 0)))),
+    do_(api('useLayoutEffect', fn([], fn([], U, [log_(tag('layout cleanup'))]), [log_(tag('layout'))]), arr(get(v('s'), 0)))),
+    do_(api('useEffect', fn([], fn([], U, [log_(tag('effect cleanup'))]), [log_(tag('effect'))]), arr(get(v('s'), 0)))),
+  ], { quiet: true });
+  const mk = (pool, depth) => {
+    const id = pool.splice(rnd(pool.length), 1)[0];
+    const node = { id, frag: rnd(3) === 0, kids: [] };
+    if (depth < 2) for (let n = rnd(3); n > 0 && pool.length; n--) node.kids.push(mk(pool, depth + 1));
+    return node;
+  };
+  const toExpr = n => o({ id: n.id, frag: n.frag, kids: arr(...n.kids.map(toExpr)) });
+  const idsOf = n => [n.id].concat(...n.kids.map(idsOf));
+  for (let c = 1; c <= 10; c++) {
+    const steps = [doo(gset('set', o({})))];
+    const mounted = [];
+    for (let r = 0; r < 4; r++) {
+      const pool = 'abcdef'.split('');
+      const roots = [];
+      for (let n = 1 + rnd(2); n > 0 && pool.length; n--) roots.push(mk(pool, 0));
+      steps.push(render(h('main', null, ...roots.map(n => h(C('F'), op(['key', n.id], ['id', n.id], ['frag', n.frag], ['kids', arr(...n.kids.map(toExpr))]))))));
+      for (const n of roots) for (const id of idsOf(n)) if (!mounted.includes(id)) mounted.push(id);
+      if (rnd(3) > 0) steps.push(run);
+      for (let ops = rnd(3); ops > 0; ops--) {
+        for (let k = 1 + rnd(2); k > 0; k--) steps.push(doo(call(get(g('set'), mounted[rnd(mounted.length)]), [1, 2, 3, fn(['x'], add(v('x'), 1))][rnd(4)])));
+        steps.push(rnd(2) ? flush : run);
+      }
+      steps.push(dom());
+    }
+    hk('hooks: seeded tree ' + c, { comps: [['F', F]], steps });
+  }
+}
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');
