@@ -14432,6 +14432,65 @@
     "end t=0",
     "dom root: <div id=\"root\"></div>"
    ]
+  },
+  {
+   "name": "hooks: useImperativeHandle: a ref that is an array is spread into the dependencies",
+   "trace": [
+    "render I {\"x\":\"a\"}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"handle created\"",
+    "render I {\"x\":\"a\"}",
+    "render I {\"x\":\"b\"}",
+    "#5.data = \"b\"",
+    "log \"handle created\"",
+    "#3.removeChild(#4)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: nesting: a child component that rendered nothing because it threw has no DOM children to check",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "render Boom {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "B.componentDidCatch(Error(boom), {\"componentStack\":\"  in Boom\\n  in B\\n\"})",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"i\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "B.render({}, {\"failed\":true}, {})",
+    "#3.removeChild(#4)",
+    "text #7 \"failed\"",
+    "#3.insertBefore(#7, null)",
+    "uncaught Error(boom)",
+    "dom root: <div id=\"root\">failed</div>",
+    "end t=1",
+    "dom root: <div id=\"root\">failed</div>"
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: children that are the same number share one entry, and the list waits for the other for ever",
+   "trace": [
+    "text #4 \"7\"",
+    "#3.insertBefore(#4, null)",
+    "text #5 \"7\"",
+    "#3.insertBefore(#5, null)",
+    "render S {}",
+    "create #6 div",
+    "text #7 \"wait\"",
+    "#3.insertBefore(#7, null)",
+    "dom root: <div id=\"root\">77wait</div>",
+    "dom root: <div id=\"root\">77wait</div>",
+    "end t=0",
+    "dom root: <div id=\"root\">77wait</div>"
+   ]
   }
  ]
 }

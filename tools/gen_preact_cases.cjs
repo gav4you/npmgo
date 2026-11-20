@@ -2372,4 +2372,24 @@ cp('scheduler: unstable_runWithPriority calls the callback without arguments and
 cp('scheduler: unstable_now is a clock in milliseconds that does not run backwards', {
   steps: [logs(typeOf(api('scheduler.unstable_now'))), logs(lt(api('scheduler.unstable_now'), 0)), logs(gt(api('scheduler.unstable_now'), api('scheduler.unstable_now')))],
 });
+// three branches the coverage of the merged configurations showed no case took
+hk('useImperativeHandle: a ref that is an array is spread into the dependencies', {
+  comps: [['I', fc(h('p', null, P('x')), [do_(api('useImperativeHandle', arr(P('x')), fn([], o({}), [log_('handle created')]), arr(1)))])]],
+  steps: [render(h(C('I'), { x: 'a' })), render(h(C('I'), { x: 'a' })), render(h(C('I'), { x: 'b' })), render(null)],
+});
+dbg('nesting: a child component that rendered nothing because it threw has no DOM children to check', {
+  comps: [
+    ['Boom', fc(h('div', null, 'never'), [throw_(err('boom'))])],
+    ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ failed: true })))], { ps: ['e'] }), render: m(cond(S('failed'), 'failed', h('p', null, h(C('Boom')), h('i', null, 'i')))) }, { ctor: [pset(self, 'state', o({}))] })],
+  ],
+  steps: [render(h(C('B'))), flush, run, dom()],
+});
+cp('SuspenseList: children that are the same number share one entry, and the list waits for the other for ever', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'loaded')]],
+  steps: [
+    render(h(val('SuspenseList'), { revealOrder: 'forwards' }, 7, 7, Sus('wait', h(C('S'))))), flush, dom(),
+    doo(gset('ready_p', true)), resolve('p'), flush, flush, run, dom(),
+  ],
+});
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

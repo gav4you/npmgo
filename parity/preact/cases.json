@@ -95398,6 +95398,399 @@
      }
     }
    ]
+  },
+  {
+   "name": "hooks: useImperativeHandle: a ref that is an array is spread into the dependencies",
+   "config": "hooks",
+   "comps": [
+    [
+     "I",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useImperativeHandle",
+         "a": [
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "props"
+             },
+             "k": "x"
+            }
+           ]
+          },
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "handle created"
+            }
+           ],
+           "ret": {
+            "$": "obj",
+            "p": []
+           }
+          },
+          {
+           "$": "arr",
+           "items": [
+            1
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "x"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "x",
+         "a"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "x",
+         "a"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "I"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "x",
+         "b"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": null
+    }
+   ]
+  },
+  {
+   "name": "debug: nesting: a child component that rendered nothing because it threw has no DOM children to check",
+   "config": "debug",
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "boom"
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "div",
+       "p": null,
+       "c": [
+        "never"
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "failed",
+                true
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "failed"
+          },
+          "t": "failed",
+          "f": {
+           "$": "h",
+           "t": "p",
+           "p": null,
+           "c": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Boom"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "h",
+             "t": "i",
+             "p": null,
+             "c": [
+              "i"
+             ]
+            }
+           ]
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: children that are the same number share one entry, and the list waits for the other for ever",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "loaded"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "SuspenseList"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "revealOrder",
+         "forwards"
+        ]
+       ]
+      },
+      "c": [
+       7,
+       7,
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "wait"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "S"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_p",
+      "v": true
+     }
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
   }
  ]
 }
