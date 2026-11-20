@@ -13870,6 +13870,50 @@
     "end t=180",
     "dom root: <div id=\"root\"><main>b:0/0e:0/0c:0/0a:0/0</main></div>"
    ]
+  },
+  {
+   "name": "hooks: layout effects: a second throw in one commit clears no callbacks",
+   "trace": [
+    "new B {\"children\":[V(A {}),V(Y {}),V(Z {})]}",
+    "B.render({\"children\":[V(A {}),V(Y {}),V(Z {})]}, {}, {})",
+    "render A {}",
+    "create #4 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "render Y {}",
+    "create #6 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"y\"",
+    "#6.insertBefore(#7, null)",
+    "#3.insertBefore(#6, null)",
+    "render Z {}",
+    "create #8 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #9 \"z\"",
+    "#8.insertBefore(#9, null)",
+    "#3.insertBefore(#8, null)",
+    "render T {\"boom\":false}",
+    "create #10 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #11 \"t\"",
+    "#10.insertBefore(#11, null)",
+    "#3.insertBefore(#10, null)",
+    "log \"A layout\"",
+    "B.componentDidCatch(Error(A boom), {})",
+    "B.render({\"children\":[V(A {}),V(Y {}),V(Z {})]}, {}, {})",
+    "render A {}",
+    "render Y {}",
+    "render Z {}",
+    "render T {\"boom\":true}",
+    "log nested render threw \"T boom\"",
+    "log \"Y layout\"",
+    "B.componentDidCatch(Error(Y boom), {})",
+    "log \"Z layout\"",
+    "B.componentDidCatch(TypeError(n.call is not a function), {})",
+    "B.componentDidCatch(TypeError(n.call is not a function), {})",
+    "B.render({\"children\":[V(A {}),V(Y {}),V(Z {})]}, {\"n\":1}, {})",
+    "dom root: <div id=\"root\"><i>a</i><i>y</i><i>z</i><i>t</i></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><i>a</i><i>y</i><i>z</i><i>t</i></div>"
+   ]
   }
  ]
 }

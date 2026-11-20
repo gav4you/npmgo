@@ -90739,6 +90739,465 @@
      "dom": "root"
     }
    ]
+  },
+  {
+   "name": "hooks: layout effects: a second throw in one commit clears no callbacks",
+   "config": "hooks",
+   "comps": [
+    [
+     "A",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "A layout"
+            },
+            {
+             "if": {
+              "$": "g",
+              "n": "throwA"
+             },
+             "then": [
+              {
+               "do": {
+                "$": "gset",
+                "n": "throwA",
+                "v": false
+               }
+              },
+              {
+               "throw": {
+                "$": "error",
+                "m": "A boom"
+               }
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "i",
+       "p": null,
+       "c": [
+        "a"
+       ]
+      }
+     }
+    ],
+    [
+     "Y",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "Y layout"
+            },
+            {
+             "if": {
+              "$": "g",
+              "n": "throwY"
+             },
+             "then": [
+              {
+               "do": {
+                "$": "gset",
+                "n": "throwY",
+                "v": false
+               }
+              },
+              {
+               "throw": {
+                "$": "error",
+                "m": "Y boom"
+               }
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "i",
+       "p": null,
+       "c": [
+        "y"
+       ]
+      }
+     }
+    ],
+    [
+     "Z",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": "Z layout"
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "i",
+       "p": null,
+       "c": [
+        "z"
+       ]
+      }
+     }
+    ],
+    [
+     "T",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "boom"
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "error",
+           "m": "T boom"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "i",
+       "p": null,
+       "c": [
+        "t"
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "not",
+            "v": {
+             "$": "g",
+             "n": "nested"
+            }
+           },
+           "then": [
+            {
+             "do": {
+              "$": "gset",
+              "n": "nested",
+              "v": true
+             }
+            },
+            {
+             "do": {
+              "$": "gset",
+              "n": "throwY",
+              "v": true
+             }
+            },
+            {
+             "try": [
+              {
+               "do": {
+                "$": "api",
+                "f": "render",
+                "a": [
+                 {
+                  "$": "h",
+                  "t": {
+                   "$": "frag"
+                  },
+                  "p": null,
+                  "c": [
+                   {
+                    "$": "h",
+                    "t": {
+                     "$": "comp",
+                     "n": "B"
+                    },
+                    "p": null,
+                    "c": [
+                     {
+                      "$": "h",
+                      "t": {
+                       "$": "comp",
+                       "n": "A"
+                      },
+                      "p": null,
+                      "c": []
+                     },
+                     {
+                      "$": "h",
+                      "t": {
+                       "$": "comp",
+                       "n": "Y"
+                      },
+                      "p": null,
+                      "c": []
+                     },
+                     {
+                      "$": "h",
+                      "t": {
+                       "$": "comp",
+                       "n": "Z"
+                      },
+                      "p": null,
+                      "c": []
+                     }
+                    ]
+                   },
+                   {
+                    "$": "h",
+                    "t": {
+                     "$": "comp",
+                     "n": "T"
+                    },
+                    "p": {
+                     "$": "obj",
+                     "p": [
+                      [
+                       "boom",
+                       true
+                      ]
+                     ]
+                    },
+                    "c": []
+                   }
+                  ]
+                 },
+                 {
+                  "$": "container",
+                  "n": "root"
+                 }
+                ]
+               }
+              }
+             ],
+             "catch": "x",
+             "handle": [
+              {
+               "log": {
+                "$": "get",
+                "o": {
+                 "$": "var",
+                 "n": "x"
+                },
+                "k": "message"
+               },
+               "label": "nested render threw"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "n",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "get",
+          "o": {
+           "$": "get",
+           "o": {
+            "$": "this"
+           },
+           "k": "props"
+          },
+          "k": "children"
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "throwA",
+      "v": true
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "frag"
+      },
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "B"
+        },
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "A"
+          },
+          "p": null,
+          "c": []
+         },
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Y"
+          },
+          "p": null,
+          "c": []
+         },
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Z"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "T"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "boom",
+           false
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
   }
  ]
 }

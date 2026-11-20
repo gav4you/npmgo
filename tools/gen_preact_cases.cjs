@@ -2146,4 +2146,30 @@ dbg('the devtools hook receives preact\'s options, Fragment and Component', { de
     hk('hooks: seeded tree ' + c, { comps: [['F', F]], steps });
   }
 }
+// hooks: _commit's catch block empties its own queue variable, so a second layout effect throwing in the same
+// commit clears no callbacks: those a nested render left on the later components (it threw before committing)
+// still run, and the one that threw stays for core's commitRoot, which cannot call it.
+hk('layout effects: a second throw in one commit clears no callbacks', {
+  comps: [
+    ['A', fc(h('i', null, 'a'), [do_(api('useLayoutEffect', fn([], U, [log_('A layout'), if_(g('throwA'), [do_(gset('throwA', false)), throw_(err('A boom'))])])))])],
+    ['Y', fc(h('i', null, 'y'), [do_(api('useLayoutEffect', fn([], U, [log_('Y layout'), if_(g('throwY'), [do_(gset('throwY', false)), throw_(err('Y boom'))])])))])],
+    ['Z', fc(h('i', null, 'z'), [do_(api('useLayoutEffect', fn([], U, [log_('Z layout')])))])],
+    ['T', fc(h('i', null, 't'), [if_(P('boom'), [throw_(err('T boom'))])])],
+    ['B', cls({
+      componentDidCatch: m(undefined, [
+        if_(not(g('nested')), [
+          do_(gset('nested', true)), do_(gset('throwY', true)),
+          try_([do_(api('render', h(frag, null, h(C('B'), null, h(C('A')), h(C('Y')), h(C('Z'))), h(C('T'), { boom: true })), container('root')))], 'x', [log_(get(v('x'), 'message'), 'nested render threw')]),
+        ]),
+        do_(setState(o({ n: 1 }))),
+      ], { ps: ['e'] }),
+      render: m(TP('children')),
+    }, { ctor: [pset(self, 'state', o({}))] })],
+  ],
+  steps: [
+    doo(gset('throwA', true)),
+    render(h(frag, null, h(C('B'), null, h(C('A')), h(C('Y')), h(C('Z'))), h(C('T'), { boom: false }))),
+    flush, run, dom(),
+  ],
+});
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

@@ -196,7 +196,9 @@ func commit(vnode *preact.VNode, commitQueue []*preact.Component) {
 			component.RenderCallbacks = kept
 		})
 		if threw {
-			for _, c := range commitQueue {
+			// commitQueue.some(c => ...) reads the variable the line below empties: after the first throw of
+			// a commit, a second one clears nothing.
+			for _, c := range queue {
 				if c.RenderCallbacks != nil {
 					c.RenderCallbacks = []any{}
 				}
