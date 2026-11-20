@@ -985,8 +985,10 @@ Behaviour that differs, by design or because Go cannot reproduce it:
   (the dist build stores both as `__c`; they differ only if a component changes the order of its hooks between
   renders). Where preact calls a function as a method of a slot (an effect, a reducer, `useErrorBoundary`'s callback)
   or of the options object (an option), the function gets that struct as `this` and can compare it, but it has no
-  properties to read. A `setState` or `forceUpdate` callback that is an object is never taken for a hook slot
-  (JavaScript's `_commit` of preact/hooks would run its `__` property as an effect).
+  properties to read. An option is a field that holds a function or nil, so an option set to null is an absent one
+  (preact/hooks compares `requestAnimationFrame` with `!==` and would schedule its effects once more after such a
+  change; everything else treats the two alike). A `setState` or `forceUpdate` callback that is an object is never
+  taken for a hook slot (JavaScript's `_commit` of preact/hooks would run its `__` property as an effect).
 - preact keeps a function ref's cleanup on the ref function (`ref._unmount`) and an event handler's attach time on
   the handler (`handler._attached`). A function value that can hold properties (`preact.FuncProps`, which the case
   language's functions implement) holds them exactly as in JavaScript; a plain Go func cannot, so preact keeps them
