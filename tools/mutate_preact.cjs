@@ -29,14 +29,14 @@ const M = [
   ['core: numeric styles get em', P + '/props.go', 'js.Set(style, key, js.ToString(value)+"px")', 'js.Set(style, key, js.ToString(value)+"em")', core],
   ['core: Capture suffix kept in event names', P + '/props.go', 'return name[:len(name)-len("capture")]', 'return name', core],
   ['core: tabIndex set as a property', P + '/props.go', '\t\tname != "tabIndex" &&\n', '', core],
-  ['core: false data- attributes removed', P + '/props.go', '(!isFalse(value) || c4 == "-")', '!isFalse(value)', core],
+  ['core: false data- attributes removed', P + '/props.go', '(!isFalse(value) || c4 == "-")', '(!isFalse(value) || c4 == "#")', core],
   ['core: the render queue in reverse depth order', P + '/component.go', 'return depthOf(rerenderQueue[i]) < depthOf(rerenderQueue[j])', 'return depthOf(rerenderQueue[i]) > depthOf(rerenderQueue[j])', core],
   ['core: setState callbacks dropped', P + '/component.go', 'c.StateCallbacks = append(c.StateCallbacks, callback)', '_ = callback', core],
-  ['core: snapshot not passed to componentDidUpdate', P + '/diff.go', 'c.ComponentDidUpdate(oldProps, oldState, snapshot)', 'c.ComponentDidUpdate(oldProps, oldState, nil)', core],
+  ['core: snapshot not passed to componentDidUpdate', P + '/diff.go', 'c.ComponentDidUpdate(oldProps, oldState, snapshot)', 'c.ComponentDidUpdate(oldProps, oldState, func() any { _ = snapshot; return nil }())', core],
   ['core: getDerivedStateFromProps result ignored', P + '/diff.go', 'assignInto(c.NextState, gdsfp(newProps, c.NextState))', 'gdsfp(newProps, c.NextState)', core],
   ['core: defaultProps fill null props too', P + '/create_element.go', 'if jsvalue.IsUndefined(js.Get(normalizedProps, i)) {', 'if jsvalue.IsNullish(js.Get(normalizedProps, i)) {', core],
   ['core: vnode ids step by 2', P + '/create_element.go', 'vnodeId++\n\t\tvnode.Original = vnodeId', 'vnodeId += 2\n\t\tvnode.Original = vnodeId', core],
-  ['core: an error boundary always handles', P + '/catch_error.go', '\t\tif handled {\n\t\t\tcomponent.PendingError = component', '\t\tif true {\n\t\t\tcomponent.PendingError = component', core],
+  ['core: an error boundary always handles', P + '/catch_error.go', '\t\tif handled {\n\t\t\tcomponent.PendingError = component', '\t\tif handled || true {\n\t\t\tcomponent.PendingError = component', core],
   ['core: function ref cleanups not called', P + '/diff.go', '\t\t\tif hasRefUnmount {\n\t\t\t\tcallMethod(cleanup, ref, "n.__u")\n\t\t\t}', '', core],
   ['core: handlers attached during a dispatch run', P + '/props.go', 'if jsvalue.ToNumber(dispatched) < jsvalue.ToNumber(attached) {', 'if jsvalue.ToNumber(dispatched) < jsvalue.ToNumber(attached)-1 {', core],
   ['core: hydration diffs props', P + '/diff.go', '(!isHydrating || js.IsFunction(value)) && !js.Same(js.Get(oldProps, i), value)', '!js.Same(js.Get(oldProps, i), value)', core],
@@ -95,7 +95,8 @@ for (const [name, file, from, to, pkg] of M) {
   } else {
     fs.writeFileSync(full, src.slice(0, at) + to + src.slice(at + from.length));
     try {
-      const r = spawnSync('go', ['test', pkg, '-run', 'TestParity', '-count=1'], { cwd: root, encoding: 'utf8' });
+      // A mutation can make a render loop forever: the timeout fails the test (caught).
+      const r = spawnSync('go', ['test', pkg, '-run', 'TestParity', '-count=1', '-timeout=60s'], { cwd: root, encoding: 'utf8' });
       const out = r.stdout + r.stderr;
       if (/\[build failed\]|\[setup failed\]|cannot use|undefined:|declared and not used/.test(out)) verdict = 'BUILD ERROR';
       else if (r.status === 0) verdict = 'SURVIVED';
