@@ -1791,4 +1791,193 @@ core('children: a DOM node is not a vnode', {
   steps: [render(h('div', null, container('other'), 'text')), dom(), logs(get(container('other'), '__b')), render(h('div', null, 'text', container('other'))), dom(), render(h('div', null, container('other'))), dom('root'), dom('other')],
 });
 
+// hooks: components with lifecycle methods of their own, state that is pending while the component renders
+hk('hooks: state updates pass through a component\'s own shouldComponentUpdate and componentWillUpdate', {
+  comps: [['K', cls({
+    shouldComponentUpdate: m(not(get(v('p'), 'frozen')), undefined, { ps: ['p', 's', 'c'] }),
+    componentWillUpdate: m(undefined, undefined, { ps: ['p', 's', 'c'] }),
+    render: m(str(get(v('s'), 0)), [let_('s', api('useState', 0)), do_(gset('set', get(v('s'), 1)))]),
+  }, { ctor: [keep('k')] })]],
+  steps: [
+    render(h(C('K'), null)), doo(call(g('set'), 1)), flush, doo(call(g('set'), 1)), flush,
+    render(h(C('K'), op(['frozen', true]))), doo(call(g('set'), 2)), flush, dom(), doo(mcall(g('k'), 'forceUpdate')), flush, dom(),
+    doo(call(g('set'), 3)), doo(mcall(g('k'), 'forceUpdate')), flush, dom(),
+  ],
+});
+hk('useState: a setter called during render before its hook returns the pending state', {
+  comps: [['F', fc(str(get(v('s'), 0)), [if_(and(g('set'), not(g('done'))), [do_(gset('done', true)), do_(call(g('set'), 'pending'))]), let_('s', api('useState', 'initial')), log_(get(v('s'), 0), 'state'), do_(gset('set', get(v('s'), 1)))])]],
+  steps: [render(h(C('F'), null)), render(h(C('F'), null)), flush, dom()],
+});
+hk('hooks: a shouldComponentUpdate assigned on every render replaces the one hooks installed', {
+  comps: [['F', fc(str(get(v('s'), 0)), [pset(self, 'shouldComponentUpdate', fn(['p'], true, [log_('own shouldComponentUpdate')])), let_('s', api('useState', 0)), log_(get(v('s'), 0), 'state'), do_(gset('set', get(v('s'), 1)))])]],
+  steps: [render(h(C('F'), null)), doo(call(g('set'), 1)), flush, doo(call(g('set'), 2)), flush, render(h(C('F'), null)), dom()],
+});
+hk('useReducer: an init function, a reducer that is not a function, and dispatch after unmount', {
+  comps: [['R', fc(str(get(v('r'), 0)), [let_('r', api('useReducer', P('reducer'), 5, fn(['x'], mul(v('x'), 2)))), do_(gset('dispatch', get(v('r'), 1)))])]],
+  steps: [render(h(C('R'), op(['reducer', fn(['s', 'a'], add(v('s'), v('a')))]))), doo(call(g('dispatch'), 1)), flush, render(h(C('R'), op(['reducer', 'not a function']))), doo(call(g('dispatch'), 1)), render(null), doo(call(g('dispatch'), 1))],
+});
+hk('useContext: the same context twice subscribes once, and a provider that appears later is not seen', {
+  ctxs: [['c', { default: 'default' }]],
+  comps: [['U', fc(cat(str(api('useContext', ctx('c'))), '/', str(api('useContext', ctx('c')))))], ['Gate', cls({ shouldComponentUpdate: m(false), render: m(h(C('U'), null)) })]],
+  spy: ['hook'],
+  steps: [render(h(ctx('c'), op(['value', 'a']), h(C('Gate'), null))), render(h(ctx('c'), op(['value', 'b']), h(C('Gate'), null))), flush, render(h(C('U'), null))],
+});
+// compat
+cp('PureComponent and memo: a prop that goes away is a change', {
+  comps: [['P', cls({ render: m(str(TP('a'))) }, { extends: 'PureComponent' })], ['Inner', fc(str(P('a')))], ['M', expr(api('memo', C('Inner')))]],
+  steps: [render(h('div', null, h(C('P'), op(['a', U], ['b', 1])), h(C('M'), op(['a', U], ['b', 1])))), render(h('div', null, h(C('P'), op(['a', U])), h(C('M'), op(['a', U])))), render(h('div', null, h(C('P'), op(['a', U])), h(C('M'), op(['a', U]))))],
+});
+cp('cloneElement: one argument, and values that are not elements', {
+  steps: [doo(gset('a', h('div', op(['id', 'i'], ['key', 'k']), 'kid'))), logs(api('compat.cloneElement', g('a'))), logs(api('compat.cloneElement', g('a'), op(['id', 'j']), 'x', 'y')), logs(api('compat.cloneElement', 'text')), logs(api('compat.cloneElement', null)), logs(api('compat.cloneElement', o({ type: 'div' }), op(['id', 'j']))), logs(api('compat.cloneElement'))],
+});
+cp('instances: isReactComponent and the methods compat aliases', {
+  comps: [['K', cls({ render: m('k') }, { ctor: [keep('k')] })], ['F', fc('f', [do_(gset('f', self))])], ['P', cls({ render: m('p') }, { extends: 'PureComponent', ctor: [keep('p')] })]],
+  steps: [
+    render(h('div', null, h(C('K'), null), h(C('F'), null), h(C('P'), null))), logs(get(g('k'), 'isReactComponent')), logs(eq(get(g('k'), 'isReactComponent'), get(g('f'), 'isReactComponent'))), logs(has(g('p'), 'isReactComponent')),
+    logs(get(g('k'), 'componentWillMount')), logs(has(g('k'), 'isPureReactComponent')), logs(has(g('p'), 'isPureReactComponent')),
+  ],
+});
+cp('useSyncExternalStore: a store that changes between the render and the effects', {
+  comps: [['S', fc(str(v('v')), [let_('v', api('useSyncExternalStore', g('subscribe'), g('getSnapshot'))), log_(v('v'), 'rendered with'), if_(eq(g('value'), 1), [do_(gset('value', 2))])])],
+    ['L', fc(str(v('v')), [let_('v', api('useSyncExternalStore', g('subscribe'), g('getSnapshot2'))), log_(v('v'), 'L rendered with'), do_(api('useLayoutEffect', fn([], U, [if_(eq(g('value2'), 'a'), [do_(gset('value2', 'b'))])]), arr()))])]],
+  steps: [
+    doo(gset('value', 1)), doo(gset('value2', 'a')),
+    doo(gset('subscribe', fn(['cb'], fn([], U, [log_('unsubscribed')]), [log_('subscribed')]))),
+    doo(gset('getSnapshot', fn([], g('value')))), doo(gset('getSnapshot2', fn([], g('value2')))),
+    render(h('div', null, h(C('S'), null), h(C('L'), null))), flush, run, dom(),
+  ],
+});
+cp('props: a select sets selected on options whose props have a class', {
+  steps: [render(h('select', op(['value', arr('b')], ['multiple', true]), h('option', op(['class', 'x'], ['value', 'a'])), h('option', op(['className', 'y'], ['value', 'b'])))), dom()],
+});
+cp('errors: null and promises thrown from componentDidMount', {
+  promises: [{ n: 'p' }],
+  comps: [['N', cls({ componentDidMount: m(U, [throw_(null)]), render: m('n') })], ['Empty', cls({ componentDidMount: m(U, [throw_(promise('p'))]), render: m(null) })],
+    ['Dom', cls({ componentDidMount: m(U, [if_(not(g('once')), [do_(gset('once', true)), throw_(promise('p'))])]), render: m(h('b', null, 'dom')) })]],
+  dom: [['root', ['div', null]], ['two', ['div', null]], ['three', ['div', null]]],
+  steps: [render(h(C('N'), null)), render(Sus('fb', h(C('Empty'), null)), 'two'), render(Sus('fb', h(C('Dom'), null)), 'three'), dom('three'), resolve('p'), flush, flush, dom('three')],
+});
+cp('Suspense: a thrown promise without a boundary, and a class whose constructor throws one', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'S')], ['Ctor', cls({ render: m('never') }, { ctor: [throw_(promise('p'))] })],
+    ['B', cls({ componentDidCatch: m(U, [log_(typeOf(get(v('e'), 'then')), 'boundary got then'), do_(setState(o({ e: 1 })))], { ps: ['e'] }), render: m(cond(S('e'), 'recovered', h(C('S'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  dom: [['root', ['div', null]], ['two', ['div', null]], ['three', ['div', null]]],
+  steps: [render(h(C('S'), null)), render(h(C('B'), null), 'two'), flush, render(Sus('fb', h(C('Ctor'), null)), 'three'), dom('three')],
+});
+cp('Suspense: unmounted while its hydration is suspended', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server text'], ['i', null, 'tail']]]],
+  promises: [{ n: 'p' }],
+  comps: [['S', fc(h('p', null, 'server text'), [if_(not(g('ready_p')), [throw_(promise('p'))])])]],
+  spy: ['unmount'],
+  steps: [hydrate(arr(Sus('fb', h(C('S'), null)), h('i', null, 'tail'))), dom(), render(arr(h('i', null, 'tail'))), dom(), doo(gset('ready_p', true)), resolve('p'), flush, flush],
+});
+cp('SuspenseList: a list that renders again, children given twice, and odd revealOrders', {
+  promises: [{ n: 'a' }, { n: 'b' }],
+  comps: [['A', suspender('a', 'A')], ['B', suspender('b', 'B')],
+    ['App', cls({ render: m(h(val('SuspenseList'), op(['revealOrder', S('order')]), Sus('fa', h(C('A'), null)), 'text', 'text', Sus('fb', h(C('B'), null)))) }, { ctor: [pset(self, 'state', o({ order: arr('b') })), keep('app')] })]],
+  steps: [
+    render(h(C('App'), null)), dom(), doo(gset('ready_a', true)), resolve('a'), flush, flush, dom(),
+    doo(mcall(g('app'), 'setState', o({ order: true }))), flush, doo(gset('ready_b', true)), resolve('b'), flush, flush, flush, dom(),
+    doo(mcall(g('app'), 'setState', o({ order: '' }))), flush, dom(),
+  ],
+});
+cp('SuspenseList: a list inside a list', {
+  promises: [{ n: 'a' }, { n: 'b' }, { n: 'c' }],
+  comps: [['A', suspender('a', 'A')], ['B', suspender('b', 'B')], ['Cc', suspender('c', 'C')]],
+  steps: [
+    render(h(val('SuspenseList'), op(['revealOrder', 'forwards']), Sus('fa', h(C('A'), null)), h(val('SuspenseList'), op(['revealOrder', 'backwards']), Sus('fb', h(C('B'), null)), Sus('fc', h(C('Cc'), null))))), dom(),
+    doo(gset('ready_b', true)), resolve('b'), flush, flush, dom(), doo(gset('ready_c', true)), resolve('c'), flush, flush, dom(), doo(gset('ready_a', true)), resolve('a'), flush, flush, flush, dom(),
+  ],
+});
+cp('SuspenseList: a child that suspends after the list mounted has no entry left in the list', {
+  // componentDidMount resolves and deletes the entry of every child that did not suspend while the list rendered
+  promises: [{ n: 'a' }],
+  comps: [['A', cls({ render: m('A', [if_(g('suspend'), [throw_(promise('a'))])]) }, { ctor: [keep('a')] })]],
+  steps: [
+    render(h(val('SuspenseList'), op(['revealOrder', 'forwards']), Sus('fa', h(C('A'), null)))), doo(gset('suspend', true)), doo(mcall(g('a'), 'forceUpdate')), flush, dom(),
+  ],
+});
+// debug
+dbg('improper nesting found through components, and against the container after a re-render', {
+  dom: [['root', ['div', null]], ['two', ['section', null]]],
+  comps: [['Block', fc(h('div', null, 'block'))], ['Cell', cls({ render: m(h('td', null, str(S('n')))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('cell')] })]],
+  steps: [render(h('p', null, h(C('Block'), null), h('span', null, h(C('Block'), null)))), render(h(C('Cell'), null), 'two'), doo(mcall(g('cell'), 'setState', o({ n: 1 }))), flush],
+});
+dbg('errors: null thrown from componentDidMount, and render without a parent', {
+  comps: [['N', cls({ componentDidMount: m(U, [throw_(null)]), render: m('n') })]],
+  steps: [render(h(C('N'), null)), doo(api('render', null, null)), doo(api('render', U, U)), doo(api('render', h('p', null), null))],
+});
+dbg('serializeVNode: a prop without toString', {
+  steps: [render(h('div', op(['ref', 'bad'], ['a', o({ toString: null })], ['b', o({ toString: 0, x: 1 })])))],
+});
+dbg('hydration mismatch after a matching sibling', {
+  dom: [['root', ['div', [['id', 'root']], ['div', null, ['b', null, 'x'], ['i', null, 'y'], 'text']]]],
+  steps: [hydrate(h('div', null, h('b', null, 'x'), h('u', null, 'y')))],
+});
+dbc('serializeVNode: props that compat gave a class alias', {
+  steps: [render(h('div', op(['ref', 5], ['class', 'a'], ['title', 't']))), render(h('div', op(['onClick', 'str'], ['class', 'c']))), render(h('div', op(['onInput', 5], ['className', 'b'], ['class', 'c']), 'kid'))],
+});
+// test-utils
+tu('act: a callback that returns a thenable that is not a promise', {
+  comps: [counterHook],
+  steps: [
+    doo(gset('thenable', o({ then: fn(['ok', 'fail'], 'then result', [log_('then called'), do_(gset('settle', v('ok')))]) }))),
+    logs(api('act', fn([], g('thenable'), [do_(api('render', h(C('Counter'), null), container('root')))]))), logs('before settle'), doo(call(g('settle'), 'value')), logs('settled'), logs(typeOf(api('getOption', 'debounceRendering'))),
+  ],
+});
+tu('act: a nested call whose callback is asynchronous', {
+  comps: [counterHook],
+  promises: [{ n: 'inner' }, { n: 'bad' }],
+  steps: [
+    doo(api('act', fn([], U, [do_(api('render', h(C('Counter'), null), container('root'))), do_(gset('innerResult', api('act', fn([], promise('inner'), [do_(call(g('set'), 7))])))), log_('outer callback done')]))),
+    logs('outer act done'), resolve('inner'), flush, logs('inner settled'),
+    doo(api('act', fn([], U, [do_(gset('badResult', api('act', fn([], promise('bad'))))), do_(mcall(g('badResult'), 'then', fn([], U, [log_('fulfilled')]), fn(['e'], U, [log_(v('e'), 'inner rejected')])))]))), reject('bad', err('inner failure')), flush,
+    doo(api('act', fn([], U, [do_(call(g('set'), 9))]))), dom(),
+  ],
+});
+tu('act: an effect that throws while act flushes', {
+  comps: [['E', fc('e', [do_(api('useEffect', fn([], U, [throw_(err('effect failed'))]), arr()))])]],
+  steps: [doo(api('act', fn([], U, [do_(api('render', h(C('E'), null), container('root')))]))), logs('after'), logs(typeOf(api('getOption', 'debounceRendering'))), logs(typeOf(api('getOption', 'requestAnimationFrame')))],
+});
+// devtools: the hook is attached with preact's own options and exports
+dvt('attachPreact receives preact\'s options, Fragment and Component', { devtoolsHook: true, steps: [logs(api('devtoolsAttached'))] });
+dvt('devtoolsAttached without a hook', { steps: [logs(api('devtoolsAttached'))] });
+dbg('the devtools hook receives preact\'s options, Fragment and Component', { devtoolsHook: true, steps: [logs(api('devtoolsAttached'))] });
+// core: seeded sequences of child lists (moves, insertions and removals of keyed elements, components and fragments,
+// with unkeyed children, text and holes between them)
+{
+  let seed = 20261120;
+  const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  const kid = (k, kind) => {
+    switch (kind) {
+      case 0: case 1: case 2: return h('li', op(['key', k]), k);
+      case 3: return h(C('Item'), op(['key', k], ['id', k]));
+      case 4: return h(frag, op(['key', k]), h('i', null, k), h('b', null, k));
+      case 5: return h('u', null, k);
+      case 6: return null;
+      case 7: return k;
+      default: return h(C('Fn'), op(['key', k], ['id', k]));
+    }
+  };
+  for (let c = 1; c <= 10; c++) {
+    const kinds = {};
+    const steps = [];
+    for (let s = 0; s < 6; s++) {
+      const left = 'abcdefgh'.split('');
+      const kids = [];
+      for (let n = rnd(8); n > 0 && left.length; n--) {
+        const k = left.splice(rnd(left.length), 1)[0];
+        // a key mostly keeps its kind of child; in the later cases it sometimes changes it
+        if (kinds[k] === undefined || (c > 6 && rnd(5) === 0)) kinds[k] = rnd(9);
+        kids.push(kid(k, kinds[k]));
+      }
+      steps.push(render(h('ul', null, kids)));
+    }
+    core('keys: seeded sequence ' + c, {
+      comps: [['Item', cls({ componentDidMount: m(), componentWillUnmount: m(), render: m(h('li', null, TP('id'))) })], ['Fn', fc(cond(eq(P('id'), 'a'), null, arr(P('id'), h('s', null))))]],
+      steps: steps.concat([dom()]),
+    });
+  }
+}
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

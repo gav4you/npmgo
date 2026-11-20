@@ -44515,6 +44515,9647 @@
      "dom": "other"
     }
    ]
+  },
+  {
+   "name": "hooks: hooks: state updates pass through a component's own shouldComponentUpdate and componentWillUpdate",
+   "config": "hooks",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": {
+          "$": "not",
+          "v": {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "p"
+           },
+           "k": "frozen"
+          }
+         },
+         "ps": [
+          "p",
+          "s",
+          "c"
+         ]
+        }
+       ],
+       [
+        "componentWillUpdate",
+        {
+         "ps": [
+          "p",
+          "s",
+          "c"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "body": [
+          {
+           "let": "s",
+           "v": {
+            "$": "api",
+            "f": "useState",
+            "a": [
+             0
+            ]
+           }
+          },
+          {
+           "do": {
+            "$": "gset",
+            "n": "set",
+            "v": {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "s"
+             },
+             "k": 1
+            }
+           }
+          }
+         ],
+         "ret": {
+          "$": "str",
+          "v": {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "s"
+           },
+           "k": 0
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "k",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "frozen",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       2
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "m": "forceUpdate",
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       3
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "m": "forceUpdate",
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "hooks: useState: a setter called during render before its hook returns the pending state",
+   "config": "hooks",
+   "comps": [
+    [
+     "F",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "and",
+         "a": {
+          "$": "g",
+          "n": "set"
+         },
+         "b": {
+          "$": "not",
+          "v": {
+           "$": "g",
+           "n": "done"
+          }
+         }
+        },
+        "then": [
+         {
+          "do": {
+           "$": "gset",
+           "n": "done",
+           "v": true
+          }
+         },
+         {
+          "do": {
+           "$": "call",
+           "f": {
+            "$": "g",
+            "n": "set"
+           },
+           "a": [
+            "pending"
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          "initial"
+         ]
+        }
+       },
+       {
+        "log": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "s"
+         },
+         "k": 0
+        },
+        "label": "state"
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "s"
+        },
+        "k": 0
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "F"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "F"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "hooks: hooks: a shouldComponentUpdate assigned on every render replaces the one hooks installed",
+   "config": "hooks",
+   "comps": [
+    [
+     "F",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "shouldComponentUpdate"
+        ],
+        "v": {
+         "$": "fn",
+         "ps": [
+          "p"
+         ],
+         "body": [
+          {
+           "log": "own shouldComponentUpdate"
+          }
+         ],
+         "ret": true
+        }
+       },
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "log": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "s"
+         },
+         "k": 0
+        },
+        "label": "state"
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "s"
+        },
+        "k": 0
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "F"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       2
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "F"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "hooks: useReducer: an init function, a reducer that is not a function, and dispatch after unmount",
+   "config": "hooks",
+   "comps": [
+    [
+     "R",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "r",
+        "v": {
+         "$": "api",
+         "f": "useReducer",
+         "a": [
+          {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "props"
+           },
+           "k": "reducer"
+          },
+          5,
+          {
+           "$": "fn",
+           "ps": [
+            "x"
+           ],
+           "ret": {
+            "$": "mul",
+            "a": {
+             "$": "var",
+             "n": "x"
+            },
+            "b": 2
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "dispatch",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "r"
+          },
+          "k": 1
+         }
+        }
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "r"
+        },
+        "k": 0
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "R"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "reducer",
+         {
+          "$": "fn",
+          "ps": [
+           "s",
+           "a"
+          ],
+          "ret": {
+           "$": "add",
+           "a": {
+            "$": "var",
+            "n": "s"
+           },
+           "b": {
+            "$": "var",
+            "n": "a"
+           }
+          }
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "dispatch"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "R"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "reducer",
+         "not a function"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "dispatch"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "render": null
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "dispatch"
+      },
+      "a": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useContext: the same context twice subscribes once, and a provider that appears later is not seen",
+   "config": "hooks",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": "default"
+     }
+    ]
+   ],
+   "comps": [
+    [
+     "U",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cat",
+       "a": [
+        {
+         "$": "str",
+         "v": {
+          "$": "api",
+          "f": "useContext",
+          "a": [
+           {
+            "$": "ctx",
+            "n": "c"
+           }
+          ]
+         }
+        },
+        "/",
+        {
+         "$": "str",
+         "v": {
+          "$": "api",
+          "f": "useContext",
+          "a": [
+           {
+            "$": "ctx",
+            "n": "c"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "Gate",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": false
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "U"
+          },
+          "p": null,
+          "c": []
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "spy": [
+    "hook"
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         "a"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Gate"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         "b"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Gate"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "U"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: PureComponent and memo: a prop that goes away is a change",
+   "config": "compat",
+   "comps": [
+    [
+     "P",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "str",
+          "v": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "props"
+           },
+           "k": "a"
+          }
+         }
+        }
+       ]
+      ],
+      "extends": "PureComponent"
+     }
+    ],
+    [
+     "Inner",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "props"
+        },
+        "k": "a"
+       }
+      }
+     }
+    ],
+    [
+     "M",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "memo",
+       "a": [
+        {
+         "$": "comp",
+         "n": "Inner"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "P"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           {
+            "$": "undef"
+           }
+          ],
+          [
+           "b",
+           1
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "M"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           {
+            "$": "undef"
+           }
+          ],
+          [
+           "b",
+           1
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "P"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           {
+            "$": "undef"
+           }
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "M"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           {
+            "$": "undef"
+           }
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "P"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           {
+            "$": "undef"
+           }
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "M"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "a",
+           {
+            "$": "undef"
+           }
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: cloneElement: one argument, and values that are not elements",
+   "config": "compat",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "a",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "id",
+          "i"
+         ],
+         [
+          "key",
+          "k"
+         ]
+        ]
+       },
+       "c": [
+        "kid"
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "compat.cloneElement",
+      "a": [
+       {
+        "$": "g",
+        "n": "a"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "compat.cloneElement",
+      "a": [
+       {
+        "$": "g",
+        "n": "a"
+       },
+       {
+        "$": "obj",
+        "p": [
+         [
+          "id",
+          "j"
+         ]
+        ]
+       },
+       "x",
+       "y"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "compat.cloneElement",
+      "a": [
+       "text"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "compat.cloneElement",
+      "a": [
+       null
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "compat.cloneElement",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "type",
+          "div"
+         ]
+        ]
+       },
+       {
+        "$": "obj",
+        "p": [
+         [
+          "id",
+          "j"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "compat.cloneElement",
+      "a": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: instances: isReactComponent and the methods compat aliases",
+   "config": "compat",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "k",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    [
+     "F",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "f",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ],
+      "ret": "f"
+     }
+    ],
+    [
+     "P",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "p"
+        }
+       ]
+      ],
+      "extends": "PureComponent",
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "p",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "K"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "F"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "P"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "k": "isReactComponent"
+     }
+    },
+    {
+     "log": {
+      "$": "eq",
+      "a": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "k"
+       },
+       "k": "isReactComponent"
+      },
+      "b": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "f"
+       },
+       "k": "isReactComponent"
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "p"
+      },
+      "k": "isReactComponent"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "k": "componentWillMount"
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "k": "isPureReactComponent"
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "p"
+      },
+      "k": "isPureReactComponent"
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: useSyncExternalStore: a store that changes between the render and the effects",
+   "config": "compat",
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "v",
+        "v": {
+         "$": "api",
+         "f": "useSyncExternalStore",
+         "a": [
+          {
+           "$": "g",
+           "n": "subscribe"
+          },
+          {
+           "$": "g",
+           "n": "getSnapshot"
+          }
+         ]
+        }
+       },
+       {
+        "log": {
+         "$": "var",
+         "n": "v"
+        },
+        "label": "rendered with"
+       },
+       {
+        "if": {
+         "$": "eq",
+         "a": {
+          "$": "g",
+          "n": "value"
+         },
+         "b": 1
+        },
+        "then": [
+         {
+          "do": {
+           "$": "gset",
+           "n": "value",
+           "v": 2
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "var",
+        "n": "v"
+       }
+      }
+     }
+    ],
+    [
+     "L",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "v",
+        "v": {
+         "$": "api",
+         "f": "useSyncExternalStore",
+         "a": [
+          {
+           "$": "g",
+           "n": "subscribe"
+          },
+          {
+           "$": "g",
+           "n": "getSnapshot2"
+          }
+         ]
+        }
+       },
+       {
+        "log": {
+         "$": "var",
+         "n": "v"
+        },
+        "label": "L rendered with"
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "if": {
+              "$": "eq",
+              "a": {
+               "$": "g",
+               "n": "value2"
+              },
+              "b": "a"
+             },
+             "then": [
+              {
+               "do": {
+                "$": "gset",
+                "n": "value2",
+                "v": "b"
+               }
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "var",
+        "n": "v"
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "value",
+      "v": 1
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "value2",
+      "v": "a"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "subscribe",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "cb"
+       ],
+       "body": [
+        {
+         "log": "subscribed"
+        }
+       ],
+       "ret": {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "log": "unsubscribed"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "getSnapshot",
+      "v": {
+       "$": "fn",
+       "ps": [],
+       "ret": {
+        "$": "g",
+        "n": "value"
+       }
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "getSnapshot2",
+      "v": {
+       "$": "fn",
+       "ps": [],
+       "ret": {
+        "$": "g",
+        "n": "value2"
+       }
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "S"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "L"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: props: a select sets selected on options whose props have a class",
+   "config": "compat",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         {
+          "$": "arr",
+          "items": [
+           "b"
+          ]
+         }
+        ],
+        [
+         "multiple",
+         true
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": "option",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "class",
+           "x"
+          ],
+          [
+           "value",
+           "a"
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "option",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "className",
+           "y"
+          ],
+          [
+           "value",
+           "b"
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: errors: null and promises thrown from componentDidMount",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "N",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {
+         "body": [
+          {
+           "throw": null
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": "n"
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Empty",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {
+         "body": [
+          {
+           "throw": {
+            "$": "promise",
+            "n": "p"
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": null
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Dom",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "not",
+            "v": {
+             "$": "g",
+             "n": "once"
+            }
+           },
+           "then": [
+            {
+             "do": {
+              "$": "gset",
+              "n": "once",
+              "v": true
+             }
+            },
+            {
+             "throw": {
+              "$": "promise",
+              "n": "p"
+             }
+            }
+           ]
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "b",
+          "p": null,
+          "c": [
+           "dom"
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "two",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "three",
+     [
+      "div",
+      null
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "N"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "fb"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Empty"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     },
+     "into": "two"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "fb"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Dom"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     },
+     "into": "three"
+    },
+    {
+     "dom": "three"
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "three"
+    }
+   ]
+  },
+  {
+   "name": "compat: Suspense: a thrown promise without a boundary, and a class whose constructor throws one",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "S"
+     }
+    ],
+    [
+     "Ctor",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "never"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "throw": {
+         "$": "promise",
+         "n": "p"
+        }
+       }
+      ]
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "log": {
+            "$": "typeof",
+            "v": {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "e"
+             },
+             "k": "then"
+            }
+           },
+           "label": "boundary got then"
+          },
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": "recovered",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "S"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "two",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "three",
+     [
+      "div",
+      null
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "S"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     },
+     "into": "two"
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "fb"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Ctor"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     },
+     "into": "three"
+    },
+    {
+     "dom": "three"
+    }
+   ]
+  },
+  {
+   "name": "compat: Suspense: unmounted while its hydration is suspended",
+   "config": "compat",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "p",
+       null,
+       "server text"
+      ],
+      [
+       "i",
+       null,
+       "tail"
+      ]
+     ]
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_p"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        "server text"
+       ]
+      }
+     }
+    ]
+   ],
+   "spy": [
+    "unmount"
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "arr",
+      "items": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "fb"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "S"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "tail"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "arr",
+      "items": [
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "tail"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_p",
+      "v": true
+     }
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: a list that renders again, children given twice, and odd revealOrders",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "a"
+    },
+    {
+     "n": "b"
+    }
+   ],
+   "comps": [
+    [
+     "A",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_a"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "a"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "A"
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_b"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "b"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "B"
+     }
+    ],
+    [
+     "App",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "value",
+           "n": "SuspenseList"
+          },
+          "p": {
+           "$": "obj",
+           "p": [
+            [
+             "revealOrder",
+             {
+              "$": "get",
+              "o": {
+               "$": "get",
+               "o": {
+                "$": "this"
+               },
+               "k": "state"
+              },
+              "k": "order"
+             }
+            ]
+           ]
+          },
+          "c": [
+           {
+            "$": "h",
+            "t": {
+             "$": "value",
+             "n": "Suspense"
+            },
+            "p": {
+             "$": "obj",
+             "p": [
+              [
+               "fallback",
+               "fa"
+              ]
+             ]
+            },
+            "c": [
+             {
+              "$": "h",
+              "t": {
+               "$": "comp",
+               "n": "A"
+              },
+              "p": null,
+              "c": []
+             }
+            ]
+           },
+           "text",
+           "text",
+           {
+            "$": "h",
+            "t": {
+             "$": "value",
+             "n": "Suspense"
+            },
+            "p": {
+             "$": "obj",
+             "p": [
+              [
+               "fallback",
+               "fb"
+              ]
+             ]
+            },
+            "c": [
+             {
+              "$": "h",
+              "t": {
+               "$": "comp",
+               "n": "B"
+              },
+              "p": null,
+              "c": []
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "order",
+           {
+            "$": "arr",
+            "items": [
+             "b"
+            ]
+           }
+          ]
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "app",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "App"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_a",
+      "v": true
+     }
+    },
+    {
+     "resolve": "a"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "app"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "order",
+          true
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_b",
+      "v": true
+     }
+    },
+    {
+     "resolve": "b"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "app"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "order",
+          ""
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: a list inside a list",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "a"
+    },
+    {
+     "n": "b"
+    },
+    {
+     "n": "c"
+    }
+   ],
+   "comps": [
+    [
+     "A",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_a"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "a"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "A"
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_b"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "b"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "B"
+     }
+    ],
+    [
+     "Cc",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready_c"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "c"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "C"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "SuspenseList"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "revealOrder",
+         "forwards"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "fa"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "A"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "SuspenseList"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "revealOrder",
+           "backwards"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "value",
+           "n": "Suspense"
+          },
+          "p": {
+           "$": "obj",
+           "p": [
+            [
+             "fallback",
+             "fb"
+            ]
+           ]
+          },
+          "c": [
+           {
+            "$": "h",
+            "t": {
+             "$": "comp",
+             "n": "B"
+            },
+            "p": null,
+            "c": []
+           }
+          ]
+         },
+         {
+          "$": "h",
+          "t": {
+           "$": "value",
+           "n": "Suspense"
+          },
+          "p": {
+           "$": "obj",
+           "p": [
+            [
+             "fallback",
+             "fc"
+            ]
+           ]
+          },
+          "c": [
+           {
+            "$": "h",
+            "t": {
+             "$": "comp",
+             "n": "Cc"
+            },
+            "p": null,
+            "c": []
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_b",
+      "v": true
+     }
+    },
+    {
+     "resolve": "b"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_c",
+      "v": true
+     }
+    },
+    {
+     "resolve": "c"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready_a",
+      "v": true
+     }
+    },
+    {
+     "resolve": "a"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: a child that suspends after the list mounted has no entry left in the list",
+   "config": "compat",
+   "promises": [
+    {
+     "n": "a"
+    }
+   ],
+   "comps": [
+    [
+     "A",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "g",
+            "n": "suspend"
+           },
+           "then": [
+            {
+             "throw": {
+              "$": "promise",
+              "n": "a"
+             }
+            }
+           ]
+          }
+         ],
+         "ret": "A"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "a",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "SuspenseList"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "revealOrder",
+         "forwards"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Suspense"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "fallback",
+           "fa"
+          ]
+         ]
+        },
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "A"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "suspend",
+      "v": true
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "a"
+      },
+      "m": "forceUpdate",
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "debug: improper nesting found through components, and against the container after a re-render",
+   "config": "debug",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "two",
+     [
+      "section",
+      null
+     ]
+    ]
+   ],
+   "comps": [
+    [
+     "Block",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "div",
+       "p": null,
+       "c": [
+        "block"
+       ]
+      }
+     }
+    ],
+    [
+     "Cell",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "td",
+          "p": null,
+          "c": [
+           {
+            "$": "str",
+            "v": {
+             "$": "get",
+             "o": {
+              "$": "get",
+              "o": {
+               "$": "this"
+              },
+              "k": "state"
+             },
+             "k": "n"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "cell",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Block"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "span",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Block"
+          },
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Cell"
+      },
+      "p": null,
+      "c": []
+     },
+     "into": "two"
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "cell"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "n",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "debug: errors: null thrown from componentDidMount, and render without a parent",
+   "config": "debug",
+   "comps": [
+    [
+     "N",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {
+         "body": [
+          {
+           "throw": null
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": "n"
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "N"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       null,
+       null
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       {
+        "$": "undef"
+       },
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": []
+       },
+       null
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: serializeVNode: a prop without toString",
+   "config": "debug",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "bad"
+        ],
+        [
+         "a",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "toString",
+            null
+           ]
+          ]
+         }
+        ],
+        [
+         "b",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "toString",
+            0
+           ],
+           [
+            "x",
+            1
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: hydration mismatch after a matching sibling",
+   "config": "debug",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "div",
+       null,
+       [
+        "b",
+        null,
+        "x"
+       ],
+       [
+        "i",
+        null,
+        "y"
+       ],
+       "text"
+      ]
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "b",
+        "p": null,
+        "c": [
+         "x"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "u",
+        "p": null,
+        "c": [
+         "y"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: serializeVNode: props that compat gave a class alias",
+   "config": "debugcompat",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         5
+        ],
+        [
+         "class",
+         "a"
+        ],
+        [
+         "title",
+         "t"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         "str"
+        ],
+        [
+         "class",
+         "c"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onInput",
+         5
+        ],
+        [
+         "className",
+         "b"
+        ],
+        [
+         "class",
+         "c"
+        ]
+       ]
+      },
+      "c": [
+       "kid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: a callback that returns a thenable that is not a promise",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "thenable",
+      "v": {
+       "$": "obj",
+       "p": [
+        [
+         "then",
+         {
+          "$": "fn",
+          "ps": [
+           "ok",
+           "fail"
+          ],
+          "body": [
+           {
+            "log": "then called"
+           },
+           {
+            "do": {
+             "$": "gset",
+             "n": "settle",
+             "v": {
+              "$": "var",
+              "n": "ok"
+             }
+            }
+           }
+          ],
+          "ret": "then result"
+         }
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Counter"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "g",
+         "n": "thenable"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": "before settle"
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "settle"
+      },
+      "a": [
+       "value"
+      ]
+     }
+    },
+    {
+     "log": "settled"
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "debounceRendering"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: a nested call whose callback is asynchronous",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "promises": [
+    {
+     "n": "inner"
+    },
+    {
+     "n": "bad"
+    }
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Counter"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         },
+         {
+          "do": {
+           "$": "gset",
+           "n": "innerResult",
+           "v": {
+            "$": "api",
+            "f": "act",
+            "a": [
+             {
+              "$": "fn",
+              "ps": [],
+              "body": [
+               {
+                "do": {
+                 "$": "call",
+                 "f": {
+                  "$": "g",
+                  "n": "set"
+                 },
+                 "a": [
+                  7
+                 ]
+                }
+               }
+              ],
+              "ret": {
+               "$": "promise",
+               "n": "inner"
+              }
+             }
+            ]
+           }
+          }
+         },
+         {
+          "log": "outer callback done"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": "outer act done"
+    },
+    {
+     "resolve": "inner"
+    },
+    {
+     "flush": true
+    },
+    {
+     "log": "inner settled"
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "gset",
+           "n": "badResult",
+           "v": {
+            "$": "api",
+            "f": "act",
+            "a": [
+             {
+              "$": "fn",
+              "ps": [],
+              "ret": {
+               "$": "promise",
+               "n": "bad"
+              }
+             }
+            ]
+           }
+          }
+         },
+         {
+          "do": {
+           "$": "mcall",
+           "o": {
+            "$": "g",
+            "n": "badResult"
+           },
+           "m": "then",
+           "a": [
+            {
+             "$": "fn",
+             "ps": [],
+             "body": [
+              {
+               "log": "fulfilled"
+              }
+             ],
+             "ret": {
+              "$": "undef"
+             }
+            },
+            {
+             "$": "fn",
+             "ps": [
+              "e"
+             ],
+             "body": [
+              {
+               "log": {
+                "$": "var",
+                "n": "e"
+               },
+               "label": "inner rejected"
+              }
+             ],
+             "ret": {
+              "$": "undef"
+             }
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "reject": "bad",
+     "v": {
+      "$": "error",
+      "m": "inner failure"
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "call",
+           "f": {
+            "$": "g",
+            "n": "set"
+           },
+           "a": [
+            9
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: an effect that throws while act flushes",
+   "config": "testutils",
+   "comps": [
+    [
+     "E",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "throw": {
+              "$": "error",
+              "m": "effect failed"
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "e"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "E"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": "after"
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "debounceRendering"
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "requestAnimationFrame"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "devtools: attachPreact receives preact's options, Fragment and Component",
+   "config": "devtools",
+   "devtoolsHook": true,
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "devtoolsAttached",
+      "a": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "devtools: devtoolsAttached without a hook",
+   "config": "devtools",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "devtoolsAttached",
+      "a": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: the devtools hook receives preact's options, Fragment and Component",
+   "config": "debug",
+   "devtoolsHook": true,
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "devtoolsAttached",
+      "a": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 1",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ],
+           [
+            "id",
+            "e"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ],
+           [
+            "id",
+            "e"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          "c"
+         ]
+        },
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          "c"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ],
+           [
+            "id",
+            "e"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 2",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       []
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        "a",
+        null,
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       []
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        "a"
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        "a",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 3",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ],
+           [
+            "id",
+            "d"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ],
+           [
+            "id",
+            "d"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        },
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        null,
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "c"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "c"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ],
+           [
+            "id",
+            "d"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "c"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "c"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "c"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "c"
+           ]
+          }
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ],
+           [
+            "id",
+            "d"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 4",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        "h",
+        "e"
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        "d",
+        "h",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "c"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          }
+         ]
+        },
+        "d",
+        "h",
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        "e",
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 5",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        null,
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "g"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        null,
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ],
+           [
+            "id",
+            "f"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "d"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 6",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       []
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "f"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "f"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 7",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "d"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "d"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "b"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "b"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "d"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "d"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ],
+           [
+            "id",
+            "d"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "b"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "b"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ],
+           [
+            "id",
+            "g"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "b"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "b"
+           ]
+          }
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ],
+           [
+            "id",
+            "c"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ],
+           [
+            "id",
+            "d"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ],
+           [
+            "id",
+            "h"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 8",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ],
+           [
+            "id",
+            "a"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        "f",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          "c"
+         ]
+        },
+        "e"
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       []
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       []
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        "e",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "c"
+           ]
+          ]
+         },
+         "c": [
+          "c"
+         ]
+        },
+        "f",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ],
+           [
+            "id",
+            "a"
+           ]
+          ]
+         },
+         "c": []
+        },
+        "f",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 9",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "h"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "h"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ],
+           [
+            "id",
+            "a"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ],
+           [
+            "id",
+            "g"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "h"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "h"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ],
+           [
+            "id",
+            "a"
+           ]
+          ]
+         },
+         "c": []
+        },
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ],
+           [
+            "id",
+            "a"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          "g"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "h"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ],
+           [
+            "id",
+            "b"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "c"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "e"
+           ]
+          ]
+         },
+         "c": [
+          "e"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "g"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "a"
+           ]
+          }
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "c"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: keys: seeded sequence 10",
+   "config": "core",
+   "comps": [
+    [
+     "Item",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "id"
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Fn",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "eq",
+        "a": {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "id"
+        },
+        "b": "a"
+       },
+       "t": null,
+       "f": {
+        "$": "arr",
+        "items": [
+         {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "id"
+         },
+         {
+          "$": "h",
+          "t": "s",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "frag"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          {
+           "$": "h",
+           "t": "i",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          },
+          {
+           "$": "h",
+           "t": "b",
+           "p": null,
+           "c": [
+            "f"
+           ]
+          }
+         ]
+        },
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ],
+           [
+            "id",
+            "g"
+           ]
+          ]
+         },
+         "c": []
+        },
+        null,
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Fn"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ],
+           [
+            "id",
+            "a"
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "f"
+         ]
+        },
+        null,
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ],
+           [
+            "id",
+            "g"
+           ]
+          ]
+         },
+         "c": []
+        },
+        "c",
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "e"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        "c",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "f"
+         ]
+        },
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        "c",
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "h"
+           ]
+          ]
+         },
+         "c": [
+          "h"
+         ]
+        },
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Item"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "g"
+           ],
+           [
+            "id",
+            "g"
+           ]
+          ]
+         },
+         "c": []
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "f"
+           ]
+          ]
+         },
+         "c": [
+          "f"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "a"
+           ]
+          ]
+         },
+         "c": [
+          "a"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "d"
+           ]
+          ]
+         },
+         "c": [
+          "d"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "b"
+           ]
+          ]
+         },
+         "c": [
+          "b"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       []
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
   }
  ]
 }
