@@ -6437,6 +6437,94 @@
     "end t=0",
     "dom root: <div id=\"root\"><p></p></div>"
    ]
+  },
+  {
+   "name": "debug: prop types: a checker that is not a function is reported as the call that failed",
+   "trace": [
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Failed prop type: n[o] is not a function\\n  in P\\n\"",
+    "render P {\"a\":1}",
+    "text #4 \"p\"",
+    "#3.insertBefore(#4, null)",
+    "render P {\"a\":2}",
+    "end t=0",
+    "dom root: <div id=\"root\">p</div>"
+   ]
+  },
+  {
+   "name": "debug: prop types: messages that an empty object inherits are never logged",
+   "trace": [
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Failed prop type: real\\n  in P\\n\"",
+    "console.error \"Failed prop type: undefined\\n  in P\\n\"",
+    "console.error \"Failed prop type: obj\\n  in P\\n\"",
+    "render P {}",
+    "text #4 \"p\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">p</div>"
+   ]
+  },
+  {
+   "name": "debug: invalid element types: an unmounted vnode is not taken for a JSX literal",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Invalid type passed to createElement(): [object Object]\n\nDid you accidentally pass a JSX literal as JSX twice?\n\n  let My#text = <span id=\"x\" />;\n  let vnode = <My#text />;\n\nThis usually happens when you export a JSX literal and not the component.\n\n  in #text\n)",
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #6 span in \"http://www.w3.org/1999/xhtml\"",
+    "#6 has id: true",
+    "#6.id = \"x\"",
+    "#5.insertBefore(#6, null)",
+    "#3.insertBefore(#5, null)",
+    "#5.removeChild(#6)",
+    "throws Error(Invalid type passed to createElement(): [object Object])",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "debug: serializeVNode: children that are functions, strings, arrays and vnodes",
+   "trace": [
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp>..</Comp>\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp />\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp>..</Comp>\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp>..</Comp>\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp />\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp />\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp />\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp />\n\n  in Comp\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<Comp fn=\"function named() {}\" obj=\"[object Object]\" arr=\"1,b\" nul=\"null\" und=\"undefined\" num=\"0\" bool=\"false\" vnode=\"[object Object]\" big=\"12\" />\n\n  in Comp\n)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debugcompat: propTypes on a lazy component that loads nothing",
+   "trace": [
+    "console.warn \"PropTypes are not supported on lazy(). Use propTypes on the wrapped component itself. We will log the wrapped component's name once it is loaded.\"",
+    "create #4 div",
+    "text #5 \"wait\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#5)",
+    "console.warn \"PropTypes are not supported on lazy(). Use propTypes on the wrapped component itself. We will log the wrapped component's name once it is loaded.\"",
+    "dom root: <div id=\"root\"></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: style names that an empty object inherits",
+   "trace": [
+    "log \"style=\\\"function Object() { [native code] }:x;color:red;\\\"\"",
+    "log \"style=\\\"function valueOf() { [native code] }:v;function hasOwnProperty() { [native code] }:h;function toLocaleString() { [native code] }:t;function isPrototypeOf() { [native code] }:true;function __lookupSetter__() { [native code] }:1;\\\"\"",
+    "throws TypeError(l.startsWith is not a function)",
+    "throws TypeError(l.startsWith is not a function)",
+    "log \"style=\\\"-constructor:1px;--toString:2;\\\"\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
   }
  ]
 }

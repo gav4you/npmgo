@@ -278,6 +278,7 @@ function makeFn(e, scope) {
     return runBody(e, s);
   };
   Object.defineProperty(f, 'name', { value: e.name === undefined ? '' : e.name });
+  Object.defineProperty(f, 'length', { value: (e.ps || []).length }); // the parameters it declares
   return f;
 }
 

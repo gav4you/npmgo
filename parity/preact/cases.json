@@ -40207,6 +40207,851 @@
      }
     }
    ]
+  },
+  {
+   "name": "debug: prop types: a checker that is not a function is reported as the call that failed",
+   "config": "debug",
+   "comps": [
+    [
+     "P",
+     {
+      "kind": "fn",
+      "ret": "p",
+      "propTypes": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         5
+        ],
+        [
+         "b",
+         "str"
+        ],
+        [
+         "c",
+         null
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "P"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "P"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         2
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: prop types: messages that an empty object inherits are never logged",
+   "config": "debug",
+   "comps": [
+    [
+     "P",
+     {
+      "kind": "fn",
+      "ret": "p",
+      "propTypes": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": {
+           "$": "error",
+           "m": "toString"
+          }
+         }
+        ],
+        [
+         "b",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": {
+           "$": "error",
+           "m": "constructor"
+          }
+         }
+        ],
+        [
+         "c",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": {
+           "$": "error",
+           "m": "real"
+          }
+         }
+        ],
+        [
+         "d",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": "a string"
+         }
+        ],
+        [
+         "e",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": {
+           "$": "obj",
+           "p": [
+            [
+             "message",
+             "obj"
+            ]
+           ]
+          }
+         }
+        ],
+        [
+         "f",
+         {
+          "$": "fn",
+          "ps": [],
+          "body": [
+           {
+            "throw": "thrown string"
+           }
+          ],
+          "ret": {
+           "$": "undef"
+          }
+         }
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "P"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: invalid element types: an unmounted vnode is not taken for a JSX literal",
+   "config": "debug",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "span",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "id",
+          "x"
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "g",
+         "n": "v"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "g",
+        "n": "v"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "g",
+         "n": "v"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: serializeVNode: children that are functions, strings, arrays and vnodes",
+   "config": "debug",
+   "comps": [
+    [
+     "Comp",
+     {
+      "kind": "fn",
+      "ret": null
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r1"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "fn",
+        "ps": [
+         "value"
+        ],
+        "ret": null
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r2"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "fn",
+        "ps": [],
+        "ret": null
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r3"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "fn",
+        "ps": [
+         "a",
+         "b"
+        ],
+        "ret": null
+       },
+       "x"
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r4"
+        ]
+       ]
+      },
+      "c": [
+       "text"
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r5"
+        ]
+       ]
+      },
+      "c": [
+       ""
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r6"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r7"
+        ],
+        [
+         "children",
+         {
+          "$": "arr",
+          "items": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r8"
+        ]
+       ]
+      },
+      "c": [
+       5
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Comp"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "r9"
+        ],
+        [
+         "fn",
+         {
+          "$": "fn",
+          "ps": [
+           "a"
+          ],
+          "body": [],
+          "ret": 1,
+          "name": "named"
+         }
+        ],
+        [
+         "obj",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "a",
+            1
+           ]
+          ]
+         }
+        ],
+        [
+         "arr",
+         {
+          "$": "arr",
+          "items": [
+           1,
+           "b"
+          ]
+         }
+        ],
+        [
+         "nul",
+         null
+        ],
+        [
+         "und",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "num",
+         {
+          "$": "num",
+          "v": "-0"
+         }
+        ],
+        [
+         "bool",
+         false
+        ],
+        [
+         "vnode",
+         {
+          "$": "h",
+          "t": "b",
+          "p": null,
+          "c": []
+         }
+        ],
+        [
+         "big",
+         {
+          "$": "big",
+          "v": "12"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: propTypes on a lazy component that loads nothing",
+   "config": "debugcompat",
+   "promises": [
+    {
+     "n": "mod"
+    }
+   ],
+   "comps": [
+    [
+     "L",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "lazy",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "ret": {
+          "$": "promise",
+          "n": "mod"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "comp",
+           "n": "L"
+          },
+          "propTypes"
+         ],
+         "v": {
+          "$": "obj",
+          "p": [
+           [
+            "x",
+            {
+             "$": "fn",
+             "ps": [],
+             "ret": null
+            }
+           ]
+          ]
+         }
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "wait"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "L"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "x",
+           1
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "mod"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "wait"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "L"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "x",
+           2
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "jsx: jsxAttr: style names that an empty object inherits",
+   "config": "jsx",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "constructor",
+          "x"
+         ],
+         [
+          "color",
+          "red"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "valueOf",
+          "v"
+         ],
+         [
+          "hasOwnProperty",
+          "h"
+         ],
+         [
+          "toLocaleString",
+          "t"
+         ],
+         [
+          "isPrototypeOf",
+          true
+         ],
+         [
+          "propertyIsEnumerable",
+          null
+         ],
+         [
+          "__defineGetter__",
+          ""
+         ],
+         [
+          "__lookupSetter__",
+          {
+           "$": "big",
+           "v": "1"
+          }
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "toString",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "color",
+          "red"
+         ],
+         [
+          "constructor",
+          0
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "jsxAttr",
+      "a": [
+       "style",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "-constructor",
+          1
+         ],
+         [
+          "--toString",
+          2
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

@@ -1615,4 +1615,42 @@ cp('findDOMNode: an element is a value whose nodeType is exactly 1', { steps: [l
 cp('props: the camel-case pattern matches image!S, as written, and not image', { steps: [logs(h('div', op(['image!SRendering', 'x'], ['imageRendering', 'y'], ['clipPath', 'c'], ['clipPathUnits', 'u'], ['glyphRef', 'g'], ['glyphOrientationVertical', 'v'], ['markerEnd', 'm'], ['markerHeight', 'h'], ['markerWidth', 'w'], ['markerUnits', 'mu'], ['textLength', 'tl'], ['textAnchor', 'ta'], ['xChannelSelector', 'xc'], ['xHeight', 'xh'], ['vAlphabetic', 'va'], ['vertAdvY', 'vy'], ['vectorEffect', 've'], ['unitsPerEm', 'upe'], ['x1', 1], ['fillOpacity', 0.5], ['strokeWidth', 2])))] });
 cp('readContext: there is no component before the first render, and none between renders', { ctxs: [['c', { default: 1 }]], steps: [logs(api('readContext', ctx('c'))), render(h('p', null)), logs(api('readContext', ctx('c')))] });
 
+// debug: messages of failed checks
+dbg('prop types: a checker that is not a function is reported as the call that failed', {
+  comps: [['P', fc('p', null, { propTypes: o({ a: 5, b: 'str', c: null }) })]],
+  steps: [render(h(C('P'), op(['a', 1]))), render(h(C('P'), op(['a', 2])))],
+});
+dbg('prop types: messages that an empty object inherits are never logged', {
+  comps: [['P', fc('p', null, { propTypes: o({ a: fn([], err('toString')), b: fn([], err('constructor')), c: fn([], err('real')), d: fn([], 'a string'), e: fn([], o({ message: 'obj' })), f: fn([], U, [throw_('thrown string')]) }) })]],
+  steps: [render(h(C('P'), null))],
+});
+dbg('invalid element types: an unmounted vnode is not taken for a JSX literal', {
+  steps: [
+    doo(gset('v', h('span', op(['id', 'x'])))), render(h('div', null, h(g('v'), null))),
+    render(h('div', null, g('v'))), render(h('div', null)), render(h('div', null, h(g('v'), null))),
+  ],
+});
+dbg('serializeVNode: children that are functions, strings, arrays and vnodes', {
+  comps: [['Comp', fc(null)]],
+  steps: [
+    render(h(C('Comp'), op(['ref', 'r1']), fn(['value'], null))), render(h(C('Comp'), op(['ref', 'r2']), fn([], null))), render(h(C('Comp'), op(['ref', 'r3']), fn(['a', 'b'], null), 'x')),
+    render(h(C('Comp'), op(['ref', 'r4']), 'text')), render(h(C('Comp'), op(['ref', 'r5']), '')), render(h(C('Comp'), op(['ref', 'r6']), h('i', null))), render(h(C('Comp'), op(['ref', 'r7'], ['children', arr()]))), render(h(C('Comp'), op(['ref', 'r8']), 5)),
+    render(h(C('Comp'), op(['ref', 'r9'], ['fn', fn(['a'], 1, [], { name: 'named' })], ['obj', o({ a: 1 })], ['arr', arr(1, 'b')], ['nul', null], ['und', U], ['num', num('-0')], ['bool', false], ['vnode', h('b', null)], ['big', big('12')]))),
+  ],
+});
+dbc('propTypes on a lazy component that loads nothing', {
+  promises: [{ n: 'mod' }],
+  comps: [['L', expr(api('lazy', fn([], promise('mod'))))]],
+  steps: [
+    doo(psetx(C('L'), 'propTypes', o({ x: fn([], null) }))),
+    render(h(val('Suspense'), op(['fallback', 'wait']), h(C('L'), op(['x', 1])))), resolve('mod'), flush, flush,
+    render(h(val('Suspense'), op(['fallback', 'wait']), h(C('L'), op(['x', 2])))), dom(),
+  ],
+});
+// jsx-runtime: the style-name cache is a plain object
+jx('jsxAttr: style names that an empty object inherits', { steps: [
+  logs(api('jsxAttr', 'style', o({ constructor: 'x', color: 'red' }))), logs(api('jsxAttr', 'style', o({ valueOf: 'v', hasOwnProperty: 'h', toLocaleString: 't', isPrototypeOf: true, propertyIsEnumerable: null, __defineGetter__: '', __lookupSetter__: big('1') }))),
+  logs(api('jsxAttr', 'style', o({ toString: 1 }))), logs(api('jsxAttr', 'style', o({ color: 'red', constructor: 0 }))), logs(api('jsxAttr', 'style', o({ '-constructor': 1, '--toString': 2 }))),
+] });
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

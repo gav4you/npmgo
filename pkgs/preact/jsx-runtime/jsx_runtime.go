@@ -138,6 +138,15 @@ func JsxAttr(name string, value any) string {
 				cssName, ok := "", false
 				if strings.HasPrefix(prop, "-") {
 					cssName = prop
+				} else if js.ObjectPrototypeNames[prop] {
+					// JS_TO_CSS is a plain object, so for these names JS_TO_CSS[prop] is what it inherits from
+					// Object.prototype: a built-in function (or Object.prototype itself), which has no startsWith
+					// and joins the string as its source text.
+					if js.TypeOf(val) == "number" {
+						panic(js.NotAFunction("l.startsWith"))
+					}
+					str.WriteString(prototypeMember(prop) + ":" + jsvalue.ToString(val) + ";")
+					continue
 				} else if cssName, ok = jsToCSS[prop]; !ok || cssName == "" {
 					cssName = jsvalue.ToLowerCase(cssRegex.ReplaceAllString(prop, "-$0"))
 					jsToCSS[prop] = cssName
@@ -188,6 +197,17 @@ func JsxEscape(value any) any {
 	}
 
 	return encodeEntities(jsvalue.ToString(value))
+}
+
+// prototypeMember is String(Object.prototype[name]): a built-in function as V8 prints one, or Object.prototype.
+func prototypeMember(name string) string {
+	switch name {
+	case "constructor":
+		return "function Object() { [native code] }"
+	case "__proto__":
+		return "[object Object]"
+	}
+	return "function " + name + "() { [native code] }"
 }
 
 // encodeEntities escapes ", & and < (skipping all work for strings with none).

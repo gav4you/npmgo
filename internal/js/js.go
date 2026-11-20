@@ -388,6 +388,16 @@ func Get(v any, key string) any {
 		}
 		return Undefined
 	}
+	if key == "length" {
+		// a function's length: the parameters a Go func declares (a variadic one is a rest parameter)
+		if t := reflect.TypeOf(v); t.Kind() == reflect.Func {
+			n := t.NumIn()
+			if t.IsVariadic() {
+				n--
+			}
+			return float64(n)
+		}
+	}
 	return Undefined
 }
 

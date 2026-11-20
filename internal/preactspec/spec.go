@@ -54,7 +54,8 @@
 //	arr {items}, h {t, p, c} (createElement(t, p, ...c); a string t is a tag), comp {n}, frag, ctx {n} (the
 //	context, its Provider), consumer {n}, value {n} (an entry point's value: Component, Fragment,
 //	PureComponent, Suspense, SuspenseList, StrictMode, version), var {n}, this, get {o, k}, has {o, k}, call {f,
-//	a}, mcall {o, m, a}, api {f, a} (an entry point's function), fn {ps, rest, body, ret, name}, add, sub, mul,
+//	a}, mcall {o, m, a}, api {f, a} (an entry point's function), fn {ps, rest, body, ret, name} (its length is
+//	the number of ps), add, sub, mul,
 //	eq (===), ne (!==), leq (==), lt, gt {a, b}, not {v}, and, or {a, b}, cond {c, t, f}, typeof {v}, str {v},
 //	cat {a: [...]}, len {v}, map {a, f}, g {n} / gset {n, v} (the case's globals), promise {n}, error {m} (new
 //	Error), typeerror {m}, node {c, path} (a container's descendant by child indices), container {n}, doc (the document), byid {id},
@@ -525,6 +526,18 @@ func (f *Fn) JSName() string { return f.name }
 
 // CallJS calls the function with this undefined.
 func (f *Fn) CallJS(args ...any) any { return f.CallThis(jsvalue.Undefined{}, args...) }
+
+// Get reads a property of the function: its length (the parameters it declares), its name, and what preact set
+// on it.
+func (f *Fn) Get(name string) any {
+	switch name {
+	case "length":
+		return float64(len(strList(f.def["ps"])))
+	case "name":
+		return f.name
+	}
+	return f.FuncProp(name)
+}
 
 // CallThis calls the function with this.
 func (f *Fn) CallThis(this any, args ...any) any {

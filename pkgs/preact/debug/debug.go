@@ -236,7 +236,7 @@ func checkPropTypes(typeSpecs, values any, location, componentName string, getSt
 					err = preact.Caught(r)
 				}
 			}()
-			err = js.Call(js.Get(typeSpecs, typeSpecName), "t[n]", values, typeSpecName, componentName, location, nil,
+			err = js.Call(js.Get(typeSpecs, typeSpecName), "n[o]", values, typeSpecName, componentName, location, nil,
 				reactPropTypesSecret)
 		}()
 		if js.Truthy(err) {
@@ -448,12 +448,13 @@ func beforeDiff(vnode *preact.VNode) {
 		if propTypes := preact.PropOfType(vnode.Type, "propTypes"); js.Truthy(propTypes) {
 			if js.Same(preact.PropOfType(vnode.Type, "displayName"), "Lazy") && !lazyPropTypes[js.Identity(vnode.Type)] {
 				m := "PropTypes are not supported on lazy(). Use propTypes on the wrapped component itself. "
-				var lazyVNode any
-				_, threw := tryCatch(func() { lazyVNode = js.Call(vnode.Type, "n.type") })
-				if !threw {
+				// the whole try block: a lazy component that loaded nothing returns null, whose display name
+				// cannot be read, and that too is caught
+				if _, threw := tryCatch(func() {
+					lazyVNode := js.Call(vnode.Type, "n.type")
 					lazyPropTypes[js.Identity(vnode.Type)] = true
 					ConsoleWarn(m + "Component wrapped in lazy() is " + GetDisplayName(lazyVNode))
-				} else {
+				}); threw {
 					ConsoleWarn(m + "We will log the wrapped component's name once it is loaded.")
 				}
 			}
@@ -781,7 +782,7 @@ func SerializeVNode(vnode any) string {
 			}
 
 			var s string
-			if js.IsObject(value) && !js.Truthy(js.Get(value, "toString")) {
+			if js.IsObject(value) && !hasToString(value) {
 				s = "[object Object]"
 			} else {
 				s = jsvalue.ToString(value)
@@ -797,6 +798,17 @@ func SerializeVNode(vnode any) string {
 		end = ">..</" + name + ">"
 	}
 	return "<" + name + attrs.String() + end
+}
+
+// hasToString is value.toString (truthy) for an object: every object inherits one (an array Array.prototype's),
+// unless it has an own toString property that is falsy.
+func hasToString(value any) bool {
+	if o, ok := value.(*jsvalue.Object); ok {
+		if v, ok := o.Lookup("toString"); ok {
+			return js.Truthy(v)
+		}
+	}
+	return true
 }
 
 // hasOwn is props.hasOwnProperty(prop).
