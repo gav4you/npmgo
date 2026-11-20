@@ -1480,6 +1480,8 @@ func (env *Env) setOption(name string, value any) {
 		if !none {
 			o.Root = func(v any, parent preact.Node) { call(v, nodeValue(parent)) }
 		}
+	case "skipEffects":
+		o.SkipEffects = js.Truthy(value)
 	case "debounceRendering", "requestAnimationFrame":
 		var f func(cb func())
 		if !none {
@@ -1561,6 +1563,8 @@ func (env *Env) currentOption(name string) any {
 		return fnOrUndef(o.Attr == nil, o.Attr)
 	case "addHookName":
 		return fnOrUndef(o.AddHookName == nil, o.AddHookName)
+	case "skipEffects":
+		return o.SkipEffects
 	}
 	fail("getOption: unsupported option %s", name)
 	return nil

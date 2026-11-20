@@ -2172,4 +2172,22 @@ hk('layout effects: a second throw in one commit clears no callbacks', {
     flush, run, dom(),
   ],
 });
+// hooks: while options._skipEffects is set (preact-render-to-string sets it), useEffect and useLayoutEffect
+// register nothing, and the dependencies they remember stay those of the last effects that ran.
+hk('options._skipEffects: no effect is registered while it is set', {
+  comps: [['E', fc(h('p', null, P('n')), [
+    do_(api('useEffect', fn([], fn([], U, [log_(cat('effect cleanup ', str(P('n'))))]), [log_(cat('effect ', str(P('n'))))]), arr(P('n')))),
+    do_(api('useLayoutEffect', fn([], fn([], U, [log_(cat('layout cleanup ', str(P('n'))))]), [log_(cat('layout ', str(P('n'))))]), arr(P('n')))),
+  ])]],
+  steps: [
+    render(h(C('E'), { n: 1 })), run,
+    doo(api('setOption', 'skipEffects', true)),
+    render(h(C('E'), { n: 2 })), run,
+    logs(api('getOption', 'skipEffects')),
+    doo(api('setOption', 'skipEffects', false)),
+    render(h(C('E'), { n: 2 })), run,
+    render(h(C('E'), { n: 3 })), run,
+    render(null), run,
+  ],
+});
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

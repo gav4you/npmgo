@@ -91198,6 +91198,308 @@
      "dom": "root"
     }
    ]
+  },
+  {
+   "name": "hooks: options._skipEffects: no effect is registered while it is set",
+   "config": "hooks",
+   "comps": [
+    [
+     "E",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "props"
+                 },
+                 "k": "n"
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "effect cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "props"
+                  },
+                  "k": "n"
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          },
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "props"
+             },
+             "k": "n"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "props"
+                 },
+                 "k": "n"
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "layout cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "props"
+                  },
+                  "k": "n"
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          },
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "props"
+             },
+             "k": "n"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "n"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "n",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "skipEffects",
+       true
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "n",
+         2
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getOption",
+      "a": [
+       "skipEffects"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "skipEffects",
+       false
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "n",
+         2
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "n",
+         3
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "render": null
+    },
+    {
+     "run": true
+    }
+   ]
   }
  ]
 }

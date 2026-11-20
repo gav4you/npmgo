@@ -390,6 +390,7 @@ function makeComp(name, def) {
 const OPTION_NAMES = {
   vnode: 'vnode', diff: '__b', render: '__r', diffed: 'diffed', commit: '__c', unmount: 'unmount', root: '__', hook: '__h',
   catchError: '__e', event: 'event', hydrationMismatch: '__m', useDebugValue: 'useDebugValue', addHookName: '__a',
+  skipEffects: '__s',
 };
 function installSpies(names) {
   const options = M.preact.options;

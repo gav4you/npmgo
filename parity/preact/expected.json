@@ -13914,6 +13914,37 @@
     "end t=0",
     "dom root: <div id=\"root\"><i>a</i><i>y</i><i>z</i><i>t</i></div>"
    ]
+  },
+  {
+   "name": "hooks: options._skipEffects: no effect is registered while it is set",
+   "trace": [
+    "render E {\"n\":1}",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"1\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 1\"",
+    "log \"effect 1\"",
+    "render E {\"n\":2}",
+    "#5.data = 2",
+    "log true",
+    "render E {\"n\":2}",
+    "log \"layout cleanup 1\"",
+    "log \"layout 2\"",
+    "log \"effect cleanup 1\"",
+    "log \"effect 2\"",
+    "render E {\"n\":3}",
+    "#5.data = 3",
+    "log \"layout cleanup 2\"",
+    "log \"layout 3\"",
+    "log \"effect cleanup 2\"",
+    "log \"effect 3\"",
+    "log \"effect cleanup 3\"",
+    "log \"layout cleanup 3\"",
+    "#3.removeChild(#4)",
+    "end t=108",
+    "dom root: <div id=\"root\"></div>"
+   ]
   }
  ]
 }
