@@ -555,7 +555,7 @@ core('events: stopPropagation and preventDefault', { steps: [
   dispatch(node('root', 0, 0), 'click', { cancelable: true }),
 ] });
 core('events: a handler that re-renders sees the new tree in the same dispatch', {
-  comps: [['T', cls({ render: m(h('div', op(['onClick', fn([], undefined, [log_(S('n'), 'outer')])]), cond(S('n'), h('b', op(['onClick', say('new inner')]), 'b'), h('i', op(['onClick', fn([], undefined, [log_('inner'), do_(mcall(g('t'), 'setState', o({ n: 1 }))), do_(mcall(g('t'), 'forceUpdate'))])]), 'i')))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('t')] })]],
+  comps: [['T', cls({ render: m(h('div', op(['onClick', fn([], undefined, [log_(get(get(g('t'), 'state'), 'n'), 'outer')])]), cond(S('n'), h('b', op(['onClick', say('new inner')]), 'b'), h('i', op(['onClick', fn([], undefined, [log_('inner'), do_(mcall(g('t'), 'setState', o({ n: 1 }))), do_(mcall(g('t'), 'forceUpdate'))])]), 'i')))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('t')] })]],
   steps: [render(h(C('T'), null)), dispatch(node('root', 0, 0), 'click'), flush, dispatch(node('root', 0, 0), 'click')],
 });
 core('events: a handler added during dispatch on an ancestor does not run', {
@@ -648,7 +648,7 @@ core('fragments: siblings placed after a component that renders nothing', {
   steps: [render(h('div', null, h(C('Maybe'), op(['on', false])), h('p', null, 'p'))), render(h('div', null, h(C('Maybe'), op(['on', true])), h('p', null, 'p'))), render(h('div', null, h(C('Maybe'), op(['on', false])), h('p', null, 'p')))],
 });
 core('fragments: a component growing in the middle of siblings', {
-  comps: [['N', cls({ render: m(map(arr(...[1, 2, 3, 4]), fn(['x', 'i'], cond(lt(v('i'), S('n')), h('li', null, str(v('x'))), null)))) }, { ctor: [pset(self, 'state', o({ n: 1 })), keep('n')] })]],
+  comps: [['N', cls({ render: m(map(arr(...[1, 2, 3, 4]), fn(['x', 'i'], cond(lt(v('i'), v('n')), h('li', null, str(v('x'))), null))), [let_('n', S('n'))]) }, { ctor: [pset(self, 'state', o({ n: 1 })), keep('n')] })]],
   steps: [render(h('ul', null, h('li', null, 'first'), h(C('N'), null), h('li', null, 'last'))), doo(mcall(g('n'), 'setState', o({ n: 3 }))), flush, doo(mcall(g('n'), 'setState', o({ n: 0 }))), flush, doo(mcall(g('n'), 'setState', o({ n: 2 }))), flush],
 });
 core('fragments: nested fragments and components', {
@@ -1483,5 +1483,32 @@ dbc('memo and compat elements in the component stack', {
 dvt('addHookName', { steps: [logs(api('addHookName', o({ a: 1 }), 'n')), doo(api('setOption', 'addHookName', fn(['n'], U, [log_(v('n'), 'named')]))), logs(api('addHookName', 'v', 'useThing')), render(h('p', null, 'x'))] });
 dvt('attachPreact is called when the hook is installed', { devtoolsHook: true, steps: [render(h('p', null))] });
 dvt('no hook installed', { steps: [render(h('p', null))] });
+
+// ---- loose and strict equality where preact uses each ---------------------------------------------------------
+core('context: provider updates compare values with ==', {
+  ctxs: [['c', { default: 0 }]],
+  comps: [['Show', cls({ shouldComponentUpdate: m(false), render: m(h(consumer('c'), null, fn(['x'], cat(typeOf(v('x')), ':', str(v('x')))))) })]],
+  steps: [render(h(ctx('c'), op(['value', 1]), h(C('Show'), null))), render(h(ctx('c'), op(['value', '1']), h(C('Show'), null))), flush, render(h(ctx('c'), op(['value', 2]), h(C('Show'), null))), flush],
+});
+keyed('keys equal under == but not as strings', [0, 1, 2], ['', '1.0', ' 2 ']);
+hk('useMemo: dependencies equal under == recompute', {
+  comps: [['M', fc(str(api('useMemo', fn([], P('d'), [log_('compute')]), arr(P('d')))))]],
+  steps: [render(h(C('M'), op(['d', 1]))), render(h(C('M'), op(['d', '1']))), render(h(C('M'), op(['d', true])))],
+});
+hk('useReducer: the same state bails out before diffing', {
+  comps: [['R', fc(str(get(v('r'), 0)), [let_('r', api('useReducer', fn(['s', 'a'], v('a')), 'x')), do_(gset('d', get(v('r'), 1)))])]],
+  spy: ['diff'],
+  steps: [render(h(C('R'), null)), doo(call(g('d'), 'x')), flush, doo(call(g('d'), 'y')), flush],
+});
+cp('memo: props equal under == still update', {
+  comps: [['Inner', fc(cat(typeOf(P('a')), ':', str(P('a'))))], ['M', expr(api('memo', C('Inner')))]],
+  steps: [render(h(C('M'), op(['a', 1]))), render(h(C('M'), op(['a', '1']))), render(h(C('M'), op(['a', '1'])))],
+});
+core('keys: unkeyed children of one type after an insertion at the front', { steps: [
+  render(h('div', null, h('i', null, 'one'), h('i', null, 'two'))),
+  render(h('div', null, h('b', null, 'new'), h('i', null, 'one'), h('i', null, 'two'))),
+  render(h('div', null, h('i', null, 'one'), h('i', null, 'two'))),
+  render(h('div', null, h('b', null, 'x'), h('b', null, 'y'), h('i', null, 'one'), h('i', null, 'two'), h('i', null, 'three'))),
+] });
 
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

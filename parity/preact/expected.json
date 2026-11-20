@@ -2292,7 +2292,7 @@
     "event.u = 0",
     "log \"inner\"",
     "#4 handles click with L1",
-    "listener throws TypeError(Cannot read properties of undefined (reading 'state'))",
+    "log outer 0",
     "T.render({}, {\"n\":1}, {})",
     "#4 has onclick: true",
     "#4.removeChild(#5)",
@@ -2307,7 +2307,7 @@
     "event.u = 1",
     "log \"new inner click phase 2\"",
     "#4 handles click with L1",
-    "listener throws TypeError(Cannot read properties of undefined (reading 'state'))",
+    "log outer 1",
     "end t=0",
     "dom root: <div id=\"root\"><div><b>b</b></div></div>"
    ]
@@ -2829,11 +2829,39 @@
     "#4.insertBefore(#5, null)",
     "new N {}",
     "N.render({}, {\"n\":1}, {})",
-    "throws TypeError(Cannot read properties of undefined (reading 'state'))",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"1\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"last\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
     "N.render({}, {\"n\":3}, {})",
-    "unhandledRejection TypeError(Cannot read properties of undefined (reading 'state'))",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"2\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, #9)",
+    "create #13 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #14 \"3\"",
+    "#13.insertBefore(#14, null)",
+    "#4.insertBefore(#13, #9)",
+    "N.render({}, {\"n\":0}, {})",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#11)",
+    "#4.removeChild(#13)",
+    "N.render({}, {\"n\":2}, {})",
+    "create #15 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #16 \"1\"",
+    "#15.insertBefore(#16, null)",
+    "#4.insertBefore(#15, #9)",
+    "create #17 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #18 \"2\"",
+    "#17.insertBefore(#18, null)",
+    "#4.insertBefore(#17, #9)",
     "end t=0",
-    "dom root: <div id=\"root\"></div>"
+    "dom root: <div id=\"root\"><ul><li>first</li><li>1</li><li>2</li><li>last</li></ul></div>"
    ]
   },
   {
@@ -5887,6 +5915,123 @@
     "#3.insertBefore(#4, null)",
     "end t=0",
     "dom root: <div id=\"root\"><p></p></div>"
+   ]
+  },
+  {
+   "name": "core: context: provider updates compare values with ==",
+   "trace": [
+    "new Show {}",
+    "Show.render({}, {}, {\"__cC0\":C(Provider:c)})",
+    "text #4 \"number:1\"",
+    "#3.insertBefore(#4, null)",
+    "Show.shouldComponentUpdate({}, {}, {\"__cC0\":C(Provider:c)})",
+    "Show.shouldComponentUpdate({}, {}, {\"__cC0\":C(Provider:c)})",
+    "#4.data = \"number:2\"",
+    "end t=0",
+    "dom root: <div id=\"root\">number:2</div>"
+   ]
+  },
+  {
+   "name": "core: keys: keys equal under == but not as strings",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"0\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"1\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"2\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#6.data = \"\"",
+    "#8.data = \"1.0\"",
+    "#10.data = \" 2 \"",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li></li><li>1.0</li><li> 2 </li></ul></div>"
+   ]
+  },
+  {
+   "name": "hooks: useMemo: dependencies equal under == recompute",
+   "trace": [
+    "render M {\"d\":1}",
+    "log \"compute\"",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "render M {\"d\":\"1\"}",
+    "log \"compute\"",
+    "render M {\"d\":true}",
+    "log \"compute\"",
+    "#4.data = \"true\"",
+    "end t=0",
+    "dom root: <div id=\"root\">true</div>"
+   ]
+  },
+  {
+   "name": "hooks: useReducer: the same state bails out before diffing",
+   "trace": [
+    "opt.diff Fragment",
+    "opt.diff R",
+    "render R {}",
+    "opt.diff #text",
+    "text #4 \"x\"",
+    "#3.insertBefore(#4, null)",
+    "opt.diff R",
+    "render R {}",
+    "opt.diff #text",
+    "#4.data = \"y\"",
+    "end t=0",
+    "dom root: <div id=\"root\">y</div>"
+   ]
+  },
+  {
+   "name": "compat: memo: props equal under == still update",
+   "trace": [
+    "render Inner {\"a\":1}",
+    "text #4 \"number:1\"",
+    "#3.insertBefore(#4, null)",
+    "render Inner {\"a\":\"1\"}",
+    "#4.data = \"string:1\"",
+    "end t=0",
+    "dom root: <div id=\"root\">string:1</div>"
+   ]
+  },
+  {
+   "name": "core: keys: unkeyed children of one type after an insertion at the front",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"one\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"two\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "create #9 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"new\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, #5)",
+    "#4.removeChild(#9)",
+    "create #11 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"x\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, #5)",
+    "create #13 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #14 \"y\"",
+    "#13.insertBefore(#14, null)",
+    "#4.insertBefore(#13, #5)",
+    "create #15 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #16 \"three\"",
+    "#15.insertBefore(#16, null)",
+    "#4.insertBefore(#15, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><b>x</b><b>y</b><i>one</i><i>two</i><i>three</i></div></div>"
    ]
   }
  ]

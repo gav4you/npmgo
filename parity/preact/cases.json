@@ -12487,7 +12487,8 @@
                  "o": {
                   "$": "get",
                   "o": {
-                   "$": "this"
+                   "$": "g",
+                   "n": "t"
                   },
                   "k": "state"
                  },
@@ -14806,6 +14807,22 @@
        [
         "render",
         {
+         "body": [
+          {
+           "let": "n",
+           "v": {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "state"
+            },
+            "k": "n"
+           }
+          }
+         ],
          "ret": {
           "$": "map",
           "a": {
@@ -14832,15 +14849,8 @@
               "n": "i"
              },
              "b": {
-              "$": "get",
-              "o": {
-               "$": "get",
-               "o": {
-                "$": "this"
-               },
-               "k": "state"
-              },
-              "k": "n"
+              "$": "var",
+              "n": "n"
              }
             },
             "t": {
@@ -36419,6 +36429,763 @@
       "t": "p",
       "p": null,
       "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: context: provider updates compare values with ==",
+   "config": "core",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": 0
+     }
+    ]
+   ],
+   "comps": [
+    [
+     "Show",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": false
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "consumer",
+           "n": "c"
+          },
+          "p": null,
+          "c": [
+           {
+            "$": "fn",
+            "ps": [
+             "x"
+            ],
+            "ret": {
+             "$": "cat",
+             "a": [
+              {
+               "$": "typeof",
+               "v": {
+                "$": "var",
+                "n": "x"
+               }
+              },
+              ":",
+              {
+               "$": "str",
+               "v": {
+                "$": "var",
+                "n": "x"
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         1
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Show"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         "1"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Show"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         2
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Show"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "core: keys: keys equal under == but not as strings",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            0
+           ]
+          ]
+         },
+         "c": [
+          "0"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            1
+           ]
+          ]
+         },
+         "c": [
+          "1"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            2
+           ]
+          ]
+         },
+         "c": [
+          "2"
+         ]
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       [
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            ""
+           ]
+          ]
+         },
+         "c": [
+          ""
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            "1.0"
+           ]
+          ]
+         },
+         "c": [
+          "1.0"
+         ]
+        },
+        {
+         "$": "h",
+         "t": "li",
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "key",
+            " 2 "
+           ]
+          ]
+         },
+         "c": [
+          " 2 "
+         ]
+        }
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useMemo: dependencies equal under == recompute",
+   "config": "hooks",
+   "comps": [
+    [
+     "M",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "api",
+        "f": "useMemo",
+        "a": [
+         {
+          "$": "fn",
+          "ps": [],
+          "body": [
+           {
+            "log": "compute"
+           }
+          ],
+          "ret": {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "props"
+           },
+           "k": "d"
+          }
+         },
+         {
+          "$": "arr",
+          "items": [
+           {
+            "$": "get",
+            "o": {
+             "$": "var",
+             "n": "props"
+            },
+            "k": "d"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         "1"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "d",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "hooks: useReducer: the same state bails out before diffing",
+   "config": "hooks",
+   "comps": [
+    [
+     "R",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "r",
+        "v": {
+         "$": "api",
+         "f": "useReducer",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [
+            "s",
+            "a"
+           ],
+           "ret": {
+            "$": "var",
+            "n": "a"
+           }
+          },
+          "x"
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "d",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "r"
+          },
+          "k": 1
+         }
+        }
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "r"
+        },
+        "k": 0
+       }
+      }
+     }
+    ]
+   ],
+   "spy": [
+    "diff"
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "R"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "d"
+      },
+      "a": [
+       "x"
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "d"
+      },
+      "a": [
+       "y"
+      ]
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "compat: memo: props equal under == still update",
+   "config": "compat",
+   "comps": [
+    [
+     "Inner",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cat",
+       "a": [
+        {
+         "$": "typeof",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "a"
+         }
+        },
+        ":",
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "a"
+         }
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "M",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "memo",
+       "a": [
+        {
+         "$": "comp",
+         "n": "Inner"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         "1"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "M"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         "1"
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: keys: unkeyed children of one type after an insertion at the front",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "one"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "two"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "b",
+        "p": null,
+        "c": [
+         "new"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "one"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "two"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "one"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "two"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "b",
+        "p": null,
+        "c": [
+         "x"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "b",
+        "p": null,
+        "c": [
+         "y"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "one"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "two"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "i",
+        "p": null,
+        "c": [
+         "three"
+        ]
+       }
+      ]
      }
     }
    ]
