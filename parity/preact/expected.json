@@ -189,6 +189,1566 @@
     "end t=0",
     "dom root: <div id=\"root\"><div></div></div>"
    ]
+  },
+  {
+   "name": "core: createElement: key and ref are taken out of props",
+   "trace": [
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"x\"})",
+    "log V(\"div\" {\"a\":1,\"children\":\"one\"})",
+    "log V(\"div\" {\"a\":1,\"children\":[\"one\",\"two\",null]})",
+    "log V(\"div\" {\"children\":\"own\"})",
+    "log V(\"div\" {\"children\":\"arg\"})",
+    "log V(\"div\" {\"children\":undefined})",
+    "log V(\"p\" {})",
+    "log V(\"p\" {})",
+    "log V(\"p\" {\"children\":\"x\"})",
+    "log V(\"div\" key=0 {})",
+    "log V(\"div\" {})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: createElement: defaultProps fill undefined props only",
+   "trace": [
+    "log V(D {\"a\":1,\"b\":null,\"c\":3})",
+    "log V(D {\"a\":1,\"b\":2,\"c\":3})",
+    "log V(D {\"c\":0,\"children\":\"kid\",\"a\":1,\"b\":2})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: createElement: defaultProps on a class and null defaultProps",
+   "trace": [
+    "log V(K {\"x\":\"dx\"})",
+    "log V(N {\"y\":1})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: createElement: vnode fields",
+   "trace": [
+    "vdump {V(\"div\" key=\"a\" {\"children\":\"x\"}) depth=0 index=-1 flags=0 original=1 dom=null children=null}",
+    "vdump {V(Fragment {}) depth=0 index=-1 flags=0 original=2 dom=null children=null}",
+    "log undefined",
+    "log 4",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: cloneElement: merges props, keeps key and ref unless given",
+   "trace": [
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"i\",\"title\":\"t\",\"children\":\"kid\"})",
+    "log V(\"div\" key=\"k2\" ref=null {\"id\":\"j\",\"title\":\"t\",\"children\":\"kid\"})",
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"i\",\"title\":\"t\",\"children\":[\"new\",\"kids\"]})",
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"i\",\"title\":undefined,\"children\":\"kid\"})",
+    "log V(D {\"color\":\"red\"})",
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"i\",\"title\":\"t\",\"children\":\"kid\"})",
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"i\",\"title\":\"t\",\"children\":\"kid\"})",
+    "log V(\"div\" key=\"k\" ref=null {\"id\":\"i\",\"title\":\"t\",\"children\":undefined})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: isValidElement",
+   "trace": [
+    "log true",
+    "log false",
+    "log false",
+    "log false",
+    "log false",
+    "log true",
+    "log false",
+    "log false",
+    "log false",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: toChildArray flattens and drops null and booleans",
+   "trace": [
+    "log [\"a\",\"b\",\"c\",0,\"\",V(\"i\" {})]",
+    "log []",
+    "log []",
+    "log [\"x\"]",
+    "log []",
+    "log []",
+    "log [5]",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: createRef",
+   "trace": [
+    "log {\"current\":null}",
+    "log false",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: children: text, numbers, bigint and holes",
+   "trace": [
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \"1\"",
+    "#4.insertBefore(#6, null)",
+    "text #7 \"0\"",
+    "#4.insertBefore(#7, null)",
+    "text #8 \"NaN\"",
+    "#4.insertBefore(#8, null)",
+    "text #9 \"1.5e+21\"",
+    "#4.insertBefore(#9, null)",
+    "text #10 \"12345678901234567890\"",
+    "#4.insertBefore(#10, null)",
+    "text #11 \"\"",
+    "#4.insertBefore(#11, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#9)",
+    "#4.removeChild(#11)",
+    "#6.data = 2",
+    "#8.data = \"x\"",
+    "#10.data = \"y\"",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#6)",
+    "#4.removeChild(#8)",
+    "#4.removeChild(#10)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p></p></div>"
+   ]
+  },
+  {
+   "name": "core: children: nested arrays become fragments",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \"b\"",
+    "#4.insertBefore(#6, null)",
+    "text #7 \"c\"",
+    "#4.insertBefore(#7, null)",
+    "text #8 \"d\"",
+    "#4.insertBefore(#8, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#6)",
+    "#4.removeChild(#7)",
+    "text #9 \"b\"",
+    "#4.insertBefore(#9, #8)",
+    "text #10 \"c\"",
+    "#4.insertBefore(#10, #8)",
+    "text #11 \"e\"",
+    "#4.insertBefore(#11, #8)",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#9)",
+    "#4.removeChild(#10)",
+    "#4.removeChild(#11)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>d</div></div>"
+   ]
+  },
+  {
+   "name": "core: children: function children are skipped",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"x\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>x</div></div>"
+   ]
+  },
+  {
+   "name": "core: children: objects that are not vnodes are skipped",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \"c\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>ac</div></div>"
+   ]
+  },
+  {
+   "name": "core: children: a symbol child",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "text #6 \"b\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#6)",
+    "text #7 \"b\"",
+    "#4.insertBefore(#7, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>ab</div></div>"
+   ]
+  },
+  {
+   "name": "core: children: the same vnode used twice is copied",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"r\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 b in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#7, null)",
+    "create #8 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #9 \"r\"",
+    "#8.insertBefore(#9, null)",
+    "#4.insertBefore(#8, null)",
+    "#3.insertBefore(#4, null)",
+    "vdump {V(\"i\" {\"children\":\"r\"}) depth=2 index=0 flags=0 original=1 dom=#5 children=[{V(#text key=null ref=null \"r\") depth=3 index=0 flags=0 original=5 dom=#6 children=null}]}",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#8)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><i>r</i></div></div>"
+   ]
+  },
+  {
+   "name": "core: children: rendering the same vnode again is skipped",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"same\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "vdump {V(\"div\" {\"children\":\"same\"}) depth=1 index=0 flags=2 original=1 dom=#4 children=[{V(#text key=null ref=null \"same\") depth=2 index=0 flags=0 original=3 dom=#5 children=null}]}",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>same</div></div>"
+   ]
+  },
+  {
+   "name": "core: children: text replaced by element and back",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"text\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "create #6 span in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"el\"",
+    "#6.insertBefore(#7, null)",
+    "#4.insertBefore(#6, null)",
+    "#4.removeChild(#6)",
+    "text #8 \"text2\"",
+    "#4.insertBefore(#8, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>text2</div></div>"
+   ]
+  },
+  {
+   "name": "core: children: element type change",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 a in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"x\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "create #7 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"x\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><b>x</b></div></div>"
+   ]
+  },
+  {
+   "name": "core: keys: append",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>a</li><li>b</li><li>c</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: prepend",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"z\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, #5)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>z</li><li>a</li><li>b</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: insert in the middle",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"x\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, #7)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>a</li><li>x</li><li>b</li><li>c</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: remove first",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>b</li><li>c</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: remove middle",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#7)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>a</li><li>c</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: remove last",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#9)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>a</li><li>b</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: swap two",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#7, #11)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>a</li><li>c</li><li>b</li><li>d</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: reverse",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "create #13 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #14 \"e\"",
+    "#13.insertBefore(#14, null)",
+    "#4.insertBefore(#13, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#13, #5)",
+    "#4.insertBefore(#11, #5)",
+    "#4.insertBefore(#9, #5)",
+    "#4.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>e</li><li>d</li><li>c</li><li>b</li><li>a</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: move first to last",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>b</li><li>c</li><li>d</li><li>a</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: move last to first",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#11, #5)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>d</li><li>a</li><li>b</li><li>c</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: replace all",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#7)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>c</li><li>d</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: shuffle with insertions and removals",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"d\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "create #13 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #14 \"e\"",
+    "#13.insertBefore(#14, null)",
+    "#4.insertBefore(#13, null)",
+    "create #15 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #16 \"f\"",
+    "#15.insertBefore(#16, null)",
+    "#4.insertBefore(#15, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#9)",
+    "#4.removeChild(#11)",
+    "#4.insertBefore(#15, #5)",
+    "create #17 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #18 \"x\"",
+    "#17.insertBefore(#18, null)",
+    "#4.insertBefore(#17, #5)",
+    "create #19 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #20 \"y\"",
+    "#19.insertBefore(#20, null)",
+    "#4.insertBefore(#19, null)",
+    "#4.insertBefore(#5, null)",
+    "#4.removeChild(#17)",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#13)",
+    "#4.insertBefore(#19, #15)",
+    "#4.insertBefore(#5, #15)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>y</li><li>a</li><li>f</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: duplicate keys",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"a\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"b\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#9, #5)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"a\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>b</li><li>a</li><li>a</li><li>a</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: numeric and string keys compare loosely",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"1\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"2\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"3\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.insertBefore(#9, #5)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>3</li><li>1</li><li>2</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: to empty and back",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#7)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"b\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"a\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>b</li><li>a</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: keys: unkeyed children diff by position",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 a in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "create #6 b in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#6, null)",
+    "create #7 c in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "create #8 x in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#8, #6)",
+    "create #9 a in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#9, #6)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><x></x><a></a><b></b><c></c></div></div>"
+   ]
+  },
+  {
+   "name": "core: keys: mixed keyed and unkeyed",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"u1\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "create #9 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"b\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"u2\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#11)",
+    "#4.insertBefore(#9, #5)",
+    "#8.data = \"u2\"",
+    "#4.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><i>b</i><i>u2</i><i>a</i></div></div>"
+   ]
+  },
+  {
+   "name": "core: keys: same key different type",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 a in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"x\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "create #7 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"y\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#7)",
+    "create #9 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"x\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "create #11 a in \"http://www.w3.org/1999/xhtml\"",
+    "text #12 \"y\"",
+    "#11.insertBefore(#12, null)",
+    "#4.insertBefore(#11, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><b>x</b><a>y</a></div></div>"
+   ]
+  },
+  {
+   "name": "core: keys: keyed components keep their instances",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "new Item {\"id\":\"a\"}",
+    "Item.render({\"id\":\"a\"}, {}, {})",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"a\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "new Item {\"id\":\"b\"}",
+    "Item.render({\"id\":\"b\"}, {}, {})",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"b\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "new Item {\"id\":\"c\"}",
+    "Item.render({\"id\":\"c\"}, {}, {})",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"c\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#4, null)",
+    "Item.componentDidMount()",
+    "Item.componentDidMount()",
+    "Item.componentDidMount()",
+    "Item.componentWillUnmount()",
+    "#4.removeChild(#7)",
+    "Item.render({\"id\":\"c\"}, {}, {})",
+    "#4.insertBefore(#9, #5)",
+    "Item.render({\"id\":\"a\"}, {}, {})",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>c</li><li>a</li></ul></div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: mount, update, unmount order",
+   "trace": [
+    "new Life {\"v\":1}",
+    "Life.componentWillMount()",
+    "Life.render({\"v\":1}, {}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"1\"",
+    "#4.insertBefore(#5, null)",
+    "new Child {\"v\":1}",
+    "Child.render({\"v\":1}, {}, {})",
+    "create #6 span in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"1\"",
+    "#6.insertBefore(#7, null)",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "Child.componentDidMount()",
+    "Life.componentDidMount()",
+    "Life.componentWillReceiveProps({\"v\":2}, {})",
+    "Life.shouldComponentUpdate({\"v\":2}, {}, {})",
+    "Life.componentWillUpdate({\"v\":2}, {}, {})",
+    "Life.render({\"v\":2}, {}, {})",
+    "Life.getSnapshotBeforeUpdate({\"v\":1}, {})",
+    "#5.data = 2",
+    "Child.render({\"v\":2}, {}, {})",
+    "#7.data = 2",
+    "Child.componentDidUpdate({\"v\":1}, {}, undefined)",
+    "Life.componentDidUpdate({\"v\":1}, {}, \"snap\")",
+    "Life.shouldComponentUpdate({\"v\":2}, {\"s\":1}, {})",
+    "Life.componentWillUpdate({\"v\":2}, {\"s\":1}, {})",
+    "Life.render({\"v\":2}, {\"s\":1}, {})",
+    "Life.getSnapshotBeforeUpdate({\"v\":2}, {})",
+    "Child.render({\"v\":2}, {}, {})",
+    "Child.componentDidUpdate({\"v\":2}, {}, undefined)",
+    "Life.componentDidUpdate({\"v\":2}, {}, \"snap\")",
+    "Life.componentWillUnmount()",
+    "Child.componentWillUnmount()",
+    "#3.removeChild(#4)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: shouldComponentUpdate false skips render but keeps props",
+   "trace": [
+    "new Gate {\"v\":1}",
+    "Gate.render({\"v\":1}, {}, {})",
+    "new Child {\"v\":1}",
+    "Child.render({\"v\":1}, {}, {})",
+    "create #4 span in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"1\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "Child.componentDidMount()",
+    "Gate.shouldComponentUpdate({\"v\":2}, {}, {})",
+    "log 2",
+    "Gate.shouldComponentUpdate({\"v\":9}, {}, {})",
+    "Gate.render({\"v\":9}, {}, {})",
+    "Child.render({\"v\":9}, {}, {})",
+    "#5.data = 9",
+    "Child.componentDidUpdate({\"v\":1}, {}, undefined)",
+    "Gate.componentDidUpdate({\"v\":2}, {}, undefined)",
+    "Gate.render({\"v\":9}, {}, {})",
+    "Child.render({\"v\":9}, {}, {})",
+    "Child.componentDidUpdate({\"v\":9}, {}, undefined)",
+    "Gate.componentDidUpdate({\"v\":9}, {}, undefined)",
+    "end t=0",
+    "dom root: <div id=\"root\"><span>9</span></div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: shouldComponentUpdate falsy but not false renders",
+   "trace": [
+    "new Z {\"v\":\"a\"}",
+    "Z.render({\"v\":\"a\"}, {}, {})",
+    "text #4 \"a\"",
+    "#3.insertBefore(#4, null)",
+    "Z.shouldComponentUpdate({\"v\":\"b\"}, {}, {})",
+    "Z.render({\"v\":\"b\"}, {}, {})",
+    "#4.data = \"b\"",
+    "end t=0",
+    "dom root: <div id=\"root\">b</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: getDerivedStateFromProps replaces componentWillMount and componentWillReceiveProps",
+   "trace": [
+    "new G {\"v\":1}",
+    "G.getDerivedStateFromProps({\"v\":1}, {\"own\":\"o\"})",
+    "G.render({\"v\":1}, {\"own\":\"o\",\"fromProps\":1}, {})",
+    "text #4 \"1/o\"",
+    "#3.insertBefore(#4, null)",
+    "G.getDerivedStateFromProps({\"v\":2}, {\"own\":\"o\",\"fromProps\":1})",
+    "G.render({\"v\":2}, {\"own\":\"o\",\"fromProps\":2}, {})",
+    "#4.data = \"2/o\"",
+    "G.getDerivedStateFromProps({\"v\":2}, {\"own\":\"x\",\"fromProps\":2})",
+    "G.render({\"v\":2}, {\"own\":\"x\",\"fromProps\":2}, {})",
+    "#4.data = \"2/x\"",
+    "end t=0",
+    "dom root: <div id=\"root\">2/x</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: getDerivedStateFromProps returning null",
+   "trace": [
+    "new G {}",
+    "G.getDerivedStateFromProps({}, {\"n\":1})",
+    "G.render({}, {\"n\":1}, {})",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "G.getDerivedStateFromProps({}, {\"n\":1})",
+    "G.render({}, {\"n\":1}, {})",
+    "end t=0",
+    "dom root: <div id=\"root\">1</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: getSnapshotBeforeUpdate value reaches componentDidUpdate",
+   "trace": [
+    "new S {\"v\":1}",
+    "S.render({\"v\":1}, {}, {})",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "S.render({\"v\":2}, {}, {})",
+    "S.getSnapshotBeforeUpdate({\"v\":1}, {})",
+    "#4.data = 2",
+    "S.componentDidUpdate({\"v\":1}, {}, \"was 1\")",
+    "end t=0",
+    "dom root: <div id=\"root\">2</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: componentWillReceiveProps only when props object changes",
+   "trace": [
+    "new R {\"v\":1}",
+    "R.render({\"v\":1}, {}, {})",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "R.render({\"v\":1}, {}, {})",
+    "R.componentWillReceiveProps({\"v\":1}, {})",
+    "R.render({\"v\":1}, {}, {})",
+    "end t=0",
+    "dom root: <div id=\"root\">1</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: componentDidMount of children before parents",
+   "trace": [
+    "new A {}",
+    "A.render({}, {}, {})",
+    "new B {}",
+    "B.render({}, {}, {})",
+    "new Cc {}",
+    "Cc.render({}, {}, {})",
+    "text #4 \"leaf\"",
+    "#3.insertBefore(#4, null)",
+    "Cc.componentDidMount()",
+    "B.componentDidMount()",
+    "A.componentDidMount()",
+    "end t=0",
+    "dom root: <div id=\"root\">leaf</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: componentWillUnmount order and DOM removal",
+   "trace": [
+    "new A {}",
+    "A.render({}, {}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new B {}",
+    "B.render({}, {}, {})",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "new B2 {}",
+    "B2.render({}, {}, {})",
+    "#3.insertBefore(#4, null)",
+    "A.componentWillUnmount()",
+    "B.componentWillUnmount()",
+    "B2.componentWillUnmount()",
+    "#3.removeChild(#4)",
+    "create #6 p in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#6, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p></p></div>"
+   ]
+  },
+  {
+   "name": "core: setState: batching within one step",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log {\"n\":0}",
+    "K.render({}, {\"n\":2}, {})",
+    "#5.data = \"2\"",
+    "log {\"n\":2}",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>2</b></div>"
+   ]
+  },
+  {
+   "name": "core: setState: updater functions see pending state",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log updater state {\"n\":0}",
+    "log updater props {}",
+    "K.render({}, {\"n\":11}, {})",
+    "#5.data = \"11\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>11</b></div>"
+   ]
+  },
+  {
+   "name": "core: setState: callbacks run after the update with this",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "K.render({}, {\"n\":5}, {})",
+    "#5.data = \"5\"",
+    "log cb 5",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>5</b></div>"
+   ]
+  },
+  {
+   "name": "core: setState: null and undefined updates",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>0</b></div>"
+   ]
+  },
+  {
+   "name": "core: setState: on an unmounted component does nothing",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#3.removeChild(#4)",
+    "log {\"n\":0}",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: setState: before mount (in the constructor) only merges",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":7}, {})",
+    "text #4 \"7\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">7</div>"
+   ]
+  },
+  {
+   "name": "core: setState: in componentWillMount",
+   "trace": [
+    "new K {}",
+    "K.componentWillMount()",
+    "K.render({}, {\"n\":1}, {})",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">1</div>"
+   ]
+  },
+  {
+   "name": "core: setState: in componentDidMount re-renders after flush",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "text #4 \"0\"",
+    "#3.insertBefore(#4, null)",
+    "K.componentDidMount()",
+    "K.render({}, {\"n\":1}, {})",
+    "#4.data = \"1\"",
+    "K.componentDidUpdate({}, {\"n\":0}, undefined)",
+    "end t=0",
+    "dom root: <div id=\"root\">1</div>"
+   ]
+  },
+  {
+   "name": "core: setState: re-renders run in depth order",
+   "trace": [
+    "new Outer {}",
+    "Outer.render({}, {\"n\":0}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "new Inner {}",
+    "Inner.render({}, {\"n\":0}, {})",
+    "create #6 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"0\"",
+    "#6.insertBefore(#7, null)",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "Outer.render({}, {\"n\":1}, {})",
+    "#5.data = \"1\"",
+    "Inner.render({}, {\"n\":1}, {})",
+    "#7.data = \"1\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>1<b>1</b></div></div>"
+   ]
+  },
+  {
+   "name": "core: setState: a parent re-render covers the child",
+   "trace": [
+    "new Outer {}",
+    "Outer.render({}, {\"n\":0}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new Inner {\"x\":0}",
+    "Inner.render({\"x\":0}, {\"n\":0}, {})",
+    "text #5 \"0-0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "Outer.render({}, {\"n\":1}, {})",
+    "Inner.render({\"x\":1}, {\"n\":2}, {})",
+    "#5.data = \"1-2\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>1-2</div></div>"
+   ]
+  },
+  {
+   "name": "core: forceUpdate: callback and no shouldComponentUpdate",
+   "trace": [
+    "new F {}",
+    "F.render({}, {}, {})",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "F.render({}, {}, {})",
+    "#4.data = \"2\"",
+    "log \"forced\"",
+    "end t=0",
+    "dom root: <div id=\"root\">2</div>"
+   ]
+  },
+  {
+   "name": "core: setState: in render of a function component re-renders up to 25 times",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "text #5 \"3\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#3.removeChild(#4)",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "text #6 \"25\"",
+    "#3.insertBefore(#6, null)",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "render Loop30 {}",
+    "#6.data = \"30\"",
+    "end t=0",
+    "dom root: <div id=\"root\">30</div>"
+   ]
+  },
+  {
+   "name": "core: setState: a function component keeps state on this",
+   "trace": [
+    "render F {}",
+    "text #4 \"undefined\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">undefined</div>"
+   ]
+  },
+  {
+   "name": "core: context: provider value updates consumers",
+   "trace": [
+    "new App {}",
+    "App.render({}, {\"v\":\"a\"}, {})",
+    "new Mid {}",
+    "Mid.render({}, {}, {\"__cC0\":C(Provider:c)})",
+    "create #4 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "App.render({}, {\"v\":\"b\"}, {})",
+    "Mid.shouldComponentUpdate({}, {}, {\"__cC0\":C(Provider:c)})",
+    "#5.data = \"b\"",
+    "App.render({}, {\"v\":\"b\"}, {})",
+    "Mid.shouldComponentUpdate({}, {}, {\"__cC0\":C(Provider:c)})",
+    "end t=0",
+    "dom root: <div id=\"root\"><i>b</i></div>"
+   ]
+  },
+  {
+   "name": "core: context: contextType on classes and functions",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new K {}",
+    "K.render({}, {}, \"def\")",
+    "text #5 \"K:def\"",
+    "#4.insertBefore(#5, null)",
+    "render F {}",
+    "text #6 \"F:def\"",
+    "#4.insertBefore(#6, null)",
+    "new K {}",
+    "K.render({}, {}, \"v\")",
+    "text #7 \"K:v\"",
+    "#4.insertBefore(#7, null)",
+    "render F {}",
+    "text #8 \"F:v\"",
+    "#4.insertBefore(#8, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>K:defF:defK:vF:v</div></div>"
+   ]
+  },
+  {
+   "name": "core: context: nested providers of the same context",
+   "trace": [
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "text #5 \"2\"",
+    "#3.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">12</div>"
+   ]
+  },
+  {
+   "name": "core: context: legacy getChildContext",
+   "trace": [
+    "new P {}",
+    "P.render({}, {}, {})",
+    "P.getChildContext()",
+    "render Kid {}",
+    "text #4 \"red\"",
+    "#3.insertBefore(#4, null)",
+    "#3.removeChild(#4)",
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "new P {}",
+    "P.render({}, {}, {})",
+    "P.getChildContext()",
+    "render Kid {}",
+    "text #6 \"red\"",
+    "#5.insertBefore(#6, null)",
+    "new KidC {}",
+    "KidC.render({}, {}, {})",
+    "#3.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>red</div></div>"
+   ]
+  },
+  {
+   "name": "core: context: unmounted consumers are unsubscribed",
+   "trace": [
+    "render Show {}",
+    "text #4 \"a\"",
+    "#3.insertBefore(#4, null)",
+    "#3.removeChild(#4)",
+    "render Show {}",
+    "text #5 \"c\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#5)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: context: Provider identity and fields",
+   "trace": [
+    "log true",
+    "log \"Named\"",
+    "log Provider:c",
+    "log fn:l",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: context: consumer children must be a function",
+   "trace": [
+    "throws TypeError(n.children is not a function)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: refs: object refs on elements and components",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #5 \"k\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log #4",
+    "log C(K)",
+    "#4.removeChild(#5)",
+    "log #4",
+    "log C(K)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "core: refs: function refs and their cleanups",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"x\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log ref #4",
+    "#5.data = \"y\"",
+    "log cleanup of #4",
+    "#3.removeChild(#4)",
+    "create #6 p in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#6, null)",
+    "log cleanup of #4",
+    "log ref #6",
+    "log cleanup of #6",
+    "#3.removeChild(#6)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: refs: function ref without cleanup",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "log ref #4",
+    "log ref #4",
+    "log ref null",
+    "#3.removeChild(#4)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: refs: changing the ref",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "log a #4",
+    "log a null",
+    "log b #4",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "core: refs: a ref that throws goes to the error boundary",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "B.componentDidCatch(Error(ref failed), {})",
+    "throws Error(ref failed)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "core: refs: unmount keeps a ref that points elsewhere",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "log \"other\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "core: errors: getDerivedStateFromError",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render Boom {}",
+    "B.getDerivedStateFromError(Error(x))",
+    "text #5 \"after\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "B.render({}, {\"error\":Error(x)}, {})",
+    "text #6 \"caught x\"",
+    "#4.insertBefore(#6, #5)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>caught xafter</div></div>"
+   ]
+  },
+  {
+   "name": "core: errors: no boundary rethrows from render",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Boom {}",
+    "throws Error(unhandled)",
+    "log \"next\"",
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"ok\"",
+    "#5.insertBefore(#6, null)",
+    "#3.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>ok</div></div>"
+   ]
+  },
+  {
+   "name": "core: errors: thrown non-errors",
+   "trace": [
+    "render T1 {}",
+    "throws thrown \"a string\"",
+    "render T2 {}",
+    "throws TypeError(Cannot read properties of null (reading 'then'))",
+    "render T3 {}",
+    "throws thrown {\"then\":1}",
+    "render T4 {}",
+    "throws TypeError(Cannot read properties of undefined (reading 'then'))",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: errors: in componentDidMount and componentDidUpdate",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"undefined\"",
+    "#4.insertBefore(#5, null)",
+    "new Bad {}",
+    "Bad.render({}, {}, {})",
+    "text #6 \"bad\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "Bad.componentDidMount()",
+    "B.componentDidCatch(Error(mount), {})",
+    "B.render({}, {\"n\":1}, {})",
+    "#5.data = \"1\"",
+    "Bad.render({}, {}, {})",
+    "Bad.componentDidUpdate({}, {}, undefined)",
+    "B.componentDidCatch(Error(update), {})",
+    "B.render({}, {\"n\":2}, {})",
+    "#4.removeChild(#6)",
+    "#5.data = \"2\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>2</div></div>"
+   ]
+  },
+  {
+   "name": "core: errors: in componentWillUnmount",
+   "trace": [
+    "new B {\"show\":true}",
+    "B.render({\"show\":true}, {}, {})",
+    "new Bad {}",
+    "Bad.render({}, {}, {})",
+    "text #4 \"bad\"",
+    "#3.insertBefore(#4, null)",
+    "B.render({\"show\":false}, {}, {})",
+    "Bad.componentWillUnmount()",
+    "B.componentDidCatch(Error(unmount), {})",
+    "throws Error(unmount)",
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "new Bad {}",
+    "Bad.render({}, {}, {})",
+    "text #6 \"bad\"",
+    "#5.insertBefore(#6, null)",
+    "#3.insertBefore(#5, #4)",
+    "Bad.componentWillUnmount()",
+    "throws Error(unmount)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>bad</div>bad</div>"
+   ]
+  },
+  {
+   "name": "core: errors: a boundary that throws passes the error up",
+   "trace": [
+    "new Good {}",
+    "Good.render({}, {}, {})",
+    "new Bad {}",
+    "Bad.render({}, {}, {})",
+    "render Boom {}",
+    "Bad.componentDidCatch(Error(inner), {})",
+    "Good.componentDidCatch(Error(boundary failed), {})",
+    "Good.render({}, {\"e\":Error(boundary failed)}, {})",
+    "text #4 \"boundary failed\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">boundary failed</div>"
+   ]
+  },
+  {
+   "name": "core: errors: a boundary that does not set state does not handle",
+   "trace": [
+    "new Quiet {}",
+    "Quiet.render({}, {}, {})",
+    "render Boom {}",
+    "Quiet.componentDidCatch(Error(x), {})",
+    "throws Error(x)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: errors: in event handlers are not caught by preact",
+   "trace": [
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"b\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "dispatch click on #4",
+    "#4 handles click with L1",
+    "event.u = 0",
+    "listener throws Error(handler)",
+    "log \"after\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><button>b</button></div>"
+   ]
+  },
+  {
+   "name": "core: errors: in a re-render without a boundary",
+   "trace": [
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #4 \"ok\"",
+    "#3.insertBefore(#4, null)",
+    "K.render({}, {\"bad\":true}, {})",
+    "unhandledRejection TypeError(Cannot read properties of undefined (reading 'apply'))",
+    "log \"after flush\"",
+    "end t=0",
+    "dom root: <div id=\"root\">ok</div>"
+   ]
   }
  ]
 }

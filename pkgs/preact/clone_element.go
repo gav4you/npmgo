@@ -72,6 +72,11 @@ func propOfType(t any, name string) any {
 			return x.DisplayName
 		case "name":
 			return x.Name
+		case "contextType":
+			if x.ContextType == nil {
+				return jsvalue.Undefined{}
+			}
+			return x.ContextType
 		}
 		if v, ok := x.Statics[name]; ok {
 			return v
@@ -91,6 +96,11 @@ func propOfType(t any, name string) any {
 			return jsvalue.Undefined{}
 		case "name":
 			return x.Name
+		case "contextType":
+			if ct := x.contextType(); ct != nil {
+				return ct
+			}
+			return jsvalue.Undefined{}
 		}
 		return jsvalue.Undefined{}
 	case *Context:

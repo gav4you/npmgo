@@ -319,6 +319,12 @@ func Get(v any, key string) any {
 			}
 		}
 		return Undefined
+	case *jsvalue.Error:
+		return errorProp(v, x.Message, "Error", key)
+	case *jsvalue.TypeError:
+		return errorProp(v, x.Message, "TypeError", key)
+	case *jsvalue.RangeError:
+		return errorProp(v, x.Message, "RangeError", key)
 	case Getter:
 		if jsvalue.IsNull(v) {
 			panic(ReadError(nil, key))
@@ -483,3 +489,21 @@ func Identity(v any) any {
 
 // Number is a float64 in V8's String() form, for messages.
 func Number(f float64) string { return jsnum.String(f) }
+
+// errorProp reads a property of an error object: its message and name (an error's stack, a V8 stack trace, is
+// not modelled and reads undefined).
+func errorProp(v any, message, name, key string) any {
+	if jsvalue.IsNull(v) {
+		panic(ReadError(nil, key))
+	}
+	switch key {
+	case "message":
+		return message
+	case "name":
+		return name
+	}
+	if ObjectPrototypeNames[key] {
+		return builtin(key)
+	}
+	return Undefined
+}

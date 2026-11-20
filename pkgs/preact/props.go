@@ -201,9 +201,10 @@ func setEvent(dom Node, name string, value, oldValue any) {
 	}
 	key := name + boolString(useCapture)
 	listeners := js.Get(dom, "l")
+	l, _ := listeners.(*Listeners)
 	var prevAttached any = jsvalue.Undefined{}
-	if l, ok := listeners.(*Listeners); ok {
-		prevAttached = l.attachedOf(key)
+	if js.Truthy(value) && js.Truthy(oldValue) {
+		prevAttached = attachedOf(oldValue, l, key)
 	}
 	js.Set(listeners, key, value)
 
@@ -213,14 +214,9 @@ func setEvent(dom Node, name string, value, oldValue any) {
 	}
 	if js.Truthy(value) {
 		if js.Truthy(oldValue) {
-			// value._attached = oldValue._attached
-			if l, ok := listeners.(*Listeners); ok {
-				l.setAttached(key, prevAttached)
-			}
+			setAttached(value, l, key, prevAttached) // value._attached = oldValue._attached
 		} else {
-			if l, ok := listeners.(*Listeners); ok {
-				l.setAttached(key, eventClock)
-			}
+			setAttached(value, l, key, eventClock) // value._attached = eventClock
 			dom.AddEventListener(name, proxy, useCapture)
 		}
 	} else {
@@ -266,10 +262,8 @@ func eventProxyCall(useCapture bool, this any, e any) any {
 		if jsvalue.IsNullish(eventHandler) {
 			panic(js.ReadError(eventHandler, "t"))
 		}
-		var attached any = jsvalue.Undefined{}
-		if l, ok := listeners.(*Listeners); ok {
-			attached = l.attachedOf(key)
-		}
+		l, _ := listeners.(*Listeners)
+		attached := attachedOf(eventHandler, l, key)
 		if jsvalue.ToNumber(dispatched) < jsvalue.ToNumber(attached) {
 			return jsvalue.Undefined{}
 		}

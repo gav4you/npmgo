@@ -486,6 +486,7 @@ type Fn struct {
 	def   map[string]any
 	scope *scope
 	name  string
+	props map[string]any // the properties preact sets on it
 }
 
 // JSTypeOf reports "function".
@@ -537,6 +538,9 @@ func (env *Env) call(f any, this any, args []any) any {
 		return x.CallThis(this, args...)
 	case *preact.Func:
 		return x.CallJS(args...)
+	}
+	if jsvalue.IsNullish(f) {
+		panic(js.ReadError(f, "apply"))
 	}
 	if !js.IsFunction(f) {
 		panic(&jsvalue.TypeError{Message: "f.apply is not a function"})
@@ -1712,4 +1716,20 @@ func SortedNames(m map[string]bool) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// FuncProp reads a property preact keeps on the function (see preact.FuncProps).
+func (f *Fn) FuncProp(name string) any {
+	if v, ok := f.props[name]; ok {
+		return v
+	}
+	return jsvalue.Undefined{}
+}
+
+// SetFuncProp sets a property on the function.
+func (f *Fn) SetFuncProp(name string, value any) {
+	if f.props == nil {
+		f.props = map[string]any{}
+	}
+	f.props[name] = value
 }

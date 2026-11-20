@@ -784,7 +784,8 @@ func callRemoveAttribute(dom Node, name string) {
 }
 
 // refCleanups holds the cleanup a function ref returned (ref._unmount, __u, a property of the function in
-// JavaScript), by the function's identity.
+// JavaScript), by the function's identity, for ref functions that cannot hold properties (plain Go funcs; see
+// FuncProps).
 var refCleanups = map[any]any{}
 
 // ApplyRef invokes or updates a ref, depending on whether it is a function or an object ref.
@@ -793,11 +794,18 @@ func ApplyRef(ref, value any, vnode *VNode) { applyRef(ref, value, vnode) }
 func applyRef(ref, value any, vnode *VNode) {
 	thrown, threw := try(func() {
 		if js.IsFunction(ref) {
+			// ref._unmount lives on the function when it can hold properties, otherwise in refCleanups.
+			cleanup, holds := GetFuncProp(ref, "__u")
 			id := js.Identity(ref)
-			cleanup, has := refCleanups[id]
-			hasRefUnmount := has && js.IsFunction(cleanup)
+			if !holds {
+				var ok bool
+				if cleanup, ok = refCleanups[id]; !ok {
+					cleanup = jsvalue.Undefined{}
+				}
+			}
+			hasRefUnmount := js.IsFunction(cleanup)
 			if hasRefUnmount {
-				js.Call(cleanup, "n.__u")
+				callMethod(cleanup, ref, "n.__u")
 			}
 
 			if !hasRefUnmount || !jsvalue.IsNullish(value) {
@@ -805,14 +813,16 @@ func applyRef(ref, value any, vnode *VNode) {
 				// instance object itself to avoid shape
 				// transitioning vnode
 				r := js.Call(ref, "n", value)
-				if js.IsFunction(r) {
+				if holds {
+					SetFuncProp(ref, "__u", r)
+				} else if js.IsFunction(r) {
 					refCleanups[id] = r
 				} else {
 					delete(refCleanups, id)
 				}
-			} else {
-				// JavaScript keeps the cleanup on the function; the port forgets it once it has run, so that
-				// the functions of detached refs are not kept alive.
+			} else if !holds {
+				// JavaScript keeps the cleanup on the function after running it; the side table forgets it, so
+				// that it does not keep the functions of detached refs alive.
 				delete(refCleanups, id)
 			}
 		} else {
