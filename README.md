@@ -32,6 +32,7 @@ go test ./...
 | [`@babel/types`](pkgs/babel/types) | 7.29.0 | 15,933 traces, and 13,263 with `BABEL_TYPES_8_BREAKING`: every definition table, 257 builders with valid, invalid and missing arguments, 308 `is*` and 308 `assert*` over 297 values, the other 75 exports |
 | [`@babel/helper-validator-identifier`](pkgs/babel/helper-validator-identifier) | 7.28.5 | 2,228,784: every code point, names, reserved words |
 | [`@babel/helper-string-parser`](pkgs/babel/helper-string-parser) | 7.27.1 | 3,606 cases: string and template contents, integers, code points |
+| [`preact`](pkgs/preact) with [`hooks`](pkgs/preact/hooks), [`compat`](pkgs/preact/compat), [`jsx-runtime`](pkgs/preact/jsx-runtime), [`test-utils`](pkgs/preact/test-utils), [`debug`](pkgs/preact/debug), [`devtools`](pkgs/preact/devtools) | 10.28.4 | 298 cases, 4,560 trace lines in 8 configurations of the entry points: every DOM mutation, listener, option and console call over a fake DOM on a virtual clock |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -43,7 +44,9 @@ ported in order of how many other packages depend on each one.
 |---|---|
 | `pkgs/<name>/` | Go port + the original package's `LICENSE` (a scoped package `@scope/name` is in `pkgs/scope/name/`: Go import paths cannot contain `@`) |
 | `internal/nodeutil/` | Node `util.inspect` / `util.format` port + Node.js `LICENSE` |
-| `internal/jsvalue/`, `internal/jsloop/`, `internal/jspromise/` | JavaScript value semantics, a Node-like event loop (used by the React port), a virtual-clock loop with a microtask queue (used by the graceful-fs and OpenTelemetry parity tests) and ECMAScript promises on a microtask queue |
+| `internal/jsvalue/`, `internal/jsloop/`, `internal/jspromise/` | JavaScript value semantics, a Node-like event loop (used by the React port), a virtual-clock loop with a microtask queue (used by the graceful-fs, OpenTelemetry and preact parity tests) and ECMAScript promises on a microtask queue |
+| `internal/js/`, `internal/modstate/` | JavaScript property access, equality and calls for the preact port; module-state resets between parity cases |
+| `internal/preactspec/` | the preact parity cases' interpreter and fake DOM (Go twins of `parity/oracle_preact.cjs` and `parity/preact_dom.cjs`) |
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
 | `tools/` | generators that derive data tables from Node |
 

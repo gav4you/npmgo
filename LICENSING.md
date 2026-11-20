@@ -23,6 +23,10 @@ for the whole repository:
   written for the port, such as the JavaScript object model, say so). The generated files (`*_gen.go` of
   `pkgs/babel/types`, `data.go` of helper-validator-identifier) are generated from the original packages by
   `tools/gen_babel_types.cjs` and `tools/gen_babel_identifier.cjs` and carry the same notice.
+- `pkgs/preact` and its subpackages for the other entry points (`hooks`, `compat`, `jsx-runtime`, `test-utils`, `debug`,
+  `devtools`) translate preact 10.28.4, which is under the MIT licence (Copyright (c) 2015-present Jason Miller); each
+  directory has the package's `LICENSE`, and every translated Go file carries the copyright line and names the original
+  files it translates (the few written for the port, such as the property access of vnodes and components, say so).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -39,7 +43,8 @@ for the whole repository:
   and distribution freely granted provided the notice is preserved); its notice is reproduced at
   the top of that file.
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
-  `internal/jsloop/`, `internal/jspromise/`, `internal/parityspec/`, `internal/reactspec/`, docs) are
+  `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
+  `internal/reactspec/`, `internal/preactspec/`, docs) are
   released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors
