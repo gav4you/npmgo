@@ -106,7 +106,9 @@ type Case struct {
 	Promises []map[string]any `json:"promises"`
 	Comps    []any            `json:"comps"`
 	Spy      []string         `json:"spy"`
-	Steps    []map[string]any `json:"steps"`
+	// DevtoolsHook installs a devtools global hook (__PREACT_DEVTOOLS__) before the modules load.
+	DevtoolsHook bool             `json:"devtoolsHook"`
+	Steps        []map[string]any `json:"steps"`
 }
 
 // ConfigName is the case's configuration.
@@ -165,6 +167,9 @@ type Config struct {
 	Values []Value
 	// Names gives names to functions the traces may print (fn:<name>): an entry point's internal components.
 	Names map[any]string
+	// Setup runs at the start of each case, before the modules are reset: it connects the configuration's
+	// globals (console, the devtools hook) to the case.
+	Setup func(c *Case, env *Env)
 }
 
 // specError is an error in a case (an unknown name, a malformed expression): it aborts the run.
@@ -238,6 +243,21 @@ type casePromise struct {
 
 func (env *Env) rec(line string) { env.trace = append(env.trace, line) }
 
+// Rec records a trace line.
+func (env *Env) Rec(line string) { env.rec(line) }
+
+// Console records a console call (console.<method> and the encoded arguments), as the oracle's console does.
+func (env *Env) Console(method string, args ...any) {
+	parts := make([]string, len(args))
+	for i, a := range args {
+		parts[i] = env.enc(a, 0)
+	}
+	env.rec("console." + method + " " + strings.Join(parts, " "))
+}
+
+// Enc encodes a value as the trace does.
+func (env *Env) Enc(v any) string { return env.enc(v, 0) }
+
 // host is the JavaScript environment of a case: the virtual clock's microtask queue and timers.
 type host struct{ env *Env }
 
@@ -269,12 +289,15 @@ const maxTasks = 10000
 
 // Run runs a case in the configuration cfg and returns its trace.
 func Run(schema *Schema, c *Case, cfg *Config) (trace []string) {
-	resetModules()
 	env := &Env{cfg: cfg, globals: map[string]any{}, promises: map[string]*casePromise{}, options: map[string]any{}, installed: map[string]any{},
 		optionFns: map[any]any{}}
 	env.loop = jsloop.NewVirtual(0)
 	env.loop.MaxTasks = maxTasks
 	env.loop.OnUnhandledRejection = func(r any) { env.rec("unhandledRejection " + env.encErr(r)) }
+	if cfg.Setup != nil {
+		cfg.Setup(c, env)
+	}
+	resetModules()
 	env.dom = newDOM(schema, env.rec, func(v any) string { return env.enc(v, 0) }, env.encErr)
 	preact.CurrentDocument = env.dom.doc
 	preact.CurrentHost = &host{env}
@@ -342,7 +365,11 @@ func (env *Env) setup(c *Case) {
 
 func (env *Env) container(name any) *Node {
 	n := "root"
-	if s, ok := name.(string); ok {
+	if name != nil {
+		s, ok := name.(string)
+		if !ok {
+			fail("bad container %v", name)
+		}
 		n = s
 	}
 	for _, c := range env.containers {
@@ -870,9 +897,9 @@ func (env *Env) evalObj(e map[string]any, s *scope) any {
 	case "promise":
 		return env.promise(e["n"]).p
 	case "error":
-		return &jsvalue.Error{Message: e["m"].(string)}
+		return &jsvalue.Error{Message: env.message(e["m"], s)}
 	case "typeerror":
-		return &jsvalue.TypeError{Message: e["m"].(string)}
+		return &jsvalue.TypeError{Message: env.message(e["m"], s)}
 	case "node":
 		var n any = env.container(e["c"])
 		for _, i := range asList(e["path"]) {
@@ -903,6 +930,18 @@ func (env *Env) evalObj(e map[string]any, s *scope) any {
 	}
 	fail("bad expression %v", e)
 	return nil
+}
+
+// message is an error message: a string as written, otherwise the value of an expression (new Error(value)).
+func (env *Env) message(m any, s *scope) string {
+	if str, ok := m.(string); ok {
+		return str
+	}
+	v := env.eval(m, s)
+	if jsvalue.IsUndefined(v) {
+		return ""
+	}
+	return jsvalue.ToString(v)
 }
 
 func asList(v any) []any { l, _ := v.([]any); return l }
@@ -1060,6 +1099,9 @@ func (env *Env) makeComp(name string, def map[string]any) any {
 		if ct, ok := def["contextType"]; ok {
 			f.ContextType = env.ctx(ct)
 		}
+		if pt, ok := def["propTypes"]; ok {
+			f.PropTypes, _ = env.eval(pt, nil).(*jsvalue.Object)
+		}
 		return f
 	case "class":
 		return env.makeClass(name, def)
@@ -1121,6 +1163,9 @@ func (env *Env) makeClass(name string, def map[string]any) *preact.Class {
 	}
 	if ct, ok := st["contextType"]; ok {
 		cls.ContextType = env.ctx(ct)
+	}
+	if pt, ok := st["propTypes"]; ok {
+		cls.PropTypes, _ = env.eval(pt, nil).(*jsvalue.Object)
 	}
 	if g, ok := st["getDerivedStateFromProps"]; ok {
 		f := env.eval(g, nil)
@@ -1389,6 +1434,11 @@ func (env *Env) setOption(name string, value any) {
 		if !none {
 			o.Event = func(e any) any { return call(e) }
 		}
+	case "addHookName":
+		o.AddHookName = nil
+		if !none {
+			o.AddHookName = func(name any) { call(name) }
+		}
 	case "attr":
 		o.Attr = nil
 		if !none {
@@ -1464,6 +1514,8 @@ func (env *Env) currentOption(name string) any {
 		return fnOrUndef(o.HydrationMismatch == nil, o.HydrationMismatch)
 	case "attr":
 		return fnOrUndef(o.Attr == nil, o.Attr)
+	case "addHookName":
+		return fnOrUndef(o.AddHookName == nil, o.AddHookName)
 	}
 	fail("getOption: unsupported option %s", name)
 	return nil

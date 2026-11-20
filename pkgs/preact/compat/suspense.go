@@ -75,6 +75,7 @@ func detachedClone(vnode *preact.VNode, detachedParent, parentDom preact.Node) *
 		}
 
 		cp := *vnode
+		cp.Proto = nil // assign({}, vnode) makes a plain object
 		vnode = &cp
 		if vnode.Component != nil {
 			if sameNode(vnode.Component.ParentDom, parentDom) {

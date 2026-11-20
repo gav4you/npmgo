@@ -252,8 +252,8 @@ function evalExpr(e, scope) {
     case 'g': return env.globals[e.n];
     case 'gset': return (env.globals[e.n] = E(e.v));
     case 'promise': return env.promises.get(e.n).p;
-    case 'error': return new Error(e.m);
-    case 'typeerror': return new TypeError(e.m);
+    case 'error': return new Error(typeof e.m === 'string' ? e.m : E(e.m));
+    case 'typeerror': return new TypeError(typeof e.m === 'string' ? e.m : E(e.m));
     case 'node': {
       let n = env.containers.get(e.c);
       for (const i of e.path || []) n = n.childNodes[i];
@@ -342,6 +342,7 @@ function makeComp(name, def) {
       if (def.displayName !== undefined) C.displayName = def.displayName;
       if (def.defaultProps !== undefined) C.defaultProps = evalExpr(def.defaultProps, {});
       if (def.contextType !== undefined) C.contextType = env.ctxs.get(def.contextType);
+      if (def.propTypes !== undefined) C.propTypes = evalExpr(def.propTypes, {});
       return C;
     }
     case 'class': {
@@ -367,6 +368,7 @@ function makeComp(name, def) {
       if (st.displayName !== undefined) C.displayName = st.displayName;
       if (st.defaultProps !== undefined) C.defaultProps = evalExpr(st.defaultProps, {});
       if (st.contextType !== undefined) C.contextType = env.ctxs.get(st.contextType);
+      if (st.propTypes !== undefined) C.propTypes = evalExpr(st.propTypes, {});
       if (st.getDerivedStateFromProps !== undefined) {
         const f = evalExpr(st.getDerivedStateFromProps, {});
         C.getDerivedStateFromProps = function (props, state) { rec(`${name}.getDerivedStateFromProps(${encArgs(arguments)})`); return f(props, state); };
@@ -385,7 +387,7 @@ function makeComp(name, def) {
 // --- spies on preact's options
 const OPTION_NAMES = {
   vnode: 'vnode', diff: '__b', render: '__r', diffed: 'diffed', commit: '__c', unmount: 'unmount', root: '__', hook: '__h',
-  catchError: '__e', event: 'event', hydrationMismatch: '__m', useDebugValue: 'useDebugValue',
+  catchError: '__e', event: 'event', hydrationMismatch: '__m', useDebugValue: 'useDebugValue', addHookName: '__a',
 };
 function installSpies(names) {
   const options = M.preact.options;
@@ -477,6 +479,13 @@ function setupCase(c) {
   dom = makeDOM(schema, rec, (v) => enc(v));
   dom.setErrorEncoder(encErr);
   global.document = dom.document;
+  if (c.devtoolsHook) {
+    globalThis.__PREACT_DEVTOOLS__ = {
+      attachPreact(version, options, internals) {
+        rec(`devtools.attachPreact ${enc(version)} ${typeof options} ${Object.keys(internals).join(',')}`);
+      },
+    };
+  }
   M = loadModules(config);
   const { api: apiTable, values } = makeAPI(config);
   env = { config, api: apiTable, values, comps: new Map(), ctxs: new Map(), globals: {}, promises: new Map(), containers: new Map() };
@@ -503,6 +512,7 @@ function setupCase(c) {
 // so the microtasks they queue wait for the next step that waits.
 function runStep(s, clock) {
   const E = x => evalExpr(x, {});
+  if (s.render !== undefined || s.hydrate !== undefined) checkInto(s);
   if (s.render !== undefined) {
     const args = [E(s.render), env.containers.get(s.into || 'root')];
     if (s.replace !== undefined) args.push(E(s.replace));
@@ -535,6 +545,10 @@ function runStep(s, clock) {
   } else throw new Error('bad step ' + JSON.stringify(s));
 }
 
+function checkInto(s) {
+  if (s.into !== undefined && (typeof s.into !== 'string' || !env.containers.has(s.into))) throw new Error('bad step ' + JSON.stringify(s));
+}
+
 async function runCase(c) {
   trace = [];
   const clock = new VirtualClock();
@@ -564,6 +578,7 @@ async function runCase(c) {
     global.setTimeout = realSetTimeout;
     global.clearTimeout = realClearTimeout;
     delete global.document;
+    delete globalThis.__PREACT_DEVTOOLS__;
   }
   const out = trace;
   trace = null;

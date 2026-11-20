@@ -97,6 +97,11 @@ func propOfType(t any, name string) any {
 				return jsvalue.Undefined{}
 			}
 			return true
+		case "propTypes":
+			if x.PropTypes == nil {
+				return jsvalue.Undefined{}
+			}
+			return x.PropTypes
 		}
 		if v, ok := x.Statics[name]; ok {
 			return v
@@ -119,6 +124,13 @@ func propOfType(t any, name string) any {
 		case "contextType":
 			if ct := x.contextType(); ct != nil {
 				return ct
+			}
+			return jsvalue.Undefined{}
+		case "propTypes":
+			for k := x; k != nil; k = k.Extends {
+				if k.PropTypes != nil {
+					return k.PropTypes
+				}
 			}
 			return jsvalue.Undefined{}
 		}
@@ -154,3 +166,53 @@ func propOfType(t any, name string) any {
 // PropOfType reads a property of a component type (displayName, name, defaultProps, ...), as JavaScript reads
 // a function's property; other values are read as objects.
 func PropOfType(t any, name string) any { return propOfType(t, name) }
+
+// Set is the assignment f[name] = value on a function component: its displayName, defaultProps, contextType and
+// propTypes, and any other property.
+func (f *Func) Set(name string, value any) {
+	switch name {
+	case "displayName":
+		f.DisplayName = jsvalue.ToString(value)
+		if jsvalue.IsNullish(value) {
+			f.DisplayName = ""
+		}
+	case "defaultProps":
+		f.DefaultProps = value
+		if jsvalue.IsUndefined(value) {
+			f.DefaultProps = nil
+		}
+	case "contextType":
+		f.ContextType, _ = value.(*Context)
+	case "propTypes":
+		f.PropTypes, _ = value.(*jsvalue.Object)
+	default:
+		SetFuncProp(f, name, value)
+	}
+}
+
+// Get is f[name].
+func (f *Func) Get(name string) any { return propOfType(f, name) }
+
+// Set is the assignment c[name] = value on a class: its static displayName, defaultProps, contextType and
+// propTypes.
+func (c *Class) Set(name string, value any) {
+	switch name {
+	case "displayName":
+		c.DisplayName = jsvalue.ToString(value)
+		if jsvalue.IsNullish(value) {
+			c.DisplayName = ""
+		}
+	case "defaultProps":
+		c.DefaultProps = value
+		if jsvalue.IsUndefined(value) {
+			c.DefaultProps = nil
+		}
+	case "contextType":
+		c.ContextType, _ = value.(*Context)
+	case "propTypes":
+		c.PropTypes, _ = value.(*jsvalue.Object)
+	}
+}
+
+// Get is c[name].
+func (c *Class) Get(name string) any { return propOfType(c, name) }

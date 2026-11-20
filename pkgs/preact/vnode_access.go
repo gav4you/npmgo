@@ -295,6 +295,11 @@ func (v *VNode) Get(name string) any {
 		}
 		return v.Owner
 	}
+	if v.Proto != nil {
+		if x, ok := v.Proto.ProtoGet(name); ok {
+			return x
+		}
+	}
 	if js.ObjectPrototypeNames[name] {
 		return js.Get(&jsvalue.Object{}, name)
 	}
@@ -319,6 +324,9 @@ func (v *VNode) Has(name string) bool {
 		return v.HasSource
 	case "__o":
 		return v.HasOwner
+	}
+	if v.Proto != nil && v.Proto.ProtoHas(name) {
+		return true
 	}
 	return js.ObjectPrototypeNames[name]
 }
@@ -581,5 +589,9 @@ func (v *VNode) Set(name string, value any) {
 		v.Key = value
 	case "ref":
 		v.Ref = value
+	default:
+		if v.Proto != nil {
+			v.Proto.ProtoSet(name, value)
+		}
 	}
 }

@@ -5316,6 +5316,578 @@
     "end t=0",
     "dom root: <div id=\"root\">3</div>"
    ]
+  },
+  {
+   "name": "debug: invalid element types throw with the component stack",
+   "trace": [
+    "render Parent {\"t\":undefined}",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Undefined component passed to createElement()\n\nYou likely forgot to export your component or might have mixed up default and named imports<#text />\n\n  in #text\n  in Parent\n)",
+    "render Parent {\"t\":{\"a\":1}}",
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "throws Error(Invalid type passed to createElement(): [object Object])",
+    "render Parent {\"t\":[]}",
+    "create #6 div in \"http://www.w3.org/1999/xhtml\"",
+    "throws Error(Invalid type passed to createElement(): array)",
+    "render Parent {\"t\":V(\"span\" {\"id\":\"x\",\"onClick\":fn:handler,\"children\":\"kid\"})}",
+    "create #7 div in \"http://www.w3.org/1999/xhtml\"",
+    "throws Error(Invalid type passed to createElement(): [object Object]\n\nDid you accidentally pass a JSX literal as JSX twice?\n\n  let My#text = <span id=\"x\" onClick=\"function handler() {}\">..</span>;\n  let vnode = <My#text />;\n\nThis usually happens when you export a JSX literal and not the component.\n\n  in #text\n  in Parent\n  in Parent\n  in Parent\n  in Parent\n)",
+    "throws Error(Undefined component passed to createElement()\n\nYou likely forgot to export your component or might have mixed up default and named imports<#text />\n\n  in #text (at app.js:7)\n  in Parent\n  in Parent\n  in Parent\n  in Parent\n)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: refs and event props of the wrong type",
+   "trace": [
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [string] instead\n<div />\n\n  in div\n)",
+    "throws Error(Component's \"ref\" property should be a function, or an object created by createRef(), but got [number] instead\n<div />\n\n  in div\n)",
+    "throws Error(Component's \"onClick\" property should be a function, but got [string] instead\n<div onClick=\"alert(1)\" title=\"t\" />\n\n  in div\n)",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.removeEventListener(\"click\", L1, false)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "debug: prop types are checked and each message logged once",
+   "trace": [
+    "log secret \"SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED\"",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Failed prop type: Invalid prop `name` supplied to `Typed`.\\n  in Typed\\n\"",
+    "console.error \"Failed prop type: checker threw\\n  in Typed\\n\"",
+    "render Typed {\"name\":1}",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "log secret \"SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED\"",
+    "render Typed {\"name\":2}",
+    "#4.data = 2",
+    "log secret \"SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED\"",
+    "console.error \"Failed prop type: Invalid prop `name` supplied to `Typed`.\\n  in Typed\\n\"",
+    "console.error \"Failed prop type: checker threw\\n  in Typed\\n\"",
+    "render Typed {\"name\":3}",
+    "#4.data = 3",
+    "log secret \"SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED\"",
+    "render Typed {\"name\":\"ok\"}",
+    "#4.data = \"ok\"",
+    "end t=0",
+    "dom root: <div id=\"root\">ok</div>"
+   ]
+  },
+  {
+   "name": "debug: hooks can only be called while rendering",
+   "trace": [
+    "throws Error(Hook can only be invoked from render methods.)",
+    "render E {}",
+    "text #4 \"e\"",
+    "#3.insertBefore(#4, null)",
+    "log in effect Error(Hook can only be invoked from render methods.)",
+    "throws Error(Hook can only be invoked from render methods.)",
+    "end t=36",
+    "dom root: <div id=\"root\">e</div>"
+   ]
+  },
+  {
+   "name": "debug: too many re-renders",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "render Loop {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Too many re-renders. This is limited to prevent an infinite loop which may lock up your browser. The component causing this is: Loop)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: objects are not valid as children",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"a\"",
+    "#4.insertBefore(#5, null)",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Objects are not valid as a child. Encountered an object with the keys {foo,bar,__,__b,__i,__u}.\n\n  in div\n)",
+    "create #6 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #7 p in \"http://www.w3.org/1999/xhtml\"",
+    "throws Error(Objects are not valid as a child. Encountered an object with the keys {__,__b,__i,__u}.\n\n  in p\n)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: improper nesting of tables, paragraphs and interactive content",
+   "trace": [
+    "create #4 table in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 tbody in \"http://www.w3.org/1999/xhtml\"",
+    "create #6 tr in \"http://www.w3.org/1999/xhtml\"",
+    "create #7 td in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"ok\"",
+    "#7.insertBefore(#8, null)",
+    "#6.insertBefore(#7, null)",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "create #9 tr in \"http://www.w3.org/1999/xhtml\"",
+    "create #10 td in \"http://www.w3.org/1999/xhtml\"",
+    "text #11 \"x\"",
+    "#10.insertBefore(#11, null)",
+    "#9.insertBefore(#10, null)",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Improper nesting of table. Your <tr> should have a <thead/tbody/tfoot> parent.<tr />\\n\\n  in tr\\n\"",
+    "#4.insertBefore(#9, null)",
+    "#3.removeChild(#4)",
+    "create #12 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #13 td in \"http://www.w3.org/1999/xhtml\"",
+    "text #14 \"x\"",
+    "#13.insertBefore(#14, null)",
+    "console.error \"Improper nesting of table. Your <td> should have a <tr> parent.<td>..</td>\\n\\n  in td\\n\"",
+    "#12.insertBefore(#13, null)",
+    "create #15 tbody in \"http://www.w3.org/1999/xhtml\"",
+    "console.error \"Improper nesting of table. Your <thead/tbody/tfoot> should have a <table> parent.<tbody />\\n\\n  in tbody\\n\"",
+    "#12.insertBefore(#15, null)",
+    "render Row {}",
+    "create #16 tr in \"http://www.w3.org/1999/xhtml\"",
+    "create #17 td in \"http://www.w3.org/1999/xhtml\"",
+    "text #18 \"c\"",
+    "#17.insertBefore(#18, null)",
+    "#16.insertBefore(#17, null)",
+    "console.error \"Improper nesting of table. Your <tr> should have a <thead/tbody/tfoot> parent.<tr />\\n\\n  in tr\\n  in Row\\n\"",
+    "#12.insertBefore(#16, null)",
+    "create #19 th in \"http://www.w3.org/1999/xhtml\"",
+    "console.error \"Improper nesting of table. Your <th> should have a <tr>.<th />\\n\\n  in th\\n\"",
+    "#12.insertBefore(#19, null)",
+    "#3.insertBefore(#12, null)",
+    "#3.removeChild(#12)",
+    "create #20 table in \"http://www.w3.org/1999/xhtml\"",
+    "create #21 tbody in \"http://www.w3.org/1999/xhtml\"",
+    "create #22 tr in \"http://www.w3.org/1999/xhtml\"",
+    "create #23 td in \"http://www.w3.org/1999/xhtml\"",
+    "create #24 table in \"http://www.w3.org/1999/xhtml\"",
+    "#23.insertBefore(#24, null)",
+    "#22.insertBefore(#23, null)",
+    "#21.insertBefore(#22, null)",
+    "#20.insertBefore(#21, null)",
+    "create #25 table in \"http://www.w3.org/1999/xhtml\"",
+    "console.error \"Improper nesting of table. Your <table> should not have a table-node parent.<table />\\n\\n  in table\\n\"",
+    "#20.insertBefore(#25, null)",
+    "#3.insertBefore(#20, null)",
+    "#3.removeChild(#20)",
+    "create #26 p in \"http://www.w3.org/1999/xhtml\"",
+    "create #27 div in \"http://www.w3.org/1999/xhtml\"",
+    "#26.insertBefore(#27, null)",
+    "create #28 span in \"http://www.w3.org/1999/xhtml\"",
+    "create #29 section in \"http://www.w3.org/1999/xhtml\"",
+    "#28.insertBefore(#29, null)",
+    "#26.insertBefore(#28, null)",
+    "create #30 h1 in \"http://www.w3.org/1999/xhtml\"",
+    "#26.insertBefore(#30, null)",
+    "console.error \"Improper nesting of paragraph. Your <p> should not have div, h1 as child-elements.<p>..</p>\\n\\n  in p\\n\"",
+    "#3.insertBefore(#26, null)",
+    "#3.removeChild(#26)",
+    "create #31 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #32 a in \"http://www.w3.org/1999/xhtml\"",
+    "create #33 span in \"http://www.w3.org/1999/xhtml\"",
+    "create #34 a in \"http://www.w3.org/1999/xhtml\"",
+    "#33.insertBefore(#34, null)",
+    "#32.insertBefore(#33, null)",
+    "#31.insertBefore(#32, null)",
+    "create #35 button in \"http://www.w3.org/1999/xhtml\"",
+    "create #36 button in \"http://www.w3.org/1999/xhtml\"",
+    "#35.insertBefore(#36, null)",
+    "console.error \"Improper nesting of interactive content. Your <button> should not have other button tags as child-elements.<button />\\n\\n  in button\\n\"",
+    "#31.insertBefore(#35, null)",
+    "#3.insertBefore(#31, null)",
+    "#32.removeChild(#33)",
+    "create #37 a in \"http://www.w3.org/1999/xhtml\"",
+    "#32.insertBefore(#37, null)",
+    "console.error \"Improper nesting of interactive content. Your <a> should not have other anchor tags as child-elements.<a />\\n\\n  in a\\n\"",
+    "#35.removeChild(#36)",
+    "create #38 i in \"http://www.w3.org/1999/xhtml\"",
+    "create #39 button in \"http://www.w3.org/1999/xhtml\"",
+    "#38.insertBefore(#39, null)",
+    "#35.insertBefore(#38, null)",
+    "end t=0",
+    "dom root: <div><div><a><a></a></a><button><i><button></button></i></button></div></div>"
+   ]
+  },
+  {
+   "name": "debug: nesting is checked against the container",
+   "trace": [
+    "create #4 tr in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 td in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"cell\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <table><tr><td>cell</td></tr></table>"
+   ]
+  },
+  {
+   "name": "debug: duplicate keys are reported once per parent",
+   "trace": [
+    "create #4 ul in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 li in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "create #6 li in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#6, null)",
+    "create #7 li in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#7, null)",
+    "create #8 li in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#8, null)",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Following component has two or more children with the same key attribute: \\\"a\\\". This may cause glitches and misbehavior in rendering process. Component: \\n\\n<ul>..</ul>\\n\\n  in ul\\n\"",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#6)",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#8)",
+    "create #9 li in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#9, null)",
+    "create #10 li in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#10, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li></li><li></li></ul></div>"
+   ]
+  },
+  {
+   "name": "debug: NaN in hook dependencies",
+   "trace": [
+    "render N {}",
+    "text #4 \"n\"",
+    "#3.insertBefore(#4, null)",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 0 in component N was called with NaN.\"",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 2 in component N was called with NaN.\"",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 2 in component N was called with NaN.\"",
+    "render N {}",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 0 in component N was called with NaN.\"",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 1 in component N was called with NaN.\"",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 2 in component N was called with NaN.\"",
+    "console.warn \"Invalid argument passed to hook. Hooks should not be called with NaN in the dependency array. Hook index 2 in component N was called with NaN.\"",
+    "end t=72",
+    "dom root: <div id=\"root\">n</div>"
+   ]
+  },
+  {
+   "name": "debug: setState and forceUpdate in the constructor and after unmount",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new K {}",
+    "console.warn \"Calling \\\"this.setState\\\" inside the constructor of a component is a no-op and might be a bug in your application. Instead, set \\\"this.state = {}\\\" directly.\\n\\n  in K (at k.js:1)\\n\"",
+    "console.warn \"Calling \\\"this.forceUpdate\\\" inside the constructor of a component is a no-op and might be a bug in your application.\\n\\n  in K (at k.js:1)\\n\"",
+    "K.render({}, {\"a\":1,\"b\":2}, {})",
+    "text #5 \"k\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#3.removeChild(#4)",
+    "console.warn \"Can't call \\\"this.forceUpdate\\\" on an unmounted component. This is a no-op, but it indicates a memory leak in your application. To fix, cancel all subscriptions and asynchronous tasks in the componentWillUnmount method.\\n\\n  in K (at k.js:1)\\n\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: a thrown promise without Suspense",
+   "trace": [
+    "render S {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws Error(Missing Suspense. The throwing component was: S)",
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render S {}",
+    "throws Error(Missing Suspense. The throwing component was: S)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: error boundaries get the component stack and the error is rethrown later",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render Mid {}",
+    "create #4 section in \"http://www.w3.org/1999/xhtml\"",
+    "render Boom {}",
+    "B.componentDidCatch(Error(boom), {\"componentStack\":\"  in Boom (at boom.js:3)\\n  in Mid\\n  in B\\n\"})",
+    "log info {\"componentStack\":\"  in Boom (at boom.js:3)\\n  in Mid\\n  in B\\n\"}",
+    "#3.insertBefore(#4, null)",
+    "log \"before the clock\"",
+    "B.render({}, {\"e\":true}, {})",
+    "#3.removeChild(#4)",
+    "text #5 \"caught\"",
+    "#3.insertBefore(#5, null)",
+    "uncaught Error(boom)",
+    "end t=1",
+    "dom root: <div id=\"root\">caught</div>"
+   ]
+  },
+  {
+   "name": "debug: render validates its container",
+   "trace": [
+    "throws TypeError(Cannot read properties of null (reading '__k'))",
+    "throws Error(Expected a valid HTML node as a second argument to render.\tReceived [object Text] instead: render(<Named />, [object Text]);)",
+    "throws Error(Expected a valid HTML node as a second argument to render.\tReceived [object Text] instead: render(<#text />, [object Text]);)",
+    "throws TypeError(Cannot read properties of null (reading 'type'))",
+    "#4 has setAttribute: false",
+    "create #5 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"fine\"",
+    "#5.insertBefore(#6, null)",
+    "#3.insertBefore(#5, #4)",
+    "end t=0",
+    "dom root: <div><b>fine</b>text</div>"
+   ]
+  },
+  {
+   "name": "debug: hydration mismatch is reported",
+   "trace": [
+    "render App {}",
+    "#4 has setAttribute: true",
+    "#5 has setAttribute: true",
+    "#7 has setAttribute: true",
+    "create #9 u in \"http://www.w3.org/1999/xhtml\"",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Expected a DOM node of type \\\"u\\\" but found \\\"b, i\\\" as available DOM-node(s), this is caused by the SSR'd HTML containing different DOM-nodes compared to the hydrated one.\\n\\n  in u\\n  in App\\n\"",
+    "text #10 \"x\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, #5)",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#5)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><u>x</u></div></div>"
+   ]
+  },
+  {
+   "name": "debug: getDisplayName, getOwnerStack and getCurrentVNode",
+   "trace": [
+    "render Outer {}",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Inner {}",
+    "log current \"Inner\"",
+    "log stack \"  in Inner (at outer.js:9)\\n  in Outer\\n\"",
+    "text #5 \"inner\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log null",
+    "log \"div\"",
+    "log \"Fragment\"",
+    "log \"KlassName\"",
+    "log \"Inner\"",
+    "log \"l\"",
+    "log \"\"",
+    "log \"b\"",
+    "log \"#text\"",
+    "throws TypeError(Cannot read properties of null (reading '__o'))",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>inner</div></div>"
+   ]
+  },
+  {
+   "name": "debug: __source and __self props move onto the vnode",
+   "trace": [
+    "log V(\"div\" {\"id\":\"a\"})",
+    "log {\"fileName\":\"s.js\",\"lineNumber\":1}",
+    "log undefined",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: deprecated vnode properties warn once",
+   "trace": [
+    "console.warn \"getting vnode.nodeName is deprecated, use vnode.type\"",
+    "log undefined",
+    "log undefined",
+    "console.warn \"getting vnode.attributes is deprecated, use vnode.props\"",
+    "log undefined",
+    "console.warn \"getting vnode.children is deprecated, use vnode.props.children\"",
+    "log undefined",
+    "console.warn \"setting vnode.children is not allowed, use vnode.props.children\"",
+    "log true",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: error in a rerender caught by a boundary",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render K {}",
+    "text #4 \"fine\"",
+    "#3.insertBefore(#4, null)",
+    "render K {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "B.componentDidCatch(TypeError(Cannot read properties of undefined (reading 'apply')), {\"componentStack\":\"  in K\\n\"})",
+    "B.render({}, {\"e\":\"Cannot read properties of undefined (reading 'apply')\"}, {})",
+    "#3.removeChild(#4)",
+    "text #5 \"Cannot read properties of undefined (reading 'apply')\"",
+    "#3.insertBefore(#5, null)",
+    "uncaught TypeError(Cannot read properties of undefined (reading 'apply'))",
+    "end t=1",
+    "dom root: <div id=\"root\">Cannot read properties of undefined (reading 'apply')</div>"
+   ]
+  },
+  {
+   "name": "debug: a thrown null is reported after the boundary handled it",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render T {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "throws TypeError(Cannot read properties of null (reading 'then'))",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: addHookName with and without the devtools option",
+   "trace": [
+    "log \"value\"",
+    "log hook name \"Named\"",
+    "log 5",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "debug: the devtools hook is attached when installed",
+   "trace": [
+    "devtools.attachPreact \"10.28.4\" object Fragment,Component",
+    "create #4 i in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><i></i></div>"
+   ]
+  },
+  {
+   "name": "debugcompat: string refs are allowed with compat",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "log V(\"div\" ref=\"x\" {})",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "debugcompat: a thrown promise under Suspense is not an error",
+   "trace": [
+    "render S {}",
+    "create #4 div",
+    "text #5 \"wait\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#5)",
+    "render S {}",
+    "text #6 \"loaded\"",
+    "#3.insertBefore(#6, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">loaded</div>"
+   ]
+  },
+  {
+   "name": "debugcompat: propTypes on a lazy component",
+   "trace": [
+    "console.warn \"PropTypes are not supported on lazy(). Use propTypes on the wrapped component itself. We will log the wrapped component's name once it is loaded.\"",
+    "create #4 div",
+    "text #5 \"wait\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#5)",
+    "console.warn \"PropTypes are not supported on lazy(). Use propTypes on the wrapped component itself. Component wrapped in lazy() is RealThing\"",
+    "render Real {\"x\":1}",
+    "text #6 \"real\"",
+    "#3.insertBefore(#6, null)",
+    "render Real {\"x\":2}",
+    "render Real {\"x\":3}",
+    "end t=0",
+    "dom root: <div id=\"root\">real</div>"
+   ]
+  },
+  {
+   "name": "debugcompat: forwardRef propTypes see props without ref",
+   "trace": [
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "console.error \"Failed prop type: keys false\\n  in ForwardRef()\\n\"",
+    "text #4 \"f\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">f</div>"
+   ]
+  },
+  {
+   "name": "debugcompat: memo and compat elements in the component stack",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render Boom {}",
+    "console.warn \"Add @babel/plugin-transform-react-jsx-source to get a more detailed component stack. Note that you should not add it to production builds of your App for bundle size reasons.\"",
+    "B.componentDidCatch(Error(x), {\"componentStack\":\"  in Boom\\n  in Memo(Boom)\\n  in B\\n\"})",
+    "log stack \"  in Boom\\n  in Memo(Boom)\\n  in B\\n\"",
+    "B.render({}, {\"e\":1}, {})",
+    "text #4 \"x\"",
+    "#3.insertBefore(#4, null)",
+    "uncaught Error(x)",
+    "end t=1",
+    "dom root: <div id=\"root\">x</div>"
+   ]
+  },
+  {
+   "name": "devtools: addHookName",
+   "trace": [
+    "log {\"a\":1}",
+    "log named \"useThing\"",
+    "log \"v\"",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"x\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>x</p></div>"
+   ]
+  },
+  {
+   "name": "devtools: attachPreact is called when the hook is installed",
+   "trace": [
+    "devtools.attachPreact \"10.28.4\" object Fragment,Component",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p></p></div>"
+   ]
+  },
+  {
+   "name": "devtools: no hook installed",
+   "trace": [
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p></p></div>"
+   ]
   }
  ]
 }

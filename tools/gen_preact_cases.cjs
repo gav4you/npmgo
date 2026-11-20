@@ -1349,4 +1349,139 @@ tu('act: effects that schedule more renders and effects', {
   steps: [doo(api('act', fn([], U, [do_(api('render', h(C('Chain'), null), container('root')))]))), dom()],
 });
 
+// ==== debug, debugcompat, devtools ==================================================================================
+const dbg = (name, c) => add_('debug', name, c);
+const dbc = (name, c) => add_('debugcompat', name, c);
+const dvt = (name, c) => add_('devtools', name, c);
+const src = (file, line) => o({ fileName: file, lineNumber: line });
+dbg('invalid element types throw with the component stack', {
+  comps: [['Parent', fc(h('div', null, h(P('t'), null)))]],
+  steps: [
+    render(h(C('Parent'), op(['t', U]))), render(h(C('Parent'), op(['t', o({ a: 1 })]))), render(h(C('Parent'), op(['t', arr()]))),
+    render(h(C('Parent'), op(['t', h('span', op(['id', 'x'], ['onClick', fn([], 1, [], { name: 'handler' })]), 'kid')]))), render(h(U, op(['__source', src('app.js', 7)]))),
+  ],
+});
+dbg('refs and event props of the wrong type', { steps: [
+  render(h('div', op(['ref', 'stringRef']))), render(h('div', op(['ref', 5]))), render(h('div', op(['onClick', 'alert(1)'], ['title', 't']))), render(h('div', op(['onClick', null], ['onInput', U]))),
+] });
+dbg('prop types are checked and each message logged once', {
+  comps: [['Typed', fc(P('name'), null, { propTypes: o({
+    name: fn(['props', 'propName', 'componentName', 'location', 'n', 'secret'], cond(eq(typeOf(get(v('props'), v('propName'))), 'string'), null, err(cat('Invalid ', v('location'), ' `', v('propName'), '` supplied to `', v('componentName'), '`.'))), [log_(v('secret'), 'secret')]),
+    other: fn([], U, [throw_(err('checker threw'))]),
+  }) })]],
+  steps: [render(h(C('Typed'), op(['name', 1]))), render(h(C('Typed'), op(['name', 2]))), doo(api('resetPropWarnings')), render(h(C('Typed'), op(['name', 3]))), render(h(C('Typed'), op(['name', 'ok'], ['__source', src('t.jsx', 12)])))],
+});
+dbg('hooks can only be called while rendering', {
+  comps: [['E', fc('e', [do_(api('useEffect', fn([], U, [try_([do_(api('useState', 1))], 'e', [log_(v('e'), 'in effect')])]), arr()))])]],
+  steps: [doo(api('useState', 0)), render(h(C('E'), null)), run, doo(api('useRef'))],
+});
+dbg('too many re-renders', {
+  comps: [['Loop', fc('x', [let_('s', api('useState', 0)), do_(call(get(v('s'), 1), add(get(v('s'), 0), 1)))])]],
+  steps: [render(h('div', null, h(C('Loop'), null)))],
+});
+dbg('objects are not valid as children', { steps: [render(h('div', null, 'a', o({ foo: 1, bar: 'x' }))), render(h('div', null, h('p', null, o({}))))] });
+dbg('improper nesting of tables, paragraphs and interactive content', {
+  comps: [['Row', fc(h('tr', null, h('td', null, 'c')))]],
+  steps: [
+    render(h('table', null, h('tbody', null, h('tr', null, h('td', null, 'ok'))))),
+    render(h('table', null, h('tr', null, h('td', null, 'x')))),
+    render(h('div', null, h('td', null, 'x'), h('tbody', null), h(C('Row'), null), h('th', null))),
+    render(h('table', null, h('tbody', null, h('tr', null, h('td', null, h('table', null)))), h('table', null))),
+    render(h('p', null, h('div', null), h('span', null, h('section', null)), h('h1', null))),
+    render(h('div', null, h('a', null, h('span', null, h('a', null))), h('button', null, h('button', null)))),
+    render(h('div', null, h('a', null, h('a', null)), h('button', null, h('i', null, h('button', null))))),
+  ],
+  dom: [['root', ['div', null]]],
+});
+dbg('nesting is checked against the container', {
+  dom: [['root', ['table', null]]],
+  steps: [render(h('tr', null, h('td', null, 'cell')))],
+});
+dbg('duplicate keys are reported once per parent', {
+  steps: [render(h('ul', null, h('li', op(['key', 'a'])), h('li', op(['key', 'b'])), h('li', op(['key', 'a'])), h('li', op(['key', 'a'])))), render(h('ul', null, h('li', op(['key', 1])), h('li', op(['key', '1']))))],
+});
+dbg('NaN in hook dependencies', {
+  comps: [['N', fc('n', [do_(api('useMemo', fn([], 1), arr(1, num('NaN')))), do_(api('useEffect', fn([], U), arr(num('NaN')))), do_(api('useCallback', fn([], 1), arr(num('NaN'), num('NaN'))))])]],
+  steps: [render(h(C('N'), null)), run, render(h(C('N'), null)), run],
+});
+dbg('setState and forceUpdate in the constructor and after unmount', {
+  comps: [['K', cls({ render: m('k') }, { ctor: [do_(setState(o({ a: 1 }))), do_(mcall(self, 'forceUpdate')), pset(self, 'state', o({})), do_(setState(o({ b: 2 }))), keep('k')] })]],
+  steps: [render(h('div', null, h(C('K'), op(['__source', src('k.js', 1)])))), render(null), doo(mcall(g('k'), 'forceUpdate')), doo(mcall(g('k'), 'setState', o({ c: 3 }))), flush],
+});
+dbg('a thrown promise without Suspense', {
+  promises: [{ n: 'p' }],
+  comps: [['S', fc('s', [throw_(promise('p'))])], ['B', cls({ componentDidCatch: m(U, [log_(get(v('e'), 'message'), 'caught'), do_(setState(o({ e: 1 })))], { ps: ['e'] }), render: m(cond(S('e'), 'recovered', h(C('S'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('S'), null)), render(h(C('B'), null)), run],
+});
+dbg('error boundaries get the component stack and the error is rethrown later', {
+  comps: [['Boom', fc(null, [throw_(err('boom'))])], ['Mid', fc(h('section', null, h(C('Boom'), op(['__source', src('boom.js', 3)]))))],
+    ['B', cls({ componentDidCatch: m(U, [log_(v('info'), 'info'), do_(setState(o({ e: true })))], { ps: ['e', 'info'] }), render: m(cond(S('e'), 'caught', h(C('Mid'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('B'), null)), logs('before the clock'), run],
+});
+dbg('render validates its container', {
+  dom: [['root', ['div', null, 'text']]],
+  comps: [['Named', fc('n')]],
+  steps: [doo(api('render', h('p', null), null)), doo(api('render', h(C('Named'), null), node('root', 0))), doo(api('render', 'str', node('root', 0))), doo(api('render', null, node('root', 0))), render(h('b', null, 'fine'))],
+});
+dbg('hydration mismatch is reported', {
+  dom: [['root', ['div', [['id', 'root']], ['div', null, ['b', null, 'x'], ['i', null, 'y']]]]],
+  comps: [['App', fc(h('div', null, h('u', null, 'x')))]],
+  steps: [hydrate(h(C('App'), null))],
+});
+dbg('getDisplayName, getOwnerStack and getCurrentVNode', {
+  ctxs: [['c', { default: 1 }]],
+  comps: [['Inner', fc('inner', [log_(api('getDisplayName', api('getCurrentVNode')), 'current'), log_(api('getOwnerStack', api('getCurrentVNode')), 'stack')])], ['Outer', fc(h('div', null, h(C('Inner'), op(['__source', src('outer.js', 9)]))))],
+    ['K', cls({ render: m('k') }, { statics: { displayName: 'KlassName' } })]],
+  steps: [
+    render(h(C('Outer'), null)), logs(api('getCurrentVNode')),
+    logs(api('getDisplayName', h('div', null))), logs(api('getDisplayName', h(frag, null))), logs(api('getDisplayName', h(C('K'), null))), logs(api('getDisplayName', h(C('Inner'), null))),
+    logs(api('getDisplayName', h(ctx('c'), null))), logs(api('getDisplayName', h(consumer('c'), null))), logs(api('getDisplayName', h(val('Component'), null))), logs(api('getDisplayName', 'text')),
+    doo(api('getOwnerStack', null)),
+  ],
+});
+dbg('__source and __self props move onto the vnode', {
+  steps: [logs(h('div', op(['id', 'a'], ['__source', src('s.js', 1)], ['__self', 'me']))), logs(get(h('div', op(['__source', src('s.js', 1)])), '__source')), logs(get(h('div', null), '__source'))],
+});
+dbg('deprecated vnode properties warn once', {
+  steps: [doo(gset('v', h('div', op(['id', 'x']), 'kid'))), logs(get(g('v'), 'nodeName')), logs(get(g('v'), 'nodeName')), logs(get(g('v'), 'attributes')), logs(get(g('v'), 'children')), doo(psetx(g('v'), 'children', 'new')), doo(psetx(g('v'), 'children', 'again')), logs(has(g('v'), 'nodeName'))],
+});
+dbg('error in a rerender caught by a boundary', {
+  comps: [['K', fc(cond(get(v('s'), 0), call(U), 'fine'), [let_('s', api('useState', false)), do_(gset('set', get(v('s'), 1)))])], ['B', cls({ componentDidCatch: m(U, [do_(setState(o({ e: get(v('e'), 'message') })))], { ps: ['e'] }), render: m(cond(S('e'), S('e'), h(C('K'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('B'), null)), doo(call(g('set'), true)), flush, run],
+});
+dbg('a thrown null is reported after the boundary handled it', {
+  comps: [['T', fc(null, [throw_(null)])], ['B', cls({ componentDidCatch: m(U, [do_(setState(o({ e: 1 })))], { ps: ['e'] }), render: m(cond(S('e'), 'x', h(C('T'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('B'), null))],
+});
+dbg('addHookName with and without the devtools option', {
+  steps: [logs(api('addHookName', 'value', 'Name')), doo(api('setOption', 'addHookName', fn(['n'], U, [log_(v('n'), 'hook name')]))), logs(api('addHookName', 5, 'Named'))],
+});
+dbg('the devtools hook is attached when installed', { devtoolsHook: true, steps: [render(h('i', null))] });
+dbc('string refs are allowed with compat', { steps: [render(h('div', op(['ref', 'legacy']))), logs(h('div', op(['ref', 'x'])))] });
+dbc('a thrown promise under Suspense is not an error', {
+  promises: [{ n: 'p' }],
+  comps: [['S', fc('loaded', [if_(not(g('ready')), [throw_(promise('p'))])])]],
+  steps: [render(h(val('Suspense'), op(['fallback', 'wait']), h(C('S'), null))), doo(gset('ready', true)), resolve('p'), flush, flush, run],
+});
+dbc('propTypes on a lazy component', {
+  promises: [{ n: 'mod' }],
+  comps: [['Real', fc('real', null, { displayName: 'RealThing' })], ['L', expr(api('lazy', fn([], promise('mod'))))]],
+  steps: [
+    doo(psetx(C('L'), 'propTypes', o({ x: fn([], null) }))),
+    render(h(val('Suspense'), op(['fallback', 'wait']), h(C('L'), op(['x', 1])))), resolve('mod', o({ default: C('Real') })), flush, flush,
+    render(h(val('Suspense'), op(['fallback', 'wait']), h(C('L'), op(['x', 2])))), render(h(val('Suspense'), op(['fallback', 'wait']), h(C('L'), op(['x', 3])))),
+  ],
+});
+dbc('forwardRef propTypes see props without ref', {
+  comps: [['F', expr(api('forwardRef', fn(['props', 'ref'], 'f')))]],
+  steps: [doo(psetx(C('F'), 'propTypes', o({ a: fn(['props'], err(cat('keys ', call(fn(['p'], str(has(v('p'), 'ref'))), v('props'))))) }))), render(h(C('F'), op(['a', 1], ['ref', api('createRef')])))],
+});
+dbc('memo and compat elements in the component stack', {
+  comps: [['Boom', fc(null, [throw_(err('x'))])], ['M', expr(api('memo', C('Boom')))], ['B', cls({ componentDidCatch: m(U, [log_(get(v('info'), 'componentStack'), 'stack'), do_(setState(o({ e: 1 })))], { ps: ['e', 'info'] }), render: m(cond(S('e'), 'x', h(C('M'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('B'), null)), run],
+});
+dvt('addHookName', { steps: [logs(api('addHookName', o({ a: 1 }), 'n')), doo(api('setOption', 'addHookName', fn(['n'], U, [log_(v('n'), 'named')]))), logs(api('addHookName', 'v', 'useThing')), render(h('p', null, 'x'))] });
+dvt('attachPreact is called when the hook is installed', { devtoolsHook: true, steps: [render(h('p', null))] });
+dvt('no hook installed', { steps: [render(h('p', null))] });
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

@@ -32974,6 +32974,3454 @@
      "dom": "root"
     }
    ]
+  },
+  {
+   "name": "debug: invalid element types throw with the component stack",
+   "config": "debug",
+   "comps": [
+    [
+     "Parent",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "div",
+       "p": null,
+       "c": [
+        {
+         "$": "h",
+         "t": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "props"
+          },
+          "k": "t"
+         },
+         "p": null,
+         "c": []
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Parent"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "t",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Parent"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "t",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "a",
+            1
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Parent"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "t",
+         {
+          "$": "arr",
+          "items": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Parent"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "t",
+         {
+          "$": "h",
+          "t": "span",
+          "p": {
+           "$": "obj",
+           "p": [
+            [
+             "id",
+             "x"
+            ],
+            [
+             "onClick",
+             {
+              "$": "fn",
+              "ps": [],
+              "body": [],
+              "ret": 1,
+              "name": "handler"
+             }
+            ]
+           ]
+          },
+          "c": [
+           "kid"
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "undef"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "__source",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "fileName",
+            "app.js"
+           ],
+           [
+            "lineNumber",
+            7
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: refs and event props of the wrong type",
+   "config": "debug",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "stringRef"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         5
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         "alert(1)"
+        ],
+        [
+         "title",
+         "t"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         null
+        ],
+        [
+         "onInput",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: prop types are checked and each message logged once",
+   "config": "debug",
+   "comps": [
+    [
+     "Typed",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "get",
+       "o": {
+        "$": "var",
+        "n": "props"
+       },
+       "k": "name"
+      },
+      "propTypes": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         {
+          "$": "fn",
+          "ps": [
+           "props",
+           "propName",
+           "componentName",
+           "location",
+           "n",
+           "secret"
+          ],
+          "body": [
+           {
+            "log": {
+             "$": "var",
+             "n": "secret"
+            },
+            "label": "secret"
+           }
+          ],
+          "ret": {
+           "$": "cond",
+           "c": {
+            "$": "eq",
+            "a": {
+             "$": "typeof",
+             "v": {
+              "$": "get",
+              "o": {
+               "$": "var",
+               "n": "props"
+              },
+              "k": {
+               "$": "var",
+               "n": "propName"
+              }
+             }
+            },
+            "b": "string"
+           },
+           "t": null,
+           "f": {
+            "$": "error",
+            "m": {
+             "$": "cat",
+             "a": [
+              "Invalid ",
+              {
+               "$": "var",
+               "n": "location"
+              },
+              " `",
+              {
+               "$": "var",
+               "n": "propName"
+              },
+              "` supplied to `",
+              {
+               "$": "var",
+               "n": "componentName"
+              },
+              "`."
+             ]
+            }
+           }
+          }
+         }
+        ],
+        [
+         "other",
+         {
+          "$": "fn",
+          "ps": [],
+          "body": [
+           {
+            "throw": {
+             "$": "error",
+             "m": "checker threw"
+            }
+           }
+          ],
+          "ret": {
+           "$": "undef"
+          }
+         }
+        ]
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Typed"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Typed"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         2
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "resetPropWarnings",
+      "a": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Typed"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         3
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Typed"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "name",
+         "ok"
+        ],
+        [
+         "__source",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "fileName",
+            "t.jsx"
+           ],
+           [
+            "lineNumber",
+            12
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: hooks can only be called while rendering",
+   "config": "debug",
+   "comps": [
+    [
+     "E",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "try": [
+              {
+               "do": {
+                "$": "api",
+                "f": "useState",
+                "a": [
+                 1
+                ]
+               }
+              }
+             ],
+             "catch": "e",
+             "handle": [
+              {
+               "log": {
+                "$": "var",
+                "n": "e"
+               },
+               "label": "in effect"
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "arr",
+           "items": []
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "e"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "useState",
+      "a": [
+       0
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "E"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "useRef",
+      "a": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: too many re-renders",
+   "config": "debug",
+   "comps": [
+    [
+     "Loop",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "call",
+         "f": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         },
+         "a": [
+          {
+           "$": "add",
+           "a": {
+            "$": "get",
+            "o": {
+             "$": "var",
+             "n": "s"
+            },
+            "k": 0
+           },
+           "b": 1
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "x"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Loop"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: objects are not valid as children",
+   "config": "debug",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       "a",
+       {
+        "$": "obj",
+        "p": [
+         [
+          "foo",
+          1
+         ],
+         [
+          "bar",
+          "x"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": [
+         {
+          "$": "obj",
+          "p": []
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: improper nesting of tables, paragraphs and interactive content",
+   "config": "debug",
+   "comps": [
+    [
+     "Row",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "tr",
+       "p": null,
+       "c": [
+        {
+         "$": "h",
+         "t": "td",
+         "p": null,
+         "c": [
+          "c"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "table",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "tbody",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "tr",
+          "p": null,
+          "c": [
+           {
+            "$": "h",
+            "t": "td",
+            "p": null,
+            "c": [
+             "ok"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "table",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "tr",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "td",
+          "p": null,
+          "c": [
+           "x"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "td",
+        "p": null,
+        "c": [
+         "x"
+        ]
+       },
+       {
+        "$": "h",
+        "t": "tbody",
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Row"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "th",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "table",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "tbody",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "tr",
+          "p": null,
+          "c": [
+           {
+            "$": "h",
+            "t": "td",
+            "p": null,
+            "c": [
+             {
+              "$": "h",
+              "t": "table",
+              "p": null,
+              "c": []
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": "table",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "div",
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "span",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "section",
+          "p": null,
+          "c": []
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": "h1",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "a",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "span",
+          "p": null,
+          "c": [
+           {
+            "$": "h",
+            "t": "a",
+            "p": null,
+            "c": []
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": "button",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "button",
+          "p": null,
+          "c": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "a",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "a",
+          "p": null,
+          "c": []
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": "button",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": "i",
+          "p": null,
+          "c": [
+           {
+            "$": "h",
+            "t": "button",
+            "p": null,
+            "c": []
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "debug: nesting is checked against the container",
+   "config": "debug",
+   "dom": [
+    [
+     "root",
+     [
+      "table",
+      null
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "tr",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "td",
+        "p": null,
+        "c": [
+         "cell"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: duplicate keys are reported once per parent",
+   "config": "debug",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "li",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "key",
+           "a"
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "li",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "key",
+           "b"
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "li",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "key",
+           "a"
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "li",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "key",
+           "a"
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "ul",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": "li",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "key",
+           1
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "li",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "key",
+           "1"
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: NaN in hook dependencies",
+   "config": "debug",
+   "comps": [
+    [
+     "N",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "do": {
+         "$": "api",
+         "f": "useMemo",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": 1
+          },
+          {
+           "$": "arr",
+           "items": [
+            1,
+            {
+             "$": "num",
+             "v": "NaN"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "num",
+             "v": "NaN"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useCallback",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "ret": 1
+          },
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "num",
+             "v": "NaN"
+            },
+            {
+             "$": "num",
+             "v": "NaN"
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "ret": "n"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "N"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "N"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "debug: setState and forceUpdate in the constructor and after unmount",
+   "config": "debug",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "mcall",
+         "o": {
+          "$": "this"
+         },
+         "m": "setState",
+         "a": [
+          {
+           "$": "obj",
+           "p": [
+            [
+             "a",
+             1
+            ]
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "mcall",
+         "o": {
+          "$": "this"
+         },
+         "m": "forceUpdate",
+         "a": []
+        }
+       },
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       },
+       {
+        "do": {
+         "$": "mcall",
+         "o": {
+          "$": "this"
+         },
+         "m": "setState",
+         "a": [
+          {
+           "$": "obj",
+           "p": [
+            [
+             "b",
+             2
+            ]
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "k",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "K"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "__source",
+           {
+            "$": "obj",
+            "p": [
+             [
+              "fileName",
+              "k.js"
+             ],
+             [
+              "lineNumber",
+              1
+             ]
+            ]
+           }
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": null
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "m": "forceUpdate",
+      "a": []
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "c",
+          3
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "debug: a thrown promise without Suspense",
+   "config": "debug",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "promise",
+         "n": "p"
+        }
+       }
+      ],
+      "ret": "s"
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "log": {
+            "$": "get",
+            "o": {
+             "$": "var",
+             "n": "e"
+            },
+            "k": "message"
+           },
+           "label": "caught"
+          },
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": "recovered",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "S"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "S"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "debug: error boundaries get the component stack and the error is rethrown later",
+   "config": "debug",
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "boom"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "Mid",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "section",
+       "p": null,
+       "c": [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Boom"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "__source",
+            {
+             "$": "obj",
+             "p": [
+              [
+               "fileName",
+               "boom.js"
+              ],
+              [
+               "lineNumber",
+               3
+              ]
+             ]
+            }
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "log": {
+            "$": "var",
+            "n": "info"
+           },
+           "label": "info"
+          },
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                true
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e",
+          "info"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": "caught",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "Mid"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "log": "before the clock"
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "debug: render validates its container",
+   "config": "debug",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null,
+      "text"
+     ]
+    ]
+   ],
+   "comps": [
+    [
+     "Named",
+     {
+      "kind": "fn",
+      "ret": "n"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": []
+       },
+       null
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Named"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "node",
+        "c": "root",
+        "path": [
+         0
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       "str",
+       {
+        "$": "node",
+        "c": "root",
+        "path": [
+         0
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       null,
+       {
+        "$": "node",
+        "c": "root",
+        "path": [
+         0
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "b",
+      "p": null,
+      "c": [
+       "fine"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: hydration mismatch is reported",
+   "config": "debug",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "div",
+       null,
+       [
+        "b",
+        null,
+        "x"
+       ],
+       [
+        "i",
+        null,
+        "y"
+       ]
+      ]
+     ]
+    ]
+   ],
+   "comps": [
+    [
+     "App",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "div",
+       "p": null,
+       "c": [
+        {
+         "$": "h",
+         "t": "u",
+         "p": null,
+         "c": [
+          "x"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "App"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: getDisplayName, getOwnerStack and getCurrentVNode",
+   "config": "debug",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": 1
+     }
+    ]
+   ],
+   "comps": [
+    [
+     "Inner",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "log": {
+         "$": "api",
+         "f": "getDisplayName",
+         "a": [
+          {
+           "$": "api",
+           "f": "getCurrentVNode",
+           "a": []
+          }
+         ]
+        },
+        "label": "current"
+       },
+       {
+        "log": {
+         "$": "api",
+         "f": "getOwnerStack",
+         "a": [
+          {
+           "$": "api",
+           "f": "getCurrentVNode",
+           "a": []
+          }
+         ]
+        },
+        "label": "stack"
+       }
+      ],
+      "ret": "inner"
+     }
+    ],
+    [
+     "Outer",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": "div",
+       "p": null,
+       "c": [
+        {
+         "$": "h",
+         "t": {
+          "$": "comp",
+          "n": "Inner"
+         },
+         "p": {
+          "$": "obj",
+          "p": [
+           [
+            "__source",
+            {
+             "$": "obj",
+             "p": [
+              [
+               "fileName",
+               "outer.js"
+              ],
+              [
+               "lineNumber",
+               9
+              ]
+             ]
+            }
+           ]
+          ]
+         },
+         "c": []
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ],
+      "statics": {
+       "displayName": "KlassName"
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Outer"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getCurrentVNode",
+      "a": []
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": "div",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "frag"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "K"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Inner"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "ctx",
+         "n": "c"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "consumer",
+         "n": "c"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       {
+        "$": "h",
+        "t": {
+         "$": "value",
+         "n": "Component"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "getDisplayName",
+      "a": [
+       "text"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "getOwnerStack",
+      "a": [
+       null
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: __source and __self props move onto the vnode",
+   "config": "debug",
+   "steps": [
+    {
+     "log": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "a"
+        ],
+        [
+         "__source",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "fileName",
+            "s.js"
+           ],
+           [
+            "lineNumber",
+            1
+           ]
+          ]
+         }
+        ],
+        [
+         "__self",
+         "me"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "__source",
+          {
+           "$": "obj",
+           "p": [
+            [
+             "fileName",
+             "s.js"
+            ],
+            [
+             "lineNumber",
+             1
+            ]
+           ]
+          }
+         ]
+        ]
+       },
+       "c": []
+      },
+      "k": "__source"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "h",
+       "t": "div",
+       "p": null,
+       "c": []
+      },
+      "k": "__source"
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: deprecated vnode properties warn once",
+   "config": "debug",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "v",
+      "v": {
+       "$": "h",
+       "t": "div",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "id",
+          "x"
+         ]
+        ]
+       },
+       "c": [
+        "kid"
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "nodeName"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "nodeName"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "attributes"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "children"
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "g",
+           "n": "v"
+          },
+          "children"
+         ],
+         "v": "new"
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "g",
+           "n": "v"
+          },
+          "children"
+         ],
+         "v": "again"
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "v"
+      },
+      "k": "nodeName"
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: error in a rerender caught by a boundary",
+   "config": "debug",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          false
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       }
+      ],
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "s"
+        },
+        "k": 0
+       },
+       "t": {
+        "$": "call",
+        "f": {
+         "$": "undef"
+        },
+        "a": []
+       },
+       "f": "fine"
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "e"
+                 },
+                 "k": "message"
+                }
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "K"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       true
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "debug: a thrown null is reported after the boundary handled it",
+   "config": "debug",
+   "comps": [
+    [
+     "T",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": null
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": "x",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "T"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: addHookName with and without the devtools option",
+   "config": "debug",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "addHookName",
+      "a": [
+       "value",
+       "Name"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "addHookName",
+       {
+        "$": "fn",
+        "ps": [
+         "n"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "var",
+           "n": "n"
+          },
+          "label": "hook name"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "addHookName",
+      "a": [
+       5,
+       "Named"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debug: the devtools hook is attached when installed",
+   "config": "debug",
+   "devtoolsHook": true,
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "i",
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: string refs are allowed with compat",
+   "config": "debugcompat",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "legacy"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "ref",
+         "x"
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: a thrown promise under Suspense is not an error",
+   "config": "debugcompat",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": "loaded"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "wait"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "S"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready",
+      "v": true
+     }
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: propTypes on a lazy component",
+   "config": "debugcompat",
+   "promises": [
+    {
+     "n": "mod"
+    }
+   ],
+   "comps": [
+    [
+     "Real",
+     {
+      "kind": "fn",
+      "ret": "real",
+      "displayName": "RealThing"
+     }
+    ],
+    [
+     "L",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "lazy",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "ret": {
+          "$": "promise",
+          "n": "mod"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "comp",
+           "n": "L"
+          },
+          "propTypes"
+         ],
+         "v": {
+          "$": "obj",
+          "p": [
+           [
+            "x",
+            {
+             "$": "fn",
+             "ps": [],
+             "ret": null
+            }
+           ]
+          ]
+         }
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "wait"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "L"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "x",
+           1
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "resolve": "mod",
+     "v": {
+      "$": "obj",
+      "p": [
+       [
+        "default",
+        {
+         "$": "comp",
+         "n": "Real"
+        }
+       ]
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "wait"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "L"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "x",
+           2
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "value",
+       "n": "Suspense"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "fallback",
+         "wait"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "L"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "x",
+           3
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: forwardRef propTypes see props without ref",
+   "config": "debugcompat",
+   "comps": [
+    [
+     "F",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "forwardRef",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [
+          "props",
+          "ref"
+         ],
+         "ret": "f"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "comp",
+           "n": "F"
+          },
+          "propTypes"
+         ],
+         "v": {
+          "$": "obj",
+          "p": [
+           [
+            "a",
+            {
+             "$": "fn",
+             "ps": [
+              "props"
+             ],
+             "ret": {
+              "$": "error",
+              "m": {
+               "$": "cat",
+               "a": [
+                "keys ",
+                {
+                 "$": "call",
+                 "f": {
+                  "$": "fn",
+                  "ps": [
+                   "p"
+                  ],
+                  "ret": {
+                   "$": "str",
+                   "v": {
+                    "$": "has",
+                    "o": {
+                     "$": "var",
+                     "n": "p"
+                    },
+                    "k": "ref"
+                   }
+                  }
+                 },
+                 "a": [
+                  {
+                   "$": "var",
+                   "n": "props"
+                  }
+                 ]
+                }
+               ]
+              }
+             }
+            }
+           ]
+          ]
+         }
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "F"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         1
+        ],
+        [
+         "ref",
+         {
+          "$": "api",
+          "f": "createRef",
+          "a": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "debugcompat: memo and compat elements in the component stack",
+   "config": "debugcompat",
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "x"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "M",
+     {
+      "kind": "expr",
+      "v": {
+       "$": "api",
+       "f": "memo",
+       "a": [
+        {
+         "$": "comp",
+         "n": "Boom"
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "log": {
+            "$": "get",
+            "o": {
+             "$": "var",
+             "n": "info"
+            },
+            "k": "componentStack"
+           },
+           "label": "stack"
+          },
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e",
+          "info"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "e"
+          },
+          "t": "x",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "M"
+           },
+           "p": null,
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "devtools: addHookName",
+   "config": "devtools",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "addHookName",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "a",
+          1
+         ]
+        ]
+       },
+       "n"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "addHookName",
+       {
+        "$": "fn",
+        "ps": [
+         "n"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "var",
+           "n": "n"
+          },
+          "label": "named"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "addHookName",
+      "a": [
+       "v",
+       "useThing"
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": [
+       "x"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "devtools: attachPreact is called when the hook is installed",
+   "config": "devtools",
+   "devtoolsHook": true,
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "devtools: no hook installed",
+   "config": "devtools",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": []
+     }
+    }
+   ]
   }
  ]
 }

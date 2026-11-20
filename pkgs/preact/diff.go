@@ -546,6 +546,7 @@ func cloneNode(node any) any {
 	switch x := node.(type) {
 	case *VNode:
 		c := *x
+		c.Proto = nil // assign({}, node) makes a plain object
 		return &c
 	}
 	return js.Assign(&jsvalue.Object{}, node)

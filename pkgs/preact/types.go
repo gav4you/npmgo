@@ -62,10 +62,21 @@ type VNode struct {
 	Owner    *VNode
 	HasOwner bool
 
+	// Proto is the prototype preact/debug gives vnodes (its deprecated properties); nil is Object.prototype.
+	Proto VNodeProto
+
 	// foreign is the value a child that is not a vnode stands for (see constructNewChildrenArray).
 	foreign any
 	// empty marks EMPTY_OBJ used as a vnode.
 	empty bool
+}
+
+// VNodeProto is a vnode prototype with properties of its own (preact/debug's deprecated nodeName, attributes
+// and children accessors): it answers the reads, writes and in checks of names the vnode does not have.
+type VNodeProto interface {
+	ProtoGet(name string) (any, bool)
+	ProtoSet(name string, value any) bool
+	ProtoHas(name string) bool
 }
 
 // Foreign returns the value a non-vnode child stands for, or nil for an ordinary vnode.
@@ -358,7 +369,7 @@ func (c *Class) construct(this *Component, props, context any) {
 }
 
 // ComponentClass is preact's Component (BaseComponent) as a component type.
-var ComponentClass = &Class{Name: "BaseComponent"}
+var ComponentClass = &Class{Name: "b"} // BaseComponent, named b in the dist build
 
 // New is `new C(props, context)`: a new instance of class c.
 func (c *Class) New(props, context any) *Component {
