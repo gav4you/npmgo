@@ -2357,4 +2357,19 @@ dbg('a hook called while a class component is constructed is reported', {
   comps: [['K', cls({ render: m('k') }, { ctor: [do_(api('useState', 0))] })]],
   steps: [render(h(C('K')))],
 });
+// preact/compat/scheduler: the shims of React's scheduler
+cp('scheduler: the priority levels and the names of the exports', { steps: [logs(val('scheduler')), logs(val('schedulerExports'))] });
+cp('scheduler: unstable_runWithPriority calls the callback without arguments and returns its result', {
+  steps: [
+    logs(api('scheduler.unstable_runWithPriority', 1, fn(['a'], cat('result ', typeOf(v('a')), ' ', typeOf(self)), [log_('called')]))),
+    logs(api('scheduler.unstable_runWithPriority', U, fn([], U))),
+    doo(api('scheduler.unstable_runWithPriority', 3, fn([], U, [throw_(err('from the callback'))]))),
+    doo(api('scheduler.unstable_runWithPriority', 3, 'not a function')),
+    doo(api('scheduler.unstable_runWithPriority', 3)),
+    doo(api('scheduler.unstable_runWithPriority', 3, null)),
+  ],
+});
+cp('scheduler: unstable_now is a clock in milliseconds that does not run backwards', {
+  steps: [logs(typeOf(api('scheduler.unstable_now'))), logs(lt(api('scheduler.unstable_now'), 0)), logs(gt(api('scheduler.unstable_now'), api('scheduler.unstable_now')))],
+});
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

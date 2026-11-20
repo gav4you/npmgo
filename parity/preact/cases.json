@@ -95221,6 +95221,183 @@
      }
     }
    ]
+  },
+  {
+   "name": "compat: scheduler: the priority levels and the names of the exports",
+   "config": "compat",
+   "steps": [
+    {
+     "log": {
+      "$": "value",
+      "n": "scheduler"
+     }
+    },
+    {
+     "log": {
+      "$": "value",
+      "n": "schedulerExports"
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: scheduler: unstable_runWithPriority calls the callback without arguments and returns its result",
+   "config": "compat",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "scheduler.unstable_runWithPriority",
+      "a": [
+       1,
+       {
+        "$": "fn",
+        "ps": [
+         "a"
+        ],
+        "body": [
+         {
+          "log": "called"
+         }
+        ],
+        "ret": {
+         "$": "cat",
+         "a": [
+          "result ",
+          {
+           "$": "typeof",
+           "v": {
+            "$": "var",
+            "n": "a"
+           }
+          },
+          " ",
+          {
+           "$": "typeof",
+           "v": {
+            "$": "this"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "scheduler.unstable_runWithPriority",
+      "a": [
+       {
+        "$": "undef"
+       },
+       {
+        "$": "fn",
+        "ps": [],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "scheduler.unstable_runWithPriority",
+      "a": [
+       3,
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "throw": {
+           "$": "error",
+           "m": "from the callback"
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "scheduler.unstable_runWithPriority",
+      "a": [
+       3,
+       "not a function"
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "scheduler.unstable_runWithPriority",
+      "a": [
+       3
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "scheduler.unstable_runWithPriority",
+      "a": [
+       3,
+       null
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: scheduler: unstable_now is a clock in milliseconds that does not run backwards",
+   "config": "compat",
+   "steps": [
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "scheduler.unstable_now",
+       "a": []
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "lt",
+      "a": {
+       "$": "api",
+       "f": "scheduler.unstable_now",
+       "a": []
+      },
+      "b": 0
+     }
+    },
+    {
+     "log": {
+      "$": "gt",
+      "a": {
+       "$": "api",
+       "f": "scheduler.unstable_now",
+       "a": []
+      },
+      "b": {
+       "$": "api",
+       "f": "scheduler.unstable_now",
+       "a": []
+      }
+     }
+    }
+   ]
   }
  ]
 }

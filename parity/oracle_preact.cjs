@@ -463,6 +463,12 @@ function makeAPI(config) {
     const client = require(require.resolve('preact/compat/client', { paths: [root] }));
     a.createRoot = client.createRoot;
     a.hydrateRoot = client.hydrateRoot;
+    // preact/compat/scheduler: its two functions, its numeric exports as an object, and the names of all its exports
+    const scheduler = require(require.resolve('preact/compat/scheduler', { paths: [root] }));
+    a['scheduler.unstable_runWithPriority'] = scheduler.unstable_runWithPriority;
+    a['scheduler.unstable_now'] = scheduler.unstable_now;
+    values.scheduler = Object.fromEntries(Object.entries(scheduler).filter(([, v]) => typeof v === 'number'));
+    values.schedulerExports = Object.keys(scheduler);
   }
   const j = M['preact/jsx-runtime'];
   if (j) for (const k of ['jsx', 'jsxs', 'jsxDEV', 'jsxTemplate', 'jsxAttr', 'jsxEscape']) a[k] = j[k];

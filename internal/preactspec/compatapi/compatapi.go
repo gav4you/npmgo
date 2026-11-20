@@ -1,5 +1,5 @@
-// Package compatapi is preact/compat's API (with preact/compat/client's) as the parity cases call it (see
-// internal/preactspec).
+// Package compatapi is preact/compat's API (with preact/compat/client's and preact/compat/scheduler's) as the
+// parity cases call it (see internal/preactspec).
 //
 // Written for this project (MIT, Copyright (c) 2026 npmgo contributors).
 package compatapi
@@ -10,6 +10,7 @@ import (
 	"github.com/gav4you/npmgo/internal/preactspec/hooksapi"
 	"github.com/gav4you/npmgo/pkgs/preact"
 	"github.com/gav4you/npmgo/pkgs/preact/compat"
+	"github.com/gav4you/npmgo/pkgs/preact/compat/scheduler"
 )
 
 // API is preact/compat's functions as the cases call them, with preact/hooks' (compat re-exports them).
@@ -48,6 +49,10 @@ var API = map[string]preactspec.Func{
 	"readContext":          func(a ...any) any { return compat.ReadContext(at(a, 0).(*preact.Context)) },
 	"createRoot":           func(a ...any) any { return &root{compat.CreateRoot(node(at(a, 0)))} },
 	"hydrateRoot":          func(a ...any) any { return &root{compat.HydrateRoot(node(at(a, 0)), at(a, 1))} },
+	"scheduler.unstable_runWithPriority": func(a ...any) any {
+		return scheduler.UnstableRunWithPriority(at(a, 0), at(a, 1))
+	},
+	"scheduler.unstable_now": func(a ...any) any { return scheduler.UnstableNow() },
 }
 
 // Values are preact/compat's values the cases use.
@@ -57,6 +62,15 @@ var Values = []preactspec.Value{
 	{Name: "SuspenseList", Value: compat.SuspenseList},
 	{Name: "StrictMode", Value: compat.StrictMode},
 	{Name: "version", Value: compat.Version},
+	// preact/compat/scheduler: its numeric exports, and the names of all its exports in the module's order
+	{Name: "scheduler", Value: jsvalue.NewObject(
+		"unstable_ImmediatePriority", float64(scheduler.UnstableImmediatePriority),
+		"unstable_UserBlockingPriority", float64(scheduler.UnstableUserBlockingPriority),
+		"unstable_NormalPriority", float64(scheduler.UnstableNormalPriority),
+		"unstable_LowPriority", float64(scheduler.UnstableLowPriority),
+		"unstable_IdlePriority", float64(scheduler.UnstableIdlePriority))},
+	{Name: "schedulerExports", Value: []any{"unstable_ImmediatePriority", "unstable_UserBlockingPriority",
+		"unstable_NormalPriority", "unstable_LowPriority", "unstable_IdlePriority", "unstable_runWithPriority", "unstable_now"}},
 }
 
 func init() {

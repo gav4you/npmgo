@@ -14399,6 +14399,39 @@
     "end t=0",
     "dom root: <div id=\"root\"></div>"
    ]
+  },
+  {
+   "name": "compat: scheduler: the priority levels and the names of the exports",
+   "trace": [
+    "log {\"unstable_ImmediatePriority\":1,\"unstable_UserBlockingPriority\":2,\"unstable_NormalPriority\":3,\"unstable_LowPriority\":4,\"unstable_IdlePriority\":5}",
+    "log [\"unstable_ImmediatePriority\",\"unstable_UserBlockingPriority\",\"unstable_NormalPriority\",\"unstable_LowPriority\",\"unstable_IdlePriority\",\"unstable_runWithPriority\",\"unstable_now\"]",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: scheduler: unstable_runWithPriority calls the callback without arguments and returns its result",
+   "trace": [
+    "log \"called\"",
+    "log \"result undefined undefined\"",
+    "log undefined",
+    "throws Error(from the callback)",
+    "throws TypeError(callback is not a function)",
+    "throws TypeError(callback is not a function)",
+    "throws TypeError(callback is not a function)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: scheduler: unstable_now is a clock in milliseconds that does not run backwards",
+   "trace": [
+    "log \"number\"",
+    "log false",
+    "log false",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
   }
  ]
 }
