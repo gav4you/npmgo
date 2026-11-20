@@ -2058,4 +2058,49 @@ dbg('the devtools hook receives preact\'s options, Fragment and Component', { de
     cp('props: seeded sequence ' + c + ' on <' + tag + '>', { steps });
   }
 }
+// core: seeded component trees. Every node is one class that renders a div or a fragment with its id, its state
+// and its children (keyed by id), or nothing while its state is 'gone'; between renders of a new random forest
+// over the same ids, random nodes get setState or forceUpdate (several before one flush, unmounted ones too).
+{
+  let seed = 271828;
+  const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  const kidOf = k => h(C('T'), op(['key', get(v('k'), 'id')], ['id', get(v('k'), 'id')], ['frag', get(v('k'), 'frag')], ['kids', get(v('k'), 'kids')]));
+  const label = cat(TP('id'), ':', str(S('n')));
+  const kidsOf = map(TP('kids'), fn(['k'], kidOf()));
+  const T = cls({
+    componentDidMount: m(U, [log_(cat('mounted ', TP('id')))]),
+    componentDidUpdate: m(U, [log_(cat('updated ', TP('id')))]),
+    componentWillUnmount: m(U, [log_(cat('unmounting ', TP('id')))]),
+    shouldComponentUpdate: m(not(eq(get(v('s'), 'n'), 'skip')), undefined, { ps: ['p', 's'] }),
+    render: m(cond(eq(S('n'), 'gone'), null, cond(TP('frag'), h(frag, null, label, kidsOf), h('div', null, label, kidsOf))), [log_(cat('render ', TP('id')))]),
+  }, { quiet: true, ctor: [pset(self, 'state', o({ n: 0 })), pset(g('inst'), TP('id'), self)] });
+  const mk = (pool, depth) => {
+    const id = pool.splice(rnd(pool.length), 1)[0];
+    const node = { id, frag: rnd(3) === 0, kids: [] };
+    if (depth < 2) for (let n = rnd(3); n > 0 && pool.length; n--) node.kids.push(mk(pool, depth + 1));
+    return node;
+  };
+  const toExpr = n => o({ id: n.id, frag: n.frag, kids: arr(...n.kids.map(toExpr)) });
+  const idsOf = n => [n.id].concat(...n.kids.map(idsOf));
+  for (let c = 1; c <= 12; c++) {
+    const steps = [doo(gset('inst', o({})))];
+    const mounted = [];
+    for (let r = 0; r < 4; r++) {
+      const pool = 'abcdefgh'.split('');
+      const roots = [];
+      for (let n = 1 + rnd(3); n > 0 && pool.length; n--) roots.push(mk(pool, 0));
+      steps.push(render(h('main', null, ...roots.map(n => h(C('T'), op(['key', n.id], ['id', n.id], ['frag', n.frag], ['kids', arr(...n.kids.map(toExpr))]))))));
+      for (const n of roots) for (const id of idsOf(n)) if (!mounted.includes(id)) mounted.push(id);
+      for (let ops = 1 + rnd(3); ops > 0; ops--) {
+        for (let k = 1 + rnd(3); k > 0; k--) {
+          const target = get(g('inst'), mounted[rnd(mounted.length)]);
+          steps.push(doo(rnd(5) === 0 ? mcall(target, 'forceUpdate') : mcall(target, 'setState', o({ n: [1, 2, 'gone', 'gone', 0, 'skip'][rnd(6)] }))));
+        }
+        steps.push(flush);
+      }
+      steps.push(dom());
+    }
+    core('components: seeded tree ' + c, { comps: [['T', T]], steps });
+  }
+}
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');
