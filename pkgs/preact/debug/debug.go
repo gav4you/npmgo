@@ -2,6 +2,31 @@
 // Translated to Go by the npmgo contributors from preact 10.28.4, debug/src/index.js, debug/src/debug.js,
 // debug/src/component-stack.js, debug/src/check-props.js, debug/src/util.js and debug/src/constants.js (the
 // behaviour of debug/dist/debug.js).
+//
+// checkPropTypes is translated from debug/src/check-props.js, which the original describes as "Adapted from
+// https://github.com/facebook/prop-types/blob/master/checkPropTypes.js". prop-types (15.8.1) carries this notice:
+//
+//	MIT License
+//
+//	Copyright (c) 2013-present, Facebook, Inc.
+//
+//	Permission is hereby granted, free of charge, to any person obtaining a copy
+//	of this software and associated documentation files (the "Software"), to deal
+//	in the Software without restriction, including without limitation the rights
+//	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//	copies of the Software, and to permit persons to whom the Software is
+//	furnished to do so, subject to the following conditions:
+//
+//	The above copyright notice and this permission notice shall be included in all
+//	copies or substantial portions of the Software.
+//
+//	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+//	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+//	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+//	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+//	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+//	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+//	SOFTWARE.
 
 // Package debug is preact/debug: development-time checks and warnings (invalid element types and props, hooks
 // called outside rendering, render loops, improper DOM nesting, duplicate keys, prop types, missing Suspense) with
@@ -226,7 +251,8 @@ const reactPropTypesSecret = "SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED"
 func ResetPropWarnings() { loggedTypeFailures = &jsvalue.Object{} }
 
 // checkPropTypes asserts that the values match the type specs (prop-types' checkers); each message is logged
-// once.
+// once. Adapted from https://github.com/facebook/prop-types/blob/master/checkPropTypes.js (see the notice at the
+// top of this file).
 func checkPropTypes(typeSpecs, values any, location, componentName string, getStack func() string) {
 	for _, typeSpecName := range jsvalue.ObjectKeys(typeSpecs) {
 		var err any
