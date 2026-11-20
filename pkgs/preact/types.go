@@ -206,21 +206,18 @@ type HooksState struct {
 	PendingEffects []*HookState
 }
 
-// HookState is one hook's slot (the fields its kind of hook uses; dist names in brackets).
+// HookState is one hook's slot, the object {} preact/hooks creates for it and fills with the fields its kind of
+// hook uses (dist names in brackets). A nil field is undefined.
 type HookState struct {
-	Value       any        // _value (__)
-	NextValue   []any      // _nextValue (__N)
-	PendingArgs []any      // _pendingArgs (u)
-	Args        []any      // _args (__H)
+	Value       any        // _value (__): a reducer's [state, dispatch], a memo's value, an effect's callback
+	NextValue   any        // _nextValue (__N): a reducer's pending [state, dispatch]
+	PendingArgs any        // _pendingArgs (u)
+	Args        any        // _args (__H)
 	Cleanup     any        // _cleanup (__c on an effect's slot)
-	Component   *Component // _component (__c on a state slot)
+	Component   *Component // _component (__c on a reducer's slot)
 	Reducer     any        // _reducer (t)
 	Factory     any        // _factory (__h)
 	Context     *Context   // _context (c)
-	HasArgs     bool       // _args is an array (deps given)
-	HasPending  bool       // _pendingArgs is set
-	// Effect is the effect function of useEffect / useLayoutEffect (stored in _value).
-	Effect func() any
 }
 
 // Func is a JavaScript function used as a component type, with the properties preact and its entry points read

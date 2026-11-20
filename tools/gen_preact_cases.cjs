@@ -30,6 +30,7 @@ const api = (f, ...a) => ({ $: 'api', f, a });
 const fn = (ps, ret, body, extra = {}) => Object.assign({ $: 'fn', ps }, body ? { body } : {}, ret === undefined ? {} : { ret }, extra);
 const add = (a, b) => ({ $: 'add', a, b });
 const sub = (a, b) => ({ $: 'sub', a, b });
+const mul = (a, b) => ({ $: 'mul', a, b });
 const eq = (a, b) => ({ $: 'eq', a, b });
 const ne = (a, b) => ({ $: 'ne', a, b });
 const leq = (a, b) => ({ $: 'leq', a, b });
@@ -784,5 +785,198 @@ core('unmount: removes nested DOM once', {
   steps: [render(h('div', null, h('p', null, h(C('Kid'), null)), 'x')), render(h('div', null, 'x'))],
 });
 core('unmount: render null clears the container', { steps: [render(arr(h('a', null), h('b', null))), render(null), render(U), render(false), render('')] });
+
+// ==== hooks =========================================================================================================
+const hk = (name, c) => add_('hooks', name, c);
+const useState = (...a) => api('useState', ...a);
+const setter = (s, x) => call(get(v(s), 1), x);
+const stateOf = s => get(v(s), 0);
+const effect = (kind, label, deps, withCleanup = true) => do_(api(kind, fn([], withCleanup ? fn([], undefined, [log_(cat(label, ' cleanup'))]) : U, [log_(cat(label, ' effect'))]), ...(deps === undefined ? [] : [deps])));
+const click = (target) => dispatch(target, 'click');
+const btn = (onClick, ...c) => h('button', op(['onClick', onClick]), ...c);
+
+hk('useState: initial value, updates and bail-out on the same value', {
+  comps: [['Counter', fc(btn(fn([], undefined, [do_(setter('s', add(stateOf('s'), 1)))]), str(stateOf('s'))), [let_('s', useState(0)), do_(gset('set', get(v('s'), 1)))])]],
+  steps: [render(h(C('Counter'), null)), click(node('root', 0)), flush, doo(call(g('set'), 1)), flush, doo(call(g('set'), 5)), doo(call(g('set'), 1)), flush, doo(call(g('set'), fn(['x'], add(v('x'), 10)))), flush],
+});
+hk('useState: lazy initializer runs once and setter identity is stable', {
+  comps: [['L', fc(str(stateOf('s')), [let_('s', useState(fn([], 7, [log_('init')]))), if_(g('prev'), [log_(eq(g('prev'), get(v('s'), 1)), 'same setter')]), do_(gset('prev', get(v('s'), 1)))])]],
+  steps: [render(h(C('L'), null)), render(h(C('L'), op(['x', 1]))), doo(call(g('prev'), 8)), flush],
+});
+hk('useState: several states and updates in one step', {
+  comps: [['Two', fc(cat(str(stateOf('a')), ',', str(stateOf('b'))), [let_('a', useState('a0')), let_('b', useState('b0')), do_(gset('a', get(v('a'), 1))), do_(gset('b', get(v('b'), 1)))])]],
+  steps: [render(h(C('Two'), null)), doo(seq(call(g('a'), 'a1'), call(g('b'), 'b1'), call(g('a'), 'a2'))), flush, doo(seq(call(g('a'), 'x'), call(g('a'), 'a2'))), flush],
+});
+hk('useState: setter during render', {
+  comps: [['R', fc(str(stateOf('s')), [let_('s', useState(0)), if_(lt(stateOf('s'), 3), [do_(setter('s', add(stateOf('s'), 1)))])])]],
+  steps: [render(h(C('R'), null)), flush],
+});
+hk('useState: update on an unmounted component', {
+  comps: [['U', fc(str(stateOf('s')), [let_('s', useState(0)), do_(gset('set', get(v('s'), 1)))])]],
+  steps: [render(h(C('U'), null)), render(null), doo(call(g('set'), 1)), flush],
+});
+hk('useReducer: reducer, init function and dispatch', {
+  comps: [['Red', fc(str(get(v('r'), 0)), [
+    let_('r', api('useReducer', fn(['state', 'action'], cond(eq(v('action'), 'inc'), add(v('state'), 1), cond(eq(v('action'), 'same'), v('state'), 0)), [log_(cat('reduce ', str(v('state')), ' ', str(v('action'))))]), 10, fn(['x'], add(v('x'), 5)))),
+    do_(gset('d', get(v('r'), 1))),
+  ])]],
+  steps: [render(h(C('Red'), null)), doo(call(g('d'), 'inc')), doo(call(g('d'), 'inc')), flush, doo(call(g('d'), 'same')), flush, doo(call(g('d'), 'reset')), flush],
+});
+hk('useReducer: the latest reducer is used', {
+  comps: [['Red', fc(str(get(v('r'), 0)), [let_('r', api('useReducer', fn(['s', 'a'], add(v('s'), P('step'))), 0)), do_(gset('d', get(v('r'), 1)))])]],
+  steps: [render(h(C('Red'), op(['step', 1]))), render(h(C('Red'), op(['step', 10]))), doo(call(g('d'), 'x')), flush],
+});
+hk('useEffect: runs after paint, cleanups before the next run and on unmount', {
+  comps: [['E', fc(str(P('v')), [effect('useEffect', 'every'), effect('useEffect', 'once', arr()), effect('useEffect', 'on v', arr(P('v')))])]],
+  steps: [render(h(C('E'), op(['v', 1]))), logs('rendered'), run, render(h(C('E'), op(['v', 1]))), run, render(h(C('E'), op(['v', 2]))), run, render(null), run],
+});
+hk('useEffect: pending effects run before the next render', {
+  comps: [['E', fc(str(P('v')), [effect('useEffect', 'e', arr(P('v')))])]],
+  steps: [render(h(C('E'), op(['v', 1]))), render(h(C('E'), op(['v', 2]))), render(h(C('E'), op(['v', 3]))), run],
+});
+hk('useEffect: the effect timeline on the virtual clock', {
+  comps: [['E', fc('e', [effect('useEffect', 'e', arr())])]],
+  steps: [render(h(C('E'), null)), advance(34), logs('34ms'), advance(1), logs('35ms'), advance(1), logs('36ms')],
+});
+hk('useLayoutEffect: runs at commit, before useEffect', {
+  comps: [['L', fc(h('div', null, str(P('v'))), [effect('useEffect', 'passive', arr(P('v'))), effect('useLayoutEffect', 'layout', arr(P('v'))), effect('useLayoutEffect', 'layout always')])]],
+  spy: ['commit'],
+  steps: [render(h(C('L'), op(['v', 1]))), logs('after render'), run, render(h(C('L'), op(['v', 2]))), run, render(null)],
+});
+hk('useLayoutEffect: children before parents, and setState in a layout effect', {
+  comps: [['Kid', fc('kid', [effect('useLayoutEffect', 'kid', arr())])],
+    ['Par', fc(h('div', null, str(stateOf('s')), h(C('Kid'), null)), [let_('s', useState(0)), do_(api('useLayoutEffect', fn([], U, [log_('parent layout'), do_(setter('s', 1))]), arr()))])]],
+  steps: [render(h(C('Par'), null)), flush, run],
+});
+hk('useEffect: an effect that sets state', {
+  comps: [['F', fc(str(stateOf('s')), [let_('s', useState('initial')), do_(api('useEffect', fn([], U, [do_(setter('s', 'from effect'))]), arr()))])]],
+  steps: [render(h(C('F'), null)), run],
+});
+hk('useEffect: dependencies compared with ===', {
+  comps: [['D', fc('d', [effect('useEffect', 'deps', P('deps'), false)])]],
+  steps: [
+    render(h(C('D'), op(['deps', arr(1, 'a', null)]))), run,
+    render(h(C('D'), op(['deps', arr(1, 'a', null)]))), run,
+    render(h(C('D'), op(['deps', arr(num('NaN'))]))), run,
+    render(h(C('D'), op(['deps', arr(num('NaN'))]))), run,
+    render(h(C('D'), op(['deps', arr(1)]))), run,
+    render(h(C('D'), op(['deps', arr(1, 2)]))), run,
+    render(h(C('D'), op(['deps', U]))), run,
+  ],
+});
+hk('useEffect: an effect that throws reaches the error boundary', {
+  comps: [['Bad', fc('bad', [do_(api('useEffect', fn([], U, [throw_(err('effect failed'))]), arr()))])],
+    ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ e: get(v('e'), 'message') })))], { ps: ['e'] }), render: m(cond(S('e'), S('e'), h(C('Bad'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('B'), null)), run],
+});
+hk('useEffect: an effect that throws without a boundary is uncaught', {
+  comps: [['Bad', fc('bad', [do_(api('useEffect', fn([], U, [throw_(err('effect failed'))]), arr()))])], ['Ok', fc('ok', [effect('useEffect', 'ok', arr())])]],
+  steps: [render(h('div', null, h(C('Bad'), null), h(C('Ok'), null))), run],
+});
+hk('useEffect: a cleanup that throws on unmount', {
+  comps: [['Bad', fc('bad', [do_(api('useEffect', fn([], fn([], U, [throw_(err('cleanup failed'))])), arr()))])],
+    ['B', cls({ componentDidCatch: m(undefined, undefined, { ps: ['e'] }), render: m(cond(TP('show'), h(C('Bad'), null), 'none')) })]],
+  steps: [render(h(C('B'), op(['show', true]))), run, render(h(C('B'), op(['show', false]))), run],
+});
+hk('useLayoutEffect: a layout effect that throws', {
+  comps: [['Bad', fc('bad', [do_(api('useLayoutEffect', fn([], U, [throw_(err('layout failed'))])))])], ['Good', cls({ componentDidMount: m(), render: m('good') })]],
+  steps: [render(h('div', null, h(C('Good'), null), h(C('Bad'), null)))],
+});
+hk('useRef: persists and is mutable', {
+  comps: [['R', fc(str(get(v('r'), 'current')), [let_('r', api('useRef', 0)), pset(v('r'), 'current', add(get(v('r'), 'current'), 1)), if_(g('ref'), [log_(eq(g('ref'), v('r')), 'same ref')]), do_(gset('ref', v('r')))])]],
+  steps: [render(h(C('R'), null)), render(h(C('R'), null)), logs(g('ref')), logs(api('createRef'))],
+});
+hk('useRef: as a DOM ref', {
+  comps: [['D', fc(h('input', op(['ref', v('r')])), [let_('r', api('useRef')), do_(api('useLayoutEffect', fn([], U, [log_(get(v('r'), 'current'), 'layout sees')]), arr()))])]],
+  steps: [render(h(C('D'), null))],
+});
+hk('useMemo and useCallback: recomputed when dependencies change', {
+  comps: [['M', fc(str(v('x')), [
+    let_('x', api('useMemo', fn([], mul(P('a'), 2), [log_('compute')]), arr(P('a')))),
+    let_('cb', api('useCallback', fn([], P('a')), arr(P('a')))),
+    if_(g('cb'), [log_(eq(g('cb'), v('cb')), 'same callback')]), do_(gset('cb', v('cb'))),
+    let_('nodeps', api('useMemo', fn([], 'n', [log_('no deps compute')]))),
+  ])]],
+  steps: [render(h(C('M'), op(['a', 1]))), render(h(C('M'), op(['a', 1]))), render(h(C('M'), op(['a', 2])))],
+});
+hk('useContext: reads the nearest provider and re-renders on change', {
+  ctxs: [['theme', { default: 'light' }]],
+  comps: [['T', fc(h('i', null, api('useContext', ctx('theme'))))], ['Frozen', cls({ shouldComponentUpdate: m(false), render: m(h(C('T'), null)) })],
+    ['App', fc(h(ctx('theme'), op(['value', stateOf('s')]), h(C('Frozen'), null)), [let_('s', useState('dark')), do_(gset('set', get(v('s'), 1)))])]],
+  steps: [render(h('div', null, h(C('T'), null), h(C('App'), null))), doo(call(g('set'), 'blue')), flush, render(h('div', null, h(C('T'), null)))],
+});
+hk('useImperativeHandle: object and function refs', {
+  comps: [['H', fc('h', [do_(api('useImperativeHandle', P('r'), fn([], o({ focus: P('n') }), [log_('create handle')]), arr(P('n'))))])]],
+  steps: [
+    doo(gset('obj', api('createRef'))),
+    render(h(C('H'), op(['r', g('obj')], ['n', 1]))), logs(get(g('obj'), 'current')),
+    render(h(C('H'), op(['r', g('obj')], ['n', 2]))), logs(get(g('obj'), 'current')),
+    doo(gset('f', fn(['x'], fn([], U, [log_('function ref cleanup')]), [log_(v('x'), 'function ref')]))),
+    render(h(C('H'), op(['r', g('f')], ['n', 3]))), render(null), logs(get(g('obj'), 'current')),
+  ],
+});
+hk('useImperativeHandle: without dependencies', {
+  comps: [['H', fc('h', [do_(api('useImperativeHandle', P('r'), fn([], P('n'))))])]],
+  steps: [doo(gset('obj', api('createRef'))), render(h(C('H'), op(['r', g('obj')], ['n', 1]))), render(h(C('H'), op(['r', g('obj')], ['n', 2]))), logs(get(g('obj'), 'current')), render(h(C('H'), op(['r', null], ['n', 3])))],
+});
+hk('useErrorBoundary: catches, reports and resets', {
+  comps: [['Boom', fc(null, [throw_(err('child failed'))])],
+    ['EB', fc(cond(get(v('eb'), 0), h('p', null, cat('error: ', get(get(v('eb'), 0), 'message'))), h(C('Boom'), null)), [
+      let_('eb', api('useErrorBoundary', fn(['e', 'info'], U, [log_(get(v('e'), 'message'), 'callback')]))), do_(gset('reset', get(v('eb'), 1)))])]],
+  steps: [render(h(C('EB'), null)), flush, doo(call(g('reset'))), flush],
+});
+hk('useErrorBoundary: without a callback', {
+  comps: [['Boom', fc(null, [throw_('plain')])], ['EB', fc(cond(get(v('eb'), 0), cat('caught ', get(v('eb'), 0)), h(C('Boom'), null)), [let_('eb', api('useErrorBoundary'))])]],
+  steps: [render(h(C('EB'), null)), flush],
+});
+hk('useId: unique and stable ids', {
+  comps: [['Id', fc(h('span', op(['id', v('id')]), v('id')), [let_('id', api('useId'))])], ['Two', fc(h('div', null, h(C('Id'), null), h(C('Id'), null), v('a')), [let_('a', api('useId')), let_('b', api('useId'))])]],
+  steps: [render(h('div', null, h(C('Id'), null), h(C('Two'), null))), render(h('div', null, h(C('Id'), null), h(C('Two'), null), h(C('Id'), null))), render(h(C('Id'), null), 'other')],
+  dom: [['root', ['div', null]], ['other', ['div', null]]],
+});
+hk('useId: ids continue after re-rendering the root', {
+  comps: [['Id', fc(api('useId'))]],
+  steps: [render(h(C('Id'), null)), render(h('div', null, h(C('Id'), null), h(C('Id'), op(['key', 'x'])))), render(null), render(h(C('Id'), null))],
+});
+hk('useDebugValue: with and without a formatter', {
+  comps: [['D', fc('d', [do_(api('useDebugValue', 'plain')), do_(api('useDebugValue', 5, fn(['x'], cat('fmt ', str(v('x'))))))])]],
+  spy: ['useDebugValue'],
+  steps: [render(h(C('D'), null))],
+});
+hk('options._hook: hook indices and kinds', {
+  ctxs: [['c', { default: 1 }]],
+  comps: [['All', fc('all', [
+    do_(useState(0)), do_(api('useReducer', fn(['s'], v('s')), 0)), do_(api('useEffect', fn([], U))), do_(api('useLayoutEffect', fn([], U))),
+    do_(api('useRef')), do_(api('useImperativeHandle', null, fn([], 1))), do_(api('useMemo', fn([], 1), arr())), do_(api('useCallback', fn([], 1), arr())),
+    do_(api('useContext', ctx('c'))), do_(api('useErrorBoundary')), do_(api('useId')),
+  ])]],
+  spy: ['hook'],
+  steps: [render(h(C('All'), null))],
+});
+hk('hooks outside of rendering throw', { steps: [doo(useState(0)), render(h('div', null)), doo(useState(0)), doo(api('useId')), doo(api('useEffect', fn([], U)))] });
+hk('hooks: requestAnimationFrame option schedules effects', {
+  comps: [['E', fc('e', [effect('useEffect', 'e', arr(P('v')))])]],
+  steps: [doo(api('setOption', 'requestAnimationFrame', fn(['cb'], U, [log_('raf'), do_(gset('raf', v('cb')))]))), render(h(C('E'), op(['v', 1]))), render(h(C('E'), op(['v', 2]))), run, logs('calling raf'), doo(call(g('raf')))],
+});
+hk('hooks: state update with a forced parent update', {
+  ctxs: [['c', { default: 0 }]],
+  comps: [['Kid', fc(cat(str(stateOf('s')), '/', str(api('useContext', ctx('c')))), [let_('s', useState(0)), do_(gset('kid', get(v('s'), 1)))])],
+    ['Memo', cls({ shouldComponentUpdate: m(false), render: m(h(C('Kid'), null)) })],
+    ['App', fc(h(ctx('c'), op(['value', stateOf('v')]), h(C('Memo'), null)), [let_('v', useState(0)), do_(gset('app', get(v('v'), 1)))])]],
+  steps: [render(h(C('App'), null)), doo(seq(call(g('kid'), 1), call(g('app'), 1))), flush, doo(call(g('kid'), 1)), flush, doo(seq(call(g('kid'), 2), call(g('kid'), 1))), flush],
+});
+hk('hooks: class components with hooks state', {
+  comps: [['K', cls({ render: m(str(get(api('useState', 'class state'), 0))) })]],
+  steps: [render(h(C('K'), null)), render(h(C('K'), null))],
+});
+hk('hooks: unmounting runs every cleanup', {
+  comps: [['U', fc('u', [effect('useEffect', 'a', arr()), effect('useLayoutEffect', 'b', arr()), effect('useEffect', 'c')])]],
+  spy: ['unmount'],
+  steps: [render(h(C('U'), null)), run, render(h('p', null)), run],
+});
+hk('hooks: effects of a component unmounted before the paint', {
+  comps: [['U', fc('u', [effect('useEffect', 'never', arr())])]],
+  steps: [render(h(C('U'), null)), render(null), run],
+});
 
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');
