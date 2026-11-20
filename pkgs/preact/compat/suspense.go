@@ -413,9 +413,19 @@ type suspenseList struct {
 	init bool
 }
 
+// sameKey is the key comparison of a Map (SameValueZero): ===, but for NaN, which is the same key as itself. A
+// function is the same key only as itself (js.Same), also when it is a Go closure that shares its code with
+// another.
+func sameKey(a, b any) bool {
+	if jsvalue.IsNumber(a) && jsvalue.IsNumber(b) {
+		return jsvalue.SameValueZero(a, b)
+	}
+	return js.Same(a, b)
+}
+
 func (l *suspenseList) get(child any) *listNode {
 	for i, k := range l.keys {
-		if jsvalue.SameValueZero(k, child) {
+		if sameKey(k, child) {
 			return l.vals[i]
 		}
 	}
@@ -424,7 +434,7 @@ func (l *suspenseList) get(child any) *listNode {
 
 func (l *suspenseList) set(child any, n *listNode) {
 	for i, k := range l.keys {
-		if jsvalue.SameValueZero(k, child) {
+		if sameKey(k, child) {
 			l.vals[i] = n
 			return
 		}
@@ -435,7 +445,7 @@ func (l *suspenseList) set(child any, n *listNode) {
 
 func (l *suspenseList) delete(child any) {
 	for i, k := range l.keys {
-		if jsvalue.SameValueZero(k, child) {
+		if sameKey(k, child) {
 			l.keys = append(l.keys[:i:i], l.keys[i+1:]...)
 			l.vals = append(l.vals[:i:i], l.vals[i+1:]...)
 			return

@@ -143,3 +143,31 @@ func TestLazyAndSuspense(t *testing.T) {
 		t.Errorf("after unmounting: %s", env.HTML())
 	}
 }
+
+// A SuspenseList keeps a node of its linked list per child, in a Map. Children that are Go funcs are keys by
+// identity: two closures of one function literal are two keys. (An earlier comparison took them for one key, so
+// the list never passed the second one's node, and the Suspense after them never revealed its content.)
+func TestSuspenseListKeysAreIdentities(t *testing.T) {
+	env := preactspec.NewTestEnv(t, "../../..")
+	defer env.Close()
+
+	var resolve func(any)
+	lazy := compat.Lazy(func() any {
+		return preact.NewPromise(func(res, rej func(any)) { resolve = res })
+	})
+	ignored := func(s string) func() string { return func() string { return s } } // a function child renders nothing
+	preact.Render(preact.H(compat.SuspenseList, preact.Obj("revealOrder", "forwards"),
+		ignored("a"), ignored("b"),
+		preact.H(compat.Suspense, preact.Obj("fallback", "loading"), preact.H(lazy, nil)),
+	), env.Root())
+	env.Flush()
+	if got := env.HTML(); got != `<div id="root">loading</div>` {
+		t.Fatalf("while loading: %s", got)
+	}
+	resolve(preact.Obj("default", func(props *preact.Object) any { return "loaded" }))
+	env.Flush()
+	env.Flush()
+	if got := env.HTML(); got != `<div id="root">loaded</div>` {
+		t.Fatalf("after loading: %s", got)
+	}
+}
