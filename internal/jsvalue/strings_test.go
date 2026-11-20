@@ -84,3 +84,24 @@ func TestLen16(t *testing.T) {
 		}
 	}
 }
+
+// String(error) is Error.prototype.toString: the error's name and its message, or the name alone when the message
+// is empty (Node v25.9.0: String(new TypeError('m')), String(new RangeError(”)), String(new Error(”))).
+func TestToStringOfErrors(t *testing.T) {
+	for _, c := range []struct {
+		v    any
+		want string
+	}{
+		{&TypeError{Message: "m"}, "TypeError: m"},
+		{&TypeError{}, "TypeError"},
+		{&RangeError{Message: "Invalid code point 1114112"}, "RangeError: Invalid code point 1114112"},
+		{&RangeError{}, "RangeError"},
+		{&Error{Message: "x"}, "Error: x"},
+		{&Error{}, "Error"},
+		{(*TypeError)(nil), "null"},
+	} {
+		if got := ToString(c.v); got != c.want {
+			t.Errorf("ToString(%#v) = %q, want %q", c.v, got, c.want)
+		}
+	}
+}

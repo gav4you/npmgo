@@ -297,11 +297,21 @@ func ToString(v any) string {
 			}
 		}
 		return "[object Object]"
+	case *TypeError:
+		if x == nil {
+			return "null"
+		}
+		return errorString("TypeError", x.Message)
+	case *RangeError:
+		if x == nil {
+			return "null"
+		}
+		return errorString("RangeError", x.Message)
 	case error:
 		if IsNull(v) {
 			return "null"
 		}
-		return "Error: " + x.Error()
+		return errorString("Error", x.Error())
 	}
 	if IsNumber(v) {
 		return jsnum.String(Float(v))
@@ -319,6 +329,15 @@ func ToString(v any) string {
 		return funcSource
 	}
 	return "[object Object]"
+}
+
+// errorString is Error.prototype.toString for an error with the given name: "name: message", or the name alone
+// when the message is empty.
+func errorString(name, message string) string {
+	if message == "" {
+		return name
+	}
+	return name + ": " + message
 }
 
 // Join is Array.prototype.join(sep).
