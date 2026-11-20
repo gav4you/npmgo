@@ -39,5 +39,8 @@ var emptyVNode = &VNode{Original: jsvalue.Undefined{}, Props: jsvalue.Undefined{
 	Ref: jsvalue.Undefined{}, Type: jsvalue.Undefined{}, Children: UndefinedChildren,
 	DomUndefined: true, ParentUndefined: true, ComponentUndefined: true, empty: true}
 
-// IS_NON_DIMENSIONAL matches the style properties whose numbers get no "px" unit.
-var IS_NON_DIMENSIONAL = regexp.MustCompile(`(?i)acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera`)
+// IS_NON_DIMENSIONAL matches the style properties whose numbers get no "px" unit:
+// /acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera/i. A JavaScript regular expression without
+// the u flag folds case within ASCII only, where Go's (?i) also matches U+017F (long s) for s, so the two s of
+// the pattern are written out.
+var IS_NON_DIMENSIONAL = regexp.MustCompile(`(?i)acit|ex(?:(?-i:[sS])|g|n|p|$)|rph|grid|ow(?-i:[sS])|mnc|ntw|ine[ch]|zoo|^ord|itera`)

@@ -51,16 +51,34 @@ var (
 	sNameRe = regexp.MustCompile(`sName$`)
 )
 
-// captureName is name.replace(/(PointerCapture)$|Capture$/i, '$1').
+// captureName is name.replace(/(PointerCapture)$|Capture$/i, '$1'). The expression has no u flag, so it folds
+// case within ASCII only.
 func captureName(name string) string {
-	lower := strings.ToLower(name)
-	if strings.HasSuffix(lower, "pointercapture") {
+	if hasSuffixFoldASCII(name, "pointercapture") {
 		return name
 	}
-	if strings.HasSuffix(lower, "capture") {
+	if hasSuffixFoldASCII(name, "capture") {
 		return name[:len(name)-len("capture")]
 	}
 	return name
+}
+
+// hasSuffixFoldASCII reports whether s ends with suffix (ASCII lower-case letters) in any ASCII case.
+func hasSuffixFoldASCII(s, suffix string) bool {
+	if len(s) < len(suffix) {
+		return false
+	}
+	tail := s[len(s)-len(suffix):]
+	for i := 0; i < len(suffix); i++ {
+		c := tail[i]
+		if 'A' <= c && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if c != suffix[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // unitAt is s[i] in JavaScript (a UTF-16 code unit as a string); ok is false past the end (undefined).

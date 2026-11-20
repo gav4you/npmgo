@@ -72,10 +72,10 @@ func (ctx *Context) render(this *Component, props any) any {
 				if subs == nil {
 					panic(js.ReadError(nil, "forEach"))
 				}
-				for _, sub := range subs.items() {
+				subs.forEach(func(sub *Component) {
 					sub.Force = true
 					enqueueRender(sub)
-				}
+				})
 			}
 			return jsvalue.Undefined{}
 		}
@@ -97,9 +97,11 @@ func (ctx *Context) render(this *Component, props any) any {
 	return js.Get(props, "children")
 }
 
-// componentSet is a Set of components (insertion order).
+// componentSet is a Set of components: its members in insertion order, visited by forEach as a JavaScript Set
+// visits them while it changes.
 type componentSet struct {
-	list []*Component
+	list    []*Component // a nil entry is a member deleted during a walk
+	walking int          // the forEach calls in progress
 }
 
 func (s *componentSet) add(c *Component) {
@@ -117,12 +119,35 @@ func (s *componentSet) add(c *Component) {
 func (s *componentSet) remove(c *Component) {
 	for i, x := range s.list {
 		if x == c {
-			s.list = append(s.list[:i:i], s.list[i+1:]...)
+			if s.walking > 0 {
+				s.list[i] = nil
+			} else {
+				s.list = append(s.list[:i:i], s.list[i+1:]...)
+			}
 			return
 		}
 	}
 }
 
-// items is a snapshot of the set for forEach (a Set visits members added during the iteration too; nothing
-// is added to a provider's set while it notifies them).
-func (s *componentSet) items() []*Component { return append([]*Component(nil), s.list...) }
+// forEach is Set.prototype.forEach: it visits the members in insertion order, those added during the walk
+// included (a consumer mounted by a re-render that a synchronous options.debounceRendering runs at once), and
+// not those deleted before their turn.
+func (s *componentSet) forEach(f func(*Component)) {
+	s.walking++
+	defer func() {
+		if s.walking--; s.walking == 0 {
+			live := s.list[:0:0]
+			for _, c := range s.list {
+				if c != nil {
+					live = append(live, c)
+				}
+			}
+			s.list = live
+		}
+	}()
+	for i := 0; i < len(s.list); i++ {
+		if c := s.list[i]; c != nil {
+			f(c)
+		}
+	}
+}

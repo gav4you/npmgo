@@ -6167,6 +6167,59 @@
     "end t=0",
     "dom root: <div id=\"root\"><p>y</p><p>x</p></div>"
    ]
+  },
+  {
+   "name": "core: context: consumers mounted and unmounted while the provider notifies its subscribers",
+   "trace": [
+    "new Gate {}",
+    "Gate.render({}, {}, {\"__cC0\":C(Provider:c)})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render First {}",
+    "text #5 \"first:1\"",
+    "#4.insertBefore(#5, null)",
+    "render Gone {}",
+    "text #6 \"gone:1\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "render First {}",
+    "#4.removeChild(#6)",
+    "render Late {}",
+    "text #7 \"late:1\"",
+    "#4.insertBefore(#7, null)",
+    "render Late {}",
+    "Gate.shouldComponentUpdate({}, {}, {\"__cC0\":C(Provider:c)})",
+    "render First {}",
+    "#5.data = \"first:2\"",
+    "render Late {}",
+    "#7.data = \"late:2\"",
+    "render Late {}",
+    "Gate.shouldComponentUpdate({}, {}, {\"__cC0\":C(Provider:c)})",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>first:2late:2</div></div>"
+   ]
+  },
+  {
+   "name": "core: style: non-dimensional names and Capture suffixes fold case in ASCII only",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4.style.owſ = \"5px\"",
+    "#4.style.exſ = \"3px\"",
+    "#4.style.flexGrow = 2",
+    "#4.style.OWS = 1",
+    "#4.style.EXN = 7",
+    "#4.style.gRiD = 9",
+    "#4 has ongotpoi̇nter: false",
+    "#4.addEventListener(\"GotPoİnter\", L1, true)",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, true)",
+    "#4 has onlostpointercapture: true",
+    "#4.addEventListener(\"lostpointercapture\", L2, false)",
+    "#4 has onkeydown: true",
+    "#4.addEventListener(\"keydown\", L1, true)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div style=\"owſ: 5px; exſ: 3px; flex-grow: 2; -o-w-s: 1; -e-x-n: 7; g-ri-d: 9;\"></div></div>"
+   ]
   }
  ]
 }

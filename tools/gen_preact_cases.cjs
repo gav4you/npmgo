@@ -1549,4 +1549,28 @@ core('forceUpdate: on the component of the root fragment', {
   steps: [render(h('p', null, 'x')), doo(mcall(get(get(container('root'), '__k'), '__c'), 'forceUpdate')), flush, logs('after'), render(h('p', null, 'y'))],
 });
 
+// a provider's subscribers are a Set: forEach visits a member added during the walk and skips one deleted before
+// its turn, which a synchronous debounceRendering makes happen (the consumers re-render inside the walk)
+core('context: consumers mounted and unmounted while the provider notifies its subscribers', {
+  ctxs: [['c', { default: 0 }]],
+  comps: [
+    ['Late', fc(cat('late:', str(v('context'))), null, { contextType: 'c' })],
+    ['Gone', fc(cat('gone:', str(v('context'))), null, { contextType: 'c' })],
+    ['First', fc(arr(cat('first:', str(v('context'))), cond(g('late'), h(C('Late'), null), null), cond(g('drop'), null, h(C('Gone'), null))), null, { contextType: 'c' })],
+    ['Gate', cls({ shouldComponentUpdate: m(false), render: m(h('div', null, h(C('First'), null))) })],
+  ],
+  steps: [
+    doo(api('setOption', 'debounceRendering', fn(['cb'], U, [do_(call(v('cb')))]))),
+    render(h(ctx('c'), op(['value', 1]), h(C('Gate'), null))),
+    doo(gset('late', true)), doo(gset('drop', true)),
+    render(h(ctx('c'), op(['value', 2]), h(C('Gate'), null))),
+    render(h(ctx('c'), op(['value', 3]), h(C('Gate'), null))),
+    flush,
+  ],
+});
+// /i without the u flag folds case in ASCII only: U+017F (long s) is not an s, U+0130 (dotted I) not an i
+core('style: non-dimensional names and Capture suffixes fold case in ASCII only', { steps: [
+  render(h('div', op(['style', o({ 'owſ': 5, 'exſ': 3, 'flexGrow': 2, 'OWS': 1, 'EXN': 7, 'gRiD': 9 })], ['onGotPoİnterCapture', fn([], 1)], ['onClicKCapture', fn([], 2)], ['onLostPOINTERCAPTURE', fn([], 3)], ['onKeyDownCAPTURE', fn([], 4)]))),
+] });
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

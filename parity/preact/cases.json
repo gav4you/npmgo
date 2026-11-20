@@ -38298,6 +38298,372 @@
      }
     }
    ]
+  },
+  {
+   "name": "core: context: consumers mounted and unmounted while the provider notifies its subscribers",
+   "config": "core",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": 0
+     }
+    ]
+   ],
+   "comps": [
+    [
+     "Late",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cat",
+       "a": [
+        "late:",
+        {
+         "$": "str",
+         "v": {
+          "$": "var",
+          "n": "context"
+         }
+        }
+       ]
+      },
+      "contextType": "c"
+     }
+    ],
+    [
+     "Gone",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cat",
+       "a": [
+        "gone:",
+        {
+         "$": "str",
+         "v": {
+          "$": "var",
+          "n": "context"
+         }
+        }
+       ]
+      },
+      "contextType": "c"
+     }
+    ],
+    [
+     "First",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "arr",
+       "items": [
+        {
+         "$": "cat",
+         "a": [
+          "first:",
+          {
+           "$": "str",
+           "v": {
+            "$": "var",
+            "n": "context"
+           }
+          }
+         ]
+        },
+        {
+         "$": "cond",
+         "c": {
+          "$": "g",
+          "n": "late"
+         },
+         "t": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Late"
+          },
+          "p": null,
+          "c": []
+         },
+         "f": null
+        },
+        {
+         "$": "cond",
+         "c": {
+          "$": "g",
+          "n": "drop"
+         },
+         "t": null,
+         "f": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Gone"
+          },
+          "p": null,
+          "c": []
+         }
+        }
+       ]
+      },
+      "contextType": "c"
+     }
+    ],
+    [
+     "Gate",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": false
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "div",
+          "p": null,
+          "c": [
+           {
+            "$": "h",
+            "t": {
+             "$": "comp",
+             "n": "First"
+            },
+            "p": null,
+            "c": []
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "debounceRendering",
+       {
+        "$": "fn",
+        "ps": [
+         "cb"
+        ],
+        "body": [
+         {
+          "do": {
+           "$": "call",
+           "f": {
+            "$": "var",
+            "n": "cb"
+           },
+           "a": []
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         1
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Gate"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "late",
+      "v": true
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "drop",
+      "v": true
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         2
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Gate"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         3
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Gate"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "core: style: non-dimensional names and Capture suffixes fold case in ASCII only",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "style",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "owſ",
+            5
+           ],
+           [
+            "exſ",
+            3
+           ],
+           [
+            "flexGrow",
+            2
+           ],
+           [
+            "OWS",
+            1
+           ],
+           [
+            "EXN",
+            7
+           ],
+           [
+            "gRiD",
+            9
+           ]
+          ]
+         }
+        ],
+        [
+         "onGotPoİnterCapture",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": 1
+         }
+        ],
+        [
+         "onClicKCapture",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": 2
+         }
+        ],
+        [
+         "onLostPOINTERCAPTURE",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": 3
+         }
+        ],
+        [
+         "onKeyDownCAPTURE",
+         {
+          "$": "fn",
+          "ps": [],
+          "ret": 4
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
   }
  ]
 }
