@@ -13,7 +13,8 @@
 // corresponding packages (a package after the ones it imports, otherwise by import path): core (preact), hooks
 // (+ preact/hooks), compat (+ preact/hooks, preact/compat), jsx (+ preact/jsx-runtime), testutils (+ preact/hooks,
 // preact/test-utils), debug (+ preact/devtools, preact/debug, preact/hooks), debugcompat (+ preact/devtools,
-// preact/debug, preact/hooks, preact/compat) and devtools (+ preact/devtools). The modules are loaded afresh for every
+// preact/debug, preact/hooks, preact/compat) and devtools (+ preact/devtools); where preact/compat is loaded, the API
+// also has preact/compat/client's and preact/compat/scheduler's functions. The modules are loaded afresh for every
 // case (a clean require.cache), over a fresh fake DOM (parity/preact_dom.cjs, from parity/preact/dom.json) set as the
 // global document. setTimeout and clearTimeout are replaced by a virtual clock (the twin of internal/jsloop's
 // Virtual): a task runs by due time then scheduling order, Node's clamp makes a delay below 1 ms 1 ms, and V8's
