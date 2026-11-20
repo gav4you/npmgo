@@ -1453,6 +1453,10 @@ dbg('a thrown null is reported after the boundary handled it', {
   comps: [['T', fc(null, [throw_(null)])], ['B', cls({ componentDidCatch: m(U, [do_(setState(o({ e: 1 })))], { ps: ['e'] }), render: m(cond(S('e'), 'x', h(C('T'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
   steps: [render(h(C('B'), null))],
 });
+dbg('hooks called from effects run synchronously after diffing', {
+  comps: [['E', fc('e', [do_(api('useEffect', fn([], U, [try_([do_(api('useState', 1)), log_('hook allowed')], 'e', [log_(v('e'), 'in effect')])])))])]],
+  steps: [doo(api('setOption', 'requestAnimationFrame', fn(['cb'], U, [log_('raf'), do_(call(v('cb')))]))), render(h(C('E'), null)), render(h(C('E'), null))],
+});
 dbg('addHookName with and without the devtools option', {
   steps: [logs(api('addHookName', 'value', 'Name')), doo(api('setOption', 'addHookName', fn(['n'], U, [log_(v('n'), 'hook name')]))), logs(api('addHookName', 5, 'Named'))],
 });
@@ -1490,7 +1494,7 @@ core('context: provider updates compare values with ==', {
   comps: [['Show', cls({ shouldComponentUpdate: m(false), render: m(h(consumer('c'), null, fn(['x'], cat(typeOf(v('x')), ':', str(v('x')))))) })]],
   steps: [render(h(ctx('c'), op(['value', 1]), h(C('Show'), null))), render(h(ctx('c'), op(['value', '1']), h(C('Show'), null))), flush, render(h(ctx('c'), op(['value', 2]), h(C('Show'), null))), flush],
 });
-keyed('keys equal under == but not as strings', [0, 1, 2], ['', '1.0', ' 2 ']);
+keyed('keys equal under == but not as strings', [0, 1, 2], ['', '1.0', ' 2 '], [0, 1, 2], ['0', 1, '2'], [0, 1, 2]);
 hk('useMemo: dependencies equal under == recompute', {
   comps: [['M', fc(str(api('useMemo', fn([], P('d'), [log_('compute')]), arr(P('d')))))]],
   steps: [render(h(C('M'), op(['d', 1]))), render(h(C('M'), op(['d', '1']))), render(h(C('M'), op(['d', true])))],

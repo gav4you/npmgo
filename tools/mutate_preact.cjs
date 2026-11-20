@@ -77,7 +77,10 @@ const M = [
   ['debug: hooks allowed after diffing', P + '/debug/debug.go', '\thooksAllowed = false\n\n\tif oldDiffed != nil {', '\n\tif oldDiffed != nil {', debug],
   ['debug: the jsx-source warning on every stack', P + '/debug/debug.go', '\t\tshowJsxSourcePluginWarning = false\n', '', debug],
   ['debug: no delayed rethrow of handled errors', P + '/debug/debug.go', '\t\thost.SetTimeout(func() { preact.Throw(e) }, 0)', '\t\t_ = e', debug],
-  ['debug: Suspense not recognised above a thrown promise', P + '/debug/debug.go', 'if parent.Component != nil && parent.Component.ChildDidSuspend != nil {', 'if false && parent.Component != nil {', debugcompat],
+  // (debug's search for a Suspense above a thrown promise is unreachable when compat loads after debug, the only
+  // order Go's initialisation allows: compat's _catchError hands the promise to the Suspense first)
+  ['debug: a thrown promise is not reported as missing Suspense', P + '/debug/debug.go', '\t\tif js.IsFunction(preact.ThenOf(err)) {\n\t\t\tpromise := err', '\t\tif false && js.IsFunction(preact.ThenOf(err)) {\n\t\t\tpromise := err', debug],
+  ['debug: a thrown promise under Suspense reported as missing Suspense', P + '/compat/suspense.go', '\t\t\tif component := vnode.Component; component != nil && component.ChildDidSuspend != nil {', '\t\t\tif component := vnode.Component; false && component != nil && component.ChildDidSuspend != nil {', debugcompat],
   // devtools
   ['devtools: addHookName does not call the option', P + '/devtools/devtools.go', '\t\tpreact.Options.AddHookName(name)', '\t\t_ = name', devtools],
   ['devtools: the hook is not attached', P + '/devtools/devtools.go', '\t\tPREACT_DEVTOOLS.AttachPreact("10.28.4"', '\t\t_ = PREACT_DEVTOOLS\n\t\tfunc(...any) {}("10.28.4"', devtools],

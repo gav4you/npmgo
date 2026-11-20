@@ -5794,6 +5794,21 @@
    ]
   },
   {
+   "name": "debug: hooks called from effects run synchronously after diffing",
+   "trace": [
+    "render E {}",
+    "text #4 \"e\"",
+    "#3.insertBefore(#4, null)",
+    "log \"raf\"",
+    "log in effect Error(Hook can only be invoked from render methods.)",
+    "render E {}",
+    "log \"raf\"",
+    "log in effect Error(Hook can only be invoked from render methods.)",
+    "end t=0",
+    "dom root: <div id=\"root\">e</div>"
+   ]
+  },
+  {
    "name": "debug: addHookName with and without the devtools option",
    "trace": [
     "log \"value\"",
@@ -5951,8 +5966,11 @@
     "#6.data = \"\"",
     "#8.data = \"1.0\"",
     "#10.data = \" 2 \"",
+    "#6.data = \"0\"",
+    "#8.data = \"1\"",
+    "#10.data = \"2\"",
     "end t=0",
-    "dom root: <div id=\"root\"><ul><li></li><li>1.0</li><li> 2 </li></ul></div>"
+    "dom root: <div id=\"root\"><ul><li>0</li><li>1</li><li>2</li></ul></div>"
    ]
   },
   {
