@@ -1454,7 +1454,8 @@ dbg('a thrown null is reported after the boundary handled it', {
   steps: [render(h(C('B'), null))],
 });
 dbg('hooks called from effects run synchronously after diffing', {
-  comps: [['E', fc('e', [do_(api('useEffect', fn([], U, [try_([do_(api('useState', 1)), log_('hook allowed')], 'e', [log_(v('e'), 'in effect')])])))])]],
+  // E renders no child, so preact/hooks still has E as its current component when the effects run inside diffed
+  comps: [['E', fc(null, [do_(api('useEffect', fn([], U, [try_([do_(api('useState', 1)), log_('hook allowed')], 'e', [log_(v('e'), 'in effect')])])))])]],
   steps: [doo(api('setOption', 'requestAnimationFrame', fn(['cb'], U, [log_('raf'), do_(call(v('cb')))]))), render(h(C('E'), null)), render(h(C('E'), null))],
 });
 dbg('addHookName with and without the devtools option', {

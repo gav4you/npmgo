@@ -5797,15 +5797,13 @@
    "name": "debug: hooks called from effects run synchronously after diffing",
    "trace": [
     "render E {}",
-    "text #4 \"e\"",
-    "#3.insertBefore(#4, null)",
     "log \"raf\"",
     "log in effect Error(Hook can only be invoked from render methods.)",
     "render E {}",
     "log \"raf\"",
     "log in effect Error(Hook can only be invoked from render methods.)",
     "end t=0",
-    "dom root: <div id=\"root\">e</div>"
+    "dom root: <div id=\"root\"></div>"
    ]
   },
   {
