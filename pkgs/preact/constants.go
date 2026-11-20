@@ -36,7 +36,8 @@ var EMPTY_OBJ = &jsvalue.Object{}
 // emptyVNode is EMPTY_OBJ in the places preact uses it as a vnode (the old vnode of a mount): every
 // property reads undefined.
 var emptyVNode = &VNode{Original: jsvalue.Undefined{}, Props: jsvalue.Undefined{}, Key: jsvalue.Undefined{},
-	Ref: jsvalue.Undefined{}, Type: jsvalue.Undefined{}, Children: UndefinedChildren, empty: true}
+	Ref: jsvalue.Undefined{}, Type: jsvalue.Undefined{}, Children: UndefinedChildren,
+	DomUndefined: true, ParentUndefined: true, ComponentUndefined: true, empty: true}
 
 // IS_NON_DIMENSIONAL matches the style properties whose numbers get no "px" unit.
 var IS_NON_DIMENSIONAL = regexp.MustCompile(`(?i)acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera`)

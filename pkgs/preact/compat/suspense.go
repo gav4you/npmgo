@@ -25,7 +25,7 @@ func suspenseCatchError(err any, newVNode, oldVNode *preact.VNode, errorInfo any
 					if oldVNode == nil {
 						panic(js.ReadError(jsvalue.Undefined{}, "__e"))
 					}
-					newVNode.Dom = oldVNode.Dom
+					newVNode.SetDom(oldVNode)
 					newVNode.Children = oldVNode.Children
 				}
 				// Don't call oldCatchError if we found a Suspense
@@ -84,7 +84,7 @@ func detachedClone(vnode *preact.VNode, detachedParent, parentDom preact.Node) *
 
 			vnode.Component.Force = true
 
-			vnode.Component = nil
+			vnode.Component, vnode.ComponentUndefined = nil, false
 		}
 
 		vnode.Children = mapChildren(vnode.Children, func(child *preact.VNode) *preact.VNode {

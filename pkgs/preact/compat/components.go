@@ -141,13 +141,7 @@ var portal = &preact.Func{
 
 		if !js.Truthy(this.Get("h")) {
 			// Ensure the element has a mask for useId invocations
-			root := this.VNode
-			for root != nil && root.Mask == nil && root.Parent != nil {
-				root = root.Parent
-			}
-			if root == nil {
-				panic(js.ReadError(nil, "__m"))
-			}
+			root := preact.MaskRoot(this.VNode)
 
 			this.Set("p", container)
 

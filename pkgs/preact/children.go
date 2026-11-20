@@ -13,7 +13,7 @@ import (
 var emptyArr []*VNode
 
 // diffChildren diffs the children of a virtual node: renderResult are the new children, oldDom the DOM node
-// new nodes are placed around. It returns the next oldDom.
+// new nodes are placed around (a node, null or undefined). It returns the next oldDom.
 func diffChildren(
 	parentDom Node,
 	renderResult []any,
@@ -23,10 +23,10 @@ func diffChildren(
 	namespace any,
 	excessDomChildren []Node,
 	commitQueue *[]*Component,
-	oldDom Node,
+	oldDom domValue,
 	isHydrating bool,
 	refQueue *[]any,
-) Node {
+) domValue {
 	var firstChildDom Node
 
 	// This is a compression of oldParentVNode!=null && oldParentVNode != EMPTY_OBJ && oldParentVNode._children || EMPTY_ARR
@@ -59,7 +59,7 @@ func diffChildren(
 		childVNode.setIndex(i)
 
 		// Morph the old element into the new one, but don't append it to the dom yet
-		result, resultUndef := diff(
+		result := diff(
 			parentDom,
 			childVNode,
 			oldVNode,
@@ -78,7 +78,7 @@ func diffChildren(
 			if oldRef := oldVNode.ref(); js.Truthy(oldRef) {
 				applyRef(oldRef, nil, childVNode)
 			}
-			*refQueue = append(*refQueue, ref, childVNode.refValue(newDom), childVNode)
+			*refQueue = append(*refQueue, ref, childVNode.refValue(), childVNode)
 		}
 
 		if firstChildDom == nil && newDom != nil {
@@ -88,17 +88,18 @@ func diffChildren(
 		shouldPlace := childVNode.flags()&INSERT_VNODE != 0
 		if shouldPlace || js.Same(oldVNode.childrenValue(), childVNode.childrenValue()) {
 			oldDom = insert(childVNode, oldDom, parentDom, shouldPlace)
-		} else if js.IsFunction(childVNode.typeOf()) && !resultUndef {
+		} else if js.IsFunction(childVNode.typeOf()) && !result.undef {
 			oldDom = result
 		} else if newDom != nil {
-			oldDom = getNode(newDom, "nextSibling")
+			oldDom = domValue{n: getNode(newDom, "nextSibling")}
 		}
 
 		// Unset diffing flags
 		childVNode.setFlags(childVNode.flags() &^ (INSERT_VNODE | MATCHED))
 	}
 
-	newParentVNode.Dom = firstChildDom
+	// firstChildDom is still undefined when no child has a DOM node
+	newParentVNode.setDomValue(domValue{n: firstChildDom, undef: true})
 
 	return oldDom
 }
@@ -110,9 +111,9 @@ func constructNewChildrenArray(
 	newParentVNode *VNode,
 	renderResult []any,
 	oldChildren []*VNode,
-	oldDom Node,
+	oldDom domValue,
 	newChildrenLength int,
-) Node {
+) domValue {
 	oldChildrenLength := len(oldChildren)
 	remainingOldChildren := oldChildrenLength
 
@@ -253,8 +254,8 @@ func constructNewChildrenArray(
 		for i := 0; i < oldChildrenLength; i++ {
 			oldVNode := oldChildren[i]
 			if oldVNode != nil && oldVNode.flags()&MATCHED == 0 {
-				if sameNode(oldVNode.dom(), oldDom) {
-					oldDom = getDomSibling(oldVNode)
+				if sameNode(oldVNode.dom(), oldDom.n) {
+					oldDom = domValue{n: getDomSibling(oldVNode)}
 				}
 
 				unmount(oldVNode, oldVNode, false)
@@ -266,8 +267,9 @@ func constructNewChildrenArray(
 }
 
 // insert places the DOM nodes of parentVNode before oldDom when shouldPlace (and moves past them otherwise); it
-// returns the next oldDom. VNodes in nested suspended trees may be missing _children.
-func insert(parentVNode *VNode, oldDom Node, parentDom Node, shouldPlace bool) Node {
+// returns the next oldDom, which is undefined after a vnode whose _dom is (a child that is not a vnode). VNodes in
+// nested suspended trees may be missing _children.
+func insert(parentVNode *VNode, oldDom domValue, parentDom Node, shouldPlace bool) domValue {
 	if js.IsFunction(parentVNode.typeOf()) {
 		if parentVNode.foreign == nil && HasChildren(parentVNode) {
 			children := parentVNode.Children
@@ -284,24 +286,25 @@ func insert(parentVNode *VNode, oldDom Node, parentDom Node, shouldPlace bool) N
 		}
 
 		return oldDom
-	} else if !sameNode(parentVNode.dom(), oldDom) {
+	} else if !sameNode(parentVNode.dom(), oldDom.n) {
 		if shouldPlace {
-			if oldDom != nil && js.Truthy(parentVNode.typeOf()) && !js.Truthy(js.Get(oldDom, "parentNode")) {
-				oldDom = getDomSibling(parentVNode)
+			if oldDom.n != nil && js.Truthy(parentVNode.typeOf()) && !js.Truthy(js.Get(oldDom.n, "parentNode")) {
+				oldDom = domValue{n: getDomSibling(parentVNode)}
 			}
 			if parentDom == nil {
 				panic(js.ReadError(nil, "insertBefore"))
 			}
-			parentDom.InsertBefore(parentVNode.dom(), oldDom)
+			parentDom.InsertBefore(parentVNode.dom(), oldDom.n)
 		}
-		oldDom = parentVNode.dom()
+		oldDom = parentVNode.domValueOf()
 	}
 
 	for {
-		if oldDom != nil {
-			oldDom = getNode(oldDom, "nextSibling")
+		// oldDom = oldDom && oldDom.nextSibling: null stays null and undefined stays undefined
+		if oldDom.n != nil {
+			oldDom = domValue{n: getNode(oldDom.n, "nextSibling")}
 		}
-		if oldDom == nil || !js.Loose(js.Get(oldDom, "nodeType"), 8) {
+		if oldDom.n == nil || !js.Loose(js.Get(oldDom.n, "nodeType"), 8) {
 			break
 		}
 	}

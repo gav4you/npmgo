@@ -20,8 +20,9 @@ func HasChildren(v *VNode) bool { return v.Children != nil && v.Children != Unde
 // globalContext the current context object (modified by getChildContext); namespace the current namespace of the
 // DOM node (HTML, SVG, or MathML); excessDomChildren the existing DOM nodes a hydration or replaceNode render can
 // reuse (nil is null); commitQueue the components with callbacks to invoke in commitRoot; oldDom the current
-// attached DOM element any new dom elements should be placed around; refQueue the refs to apply (ref, value,
-// vnode triples). It returns the next oldDom, or undefined (undef) when the vnode suspended.
+// attached DOM element any new dom elements should be placed around (a node, null or undefined); refQueue the
+// refs to apply (ref, value, vnode triples). It returns the next oldDom, which is undefined when the vnode
+// suspended.
 func diff(
 	parentDom Node,
 	newVNode *VNode,
@@ -30,24 +31,24 @@ func diff(
 	namespace any,
 	excessDomChildren []Node,
 	commitQueue *[]*Component,
-	oldDom Node,
+	oldDom domValue,
 	isHydrating bool,
 	refQueue *[]any,
-) (next Node, undef bool) {
+) domValue {
 	newType := newVNode.Type
 
 	// When passing through createElement it assigns the object
 	// constructor as undefined. This to prevent JSON-injection.
 	if newVNode.foreign != nil {
-		return nil, false
+		return domValue{} // null
 	}
 
 	// If the previous diff bailed out, resume creating/hydrating.
 	if oldVNode.Flags&MODE_SUSPENDED != 0 {
 		isHydrating = oldVNode.Flags&MODE_HYDRATE != 0
-		oldDom = oldVNode.Dom
-		newVNode.Dom = oldDom
-		excessDomChildren = []Node{oldDom}
+		oldDom = oldVNode.domValueOf()
+		newVNode.setDomValue(oldDom)
+		excessDomChildren = []Node{oldDom.n}
 	}
 
 	if tmp := Options.Diff; tmp != nil {
@@ -160,7 +161,7 @@ func diff(
 						c.Dirty = false
 					}
 
-					newVNode.Dom = oldVNode.Dom
+					newVNode.setDomValue(oldVNode.domValueOf())
 					newVNode.Children = oldVNode.Children
 					if !HasChildren(newVNode) {
 						panic(childrenReadError(newVNode, "some"))
@@ -265,7 +266,7 @@ func diff(
 				refQueue,
 			)
 
-			c.Base = newVNode.Dom
+			c.Base, c.BaseUndefined = newVNode.Dom, newVNode.Dom == nil && newVNode.DomUndefined
 
 			// We successfully rendered this VNode, unset any stored hydration/bailout state:
 			newVNode.Flags &= RESET_MODE
@@ -291,20 +292,20 @@ func diff(
 						newVNode.Flags |= MODE_SUSPENDED
 					}
 
-					for oldDom != nil && js.Loose(js.Get(oldDom, "nodeType"), 8) && js.Truthy(js.Get(oldDom, "nextSibling")) {
-						oldDom = getNode(oldDom, "nextSibling")
+					for oldDom.n != nil && js.Loose(js.Get(oldDom.n, "nodeType"), 8) && js.Truthy(js.Get(oldDom.n, "nextSibling")) {
+						oldDom = domValue{n: getNode(oldDom.n, "nextSibling")}
 					}
 
 					if excessDomChildren == nil {
 						panic(js.ReadError(nil, "indexOf"))
 					}
 					for i, n := range excessDomChildren {
-						if sameNode(n, oldDom) {
+						if sameNode(n, oldDom.n) {
 							excessDomChildren[i] = nil
 							break
 						}
 					}
-					newVNode.Dom = oldDom
+					newVNode.setDomValue(oldDom)
 				} else {
 					if excessDomChildren == nil {
 						panic(js.ReadError(nil, "length"))
@@ -315,7 +316,7 @@ func diff(
 					markAsForce(newVNode)
 				}
 			} else {
-				newVNode.Dom = oldVNode.Dom
+				newVNode.setDomValue(oldVNode.domValueOf())
 				newVNode.Children = oldVNode.Children
 				if !isThenable(e) {
 					markAsForce(newVNode)
@@ -325,7 +326,7 @@ func diff(
 		}
 	} else if excessDomChildren == nil && js.Loose(newVNode.Original, oldVNode.Original) {
 		newVNode.Children = oldVNode.Children
-		newVNode.Dom = oldVNode.Dom
+		newVNode.setDomValue(oldVNode.domValueOf())
 	} else {
 		dom := diffElementNodes(
 			oldVNode.Dom,
@@ -338,8 +339,8 @@ func diff(
 			isHydrating,
 			refQueue,
 		)
-		newVNode.Dom = dom
-		oldDom = dom
+		oldDom = domValue{n: dom}
+		newVNode.setDomValue(oldDom)
 	}
 
 	if tmp := Options.Diffed; tmp != nil {
@@ -347,9 +348,9 @@ func diff(
 	}
 
 	if newVNode.Flags&MODE_SUSPENDED != 0 {
-		return nil, true
+		return domValue{undef: true}
 	}
-	return oldDom, false
+	return oldDom
 }
 
 // isFalse is `x === false`.
@@ -722,13 +723,18 @@ func diffElementNodes(
 			if js.Loose(nodeType, "foreignObject") {
 				childNamespace = XHTML_NAMESPACE
 			}
-			var childOldDom Node
+			// excessDomChildren ? excessDomChildren[0] : oldVNode._children && getDomSibling(oldVNode, 0)
+			var childOldDom domValue
 			if excessDomChildren != nil {
 				if len(excessDomChildren) > 0 {
-					childOldDom = excessDomChildren[0]
+					childOldDom = domValue{n: excessDomChildren[0]}
+				} else {
+					childOldDom = domValue{undef: true}
 				}
 			} else if HasChildren(oldVNode) {
-				childOldDom = getDomSiblingFrom(oldVNode, 0, false)
+				childOldDom = domValue{n: getDomSiblingFrom(oldVNode, 0, false)}
+			} else {
+				childOldDom = domValue{undef: jsvalue.IsUndefined(oldVNode.childrenValue())}
 			}
 			diffChildren(
 				childParent,
@@ -880,7 +886,7 @@ func unmount(vnode, parentVNode *VNode, skipRemove bool) {
 			}
 		}
 
-		r.Base = nil
+		r.Base, r.BaseUndefined = nil, false
 		r.ParentDom = nil
 	}
 

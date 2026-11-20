@@ -132,11 +132,10 @@ func renderComponent(component *Component) {
 		if oldVNode.Flags&MODE_HYDRATE != 0 {
 			excess = []Node{oldDom}
 		}
-		var sibling Node
+		// oldDom == null ? getDomSibling(oldVNode) : oldDom
+		sibling := domValue{n: oldDom}
 		if oldDom == nil {
-			sibling = getDomSibling(oldVNode)
-		} else {
-			sibling = oldDom
+			sibling = domValue{n: getDomSibling(oldVNode)}
 		}
 		diff(
 			component.ParentDom,
@@ -153,17 +152,17 @@ func renderComponent(component *Component) {
 
 		newVNode.Original = oldVNode.Original
 		if newVNode.Parent == nil {
-			panic(js.ReadError(nil, "__k"))
+			panic(js.ReadError(newVNode.Get("__"), "__k"))
 		}
 		if newVNode.Parent.Children == nil {
 			panic(js.SetError(nil, js.Number(float64(newVNode.Index))))
 		}
 		setChild(newVNode.Parent, newVNode.Index, newVNode)
 		commitRoot(commitQueue, newVNode, refQueue)
-		oldVNode.Dom = nil
-		oldVNode.Parent = nil
+		oldVNode.Dom, oldVNode.DomUndefined = nil, false
+		oldVNode.Parent, oldVNode.ParentUndefined = nil, false
 
-		if newVNode.Dom != oldDom {
+		if !sameNode(newVNode.Dom, oldDom) {
 			updateParentDomPointers(newVNode)
 		}
 	}
@@ -192,8 +191,8 @@ func nodeOrNull(n Node) any {
 
 func updateParentDomPointers(vnode *VNode) {
 	if vnode = vnode.Parent; vnode != nil && vnode.Component != nil {
-		vnode.Dom = nil
-		vnode.Component.Base = nil
+		vnode.Dom, vnode.DomUndefined = nil, false
+		vnode.Component.Base, vnode.Component.BaseUndefined = nil, false
 		for _, child := range vnode.children() {
 			if child != nil && child.Dom != nil {
 				vnode.Dom = child.Dom

@@ -548,13 +548,7 @@ func UseId() string {
 	currentIndex++
 	if !js.Truthy(state.Value) {
 		// Grab either the root node or the nearest async boundary node.
-		root := current("__v").VNode
-		for root != nil && root.Mask == nil && root.Parent != nil {
-			root = root.Parent
-		}
-		if root == nil {
-			panic(js.ReadError(nil, "__m"))
-		}
+		root := preact.MaskRoot(current("__v").VNode)
 
 		if root.Mask == nil {
 			root.Mask = &[2]float64{0, 0}

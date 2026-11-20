@@ -40,6 +40,12 @@ type VNode struct {
 	Dom Node
 	// Component is _component (__c).
 	Component *Component
+	// DomUndefined, ParentUndefined and ComponentUndefined tell an undefined _dom, _parent or _component from a
+	// null one (each counts only while its field is nil). preact leaves _dom undefined on a component or fragment
+	// that rendered no DOM node and sets all three to undefined when it unmounts a vnode, and it tells undefined
+	// from null in places: a ref of a component whose constructor threw receives undefined, this.base reads
+	// undefined, a diff that returns undefined leaves the place of the next sibling alone.
+	DomUndefined, ParentUndefined, ComponentUndefined bool
 	// Original is _original (__v): a number identifying the vnode across copies; null after it threw, and
 	// undefined for an absent old vnode.
 	Original any
@@ -98,8 +104,10 @@ type Component struct {
 	Props   any
 	State   any
 	Context any
-	// Base is this.base, the first DOM node the component rendered.
-	Base Node
+	// Base is this.base, the first DOM node the component rendered. A nil Base is null, or undefined when
+	// BaseUndefined is set (a component that rendered no DOM node).
+	Base          Node
+	BaseUndefined bool
 	// Constructor is this.constructor: the component's type.
 	Constructor any
 

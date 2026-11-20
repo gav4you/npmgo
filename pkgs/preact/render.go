@@ -85,14 +85,14 @@ func render(vnode any, parentDom Node, replaceNode any) {
 	case js.Truthy(js.Get(parentDom, "firstChild")):
 		excess = childNodesOf(parentDom)
 	}
-	var oldDom Node
+	var oldDom domValue
 	switch {
 	case !isHydrating && js.Truthy(replaceNode):
-		oldDom = nodeOf(replaceNode)
+		oldDom = domValue{n: nodeOf(replaceNode)}
 	case oldVNode != nil:
-		oldDom = oldVNode.Dom
+		oldDom = oldVNode.domValueOf()
 	default:
-		oldDom = getNode(parentDom, "firstChild")
+		oldDom = domValue{n: getNode(parentDom, "firstChild")}
 	}
 	old := oldVNode
 	if old == nil {
@@ -132,5 +132,6 @@ func asOldVNode(v any) *VNode {
 // useId mask there (preact/compat's portal containers: {_mask: root._mask}): it reads as an absent vnode.
 func PlaceholderVNode(mask *[2]float64) *VNode {
 	return &VNode{Original: jsvalue.Undefined{}, Props: jsvalue.Undefined{}, Key: jsvalue.Undefined{},
-		Ref: jsvalue.Undefined{}, Type: jsvalue.Undefined{}, Children: UndefinedChildren, Mask: mask, empty: true}
+		Ref: jsvalue.Undefined{}, Type: jsvalue.Undefined{}, Children: UndefinedChildren, Mask: mask,
+		DomUndefined: true, ParentUndefined: true, ComponentUndefined: true, empty: true}
 }

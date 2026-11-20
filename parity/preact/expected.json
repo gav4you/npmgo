@@ -6049,6 +6049,124 @@
     "end t=0",
     "dom root: <div id=\"root\"><div><b>x</b><b>y</b><i>one</i><i>two</i><i>three</i></div></div>"
    ]
+  },
+  {
+   "name": "core: refs: the ref of a component whose constructor threw receives undefined",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new Bad {}",
+    "B.componentDidCatch(Error(ctor), {})",
+    "new Bad {}",
+    "B.componentDidCatch(Error(ctor), {})",
+    "#3.insertBefore(#4, null)",
+    "log ref undefined",
+    "log undefined",
+    "B.render({}, {\"failed\":true}, {})",
+    "log ref null",
+    "#3.removeChild(#4)",
+    "text #5 \"failed\"",
+    "#3.insertBefore(#5, null)",
+    "log null",
+    "end t=0",
+    "dom root: <div id=\"root\">failed</div>"
+   ]
+  },
+  {
+   "name": "core: components: base and _dom are undefined for a component that renders nothing",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new N {}",
+    "N.render({}, {}, {})",
+    "render F {}",
+    "#3.insertBefore(#4, null)",
+    "N.componentDidMount()",
+    "log base undefined",
+    "log undefined",
+    "log undefined",
+    "vdump {V(N {}) depth=2 index=0 flags=0 original=1 dom=undefined children=[null]}",
+    "vdump {V(Fragment {\"children\":[V(\"div\" {\"children\":[V(N {}),V(F {})]})]}) depth=0 index=-1 flags=0 original=4 dom=#4 children=[{V(\"div\" {\"children\":[V(N {}),V(F {})]}) depth=1 index=0 flags=0 original=3 dom=#4 children=[{V(N {}) depth=2 index=0 flags=0 original=1 dom=undefined children=[null]},{V(F {}) depth=2 index=1 flags=0 original=2 dom=undefined children=[null]}]}]}",
+    "N.render({\"show\":true}, {}, {})",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "render F {}",
+    "log #5",
+    "N.render({}, {}, {})",
+    "#4.removeChild(#5)",
+    "render F {}",
+    "log undefined",
+    "#3.removeChild(#4)",
+    "log null",
+    "vdump {V(Fragment {\"children\":[null]}) depth=0 index=-1 flags=0 original=14 dom=undefined children=[null]}",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: unmount: _dom, _parent and _component become undefined",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"x\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "new K {}",
+    "K.render({}, {}, {})",
+    "create #7 b in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "vdump {V(\"i\" {\"children\":\"x\"}) depth=2 index=0 flags=0 original=1 dom=#5 children=[{V(#text key=null ref=null \"x\") depth=3 index=0 flags=0 original=5 dom=#6 children=null}]}",
+    "log \"object\"",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#7)",
+    "vdump {V(\"i\" {\"children\":\"x\"}) depth=2 index=0 flags=0 original=1 dom=undefined children=[{V(#text key=null ref=null \"x\") depth=3 index=0 flags=0 original=5 dom=undefined children=null}]}",
+    "log undefined",
+    "log undefined",
+    "log undefined",
+    "log undefined",
+    "log undefined",
+    "log null",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "core: children: a component that renders a symbol leaves the place of the next sibling alone",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Sym {}",
+    "create #5 b in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "render Sym {}",
+    "create #6 i in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#6, #5)",
+    "dom root: <div id=\"root\"><div><i></i><b></b></div></div>",
+    "create #7 u in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#7, #6)",
+    "render Sym {}",
+    "dom root: <div id=\"root\"><div><u></u><i></i><b></b></div></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><u></u><i></i><b></b></div></div>"
+   ]
+  },
+  {
+   "name": "core: forceUpdate: on the component of the root fragment",
+   "trace": [
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"x\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "unhandledRejection TypeError(Cannot read properties of null (reading '__k'))",
+    "log \"after\"",
+    "create #6 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"y\"",
+    "#6.insertBefore(#7, null)",
+    "#3.insertBefore(#6, #4)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>y</p><p>x</p></div>"
+   ]
   }
  ]
 }

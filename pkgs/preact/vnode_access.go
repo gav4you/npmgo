@@ -86,6 +86,41 @@ func (v *VNode) dom() Node {
 	return v.Dom
 }
 
+// domValue is a DOM node as the JavaScript value preact passes around (vnode._dom, the oldDom of a diff): a
+// node, null (a nil n) or undefined (undef, with a nil n).
+type domValue struct {
+	n     Node
+	undef bool
+}
+
+// value is the node as a JavaScript value.
+func (d domValue) value() any {
+	if d.n != nil {
+		return d.n
+	}
+	if d.undef {
+		return jsvalue.Undefined{}
+	}
+	return nil
+}
+
+// domValueOf is vnode._dom.
+func (v *VNode) domValueOf() domValue {
+	if v.foreign != nil {
+		x := v.fget("__e")
+		return domValue{n: nodeOf(x), undef: jsvalue.IsUndefined(x)}
+	}
+	return domValue{n: v.Dom, undef: v.Dom == nil && v.DomUndefined}
+}
+
+// setDomValue is vnode._dom = d.
+func (v *VNode) setDomValue(d domValue) {
+	v.Dom, v.DomUndefined = d.n, d.n == nil && d.undef
+}
+
+// SetDom is vnode._dom = from._dom: it copies the node, or the null or undefined that stands for none.
+func (v *VNode) SetDom(from *VNode) { v.setDomValue(from.domValueOf()) }
+
 func (v *VNode) ref() any {
 	if v.foreign != nil {
 		return v.fget("ref")
@@ -123,18 +158,19 @@ func (v *VNode) component() *Component {
 	return v.Component
 }
 
-// refValue is `childVNode._component || newDom`.
-func (v *VNode) refValue(newDom Node) any {
+// refValue is `childVNode._component || newDom`, where newDom is childVNode._dom: the component, or the DOM
+// node, null or undefined (the _dom of a vnode whose component was never made, its constructor having thrown).
+func (v *VNode) refValue() any {
 	if v.foreign != nil {
 		if c := v.fget("__c"); js.Truthy(c) {
 			return c
 		}
-		return nodeOrNull(newDom)
+		return v.fget("__e")
 	}
 	if v.Component != nil {
 		return v.Component
 	}
-	return nodeOrNull(newDom)
+	return v.domValueOf().value()
 }
 
 func (v *VNode) parent() *VNode {
@@ -150,7 +186,7 @@ func (v *VNode) setParent(p *VNode) {
 		v.fset("__", p)
 		return
 	}
-	v.Parent = p
+	v.Parent, v.ParentUndefined = p, false
 }
 
 func (v *VNode) setDepth(d int) {
@@ -187,9 +223,9 @@ func (v *VNode) markUnmounted() {
 		v.fset("__e", jsvalue.Undefined{})
 		return
 	}
-	v.Component = nil
-	v.Parent = nil
-	v.Dom = nil
+	v.Component, v.ComponentUndefined = nil, true
+	v.Parent, v.ParentUndefined = nil, true
+	v.Dom, v.DomUndefined = nil, true
 }
 
 // Get reads a property of the vnode by its name in preact's dist build (type, props, key, ref, __k, __, __b,
@@ -222,10 +258,10 @@ func (v *VNode) Get(name string) any {
 		}
 		return out
 	case "__":
-		if v.empty {
-			return jsvalue.Undefined{}
-		}
 		if v.Parent == nil {
+			if v.empty || v.ParentUndefined {
+				return jsvalue.Undefined{}
+			}
 			return nil
 		}
 		return v.Parent
@@ -238,12 +274,12 @@ func (v *VNode) Get(name string) any {
 		if v.empty {
 			return jsvalue.Undefined{}
 		}
-		return nodeOrNull(v.Dom)
+		return v.domValueOf().value()
 	case "__c":
-		if v.empty {
-			return jsvalue.Undefined{}
-		}
 		if v.Component == nil {
+			if v.empty || v.ComponentUndefined {
+				return jsvalue.Undefined{}
+			}
 			return nil
 		}
 		return v.Component
@@ -376,7 +412,7 @@ func (c *Component) Get(name string) any {
 	case "context":
 		return c.Context
 	case "base":
-		return nodeOrNull(c.Base)
+		return domValue{n: c.Base, undef: c.BaseUndefined}.value()
 	case "constructor":
 		return c.Constructor
 	case "render":
@@ -462,7 +498,7 @@ func (c *Component) Set(name string, value any) {
 	case "context":
 		c.Context = value
 	case "base":
-		c.Base = nodeOf(value)
+		c.Base, c.BaseUndefined = nodeOf(value), jsvalue.IsUndefined(value)
 	case "constructor":
 		c.Constructor = value
 	case "render":
@@ -594,4 +630,26 @@ func (v *VNode) Set(name string, value any) {
 			v.Proto.ProtoSet(name, value)
 		}
 	}
+}
+
+// MaskRoot is the search preact/hooks' useId and preact/compat's Portal make for the vnode that holds the useId
+// mask, starting at vnode (nil: undefined):
+//
+//	while (root !== null && !root._mask && root._parent !== null) root = root._parent;
+//
+// Only a null _parent ends the walk: past an undefined one (that of an unmounted vnode) the loop reads _mask of
+// undefined, and MaskRoot throws V8's TypeError as it does.
+func MaskRoot(vnode *VNode) *VNode {
+	root, undef := vnode, vnode == nil
+	for root != nil && root.Mask == nil && (root.Parent != nil || root.ParentUndefined) {
+		undef = root.Parent == nil
+		root = root.Parent
+	}
+	if root == nil {
+		if undef {
+			panic(js.ReadError(jsvalue.Undefined{}, "__m"))
+		}
+		panic(js.ReadError(nil, "__m"))
+	}
+	return root
 }

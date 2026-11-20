@@ -1516,4 +1516,37 @@ core('keys: unkeyed children of one type after an insertion at the front', { ste
   render(h('div', null, h('b', null, 'x'), h('b', null, 'y'), h('i', null, 'one'), h('i', null, 'two'), h('i', null, 'three'))),
 ] });
 
+// ---- cases added in the pre-push review -----------------------------------------------------------------------
+// undefined and null: preact leaves _dom undefined where nothing was rendered and after an unmount, and tells it
+// from null in places
+core('refs: the ref of a component whose constructor threw receives undefined', {
+  comps: [['Bad', cls({ render: m('bad') }, { ctor: [throw_(err('ctor'))] })],
+    ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ failed: true })))], { ps: ['e'] }), render: m(cond(S('failed'), 'failed', h('div', null, h(C('Bad'), op(['ref', fn(['x'], undefined, [log_(v('x'), 'ref')])])), h(C('Bad'), op(['ref', g('r')]))))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [doo(gset('r', api('createRef'))), render(h(C('B'), null)), logs(get(g('r'), 'current')), flush, logs(get(g('r'), 'current'))],
+});
+core('components: base and _dom are undefined for a component that renders nothing', {
+  comps: [['N', cls({ componentDidMount: m(undefined, [log_(get(self, 'base'), 'base')]), render: m(cond(TP('show'), h('i', null), null)) }, { ctor: [keep('n')] })],
+    ['F', fc(null, [do_(gset('f', self))])]],
+  steps: [
+    render(h('div', null, h(C('N'), null), h(C('F'), null))), logs(get(g('n'), 'base')), logs(get(g('f'), 'base')), vdump(get(g('n'), '__v')), vdump(get(container('root'), '__k')),
+    render(h('div', null, h(C('N'), op(['show', true])), h(C('F'), null))), logs(get(g('n'), 'base')),
+    render(h('div', null, h(C('N'), null), h(C('F'), null))), logs(get(g('n'), 'base')),
+    render(null), logs(get(g('n'), 'base')), vdump(get(container('root'), '__k')),
+  ],
+});
+core('unmount: _dom, _parent and _component become undefined', {
+  comps: [['K', cls({ render: m(h('b', null)) }, { ctor: [keep('k')] })]],
+  steps: [
+    doo(gset('v', h('i', null, 'x'))), doo(gset('kv', h(C('K'), null))), render(h('div', null, g('v'), g('kv'))), vdump(g('v')), logs(typeOf(get(g('kv'), '__c'))),
+    render(h('div', null)), vdump(g('v')), logs(get(g('v'), '__')), logs(get(g('v'), '__c')), logs(get(g('v'), '__e')), logs(get(g('kv'), '__c')), logs(get(g('kv'), '__')), logs(get(g('k'), 'base')),
+  ],
+});
+core('children: a component that renders a symbol leaves the place of the next sibling alone', {
+  comps: [['Sym', fc(g('s'))]],
+  steps: [doo(gset('s', sym('s'))), render(h('div', null, h(C('Sym'), null), h('b', null))), render(h('div', null, h(C('Sym'), null), h('i', null), h('b', null))), dom(), render(h('div', null, h('u', null), h(C('Sym'), null), h('i', null), h('b', null))), dom()],
+});
+core('forceUpdate: on the component of the root fragment', {
+  steps: [render(h('p', null, 'x')), doo(mcall(get(get(container('root'), '__k'), '__c'), 'forceUpdate')), flush, logs('after'), render(h('p', null, 'y'))],
+});
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');
