@@ -1027,4 +1027,253 @@ jx('jsxEscape: values', { steps: [
 ] });
 jx('jsxEscape: a symbol throws', { steps: [doo(api('jsxEscape', sym('s')))] });
 
+// ==== compat =======================================================================================================
+const cp = (name, c) => add_('compat', name, c);
+const crender = (x, into) => doo(api('compat.render', x, container(into || 'root')));
+cp('render: clears the container on the first render and returns the component', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server content']]]],
+  comps: [['K', cls({ render: m('k') })]],
+  steps: [logs(api('compat.render', h(C('K'), null), container('root'), fn([], U, [log_('callback')]))), logs(api('compat.render', h('div', null), container('root'))), logs(api('compat.render', 'text', container('root'))), logs(api('compat.render', null, container('root')))],
+});
+cp('hydrate: returns the component and calls the callback', {
+  dom: [['root', ['div', [['id', 'root']], ['b', null, 'x']]]],
+  comps: [['B', fc(h('b', null, 'x'))]],
+  steps: [logs(api('compat.hydrate', h(C('B'), null), container('root'), fn([], U, [log_('hydrated')])))],
+});
+cp('props: class and className', { steps: [
+  logs(h('div', op(['class', 'a']))), logs(get(get(h('div', op(['class', 'a'])), 'props'), 'className')), logs(has(get(h('div', op(['class', 'a'])), 'props'), 'className')),
+  logs(h('div', op(['className', 'b']))), logs(h('div', op(['className', 'c'], ['class', 'd']))), logs(h('div', op(['className', ''], ['class', 'e']))),
+  render(h('div', op(['class', 'one']))), render(h('div', op(['className', 'two']))), render(h('div', null)),
+] });
+cp('props: event names are normalised', { steps: [
+  logs(h('input', op(['onChange', fn([], 1)], ['onDoubleClick', fn([], 1)], ['onFocus', fn([], 1)], ['onBlur', fn([], 1)], ['onAnimationStart', fn([], 1)], ['onTransitionEnd', fn([], 1)], ['onTouchStart', fn([], 1)], ['onBeforeInput', fn([], 1)], ['onCompositionEnd', fn([], 1)], ['onClick', fn([], 1)]))),
+  logs(h('input', op(['type', 'checkbox'], ['onChange', fn([], 1)]))), logs(h('input', op(['type', 'file'], ['onChange', fn([], 1)]))), logs(h('input', op(['type', 'radio'], ['onChange', fn([], 1)]))),
+  logs(h('textarea', op(['onChange', fn([], 1)], ['onInput', fn([], 2)]))), logs(h('select', op(['onChange', fn([], 1)]))), logs(h('input', op(['onInput', fn([], 1)], ['onChange', fn([], 2)]))),
+] });
+cp('props: svg camelCase attributes', { steps: [
+  logs(h('svg', op(['strokeWidth', 2], ['clipPath', 'u'], ['clipPathUnits', 'x'], ['glyphRef', 'g'], ['vectorEffect', 'v'], ['textLength', 1], ['markerHeight', 1], ['markerEnd', 'm'], ['xChannelSelector', 'R'], ['xHeight', 1], ['fillOpacity', 0.5], ['viewBox', '0'], ['imageRendering', 'a'], ['vAlphabetic', 1], ['unicodeBidi', 'x'], ['strokeDasharray', '1 2']))),
+  logs(h('my-el', op(['strokeWidth', 2]))),
+  render(h('svg', op(['strokeWidth', 2], ['fillOpacity', 0.5]), h('path', op(['strokeLinecap', 'round'])))),
+] });
+cp('props: download, translate, null values and defaultValue', { steps: [
+  logs(h('a', op(['download', true]))), logs(h('a', op(['download', 'f.txt']))), logs(h('div', op(['translate', 'no']))), logs(h('div', op(['translate', 'yes']))),
+  logs(h('div', op(['title', null], ['id', U]))), logs(h('input', op(['value', null], ['defaultValue', 'd']))), logs(h('input', op(['defaultValue', 'd'], ['value', U]))), logs(h('input', op(['defaultValue', 'd']))),
+  render(h('input', op(['value', null], ['defaultValue', 'dv']))),
+] });
+cp('props: select value arrays and defaultValue', { steps: [
+  doo(gset('opts', arr(h('option', op(['value', 'a']), 'A'), h('option', op(['value', 'b']), 'B'), h('option', op(['value', 'c']), 'C')))),
+  logs(h('select', op(['multiple', true], ['value', arr('a', 'c')]), g('opts'))),
+  logs(h('select', op(['defaultValue', 'b']), g('opts'))),
+  logs(h('select', op(['multiple', true], ['defaultValue', arr('b')]), g('opts'))),
+  render(h('select', op(['multiple', true], ['value', arr('b')]), h('option', op(['value', 'a']), 'A'), h('option', op(['value', 'b']), 'B'))),
+  doo(h('select', op(['multiple', true], ['value', arr('a')]), 'text child')),
+] });
+cp('props: noscript children are dropped', { steps: [render(h('noscript', null, h('p', null, 'no script')))] });
+cp('vnodes: $$typeof and the element checks', {
+  comps: [['F', fc('f')]],
+  steps: [
+    logs(get(h('div', null), '$$typeof')), logs(api('compat.isValidElement', h('div', null))), logs(api('compat.isValidElement', o({ $$typeof: symfor('react.element') }))),
+    logs(api('compat.isValidElement', 'x')), logs(api('compat.isValidElement', null)), logs(api('isElement', h(C('F'), null))),
+    logs(api('isFragment', h(frag, null))), logs(api('isFragment', h('div', null))), logs(api('isFragment', null)),
+    logs(api('isMemo', api('memo', C('F')))), logs(api('isMemo', C('F'))), logs(api('isMemo', null)), logs(api('isMemo', o({ displayName: 'Memo(x)' }))),
+    logs(api('compat.cloneElement', 'not an element', o({ a: 1 }))), logs(api('compat.cloneElement', h('i', op(['a', 1])), o({ b: 2 }), 'kid')),
+    logs(val('version')), logs(eq(val('StrictMode'), frag)),
+  ],
+});
+cp('events: React event methods', {
+  steps: [render(h('button', op(['onClick', fn(['e'], U, [log_(mcall(v('e'), 'isPropagationStopped'), 'stopped'), do_(mcall(v('e'), 'stopPropagation')), log_(mcall(v('e'), 'isPropagationStopped'), 'stopped'), log_(mcall(v('e'), 'isDefaultPrevented'), 'prevented'), log_(eq(get(v('e'), 'nativeEvent'), v('e')), 'native'), do_(mcall(v('e'), 'persist'))])]))), dispatch(node('root', 0), 'click', { cancelable: true })],
+});
+cp('textarea: value kept in sync after diff', { steps: [render(h('textarea', op(['value', 'one']))), doo(psetx(node('root', 0), 'value', 'typed')), render(h('textarea', op(['value', 'one']))), render(h('textarea', op(['value', null])))] });
+cp('UNSAFE_ lifecycle methods', {
+  comps: [['U', cls({ UNSAFE_componentWillMount: m(), UNSAFE_componentWillReceiveProps: m(undefined, undefined, { ps: ['p'] }), UNSAFE_componentWillUpdate: m(undefined, undefined, { ps: ['p'] }), render: m(TP('v')) })],
+    ['Both', cls({ componentWillMount: m(), UNSAFE_componentWillMount: m(), render: m('both') })]],
+  steps: [render(h(C('U'), op(['v', 1]))), render(h(C('U'), op(['v', 2]))), render(h(C('Both'), null))],
+});
+cp('PureComponent: shallow props and state comparison', {
+  comps: [['P', cls({ render: m(cat(TP('a'), ':', str(S('n')))) }, { extends: 'PureComponent', ctor: [pset(self, 'state', o({ n: 0 })), keep('p')] })]],
+  steps: [render(h(C('P'), op(['a', 'x']))), render(h(C('P'), op(['a', 'x']))), render(h(C('P'), op(['a', 'y']))), doo(mcall(g('p'), 'setState', o({ n: 0 }))), flush, doo(mcall(g('p'), 'setState', o({ n: 1 }))), flush, logs(get(g('p'), 'isPureReactComponent')), render(h(val('PureComponent'), null, 'direct'))],
+});
+cp('memo: shallow and custom comparison', {
+  comps: [['Inner', fc(cat(P('a'), ',', P('b')))], ['M', expr(api('memo', C('Inner')))], ['MC', expr(api('memo', C('Inner'), fn(['prev', 'next'], eq(get(v('prev'), 'a'), get(v('next'), 'a')), [log_('compare')])))]],
+  steps: [render(h('div', null, h(C('M'), op(['a', '1'], ['b', '1'])), h(C('MC'), op(['a', '1'], ['b', '1'])))), render(h('div', null, h(C('M'), op(['a', '1'], ['b', '1'])), h(C('MC'), op(['a', '1'], ['b', '2'])))), render(h('div', null, h(C('M'), op(['a', '2'], ['b', '1'])), h(C('MC'), op(['a', '2'], ['b', '2'])))), logs(C('M')), logs(get(C('M'), 'displayName'))],
+});
+cp('memo: refs are forwarded and nulled on change', {
+  comps: [['Inner', expr(api('forwardRef', fn(['props', 'ref'], h('input', op(['ref', v('ref')])))))], ['M', expr(api('memo', C('Inner')))]],
+  steps: [doo(gset('r1', api('createRef'))), doo(gset('r2', api('createRef'))), render(h(C('M'), op(['ref', g('r1')]))), logs(get(g('r1'), 'current')), render(h(C('M'), op(['ref', g('r2')]))), logs(get(g('r1'), 'current')), logs(get(g('r2'), 'current'))],
+});
+cp('forwardRef: the ref reaches the render function', {
+  comps: [['FR', expr(api('forwardRef', fn(['props', 'ref'], h('b', op(['ref', v('ref')]), get(v('props'), 'label')), [log_(v('props'), 'props'), log_(v('ref'), 'ref')], { name: 'Fancy' })))]],
+  steps: [doo(gset('r', api('createRef'))), render(h(C('FR'), op(['label', 'L'], ['ref', g('r')]))), logs(get(g('r'), 'current')), logs(get(C('FR'), 'displayName')), logs(get(C('FR'), '$$typeof')), logs(eq(get(C('FR'), 'render'), get(C('FR'), 'render'))), render(h(C('FR'), op(['label', 'none'])))],
+});
+cp('Children: map, forEach, count, only, toArray', { steps: [
+  doo(gset('kids', arr('a', arr('b', null, h('i', null)), false, 3))),
+  logs(api('Children.map', g('kids'), fn(['c', 'i'], cat(str(v('i')), ':', typeOf(v('c')))))), logs(api('Children.forEach', g('kids'), fn(['c'], U))),
+  logs(api('Children.map', null, fn([], 1))), logs(api('Children.map', U, fn([], 1))), logs(api('Children.map', 'one', fn(['c', 'i', 'all'], v('all')))),
+  logs(api('Children.count', g('kids'))), logs(api('Children.count', null)), logs(api('Children.count', 0)), logs(api('Children.count', 'x')),
+  logs(api('Children.only', h('b', null))), doo(api('Children.only', arr(1, 2))), doo(api('Children.only', null)),
+  logs(api('Children.toArray', g('kids'))),
+] });
+cp('createFactory, flushSync, batched updates, transitions', {
+  steps: [
+    doo(gset('f', api('createFactory', 'li'))), logs(call(g('f'), o({ id: 'x' }), 'a', 'b')), logs(call(g('f'))),
+    logs(api('flushSync', fn(['x'], add(v('x'), 1)), 1)), logs(api('unstable_batchedUpdates', fn(['x'], cat('b', v('x'))), 'y')),
+    doo(api('startTransition', fn([], U, [log_('in transition')]))), logs(api('useDeferredValue', 5)),
+  ],
+});
+cp('findDOMNode and unmountComponentAtNode', {
+  comps: [['K', cls({ render: m(h('section', null, 's')) }, { ctor: [keep('k')] })]],
+  steps: [
+    render(h(C('K'), null)), logs(api('findDOMNode', g('k'))), logs(api('findDOMNode', node('root', 0))), logs(api('findDOMNode', null)), logs(api('findDOMNode', o({ nodeType: 3 }))),
+    logs(api('unmountComponentAtNode', container('root'))), logs(api('unmountComponentAtNode', container('root'))), logs(api('unmountComponentAtNode', container('other'))),
+  ],
+  dom: [['root', ['div', null]], ['other', ['div', null]]],
+});
+cp('hooks: useTransition and useInsertionEffect', {
+  comps: [['T', fc(str(get(v('t'), 0)), [let_('t', api('useTransition')), do_(call(get(v('t'), 1), fn([], U, [log_('transition callback')]))), do_(api('useInsertionEffect', fn([], U, [log_('insertion effect')]), arr()))])]],
+  steps: [render(h(C('T'), null))],
+});
+cp('useSyncExternalStore: subscribes and re-renders on change', {
+  comps: [['S', fc(str(v('v')), [let_('v', api('useSyncExternalStore', g('subscribe'), g('getSnapshot')))])]],
+  steps: [
+    doo(gset('value', 1)),
+    doo(gset('subscribe', fn(['cb'], fn([], U, [log_('unsubscribed')]), [log_('subscribed'), do_(gset('notify', v('cb')))]))),
+    doo(gset('getSnapshot', fn([], g('value')))),
+    render(h(C('S'), null)), run,
+    doo(gset('value', 2)), doo(call(g('notify'))), flush,
+    doo(call(g('notify'))), flush,
+    doo(gset('value', num('NaN'))), doo(call(g('notify'))), flush, doo(call(g('notify'))), flush,
+    render(null), run,
+  ],
+});
+cp('useSyncExternalStore: snapshot that throws counts as a change', {
+  comps: [['S', fc(str(v('v')), [let_('v', api('useSyncExternalStore', g('subscribe'), fn([], cond(g('boom'), call(U), 'ok'))))])]],
+  steps: [doo(gset('subscribe', fn(['cb'], U, [do_(gset('notify', v('cb')))]))), render(h(C('S'), null)), run, doo(gset('boom', true)), doo(call(g('notify'))), flush],
+});
+cp('readContext: the value of the provider above the rendering component', {
+  ctxs: [['c', { default: 'def' }]],
+  comps: [['R', fc(str(api('readContext', ctx('c'))))]],
+  steps: [render(h(ctx('c'), op(['value', 'provided']), h(C('R'), null))), doo(api('readContext', ctx('c'))), render(h(C('R'), null))],
+});
+cp('createRoot and hydrateRoot', {
+  dom: [['root', ['div', null]], ['h', ['div', null, ['i', null, 'server']]]],
+  steps: [
+    doo(gset('root', api('createRoot', container('root')))), doo(mcall(g('root'), 'render', h('p', null, 'one'))), doo(mcall(g('root'), 'render', h('p', null, 'two'))), doo(mcall(g('root'), 'unmount')),
+    doo(gset('hr', api('hydrateRoot', container('h'), h('i', null, 'server')))), doo(mcall(g('hr'), 'render', h('i', null, 'client'))),
+  ],
+});
+
+// ---- Suspense and lazy ----------------------------------------------------------------------------------
+const Sus = (fallback, ...c) => h(val('Suspense'), op(['fallback', fallback]), ...c);
+const suspender = (n, text) => fc(text, [if_(not(g('ready_' + n)), [throw_(promise(n))])]);
+cp('Suspense: fallback until the promise resolves', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'loaded')]],
+  steps: [render(h('div', null, Sus(h('i', null, 'loading...'), h('b', null, 'before'), h(C('S'), null), h('b', null, 'after')))), dom(), doo(gset('ready_p', true)), resolve('p'), flush, flush, run],
+});
+cp('Suspense: two suspenders resolve in turn', {
+  promises: [{ n: 'a' }, { n: 'b' }],
+  comps: [['A', suspender('a', 'A')], ['B', suspender('b', 'B')]],
+  steps: [render(Sus('wait', h(C('A'), null), h(C('B'), null))), doo(gset('ready_a', true)), resolve('a'), flush, dom(), doo(gset('ready_b', true)), resolve('b'), flush, flush],
+});
+cp('Suspense: state of components around a suspender is kept', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'S')], ['Count', cls({ componentWillUnmount: m(), render: m(str(S('n'))) }, { ctor: [pset(self, 'state', o({ n: 7 })), keep('count')] })],
+    ['App', cls({ render: m(Sus('fb', h(C('Count'), null), cond(S('show'), h(C('S'), null), null))) }, { ctor: [pset(self, 'state', o({ show: false })), keep('app')] })]],
+  steps: [render(h(C('App'), null)), doo(mcall(g('app'), 'setState', o({ show: true }))), flush, dom(), doo(gset('ready_p', true)), resolve('p'), flush, flush, dom()],
+});
+cp('Suspense: a rejected promise also unsuspends', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'after rejection')]],
+  steps: [render(Sus('fb', h(C('S'), null))), doo(gset('ready_p', true)), reject('p', err('nope')), flush, flush],
+});
+cp('Suspense: unmounted while suspended', {
+  promises: [{ n: 'p' }],
+  comps: [['S', suspender('p', 'S')]],
+  steps: [render(Sus('fb', h(C('S'), null))), render(h('div', null, 'gone')), doo(gset('ready_p', true)), resolve('p'), flush, flush],
+});
+cp('Suspense: nested boundaries', {
+  promises: [{ n: 'inner' }, { n: 'outer' }],
+  comps: [['I', suspender('inner', 'inner')], ['O', suspender('outer', 'outer')]],
+  steps: [render(Sus('outer fb', h(C('O'), null), Sus('inner fb', h(C('I'), null)))), doo(gset('ready_inner', true)), resolve('inner'), flush, flush, doo(gset('ready_outer', true)), resolve('outer'), flush, flush],
+});
+cp('Suspense: hooks state survives suspension and effects are cleaned up', {
+  promises: [{ n: 'p' }],
+  comps: [['Eff', fc(str(get(v('s'), 0)), [let_('s', api('useState', 'kept')), do_(api('useEffect', fn([], fn([], U, [log_('effect cleanup')]), [log_('effect')]), arr()))])], ['S', suspender('p', 'S')],
+    ['App', cls({ render: m(Sus('fb', h(C('Eff'), null), cond(S('show'), h(C('S'), null), null))) }, { ctor: [pset(self, 'state', o({})), keep('app')] })]],
+  steps: [render(h(C('App'), null)), run, doo(mcall(g('app'), 'setState', o({ show: true }))), flush, run, doo(gset('ready_p', true)), resolve('p'), flush, flush, run],
+});
+cp('lazy: loads a component', {
+  promises: [{ n: 'mod' }],
+  comps: [['Real', fc(cat('real ', P('x')))], ['L', expr(api('lazy', fn([], promise('mod'), [log_('loader called')])))]],
+  steps: [render(Sus('loading', h(C('L'), op(['x', 1])))), render(Sus('loading', h(C('L'), op(['x', 2])))), resolve('mod', o({ default: C('Real') })), flush, flush, render(Sus('loading', h(C('L'), op(['x', 3])))), logs(get(C('L'), 'displayName'))],
+});
+cp('lazy: a module without default and a rejected loader', {
+  promises: [{ n: 'mod' }, { n: 'bad' }],
+  comps: [['Real', fc('module itself')], ['L', expr(api('lazy', fn([], promise('mod'))))], ['Bad', expr(api('lazy', fn([], promise('bad'))))],
+    ['B', cls({ componentDidCatch: m(U, [do_(setState(o({ e: get(v('e'), 'message') })))], { ps: ['e'] }), render: m(cond(S('e'), S('e'), Sus('fb', h(C('Bad'), null)))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h('div', null, Sus('fb', h(C('L'), null)), h(C('B'), null))), resolve('mod', C('Real')), reject('bad', err('load failed')), flush, flush, flush],
+});
+cp('lazy: loader returning null resolves to nothing', {
+  promises: [{ n: 'mod' }],
+  comps: [['L', expr(api('lazy', fn([], promise('mod'))))]],
+  steps: [render(Sus('fb', h(C('L'), null))), resolve('mod', null), flush, flush],
+});
+cp('Suspense: during hydration the server markup stays', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server text']]]],
+  promises: [{ n: 'p' }],
+  comps: [['S', fc(h('p', null, 'server text'), [if_(not(g('ready_p')), [throw_(promise('p'))])])]],
+  steps: [hydrate(Sus('fb', h(C('S'), null))), dom(), doo(gset('ready_p', true)), resolve('p'), flush, flush],
+});
+cp('SuspenseList: forwards reveals in order', {
+  promises: [{ n: 'a' }, { n: 'b' }],
+  comps: [['A', suspender('a', 'A')], ['B', suspender('b', 'B')]],
+  steps: [
+    render(h(val('SuspenseList'), op(['revealOrder', 'forwards']), Sus('fa', h(C('A'), null)), Sus('fb', h(C('B'), null)))),
+    doo(gset('ready_b', true)), resolve('b'), flush, flush, dom(), doo(gset('ready_a', true)), resolve('a'), flush, flush, flush,
+  ],
+});
+cp('SuspenseList: backwards and together', {
+  promises: [{ n: 'a' }, { n: 'b' }, { n: 'c' }, { n: 'd' }],
+  comps: [['A', suspender('a', 'A')], ['B', suspender('b', 'B')], ['Cc', suspender('c', 'C')], ['D', suspender('d', 'D')]],
+  dom: [['back', ['div', null]], ['tog', ['div', null]]],
+  steps: [
+    render(h(val('SuspenseList'), op(['revealOrder', 'backwards']), Sus('fa', h(C('A'), null)), Sus('fb', h(C('B'), null))), 'back'),
+    render(h(val('SuspenseList'), op(['revealOrder', 'together']), Sus('fc', h(C('Cc'), null)), Sus('fd', h(C('D'), null))), 'tog'),
+    doo(gset('ready_a', true)), resolve('a'), flush, flush, doo(gset('ready_c', true)), resolve('c'), flush, flush, dom('back'), dom('tog'),
+    doo(gset('ready_b', true)), resolve('b'), flush, flush, flush, doo(gset('ready_d', true)), resolve('d'), flush, flush, flush,
+  ],
+});
+cp('SuspenseList: no revealOrder', {
+  promises: [{ n: 'a' }],
+  comps: [['A', suspender('a', 'A')]],
+  steps: [render(h(val('SuspenseList'), null, Sus('fa', h(C('A'), null)), 'plain')), doo(gset('ready_a', true)), resolve('a'), flush, flush],
+});
+
+// ---- portals ---------------------------------------------------------------------------------------------
+cp('createPortal: renders into another container and unmounts', {
+  dom: [['root', ['div', null]], ['modal', ['div', null, ['p', null, 'existing']]]],
+  steps: [
+    render(h('div', null, 'app', api('createPortal', h('b', null, 'in portal'), container('modal')))),
+    logs(api('createPortal', 'x', container('modal'))),
+    render(h('div', null, 'app', api('createPortal', h('b', null, 'changed'), container('modal')))),
+    render(h('div', null, 'no portal')),
+  ],
+});
+cp('createPortal: context and events pass through', {
+  dom: [['root', ['div', null]], ['modal', ['div', null]]],
+  ctxs: [['c', { default: 'def' }]],
+  comps: [['Show', fc(h('button', op(['onClick', fn([], U, [log_('portal button')])]), api('useContext', ctx('c'))))]],
+  steps: [render(h(ctx('c'), op(['value', 'provided']), h('div', op(['onClick', fn([], U, [log_('outer div')])]), api('createPortal', h(C('Show'), null), container('modal'))))), dispatch(node('modal', 0), 'click')],
+});
+cp('createPortal: moving to another container', {
+  dom: [['root', ['div', null]], ['a', ['div', null]], ['b', ['div', null]]],
+  comps: [['P', fc(api('createPortal', h('i', null, 'moved'), P('to')))]],
+  steps: [render(h(C('P'), op(['to', container('a')]))), render(h(C('P'), op(['to', container('b')]))), render(null)],
+});
+cp('createPortal: useId inside a portal', {
+  dom: [['root', ['div', null]], ['modal', ['div', null]]],
+  comps: [['Id', fc(api('useId'))]],
+  steps: [render(h('div', null, h(C('Id'), null), api('createPortal', h(C('Id'), null), container('modal')), h(C('Id'), null)))],
+});
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

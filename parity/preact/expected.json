@@ -4224,6 +4224,861 @@
     "end t=0",
     "dom root: <div id=\"root\"></div>"
    ]
+  },
+  {
+   "name": "compat: render: clears the container on the first render and returns the component",
+   "trace": [
+    "#3.textContent = \"\"",
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #6 \"k\"",
+    "#3.insertBefore(#6, null)",
+    "log \"callback\"",
+    "log C(K)",
+    "#3.removeChild(#6)",
+    "create #7 div in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#7, null)",
+    "log null",
+    "#3.removeChild(#7)",
+    "text #8 \"text\"",
+    "#3.insertBefore(#8, null)",
+    "log undefined",
+    "#3.removeChild(#8)",
+    "log null",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: hydrate: returns the component and calls the callback",
+   "trace": [
+    "render B {}",
+    "#4 has setAttribute: true",
+    "#5 has setAttribute: false",
+    "#5.data -> \"x\"",
+    "log \"hydrated\"",
+    "log C(B)",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>x</b></div>"
+   ]
+  },
+  {
+   "name": "compat: props: class and className",
+   "trace": [
+    "log V(\"div\" {\"class\":\"a\"})",
+    "log \"a\"",
+    "log true",
+    "log V(\"div\" {\"className\":\"b\",\"class\":\"b\"})",
+    "log V(\"div\" {\"className\":\"c\",\"class\":\"c\"})",
+    "log V(\"div\" {\"class\":\"e\"})",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has class: false",
+    "#4.setAttribute(\"class\", \"one\")",
+    "#3.insertBefore(#4, null)",
+    "#4 has className: true",
+    "#4.className = \"two\"",
+    "#4 has class: false",
+    "#4.setAttribute(\"class\", \"two\")",
+    "#4 has className: true",
+    "#4.className = \"\"",
+    "#4 has class: false",
+    "#4.removeAttribute(\"class\")",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "compat: props: event names are normalised",
+   "trace": [
+    "log V(\"input\" {\"oninput\":fn:,\"ondblclick\":fn:,\"onfocusin\":fn:,\"onfocusout\":fn:,\"onanimationstart\":fn:,\"ontransitionend\":fn:,\"ontouchstart\":fn:,\"onbeforeinput\":fn:,\"oncompositionend\":fn:,\"onClick\":fn:})",
+    "log V(\"input\" {\"type\":\"checkbox\",\"onChange\":fn:})",
+    "log V(\"input\" {\"type\":\"file\",\"onChange\":fn:})",
+    "log V(\"input\" {\"type\":\"radio\",\"onChange\":fn:})",
+    "log V(\"textarea\" {\"oninput\":fn:,\"oninputCapture\":fn:})",
+    "log V(\"select\" {\"onChange\":fn:})",
+    "log V(\"input\" {\"oninput\":fn:,\"oninputCapture\":fn:})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: props: svg camelCase attributes",
+   "trace": [
+    "log V(\"svg\" {\"stroke-width\":2,\"clip-path\":\"u\",\"clipPathUnits\":\"x\",\"glyphRef\":\"g\",\"vector-effect\":\"v\",\"textLength\":1,\"markerHeight\":1,\"marker-end\":\"m\",\"xChannelSelector\":\"R\",\"x-height\":1,\"fill-opacity\":0.5,\"viewBox\":\"0\",\"imageRendering\":\"a\",\"v-alphabetic\":1,\"unicode-bidi\":\"x\",\"stroke-dasharray\":\"1 2\"})",
+    "log V(\"my-el\" {\"strokeWidth\":2})",
+    "create #4 svg in \"http://www.w3.org/2000/svg\"",
+    "#4.setAttribute(\"stroke-width\", 2)",
+    "#4.setAttribute(\"fill-opacity\", 0.5)",
+    "create #5 path in \"http://www.w3.org/2000/svg\"",
+    "#5.setAttribute(\"stroke-linecap\", \"round\")",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><svg stroke-width=\"2\" fill-opacity=\"0.5\"><path stroke-linecap=\"round\"></path></svg></div>"
+   ]
+  },
+  {
+   "name": "compat: props: download, translate, null values and defaultValue",
+   "trace": [
+    "log V(\"a\" {\"download\":\"\"})",
+    "log V(\"a\" {\"download\":\"f.txt\"})",
+    "log V(\"div\" {\"translate\":false})",
+    "log V(\"div\" {\"translate\":\"yes\"})",
+    "log V(\"div\" {\"title\":undefined,\"id\":undefined})",
+    "log V(\"input\" {\"value\":\"d\"})",
+    "log V(\"input\" {\"value\":\"d\"})",
+    "log V(\"input\" {\"defaultValue\":\"d\"})",
+    "create #4 input in \"http://www.w3.org/1999/xhtml\"",
+    "#4.value -> \"\"",
+    "#4 has value: true",
+    "#4.value = \"dv\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><input></input></div>"
+   ]
+  },
+  {
+   "name": "compat: props: select value arrays and defaultValue",
+   "trace": [
+    "log V(\"select\" {\"multiple\":true,\"value\":undefined,\"children\":[V(\"option\" {\"value\":\"a\",\"children\":\"A\",\"selected\":true}),V(\"option\" {\"value\":\"b\",\"children\":\"B\",\"selected\":false}),V(\"option\" {\"value\":\"c\",\"children\":\"C\",\"selected\":true})]})",
+    "log V(\"select\" {\"defaultValue\":\"b\",\"children\":[V(\"option\" {\"value\":\"a\",\"children\":\"A\",\"selected\":false}),V(\"option\" {\"value\":\"b\",\"children\":\"B\",\"selected\":true}),V(\"option\" {\"value\":\"c\",\"children\":\"C\",\"selected\":false})],\"value\":undefined})",
+    "log V(\"select\" {\"multiple\":true,\"defaultValue\":[\"b\"],\"children\":[V(\"option\" {\"value\":\"a\",\"children\":\"A\",\"selected\":false}),V(\"option\" {\"value\":\"b\",\"children\":\"B\",\"selected\":true}),V(\"option\" {\"value\":\"c\",\"children\":\"C\",\"selected\":false})],\"value\":undefined})",
+    "create #4 select in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has multiple: true",
+    "#4.multiple = true",
+    "create #5 option in \"http://www.w3.org/1999/xhtml\"",
+    "#5 has selected: true",
+    "#5.selected = false",
+    "text #6 \"A\"",
+    "#5.insertBefore(#6, null)",
+    "#5.value -> \"\"",
+    "#5 has value: true",
+    "#5.value = \"a\"",
+    "#4.insertBefore(#5, null)",
+    "create #7 option in \"http://www.w3.org/1999/xhtml\"",
+    "#7 has selected: true",
+    "#7.selected = true",
+    "text #8 \"B\"",
+    "#7.insertBefore(#8, null)",
+    "#7.value -> \"\"",
+    "#7 has value: true",
+    "#7.value = \"b\"",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "throws TypeError(Cannot read properties of undefined (reading 'value'))",
+    "end t=0",
+    "dom root: <div id=\"root\"><select multiple=\"\"><option value=\"a\">A</option><option value=\"b\">B</option></select></div>"
+   ]
+  },
+  {
+   "name": "compat: props: noscript children are dropped",
+   "trace": [
+    "create #4 noscript in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><noscript></noscript></div>"
+   ]
+  },
+  {
+   "name": "compat: vnodes: $$typeof and the element checks",
+   "trace": [
+    "log Symbol(react.element)",
+    "log true",
+    "log true",
+    "log false",
+    "log false",
+    "log true",
+    "log true",
+    "log false",
+    "log false",
+    "log true",
+    "log false",
+    "log false",
+    "log true",
+    "log \"not an element\"",
+    "log V(\"i\" {\"a\":1,\"b\":2,\"children\":\"kid\"})",
+    "log \"18.3.1\"",
+    "log true",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: events: React event methods",
+   "trace": [
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "#3.insertBefore(#4, null)",
+    "dispatch click on #4",
+    "#4 handles click with L1",
+    "event.u = 0",
+    "event.persist = fn:F",
+    "event.isPropagationStopped = fn:V",
+    "event.isDefaultPrevented = fn:W",
+    "event.nativeEvent = Event(click)",
+    "log stopped false",
+    "log stopped true",
+    "log prevented false",
+    "log native true",
+    "end t=0",
+    "dom root: <div id=\"root\"><button></button></div>"
+   ]
+  },
+  {
+   "name": "compat: textarea: value kept in sync after diff",
+   "trace": [
+    "create #4 textarea in \"http://www.w3.org/1999/xhtml\"",
+    "#4.value -> \"\"",
+    "#4 has value: true",
+    "#4.value = \"one\"",
+    "#4.value -> \"one\"",
+    "#3.insertBefore(#4, null)",
+    "#4.value = \"typed\"",
+    "#4.value -> \"typed\"",
+    "#4 has value: true",
+    "#4.value = \"one\"",
+    "#4.value -> \"one\"",
+    "#4.value -> \"one\"",
+    "#4.value = \"\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><textarea></textarea></div>"
+   ]
+  },
+  {
+   "name": "compat: UNSAFE_ lifecycle methods",
+   "trace": [
+    "new U {\"v\":1}",
+    "U.UNSAFE_componentWillMount()",
+    "U.render({\"v\":1}, {}, {})",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "U.UNSAFE_componentWillReceiveProps({\"v\":2}, {})",
+    "U.UNSAFE_componentWillUpdate({\"v\":2}, {}, {})",
+    "U.render({\"v\":2}, {}, {})",
+    "#4.data = 2",
+    "#3.removeChild(#4)",
+    "new Both {}",
+    "Both.componentWillMount()",
+    "Both.render({}, {}, {})",
+    "text #5 \"both\"",
+    "#3.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">both</div>"
+   ]
+  },
+  {
+   "name": "compat: PureComponent: shallow props and state comparison",
+   "trace": [
+    "new P {\"a\":\"x\"}",
+    "P.render({\"a\":\"x\"}, {\"n\":0}, {})",
+    "text #4 \"x:0\"",
+    "#3.insertBefore(#4, null)",
+    "P.render({\"a\":\"y\"}, {\"n\":0}, {})",
+    "#4.data = \"y:0\"",
+    "P.render({\"a\":\"y\"}, {\"n\":1}, {})",
+    "#4.data = \"y:1\"",
+    "log true",
+    "#3.removeChild(#4)",
+    "text #5 \"direct\"",
+    "#3.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">direct</div>"
+   ]
+  },
+  {
+   "name": "compat: memo: shallow and custom comparison",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Inner {\"a\":\"1\",\"b\":\"1\"}",
+    "text #5 \"1,1\"",
+    "#4.insertBefore(#5, null)",
+    "render Inner {\"a\":\"1\",\"b\":\"1\"}",
+    "text #6 \"1,1\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"compare\"",
+    "render Inner {\"a\":\"2\",\"b\":\"1\"}",
+    "#5.data = \"2,1\"",
+    "log \"compare\"",
+    "render Inner {\"a\":\"2\",\"b\":\"2\"}",
+    "#6.data = \"2,2\"",
+    "log M",
+    "log \"Memo(Inner)\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>2,12,2</div></div>"
+   ]
+  },
+  {
+   "name": "compat: memo: refs are forwarded and nulled on change",
+   "trace": [
+    "create #4 input in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "log #4",
+    "log null",
+    "log #4",
+    "end t=0",
+    "dom root: <div id=\"root\"><input></input></div>"
+   ]
+  },
+  {
+   "name": "compat: forwardRef: the ref reaches the render function",
+   "trace": [
+    "log props {\"label\":\"L\"}",
+    "log ref {\"current\":null}",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"L\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log #4",
+    "log \"ForwardRef(Fancy)\"",
+    "log Symbol(react.forward_ref)",
+    "log true",
+    "log props {\"label\":\"none\"}",
+    "log ref null",
+    "#5.data = \"none\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>none</b></div>"
+   ]
+  },
+  {
+   "name": "compat: Children: map, forEach, count, only, toArray",
+   "trace": [
+    "log [\"0:string\",\"1:string\",\"2:object\",\"3:number\"]",
+    "log []",
+    "log null",
+    "log null",
+    "log [\"one\"]",
+    "log 4",
+    "log 0",
+    "log 0",
+    "log 1",
+    "log V(\"b\" {})",
+    "throws thrown \"Children.only\"",
+    "throws thrown \"Children.only\"",
+    "log [\"a\",\"b\",V(\"i\" {}),3]",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: createFactory, flushSync, batched updates, transitions",
+   "trace": [
+    "log V(\"li\" {\"id\":\"x\",\"children\":[\"a\",\"b\"]})",
+    "log V(\"li\" {})",
+    "log 2",
+    "log \"by\"",
+    "log \"in transition\"",
+    "log 5",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: findDOMNode and unmountComponentAtNode",
+   "trace": [
+    "new K {}",
+    "K.render({}, {}, {})",
+    "create #5 section in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"s\"",
+    "#5.insertBefore(#6, null)",
+    "#3.insertBefore(#5, null)",
+    "log #5",
+    "log #5",
+    "log null",
+    "log null",
+    "#3.removeChild(#5)",
+    "log true",
+    "log true",
+    "log false",
+    "end t=0",
+    "dom root: <div></div>",
+    "dom other: <div></div>"
+   ]
+  },
+  {
+   "name": "compat: hooks: useTransition and useInsertionEffect",
+   "trace": [
+    "render T {}",
+    "log \"transition callback\"",
+    "text #4 \"false\"",
+    "#3.insertBefore(#4, null)",
+    "log \"insertion effect\"",
+    "end t=0",
+    "dom root: <div id=\"root\">false</div>"
+   ]
+  },
+  {
+   "name": "compat: useSyncExternalStore: subscribes and re-renders on change",
+   "trace": [
+    "render S {}",
+    "text #4 \"1\"",
+    "#3.insertBefore(#4, null)",
+    "log \"subscribed\"",
+    "render S {}",
+    "#4.data = \"2\"",
+    "render S {}",
+    "#4.data = \"NaN\"",
+    "log \"unsubscribed\"",
+    "#3.removeChild(#4)",
+    "end t=36",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: useSyncExternalStore: snapshot that throws counts as a change",
+   "trace": [
+    "render S {}",
+    "text #4 \"ok\"",
+    "#3.insertBefore(#4, null)",
+    "render S {}",
+    "unhandledRejection TypeError(Cannot read properties of undefined (reading 'apply'))",
+    "end t=36",
+    "dom root: <div id=\"root\">ok</div>"
+   ]
+  },
+  {
+   "name": "compat: readContext: the value of the provider above the rendering component",
+   "trace": [
+    "render R {}",
+    "text #4 \"provided\"",
+    "#3.insertBefore(#4, null)",
+    "throws TypeError(Cannot read properties of null (reading '__n'))",
+    "#3.removeChild(#4)",
+    "render R {}",
+    "throws TypeError(Cannot read properties of undefined (reading 'props'))",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: createRoot and hydrateRoot",
+   "trace": [
+    "#3.textContent = \"\"",
+    "create #7 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"one\"",
+    "#7.insertBefore(#8, null)",
+    "#3.insertBefore(#7, null)",
+    "#8.data = \"two\"",
+    "#3.removeChild(#7)",
+    "#5 has setAttribute: true",
+    "#6 has setAttribute: false",
+    "#6.data -> \"server\"",
+    "#6.data = \"client\"",
+    "end t=0",
+    "dom root: <div></div>",
+    "dom h: <div><i>client</i></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: fallback until the promise resolves",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"before\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "render S {}",
+    "create #7 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"after\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "dom root: <div id=\"root\"><div><b>before</b><b>after</b></div></div>",
+    "create #9 div",
+    "#4.removeChild(#5)",
+    "#4.removeChild(#7)",
+    "create #10 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #11 \"loading...\"",
+    "#10.insertBefore(#11, null)",
+    "#4.insertBefore(#10, null)",
+    "#4.appendChild(#5)",
+    "#4.removeChild(#10)",
+    "#4.insertBefore(#5, null)",
+    "render S {}",
+    "text #12 \"loaded\"",
+    "#4.insertBefore(#12, null)",
+    "#4.insertBefore(#7, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><b>before</b>loaded<b>after</b></div></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: two suspenders resolve in turn",
+   "trace": [
+    "render A {}",
+    "render B {}",
+    "create #4 div",
+    "text #5 \"wait\"",
+    "#3.insertBefore(#5, null)",
+    "dom root: <div id=\"root\">wait</div>",
+    "#3.removeChild(#5)",
+    "render A {}",
+    "text #6 \"A\"",
+    "#3.insertBefore(#6, null)",
+    "render B {}",
+    "text #7 \"B\"",
+    "#3.insertBefore(#7, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">AB</div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: state of components around a suspender is kept",
+   "trace": [
+    "new App {}",
+    "App.render({}, {\"show\":false}, {})",
+    "new Count {}",
+    "Count.render({}, {\"n\":7}, {})",
+    "text #4 \"7\"",
+    "#3.insertBefore(#4, null)",
+    "App.render({}, {\"show\":true}, {})",
+    "Count.render({}, {\"n\":7}, {})",
+    "render S {}",
+    "create #5 div",
+    "#3.removeChild(#4)",
+    "text #6 \"fb\"",
+    "#3.insertBefore(#6, null)",
+    "dom root: <div id=\"root\">fb</div>",
+    "#3.appendChild(#4)",
+    "#3.appendChild(#4)",
+    "#3.removeChild(#6)",
+    "Count.render({}, {\"n\":7}, {})",
+    "#3.insertBefore(#4, null)",
+    "render S {}",
+    "text #7 \"S\"",
+    "#3.insertBefore(#7, null)",
+    "dom root: <div id=\"root\">7S</div>",
+    "end t=0",
+    "dom root: <div id=\"root\">7S</div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: a rejected promise also unsuspends",
+   "trace": [
+    "render S {}",
+    "create #4 div",
+    "text #5 \"fb\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#5)",
+    "render S {}",
+    "text #6 \"after rejection\"",
+    "#3.insertBefore(#6, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">after rejection</div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: unmounted while suspended",
+   "trace": [
+    "render S {}",
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"gone\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>gone</div></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: nested boundaries",
+   "trace": [
+    "render O {}",
+    "render I {}",
+    "create #4 div",
+    "text #5 \"outer fb\"",
+    "#3.insertBefore(#5, null)",
+    "create #6 div",
+    "text #7 \"inner fb\"",
+    "#4.insertBefore(#7, null)",
+    "#4.removeChild(#7)",
+    "render I {}",
+    "text #8 \"inner\"",
+    "#4.insertBefore(#8, null)",
+    "#3.appendChild(#8)",
+    "#3.appendChild(#8)",
+    "#3.appendChild(#8)",
+    "#3.appendChild(#8)",
+    "#3.removeChild(#5)",
+    "render O {}",
+    "text #9 \"outer\"",
+    "#3.insertBefore(#9, null)",
+    "render I {}",
+    "#3.insertBefore(#8, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">outerinner</div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: hooks state survives suspension and effects are cleaned up",
+   "trace": [
+    "new App {}",
+    "App.render({}, {}, {})",
+    "render Eff {}",
+    "text #4 \"kept\"",
+    "#3.insertBefore(#4, null)",
+    "log \"effect\"",
+    "App.render({}, {\"show\":true}, {})",
+    "render Eff {}",
+    "render S {}",
+    "create #5 div",
+    "log \"effect cleanup\"",
+    "#3.removeChild(#4)",
+    "text #6 \"fb\"",
+    "#3.insertBefore(#6, null)",
+    "#3.appendChild(#4)",
+    "#3.appendChild(#4)",
+    "#3.removeChild(#6)",
+    "render Eff {}",
+    "#3.insertBefore(#4, null)",
+    "render S {}",
+    "text #7 \"S\"",
+    "#3.insertBefore(#7, null)",
+    "log \"effect\"",
+    "end t=72",
+    "dom root: <div id=\"root\">keptS</div>"
+   ]
+  },
+  {
+   "name": "compat: lazy: loads a component",
+   "trace": [
+    "log \"loader called\"",
+    "text #4 \"loading\"",
+    "#3.insertBefore(#4, null)",
+    "#3.removeChild(#4)",
+    "create #5 div",
+    "text #6 \"loading\"",
+    "#3.insertBefore(#6, null)",
+    "#3.removeChild(#6)",
+    "render Real {\"x\":2}",
+    "text #7 \"real 2\"",
+    "#3.insertBefore(#7, null)",
+    "render Real {\"x\":3}",
+    "#7.data = \"real 3\"",
+    "log \"Lazy\"",
+    "end t=0",
+    "dom root: <div id=\"root\">real 3</div>"
+   ]
+  },
+  {
+   "name": "compat: lazy: a module without default and a rejected loader",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "new B {}",
+    "B.render({}, {}, {})",
+    "#3.insertBefore(#4, null)",
+    "create #5 div",
+    "text #6 \"fb\"",
+    "#4.insertBefore(#6, null)",
+    "create #7 div",
+    "text #8 \"fb\"",
+    "#4.insertBefore(#8, null)",
+    "#4.removeChild(#6)",
+    "render Real {}",
+    "text #9 \"module itself\"",
+    "#4.insertBefore(#9, #8)",
+    "#4.removeChild(#8)",
+    "B.componentDidCatch(Error(load failed), {})",
+    "B.render({}, {\"e\":\"load failed\"}, {})",
+    "text #10 \"load failed\"",
+    "#4.insertBefore(#10, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div>module itselfload failed</div></div>"
+   ]
+  },
+  {
+   "name": "compat: lazy: loader returning null resolves to nothing",
+   "trace": [
+    "create #4 div",
+    "text #5 \"fb\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#5)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: Suspense: during hydration the server markup stays",
+   "trace": [
+    "render S {}",
+    "dom root: <div id=\"root\"><p>server text</p></div>",
+    "render S {}",
+    "#4 has setAttribute: true",
+    "#5 has setAttribute: false",
+    "#5.data -> \"server text\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>server text</p></div>"
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: forwards reveals in order",
+   "trace": [
+    "render A {}",
+    "render B {}",
+    "create #4 div",
+    "text #5 \"fa\"",
+    "#3.insertBefore(#5, null)",
+    "create #6 div",
+    "text #7 \"fb\"",
+    "#3.insertBefore(#7, null)",
+    "dom root: <div id=\"root\">fafb</div>",
+    "#3.removeChild(#5)",
+    "render A {}",
+    "text #8 \"A\"",
+    "#3.insertBefore(#8, #7)",
+    "#3.removeChild(#7)",
+    "render B {}",
+    "text #9 \"B\"",
+    "#3.insertBefore(#9, null)",
+    "end t=0",
+    "dom root: <div id=\"root\">AB</div>"
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: backwards and together",
+   "trace": [
+    "render A {}",
+    "render B {}",
+    "render Cc {}",
+    "render D {}",
+    "create #5 div",
+    "text #6 \"fa\"",
+    "#3.insertBefore(#6, null)",
+    "create #7 div",
+    "text #8 \"fb\"",
+    "#3.insertBefore(#8, null)",
+    "create #9 div",
+    "text #10 \"fc\"",
+    "#4.insertBefore(#10, null)",
+    "create #11 div",
+    "text #12 \"fd\"",
+    "#4.insertBefore(#12, null)",
+    "dom back: <div>fafb</div>",
+    "dom tog: <div>fcfd</div>",
+    "#3.removeChild(#8)",
+    "render B {}",
+    "text #13 \"B\"",
+    "#3.insertBefore(#13, null)",
+    "#3.removeChild(#6)",
+    "render A {}",
+    "text #14 \"A\"",
+    "#3.insertBefore(#14, #13)",
+    "#4.removeChild(#10)",
+    "render Cc {}",
+    "text #15 \"C\"",
+    "#4.insertBefore(#15, #12)",
+    "#4.removeChild(#12)",
+    "render D {}",
+    "text #16 \"D\"",
+    "#4.insertBefore(#16, null)",
+    "end t=0",
+    "dom back: <div>AB</div>",
+    "dom tog: <div>CD</div>"
+   ]
+  },
+  {
+   "name": "compat: SuspenseList: no revealOrder",
+   "trace": [
+    "render A {}",
+    "text #4 \"plain\"",
+    "#3.insertBefore(#4, null)",
+    "create #5 div",
+    "text #6 \"fa\"",
+    "#3.insertBefore(#6, #4)",
+    "#3.removeChild(#6)",
+    "render A {}",
+    "text #7 \"A\"",
+    "#3.insertBefore(#7, #4)",
+    "end t=0",
+    "dom root: <div id=\"root\">Aplain</div>"
+   ]
+  },
+  {
+   "name": "compat: createPortal: renders into another container and unmounts",
+   "trace": [
+    "create #7 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"app\"",
+    "#7.insertBefore(#8, null)",
+    "create #9 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #10 \"in portal\"",
+    "#9.insertBefore(#10, null)",
+    "#4.insertBefore(#9, null)",
+    "#3.insertBefore(#7, null)",
+    "log V(fn:w {\"__v\":\"x\",\"p\":#4})",
+    "#10.data = \"changed\"",
+    "#4.removeChild(#9)",
+    "#8.data = \"no portal\"",
+    "end t=0",
+    "dom root: <div><div>no portal</div></div>",
+    "dom modal: <div><p>existing</p></div>"
+   ]
+  },
+  {
+   "name": "compat: createPortal: context and events pass through",
+   "trace": [
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "#5 has onclick: true",
+    "#5.addEventListener(\"click\", L1, false)",
+    "render Show {}",
+    "create #6 button in \"http://www.w3.org/1999/xhtml\"",
+    "#6 has onclick: true",
+    "#6.addEventListener(\"click\", L1, false)",
+    "text #7 \"provided\"",
+    "#6.insertBefore(#7, null)",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#5, null)",
+    "dispatch click on #6",
+    "#6 handles click with L1",
+    "event.u = 0",
+    "event.persist = fn:F",
+    "event.isPropagationStopped = fn:V",
+    "event.isDefaultPrevented = fn:W",
+    "event.nativeEvent = Event(click)",
+    "log \"portal button\"",
+    "end t=0",
+    "dom root: <div><div></div></div>",
+    "dom modal: <div><button>provided</button></div>"
+   ]
+  },
+  {
+   "name": "compat: createPortal: moving to another container",
+   "trace": [
+    "render P {\"to\":#4}",
+    "create #6 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"moved\"",
+    "#6.insertBefore(#7, null)",
+    "#4.insertBefore(#6, null)",
+    "render P {\"to\":#5}",
+    "#4.removeChild(#6)",
+    "create #8 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #9 \"moved\"",
+    "#8.insertBefore(#9, null)",
+    "#5.insertBefore(#8, null)",
+    "#5.removeChild(#8)",
+    "end t=0",
+    "dom root: <div></div>",
+    "dom a: <div></div>",
+    "dom b: <div></div>"
+   ]
+  },
+  {
+   "name": "compat: createPortal: useId inside a portal",
+   "trace": [
+    "create #5 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Id {}",
+    "text #6 \"P0-0\"",
+    "#5.insertBefore(#6, null)",
+    "render Id {}",
+    "text #7 \"P0-1\"",
+    "#4.insertBefore(#7, null)",
+    "render Id {}",
+    "text #8 \"P0-2\"",
+    "#5.insertBefore(#8, null)",
+    "#3.insertBefore(#5, null)",
+    "end t=0",
+    "dom root: <div><div>P0-0P0-2</div></div>",
+    "dom modal: <div>P0-1</div>"
+   ]
   }
  ]
 }

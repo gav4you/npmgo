@@ -288,6 +288,7 @@ function runBody(def, scope) {
 }
 
 function runStmts(stmts, scope) {
+  if (!Array.isArray(stmts)) throw new Error('bad statements ' + JSON.stringify(stmts));
   for (const s of stmts) {
     if (s.let !== undefined) {
       const v = evalExpr(s.v, scope);

@@ -77,6 +77,26 @@ func propOfType(t any, name string) any {
 				return jsvalue.Undefined{}
 			}
 			return x.ContextType
+		case "$$typeof":
+			if x.Typeof == nil {
+				return jsvalue.Undefined{}
+			}
+			return x.Typeof
+		case "render":
+			if x.RenderFn == nil {
+				return jsvalue.Undefined{}
+			}
+			return x.RenderFn
+		case "type":
+			if x.Type == nil {
+				return jsvalue.Undefined{}
+			}
+			return x.Type
+		case "__f":
+			if !x.Forwarded {
+				return jsvalue.Undefined{}
+			}
+			return true
 		}
 		if v, ok := x.Statics[name]; ok {
 			return v
@@ -112,6 +132,19 @@ func propOfType(t any, name string) any {
 			return x.DisplayName
 		case "name":
 			return "l"
+		}
+		return jsvalue.Undefined{}
+	}
+	if js.IsFunction(t) && !jsvalue.IsNull(t) {
+		// another function: its name (a value that knows it), and any properties it holds
+		if name == "name" {
+			if n, ok := t.(interface{ JSName() string }); ok {
+				return n.JSName()
+			}
+			return ""
+		}
+		if v, ok := GetFuncProp(t, name); ok {
+			return v
 		}
 		return jsvalue.Undefined{}
 	}

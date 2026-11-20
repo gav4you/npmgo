@@ -492,6 +492,9 @@ type Fn struct {
 // JSTypeOf reports "function".
 func (*Fn) JSTypeOf() string { return "function" }
 
+// JSName is the function's name.
+func (f *Fn) JSName() string { return f.name }
+
 // CallJS calls the function with this undefined.
 func (f *Fn) CallJS(args ...any) any { return f.CallThis(jsvalue.Undefined{}, args...) }
 
@@ -567,7 +570,10 @@ func (env *Env) runBody(def map[string]any, s *scope) any {
 }
 
 func (env *Env) runStmts(stmts any, s *scope) *returned {
-	list, _ := stmts.([]any)
+	list, ok := stmts.([]any)
+	if !ok && stmts != nil {
+		fail("bad statements %v", stmts)
+	}
 	for _, x := range list {
 		st := x.(map[string]any)
 		switch {
@@ -1485,6 +1491,9 @@ func (env *Env) funcName(t any) string {
 		return x.name
 	case *method:
 		return x.name
+	}
+	if n, ok := t.(interface{ JSName() string }); ok {
+		return n.JSName()
 	}
 	if n, ok := env.cfg.Names[js.Identity(t)]; ok {
 		return n

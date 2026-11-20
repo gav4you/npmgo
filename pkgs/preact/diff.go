@@ -423,6 +423,11 @@ func getProp(v any, name string) any {
 		if x != nil {
 			return x.Get(name)
 		}
+	case *Func, *Class, *Context:
+		return propOfType(v, name)
+	}
+	if js.IsFunction(v) && !jsvalue.IsNull(v) {
+		return propOfType(v, name)
 	}
 	return js.Get(v, name)
 }

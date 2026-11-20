@@ -288,6 +288,9 @@ type Class struct {
 	// BaseConstructor makes this.constructor of an instance read Component, as for classes whose prototype is
 	// `new Component()` without a constructor property (preact/compat's Suspense, SuspenseList, PureComponent).
 	BaseConstructor bool
+	// NoBaseInit marks a constructor that does not run BaseComponent's (this.props and this.context stay unset until
+	// preact sets them): preact/compat's Suspense and SuspenseList.
+	NoBaseInit bool
 }
 
 // JSTypeOf reports "function".
@@ -344,7 +347,7 @@ func (c *Class) DisplayNameOf() string {
 func (c *Class) construct(this *Component, props, context any) {
 	if c.Extends != nil {
 		c.Extends.construct(this, props, context)
-	} else {
+	} else if !c.NoBaseInit {
 		// BaseComponent(props, context)
 		this.Props = props
 		this.Context = context
