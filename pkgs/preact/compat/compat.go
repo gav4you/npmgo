@@ -40,6 +40,7 @@ var (
 	oldBeforeRender   func(*preact.VNode)
 	oldDiffed         func(*preact.VNode)
 	currentComponent  *preact.Component // only needed for react-relay
+	currentUndefined  = true            // currentComponent is undefined until the first render, null after a diff
 	componentPrototyp = &preact.ComponentPrototype
 )
 
@@ -69,12 +70,12 @@ func init() {
 		if oldBeforeRender != nil {
 			oldBeforeRender(vnode)
 		}
-		currentComponent = vnode.Component
+		currentComponent, currentUndefined = vnode.Component, false
 	}
 	oldDiffed = options.Diffed
 	options.Diffed = diffedHook
 
-	modstate.Register(func() { currentComponent = nil })
+	modstate.Register(func() { currentComponent, currentUndefined = nil, true })
 }
 
 // --- util.js
@@ -97,8 +98,8 @@ func shallowDiffers(a, b any) bool {
 	return false
 }
 
-// is is Object.is (x and y are the same value).
-func is(x, y any) bool { return jsvalue.ObjectIs(x, y) }
+// is is Object.is (x and y are the same value); a function is the same as itself only (js.Same).
+func is(x, y any) bool { return js.Is(x, y) }
 
 // --- index.js
 
@@ -164,7 +165,7 @@ func FindDOMNode(component any) any {
 		if base := propOf(component, "base"); js.Truthy(base) {
 			return base
 		}
-		if js.Loose(propOf(component, "nodeType"), 1) {
+		if js.Same(propOf(component, "nodeType"), 1) {
 			return component
 		}
 	}
@@ -189,6 +190,10 @@ func childrenMap(children, fn any) any {
 		return nil
 	}
 	list := preact.ToChildArray(children)
+	if !js.IsFunction(fn) {
+		// Array.prototype.map checks its callback before it visits anything
+		panic(js.NotCallable(fn))
+	}
 	mapped := make([]any, len(list))
 	arr := jsvalue.NewArray(list...)
 	for i, c := range list {
@@ -292,14 +297,15 @@ func UseInsertionEffect(callback any, args ...any) { hooks.UseLayoutEffect(callb
 // --- render.js
 
 var (
-	camelProps = regexp.MustCompile(`^(?:accent|alignment|arabic|baseline|cap|clip|color|dominant|fill|flood|font|glyph|horiz|image|letter|lighting|marker|overline|paint|pointer|shape|stop|strikethrough|stroke|text|transform|underline|unicode|units|v|vector|vert|word|writing|x)[A-Z]`)
+	camelProps = regexp.MustCompile(`^(?:accent|alignment|arabic|baseline|cap|clip|color|dominant|fill|flood|font|glyph|horiz|image!S|letter|lighting|marker|overline|paint|pointer|shape|stop|strikethrough|stroke|text|transform|underline|unicode|units|v|vector|vert|word|writing|x)[A-Z]`)
 	onAni      = regexp.MustCompile(`^on(Ani|Tra|Tou|BeforeInp|Compo)`)
 	camelRepl  = regexp.MustCompile(`[A-Z0-9]`)
 	onChangeRe = regexp.MustCompile(`fil|che|rad`)
 )
 
 // isCamelProp is CAMEL_PROPS.test(name), with the regular expression's lookaheads (which Go's RE2 lacks):
-// clip(?!PathU), glyph(?!R), image(!S) (a literal "!S", as written), marker(?!H|W|U), text(?!L), x(?!C).
+// clip(?!PathU), glyph(?!R), marker(?!H|W|U), text(?!L), x(?!C). Its image(!S) is not a lookahead but a
+// literal "!S", as written: it matches "image!SRendering" and not "imageRendering".
 func isCamelProp(name string) bool {
 	loc := camelProps.FindStringIndex(name)
 	if loc == nil {
@@ -313,8 +319,6 @@ func isCamelProp(name string) bool {
 		return !strings.HasPrefix(rest, "PathU")
 	case "glyph":
 		return !strings.HasPrefix(rest, "R")
-	case "image":
-		return false // image(!S) needs "image!S" before the capital letter, which no prop name matching here has
 	case "marker":
 		return !strings.HasPrefix(rest, "H") && !strings.HasPrefix(rest, "W") && !strings.HasPrefix(rest, "U")
 	case "text":
@@ -460,7 +464,7 @@ func handleDomVNode(vnode *preact.VNode) {
 			}
 		case isNonDashedType && isCamelProp(i):
 			i = jsvalue.ToLowerCase(camelRepl.ReplaceAllString(i, "-$0"))
-		case value == nil:
+		case jsvalue.IsNull(value):
 			value = jsvalue.Undefined{}
 		}
 
@@ -481,7 +485,7 @@ func handleDomVNode(vnode *preact.VNode) {
 		// forEach() always returns undefined, which we abuse here to unset the value prop.
 		selected := normalizedProps.Get("value")
 		for _, child := range preact.ToChildArray(js.Get(props, "children")) {
-			js.Set(propOf(child, "props"), "selected", indexOf(selected, propOf(propOf(child, "props"), "value")) != -1)
+			js.Set(propOf(child, "props"), "selected", indexOf(selected, propOf(propOf(child, "props"), "value"), "u.value.indexOf") != -1)
 		}
 		normalizedProps.Put("value", jsvalue.Undefined{})
 	}
@@ -492,7 +496,7 @@ func handleDomVNode(vnode *preact.VNode) {
 		for _, child := range preact.ToChildArray(js.Get(props, "children")) {
 			childProps := propOf(child, "props")
 			if js.Truthy(normalizedProps.Get("multiple")) {
-				js.Set(childProps, "selected", indexOf(dv, propOf(childProps, "value")) != -1)
+				js.Set(childProps, "selected", indexOf(dv, propOf(childProps, "value"), "u.defaultValue.indexOf") != -1)
 			} else {
 				js.Set(childProps, "selected", js.Loose(dv, propOf(childProps, "value")))
 			}
@@ -513,13 +517,18 @@ func handleDomVNode(vnode *preact.VNode) {
 	vnode.Props = result
 }
 
-// indexOf is list.indexOf(x) for an array (with ===) or a string (a substring of String(x)).
-func indexOf(list, x any) int {
+// indexOf is list.indexOf(x) for an array (with ===) or a string (the UTF-16 index of String(x) in it); expr
+// names the callee in V8's TypeError for a value that has no indexOf.
+func indexOf(list, x any, expr string) int {
 	if s, ok := list.(string); ok {
-		return strings.Index(s, jsvalue.ToString(x))
+		i := strings.Index(s, jsvalue.ToString(x))
+		if i < 0 {
+			return -1
+		}
+		return jsvalue.Len16(s[:i])
 	}
 	if !jsvalue.IsArray(list) {
-		panic(js.NotAFunction("u.value.indexOf"))
+		panic(js.NotAFunction(expr))
 	}
 	for i, it := range jsvalue.Items(list) {
 		if js.Same(it, x) {
@@ -563,13 +572,16 @@ func diffedHook(vnode *preact.VNode) {
 		js.Set(dom, "value", v)
 	}
 
-	currentComponent = nil
+	currentComponent, currentUndefined = nil, false
 }
 
 // ReadContext is __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher.current.readContext:
 // the value of context's provider for the component being rendered.
 func ReadContext(context *preact.Context) any {
 	if currentComponent == nil {
+		if currentUndefined {
+			panic(js.ReadError(jsvalue.Undefined{}, "__n"))
+		}
 		panic(js.ReadError(nil, "__n"))
 	}
 	provider := js.Get(currentComponent.GlobalContext, context.ID)

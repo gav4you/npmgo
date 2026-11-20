@@ -6344,6 +6344,99 @@
     "end t=0",
     "dom root: <div id=\"root\"></div>"
    ]
+  },
+  {
+   "name": "compat: props: a select whose defaultValue is a string, and one that has no indexOf",
+   "trace": [
+    "create #4 select in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has multiple: true",
+    "#4.multiple = true",
+    "#4 has defaultValue: false",
+    "#4.setAttribute(\"defaultValue\", \"abc\")",
+    "create #5 option in \"http://www.w3.org/1999/xhtml\"",
+    "#5 has selected: true",
+    "#5.selected = true",
+    "#5.value -> \"\"",
+    "#5 has value: true",
+    "#5.value = \"b\"",
+    "#4.insertBefore(#5, null)",
+    "create #6 option in \"http://www.w3.org/1999/xhtml\"",
+    "#6 has selected: true",
+    "#6.selected = false",
+    "#6.value -> \"\"",
+    "#6 has value: true",
+    "#6.value = \"x\"",
+    "#4.insertBefore(#6, null)",
+    "create #7 option in \"http://www.w3.org/1999/xhtml\"",
+    "#7 has selected: true",
+    "#7.selected = true",
+    "#7.value -> \"\"",
+    "#7 has value: true",
+    "#7.value = \"\"",
+    "#4.insertBefore(#7, null)",
+    "#3.insertBefore(#4, null)",
+    "throws TypeError(u.defaultValue.indexOf is not a function)",
+    "throws TypeError(Cannot read properties of undefined (reading 'value'))",
+    "end t=0",
+    "dom root: <div id=\"root\"><select multiple=\"\" defaultvalue=\"abc\"><option value=\"b\"></option><option value=\"x\"></option><option value=\"\"></option></select></div>"
+   ]
+  },
+  {
+   "name": "compat: Children: map and forEach with a callback that is not a function",
+   "trace": [
+    "throws TypeError(undefined is not a function)",
+    "throws TypeError(undefined is not a function)",
+    "throws TypeError(number 5 is not a function)",
+    "throws TypeError(object is not a function)",
+    "throws TypeError(string \"str\" is not a function)",
+    "throws TypeError(object null is not a function)",
+    "throws TypeError(boolean true is not a function)",
+    "throws TypeError(boolean false is not a function)",
+    "throws TypeError(object is not a function)",
+    "throws TypeError(symbol is not a function)",
+    "log null",
+    "log null",
+    "throws TypeError(number NaN is not a function)",
+    "throws TypeError(number 0 is not a function)",
+    "throws TypeError(number 1e+21 is not a function)",
+    "throws TypeError(bigint is not a function)",
+    "throws TypeError(object is not a function)",
+    "throws TypeError(string \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\" is not a function)",
+    "throws TypeError(string \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy<...>\" is not a function)",
+    "throws TypeError(string \"a\"b\n\" is not a function)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: findDOMNode: an element is a value whose nodeType is exactly 1",
+   "trace": [
+    "log null",
+    "log {\"nodeType\":1}",
+    "log null",
+    "log {\"base\":0,\"nodeType\":1}",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: props: the camel-case pattern matches image!S, as written, and not image",
+   "trace": [
+    "log V(\"div\" {\"image!-s-rendering\":\"x\",\"imageRendering\":\"y\",\"clip-path\":\"c\",\"clipPathUnits\":\"u\",\"glyphRef\":\"g\",\"glyph-orientation-vertical\":\"v\",\"marker-end\":\"m\",\"markerHeight\":\"h\",\"markerWidth\":\"w\",\"markerUnits\":\"mu\",\"textLength\":\"tl\",\"text-anchor\":\"ta\",\"xChannelSelector\":\"xc\",\"x-height\":\"xh\",\"v-alphabetic\":\"va\",\"vert-adv-y\":\"vy\",\"vector-effect\":\"ve\",\"units-per-em\":\"upe\",\"x1\":1,\"fill-opacity\":0.5,\"stroke-width\":2})",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "compat: readContext: there is no component before the first render, and none between renders",
+   "trace": [
+    "throws TypeError(Cannot read properties of undefined (reading '__n'))",
+    "create #4 p in \"http://www.w3.org/1999/xhtml\"",
+    "#3.insertBefore(#4, null)",
+    "throws TypeError(Cannot read properties of null (reading '__n'))",
+    "end t=0",
+    "dom root: <div id=\"root\"><p></p></div>"
+   ]
   }
  ]
 }

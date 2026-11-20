@@ -39607,6 +39607,606 @@
      }
     }
    ]
+  },
+  {
+   "name": "compat: props: a select whose defaultValue is a string, and one that has no indexOf",
+   "config": "compat",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "multiple",
+         true
+        ],
+        [
+         "defaultValue",
+         "abc"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": "option",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "value",
+           "b"
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "option",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "value",
+           "x"
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": "option",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "value",
+           ""
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "multiple",
+         true
+        ],
+        [
+         "defaultValue",
+         5
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": "option",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "value",
+           "a"
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "multiple",
+         true
+        ],
+        [
+         "defaultValue",
+         5
+        ]
+       ]
+      },
+      "c": [
+       "text"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: Children: map and forEach with a callback that is not a function",
+   "config": "compat",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       {
+        "$": "arr",
+        "items": [
+         "a"
+        ]
+       },
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       {
+        "$": "arr",
+        "items": []
+       },
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.forEach",
+      "a": [
+       "x",
+       5
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "obj",
+        "p": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       "str"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       null
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       true
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.forEach",
+      "a": [
+       true,
+       false
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "arr",
+        "items": [
+         1,
+         2
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "sym",
+        "d": "s"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       null,
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       {
+        "$": "undef"
+       },
+       5
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "num",
+        "v": "NaN"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "num",
+        "v": "-0"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       1e+21
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "big",
+        "v": "5"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       {
+        "$": "h",
+        "t": "div",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "Children.map",
+      "a": [
+       "x",
+       "a\"b\n"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: findDOMNode: an element is a value whose nodeType is exactly 1",
+   "config": "compat",
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "findDOMNode",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "nodeType",
+          "1"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "findDOMNode",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "nodeType",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "findDOMNode",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "nodeType",
+          true
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "findDOMNode",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "base",
+          0
+         ],
+         [
+          "nodeType",
+          1
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: props: the camel-case pattern matches image!S, as written, and not image",
+   "config": "compat",
+   "steps": [
+    {
+     "log": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "image!SRendering",
+         "x"
+        ],
+        [
+         "imageRendering",
+         "y"
+        ],
+        [
+         "clipPath",
+         "c"
+        ],
+        [
+         "clipPathUnits",
+         "u"
+        ],
+        [
+         "glyphRef",
+         "g"
+        ],
+        [
+         "glyphOrientationVertical",
+         "v"
+        ],
+        [
+         "markerEnd",
+         "m"
+        ],
+        [
+         "markerHeight",
+         "h"
+        ],
+        [
+         "markerWidth",
+         "w"
+        ],
+        [
+         "markerUnits",
+         "mu"
+        ],
+        [
+         "textLength",
+         "tl"
+        ],
+        [
+         "textAnchor",
+         "ta"
+        ],
+        [
+         "xChannelSelector",
+         "xc"
+        ],
+        [
+         "xHeight",
+         "xh"
+        ],
+        [
+         "vAlphabetic",
+         "va"
+        ],
+        [
+         "vertAdvY",
+         "vy"
+        ],
+        [
+         "vectorEffect",
+         "ve"
+        ],
+        [
+         "unitsPerEm",
+         "upe"
+        ],
+        [
+         "x1",
+         1
+        ],
+        [
+         "fillOpacity",
+         0.5
+        ],
+        [
+         "strokeWidth",
+         2
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "compat: readContext: there is no component before the first render, and none between renders",
+   "config": "compat",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": 1
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "readContext",
+      "a": [
+       {
+        "$": "ctx",
+        "n": "c"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "readContext",
+      "a": [
+       {
+        "$": "ctx",
+        "n": "c"
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

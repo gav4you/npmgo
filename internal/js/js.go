@@ -18,6 +18,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unsafe"
 
 	"github.com/gav4you/npmgo/internal/jsnum"
@@ -249,6 +250,47 @@ func SetError(v any, key string) *jsvalue.TypeError {
 // NotAFunction is V8's TypeError for calling a value that is not a function; expr is the callee's source text
 // (in preact's minified build, as V8 prints it).
 func NotAFunction(expr string) *jsvalue.TypeError { return TypeError(expr + " is not a function") }
+
+// NotCallable is V8's TypeError for a value that is not callable where V8 has no source text of the call: a
+// callback given to a built-in such as Array.prototype.map. V8 then describes the value (BuildDefaultCallSite):
+// its typeof, followed by a string in double quotes (its first 100 UTF-16 code units, then "<...>"), null, true,
+// false or a number: "undefined is not a function", "number 5 is not a function", "object is not a function".
+func NotCallable(v any) *jsvalue.TypeError {
+	site := TypeOf(v)
+	switch x := v.(type) {
+	case string:
+		if units := utf16.Encode([]rune(x)); len(units) > 100 {
+			site += " \"" + string(utf16.Decode(units[:100])) + "<...>\""
+		} else {
+			site += " \"" + x + "\""
+		}
+	case bool:
+		if x {
+			site += " true"
+		} else {
+			site += " false"
+		}
+	default:
+		if jsvalue.IsNull(v) {
+			site += " null"
+		} else if jsvalue.IsNumber(v) {
+			site += " " + jsnum.String(jsvalue.Float(v))
+		}
+	}
+	return TypeError(site + " is not a function")
+}
+
+// Is is Object.is(a, b) (SameValue): Same, except that NaN is NaN and +0 is not -0.
+func Is(a, b any) bool {
+	if jsvalue.IsNumber(a) && jsvalue.IsNumber(b) {
+		x, y := jsvalue.Float(a), jsvalue.Float(b)
+		if math.IsNaN(x) || math.IsNaN(y) {
+			return math.IsNaN(x) && math.IsNaN(y)
+		}
+		return x == y && math.Signbit(x) == math.Signbit(y)
+	}
+	return Same(a, b)
+}
 
 // ObjectPrototypeNames are the properties every ordinary object inherits from Object.prototype.
 var ObjectPrototypeNames = map[string]bool{

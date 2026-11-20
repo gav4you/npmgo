@@ -1603,4 +1603,16 @@ hk('useImperativeHandle: dependencies without concat', {
   steps: [doo(gset('r', api('createRef'))), render(h(C('I'), op(['d', 5]))), render(h(C('I'), op(['d', o({})]))), render(h(C('I'), op(['d', true])))],
 });
 
+// compat: messages and comparisons as the dist build makes them
+cp('props: a select whose defaultValue is a string, and one that has no indexOf', {
+  steps: [render(h('select', op(['multiple', true], ['defaultValue', 'abc']), h('option', op(['value', 'b'])), h('option', op(['value', 'x'])), h('option', op(['value', ''])))), render(h('select', op(['multiple', true], ['defaultValue', 5]), h('option', op(['value', 'a'])))), render(h('select', op(['multiple', true], ['defaultValue', 5]), 'text'))],
+});
+cp('Children: map and forEach with a callback that is not a function', { steps: [
+  logs(api('Children.map', arr('a'), U)), logs(api('Children.map', arr(), U)), logs(api('Children.forEach', 'x', 5)), logs(api('Children.map', 'x', o({}))), logs(api('Children.map', 'x', 'str')), logs(api('Children.map', 'x', null)), logs(api('Children.map', 'x', true)), logs(api('Children.forEach', true, false)), logs(api('Children.map', 'x', arr(1, 2))), logs(api('Children.map', 'x', sym('s'))), logs(api('Children.map', null, U)), logs(api('Children.map', U, 5)), logs(api('Children.map', 'x', num('NaN'))), logs(api('Children.map', 'x', num('-0'))), logs(api('Children.map', 'x', 1e21)), logs(api('Children.map', 'x', big('5'))), logs(api('Children.map', 'x', h('div', null))),
+  logs(api('Children.map', 'x', 'y'.repeat(100))), logs(api('Children.map', 'x', 'y'.repeat(101))), logs(api('Children.map', 'x', 'a"b\n')),
+] });
+cp('findDOMNode: an element is a value whose nodeType is exactly 1', { steps: [logs(api('findDOMNode', o({ nodeType: '1' }))), logs(api('findDOMNode', o({ nodeType: 1 }))), logs(api('findDOMNode', o({ nodeType: true }))), logs(api('findDOMNode', o({ base: 0, nodeType: 1 })))] });
+cp('props: the camel-case pattern matches image!S, as written, and not image', { steps: [logs(h('div', op(['image!SRendering', 'x'], ['imageRendering', 'y'], ['clipPath', 'c'], ['clipPathUnits', 'u'], ['glyphRef', 'g'], ['glyphOrientationVertical', 'v'], ['markerEnd', 'm'], ['markerHeight', 'h'], ['markerWidth', 'w'], ['markerUnits', 'mu'], ['textLength', 'tl'], ['textAnchor', 'ta'], ['xChannelSelector', 'xc'], ['xHeight', 'xh'], ['vAlphabetic', 'va'], ['vertAdvY', 'vy'], ['vectorEffect', 've'], ['unitsPerEm', 'upe'], ['x1', 1], ['fillOpacity', 0.5], ['strokeWidth', 2])))] });
+cp('readContext: there is no component before the first render, and none between renders', { ctxs: [['c', { default: 1 }]], steps: [logs(api('readContext', ctx('c'))), render(h('p', null)), logs(api('readContext', ctx('c')))] });
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');
