@@ -490,4 +490,299 @@ core('errors: in a re-render without a boundary', {
   steps: [render(h(C('K'), null)), doo(mcall(g('k'), 'setState', o({ bad: true }))), flush, logs('after flush')],
 });
 
+// ---- props, attributes and properties --------------------------------------------------------------------
+const el = (tag, ...seq) => seq.map(p => render(h(tag, p)));
+core('props: properties versus attributes', { steps: el('div',
+  op(['id', 'a'], ['title', 'T'], ['lang', 'en'], ['hidden', true], ['tabIndex', 3], ['data-x', 'd'], ['aria-label', 'L'], ['role', 'r'], ['unknownProp', 'u']),
+  op(['id', null], ['title', U], ['lang', 'fr'], ['hidden', false], ['tabIndex', null], ['data-x', false], ['aria-label', false], ['role', null], ['unknownProp', false]),
+  op(['draggable', true], ['spellcheck', false], ['contentEditable', 'true'], ['translate', 0], ['dir', 'rtl'], ['accessKey', 'k'], ['slot', 's'], ['part', 'p'], ['nonce', 'n']),
+  null) });
+core('props: the exceptions that are always attributes', { steps: el('a',
+  op(['href', '/x'], ['download', 'f'], ['width', 10], ['height', 0], ['list', 'l'], ['form', 'f'], ['popover', true], ['rowSpan', 2], ['colSpan', 3]),
+  op(['href', null], ['download', false], ['width', U], ['popover', 'auto'], ['rowSpan', false]),
+  op(['popover', 1])) });
+core('props: boolean and function values', { steps: el('div',
+  op(['data-on', true], ['x-off', false], ['f', fn([], 1)], ['n', 0], ['s', ''], ['nan', num('NaN')]),
+  op(['data-on', false], ['x-off', true], ['f', null], ['n', U], ['s', U], ['nan', 1])) });
+core('props: className and class', { steps: el('div', op(['className', 'a b']), op(['class', 'c']), op(['className', 'd'], ['class', 'e']), op()) });
+core('props: a throwing property setter falls back to an attribute', { steps: [
+  render(h('input', op(['size', 0]))), render(h('input', op(['size', 5]))), render(h('input', op(['size', -1]))),
+  render(h('progress', op(['value', num('Infinity')]))),
+] });
+core('props: read-only properties are set as attributes too', { steps: [render(h('div', op(['part', 'p']))), render(h('label', op(['form', 'f'], ['htmlFor', 'i']))), render(h('label', op(['htmlFor', 'j'])))] });
+core('props: names that are not valid attribute names', { steps: [render(h('div', op(['a b', 'x']))), render(h('div', op(['1x', 'y']))), render(h('div', null))] });
+
+// ---- style ---------------------------------------------------------------------------------------------------
+const styled = (...seq) => ({ steps: seq.map(st => render(h('div', op(['style', st])))) });
+core('style: object values, numbers get px except non-dimensional properties', styled(
+  o({ width: 10, height: '5em', opacity: 0.5, zIndex: 3, flexGrow: 1, lineHeight: 2, order: 1, gridRow: 2, fontWeight: 700, zoom: 2, animationIterationCount: 3, padding: 0, fillOpacity: 0.3, WebkitLineClamp: 2, msFlex: 1, tabSize: 4, columnCount: 2, strokeMiterlimit: 4 }),
+));
+core('style: object to object updates and removals', styled(
+  o({ color: 'red', width: 1, margin: '1px' }),
+  o({ color: 'blue', margin: null }),
+  o({ color: 'blue' }),
+  o({}),
+));
+core('style: string and object switches', styled('color: red; width: 1px', o({ color: 'blue' }), 'margin: 2px', null, o({ width: 3 }), U, ''));
+core('style: custom properties', styled(o({ '--main': 'red', '--n': 2 }), o({ '--main': null }), o({ '--other': 'x' })));
+core('style: vendor prefixes and camel case', styled(o({ WebkitTransition: 'none', MozBoxSizing: 'border-box', backgroundColor: 'red', cssFloat: 'left' }), o({})));
+core('style: falsy values', styled(o({ width: 0, height: '', color: false, margin: U }), o({ width: null })));
+
+// ---- events ------------------------------------------------------------------------------------------------
+const say = what => fn(['e'], undefined, [log_(cat(what, ' ', get(v('e'), 'type'), ' phase ', str(get(v('e'), 'eventPhase'))))]);
+core('events: bubbling and capture handlers', { steps: [
+  render(h('div', op(['onClick', say('outer')], ['onClickCapture', say('outer capture')]), h('button', op(['onClick', say('inner')], ['onClickCapture', say('inner capture')]), 'b'))),
+  dispatch(node('root', 0, 0), 'click'),
+] });
+core('events: handler replaced and removed', { steps: [
+  render(h('button', op(['onClick', say('first')]))), dispatch(node('root', 0), 'click'),
+  render(h('button', op(['onClick', say('second')]))), dispatch(node('root', 0), 'click'),
+  render(h('button', op(['onClick', null]))), dispatch(node('root', 0), 'click'),
+  render(h('button', op(['onClick', say('third')]))), dispatch(node('root', 0), 'click'),
+] });
+core('events: name casing', { steps: [
+  render(h('div', op(['onClick', say('a')], ['onDblClick', say('b')], ['onMouseEnter', say('c')], ['onCustomEvent', say('d')], ['oncustom', say('e')], ['onFocusIn', say('f')], ['onFocusOut', say('g')], ['onPointerCapture', say('h')], ['onGotPointerCapture', say('i')], ['onKeyDownCapture', say('j')], ['onTransitionEnd', say('k')]))),
+  dispatch(node('root', 0), 'click'), dispatch(node('root', 0), 'dblclick'), dispatch(node('root', 0), 'mouseenter'), dispatch(node('root', 0), 'CustomEvent'),
+  dispatch(node('root', 0), 'custom'), dispatch(node('root', 0), 'focusin'), dispatch(node('root', 0), 'focusout'), dispatch(node('root', 0), 'gotpointercapture'),
+  dispatch(node('root', 0), 'PointerCapture'), dispatch(node('root', 0), 'keydown'), dispatch(node('root', 0), 'transitionend'),
+] });
+core('events: options.event wraps the event', {
+  steps: [doo(api('setOption', 'event', fn(['e'], v('e'), [log_(get(v('e'), 'type'), 'option')]))), render(h('i', op(['onClick', say('h')]))), dispatch(node('root', 0), 'click')],
+});
+core('events: stopPropagation and preventDefault', { steps: [
+  render(h('div', op(['onClick', say('outer')]), h('a', op(['onClick', fn(['e'], undefined, [do_(mcall(v('e'), 'stopPropagation')), do_(mcall(v('e'), 'preventDefault')), log_(get(v('e'), 'defaultPrevented'))])]), 'x'))),
+  dispatch(node('root', 0, 0), 'click', { cancelable: true }),
+] });
+core('events: a handler that re-renders sees the new tree in the same dispatch', {
+  comps: [['T', cls({ render: m(h('div', op(['onClick', fn([], undefined, [log_(S('n'), 'outer')])]), cond(S('n'), h('b', op(['onClick', say('new inner')]), 'b'), h('i', op(['onClick', fn([], undefined, [log_('inner'), do_(mcall(g('t'), 'setState', o({ n: 1 }))), do_(mcall(g('t'), 'forceUpdate'))])]), 'i')))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('t')] })]],
+  steps: [render(h(C('T'), null)), dispatch(node('root', 0, 0), 'click'), flush, dispatch(node('root', 0, 0), 'click')],
+});
+core('events: a handler added during dispatch on an ancestor does not run', {
+  comps: [['T', cls({ render: m(h('div', op(['onClick', cond(S('n'), fn([], undefined, [log_('added handler ran')]), null)]), h('button', op(['onClick', fn([], undefined, [do_(mcall(g('t'), 'setState', o({ n: 1 }))), do_(mcall(g('t'), 'forceUpdate')), do_(api('render', h(C('T'), null), container('root')))])]), 'b'))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('t')] })]],
+  steps: [render(h(C('T'), null)), dispatch(node('root', 0, 0), 'click'), flush, dispatch(node('root', 0, 0), 'click')],
+});
+core('events: a shared handler function', { steps: [
+  doo(gset('h', say('shared'))),
+  render(h('div', op(['onClick', g('h')]), h('p', op(['onClick', g('h')]), 'p'))),
+  dispatch(node('root', 0, 0), 'click'),
+] });
+core('events: non-function handlers', { steps: [
+  render(h('div', op(['onClick', 'alert(1)']))), dispatch(node('root', 0), 'click'),
+  render(h('div', op(['onClick', o({ handleEvent: fn([], 1) })]))), dispatch(node('root', 0), 'click'),
+] });
+core('events: handler return value and this', { steps: [
+  render(h('div', op(['onClick', fn(['e'], false, [log_(typeOf(v('this')), 'this is')])]))), dispatch(node('root', 0), 'click'),
+] });
+core('events: dispatch without bubbling', { steps: [
+  render(h('div', op(['onFocus', say('outer')]), h('input', op(['onFocus', say('inner')])))), dispatch(node('root', 0, 0), 'focus', { bubbles: false }),
+] });
+
+// ---- dangerouslySetInnerHTML ---------------------------------------------------------------------------------
+core('innerHTML: set, keep, change and remove', { steps: [
+  render(h('div', op(['dangerouslySetInnerHTML', o({ __html: '<b>x</b>' })]))),
+  render(h('div', op(['dangerouslySetInnerHTML', o({ __html: '<b>x</b>' })]))),
+  render(h('div', op(['dangerouslySetInnerHTML', o({ __html: '<i>y</i>' })]))),
+  render(h('div', null, 'children again')),
+  render(h('div', op(['dangerouslySetInnerHTML', o({ __html: 'z' })]), 'ignored child')),
+  render(h('div', op(['dangerouslySetInnerHTML', null]), 'child')),
+  render(h('div', op(['dangerouslySetInnerHTML', o({})]))),
+] });
+
+// ---- form values -----------------------------------------------------------------------------------------------
+core('forms: input value and checked', { steps: [
+  render(h('input', op(['value', 'a'], ['checked', true]))),
+  render(h('input', op(['value', 'a'], ['checked', true]))),
+  render(h('input', op(['value', 'b'], ['checked', false]))),
+  render(h('input', op(['value', null], ['checked', null]))),
+  render(h('input', op(['value', 0], ['type', 'number']))),
+  render(h('input', op(['value', U]))),
+] });
+core('forms: value prop kept when the DOM value changed', { steps: [
+  render(h('input', op(['value', 'v']))),
+  doo(psetx(node('root', 0), 'value', 'typed')),
+  render(h('input', op(['value', 'v']))),
+] });
+core('forms: defaultValue and defaultChecked', { steps: [
+  render(h('input', op(['defaultValue', 'd'], ['defaultChecked', true]))),
+  render(h('input', op(['value', 'v'], ['checked', true]))),
+  render(h('input', op(['defaultValue', 'e'], ['defaultChecked', false]))),
+] });
+core('forms: textarea and select', { steps: [
+  render(h('textarea', op(['value', 'text']))),
+  render(h('select', op(['value', 'b']), h('option', op(['value', 'a']), 'A'), h('option', op(['value', 'b']), 'B'))),
+  render(h('select', op(['value', 'a']), h('option', op(['value', 'a'], ['selected', true]), 'A'))),
+] });
+core('forms: option value is always set again', { steps: [render(h('option', op(['value', 'x']))), render(h('option', op(['value', 'x']))), render(h('option', op(['value', 'y'])))] });
+core('forms: progress value', { steps: [
+  render(h('progress', op(['value', 0]))), render(h('progress', op(['value', 0]))), render(h('progress', op(['value', 5]))), render(h('progress', null)), render(h('progress', op(['value', null]))),
+] });
+
+// ---- namespaces and special elements ------------------------------------------------------------------------
+core('svg: namespace, class and xlink', { steps: [
+  render(h('svg', op(['viewBox', '0 0 1 1'], ['className', 'c']), h('use', op(['xlinkHref', '#a'], ['xlink:href', '#b'])), h('circle', op(['r', 1], ['fill', 'red'], ['strokeWidth', 2])), h('foreignObject', null, h('div', op(['className', 'html']))))),
+  render(h('svg', op(['className', 'd']), h('circle', op(['r', 2])))),
+] });
+core('svg: elements inside keep the namespace through components', {
+  comps: [['Dot', fc(h('circle', op(['r', P('r')])))]],
+  steps: [render(h('svg', null, h('g', null, h(C('Dot'), op(['r', 3])), h(frag, null, h('rect', null)))))],
+});
+core('math: namespace', { steps: [render(h('math', null, h('mi', null, 'x'))), render(h('div', null, h('math', null)))] });
+core('template: children go into content', { steps: [render(h('template', null, h('p', null, 'in template'))), render(h('template', null, h('p', null, 'changed')))] });
+core('is: customized built-in elements', { steps: [render(h('button', op(['is', 'fancy-button'], ['id', 'b']))), render(h('div', op(['is', ''])))] });
+core('elements: invalid tag names throw', { steps: [render(h('div', null, h('not valid', null))), render(h('1abc', null)), render(h('div', null, 'ok'))] });
+core('elements: custom elements', { steps: [render(h('my-element', op(['some-attr', 'x'], ['someProp', 'y']))), render(h('my-element', null))] });
+
+// ---- fragments, arrays and component output ----------------------------------------------------------------
+core('fragments: keyed and unkeyed fragments', { steps: [
+  render(h('div', null, h(frag, op(['key', 'a']), 'a1', 'a2'), h(frag, op(['key', 'b']), 'b1'))),
+  render(h('div', null, h(frag, op(['key', 'b']), 'b1'), h(frag, op(['key', 'a']), 'a1', 'a2'))),
+  render(h('div', null, h(frag, null, 'x'), h(frag, null))),
+] });
+core('fragments: a component returning a fragment, an array, null', {
+  comps: [['F', fc(cond(eq(P('mode'), 'frag'), h(frag, null, h('i', null, 'f1'), h('i', null, 'f2')), cond(eq(P('mode'), 'arr'), arr(h('b', null, 'a1'), 'a2'), cond(eq(P('mode'), 'keyed'), h(frag, op(['key', 'k']), 'kf'), null))))]],
+  steps: ['frag', 'arr', 'none', 'keyed', 'frag'].map(mode => render(h('div', null, 'start', h(C('F'), op(['mode', mode])), 'end'))),
+});
+core('fragments: siblings placed after a component that renders nothing', {
+  comps: [['Maybe', fc(cond(P('on'), h('span', null, 'on'), null))]],
+  steps: [render(h('div', null, h(C('Maybe'), op(['on', false])), h('p', null, 'p'))), render(h('div', null, h(C('Maybe'), op(['on', true])), h('p', null, 'p'))), render(h('div', null, h(C('Maybe'), op(['on', false])), h('p', null, 'p')))],
+});
+core('fragments: a component growing in the middle of siblings', {
+  comps: [['N', cls({ render: m(map(arr(...[1, 2, 3, 4]), fn(['x', 'i'], cond(lt(v('i'), S('n')), h('li', null, str(v('x'))), null)))) }, { ctor: [pset(self, 'state', o({ n: 1 })), keep('n')] })]],
+  steps: [render(h('ul', null, h('li', null, 'first'), h(C('N'), null), h('li', null, 'last'))), doo(mcall(g('n'), 'setState', o({ n: 3 }))), flush, doo(mcall(g('n'), 'setState', o({ n: 0 }))), flush, doo(mcall(g('n'), 'setState', o({ n: 2 }))), flush],
+});
+core('fragments: nested fragments and components', {
+  comps: [['A', fc(h(frag, null, h(frag, null, 'a'), h(C('B'), null)))], ['B', fc(arr('b1', arr('b2')))]],
+  steps: [render(h(C('A'), null)), render(h('div', null, h(C('A'), null), h(C('B'), null))), render(h(C('B'), null))],
+});
+core('components: switching component types at one position', {
+  comps: [['X', cls({ componentWillUnmount: m(), render: m('x') })], ['Y', fc('y')]],
+  steps: [render(h(C('X'), null)), render(h(C('Y'), null)), render(h('div', null)), render(h(C('X'), null))],
+});
+core('components: rendering Component itself and Fragment', { steps: [render(h(val('Component'), null, 'child of Component')), render(h(val('Fragment'), null, 'child of Fragment'))] });
+core('components: render returns undefined, booleans and numbers', {
+  comps: [['R', fc(P('out'))]],
+  steps: [render(h(C('R'), op(['out', U]))), render(h(C('R'), op(['out', true]))), render(h(C('R'), op(['out', 0]))), render(h(C('R'), op(['out', 'text'])))],
+});
+core('components: props children passed through', {
+  comps: [['Wrap', fc(h('section', null, P('children')))]],
+  steps: [render(h(C('Wrap'), null, h('p', null, '1'), h('p', null, '2'))), render(h(C('Wrap'), null, 'only'))],
+});
+core('components: an element type that is an object', { steps: [render(h(o({}), null)), render(h(U, null)), render(h(null, null))] });
+core('components: class without render method renders children', {
+  comps: [['K', cls({})]],
+  steps: [render(h(C('K'), null, 'kid'))],
+});
+core('components: setState on a parent from a child lifecycle', {
+  comps: [['P', cls({ render: m(h('div', null, str(S('n')), h(C('Kid'), op(['bump', fn([], undefined, [do_(mcall(g('p'), 'setState', o({ n: 1 })))])])))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('p')] })],
+    ['Kid', cls({ componentDidMount: m(undefined, [do_(call(TP('bump')))]), render: m('kid') })]],
+  steps: [render(h(C('P'), null)), flush],
+});
+
+// ---- render(): roots, replaceNode, document --------------------------------------------------------------
+core('render: into a container with existing children', {
+  dom: [['root', ['div', [['id', 'root']], ['p', [['class', 'old']], 'old'], 'text', { '#comment': 'c' }]]],
+  steps: [render(h('div', null, 'new')), render(h('div', null, 'newer'))],
+});
+core('render: replaceNode reuses a node', {
+  dom: [['root', ['div', [['id', 'root']], ['section', [['id', 's'], ['class', 'x']], ['span', null, 'old span']], ['footer', null]]]],
+  steps: [render(h('section', op(['id', 's2']), h('span', null, 'new span')), 'root', byid('s')), render(h('section', op(['id', 's3'])), 'root', byid('s2')), logs(get(container('root'), 'childNodes'))],
+});
+core('render: replaceNode of another type', {
+  dom: [['root', ['div', [['id', 'root']], ['p', [['id', 'p']], 'para'], ['i', null]]]],
+  steps: [render(h('b', null, 'bold'), 'root', byid('p'))],
+});
+core('render: into the document', { dom: [], steps: [doo(api('render', h('p', null, 'doc'), { $: 'doc' }))] });
+core('render: into two containers independently', {
+  dom: [['a', ['div', null]], ['b', ['div', null]]],
+  steps: [render(h('i', null, 'A'), 'a'), render(h('i', null, 'B'), 'b'), render(null, 'a'), render(h('b', null, 'B2'), 'b')],
+});
+// (render into undefined or into an object that is not a node cannot be expressed in Go: parentDom is a Node)
+core('render: errors from bad containers', { steps: [doo(api('render', h('p', null), null)), doo(api('hydrate', h('p', null), null))] });
+core('render: re-render the root from inside a component', {
+  comps: [['Re', fc('x', [if_(not(g('done')), [do_(gset('done', true)), do_(api('render', h('b', null, 'nested'), container('root')))])])]],
+  steps: [render(h('div', null, h(C('Re'), null)))],
+});
+
+// ---- hydrate ----------------------------------------------------------------------------------------------------
+core('hydrate: reuses matching DOM without diffing props', {
+  dom: [['root', ['div', [['id', 'root']], ['div', [['class', 'server'], ['data-x', 'srv']], ['span', null, 'hello'], ' world']]]],
+  steps: [hydrate(h('div', op(['className', 'client'], ['onClick', say('clicked')]), h('span', null, 'hello'), ' world')), dispatch(node('root', 0), 'click'), render(h('div', op(['className', 'client2']), h('span', null, 'hi'), ' world'))],
+});
+core('hydrate: text split from merged server text', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'ab']]]],
+  steps: [hydrate(h('p', null, 'a', 'b'))],
+});
+core('hydrate: mismatched element is created and extra nodes removed', {
+  dom: [['root', ['div', [['id', 'root']], ['div', null, ['b', null, 'x'], ['i', null, 'extra']], ['footer', null]]]],
+  spy: ['hydrationMismatch'],
+  steps: [hydrate(h('div', null, h('u', null, 'x')))],
+});
+core('hydrate: components and fragments', {
+  dom: [['root', ['div', [['id', 'root']], ['h1', null, 'title'], ['ul', null, ['li', null, 'a'], ['li', null, 'b']]]]],
+  comps: [['List', fc(h('ul', null, map(P('items'), fn(['x'], h('li', null, v('x'))))))], ['Page', fc(h(frag, null, h('h1', null, 'title'), h(C('List'), op(['items', arr('a', 'b')]))))]],
+  steps: [hydrate(h(C('Page'), null)), dom()],
+});
+core('hydrate: a component that throws a promise during hydration', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server']]]],
+  promises: [{ n: 'p' }],
+  comps: [['Lazy', fc('loaded', [if_(not(g('ready')), [throw_(promise('p'))])])],
+    ['B', cls({ componentDidCatch: m(undefined, undefined, { ps: ['e'] }), render: m(h(C('Lazy'), null)) })]],
+  steps: [hydrate(h(C('B'), null)), dom(), doo(gset('ready', true)), resolve('p'), flush, render(h(C('B'), null))],
+});
+core('hydrate: comments are skipped', {
+  dom: [['root', ['div', [['id', 'root']], { '#comment': 'x' }, ['p', null, 't']]]],
+  steps: [hydrate(h('p', null, 't')), dom()],
+});
+
+// ---- options -----------------------------------------------------------------------------------------------------
+core('options: the hooks preact calls while rendering', {
+  comps: [['K', cls({ render: m(h('b', null, TP('v'))) }, { ctor: [keep('k')] })]],
+  spy: ['vnode', 'root', 'diff', 'render', 'diffed', 'commit', 'unmount'],
+  steps: [render(h('div', null, h(C('K'), op(['v', 1])), 'text')), doo(mcall(g('k'), 'forceUpdate')), flush, render(null)],
+});
+core('options: catchError sees the error first', {
+  comps: [['Boom', boom('x')], ['B', cls({ componentDidCatch: m(undefined, [do_(setState(o({ e: true })))], { ps: ['e'] }), render: m(cond(S('e'), 'caught', h(C('Boom'), null))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  spy: ['catchError'],
+  steps: [render(h(C('B'), null)), render(h(C('Boom'), null))],
+});
+core('options: debounceRendering replaces the microtask', {
+  comps: [counter('K')],
+  steps: [
+    doo(api('setOption', 'debounceRendering', fn(['cb'], undefined, [log_('debounced'), do_(gset('cb', v('cb')))]))),
+    render(h(C('K'), null)), doo(mcall(g('K'), 'setState', o({ n: 1 }))), doo(mcall(g('K'), 'setState', o({ n: 2 }))), flush, logs('calling'), doo(call(g('cb'))),
+    doo(api('setOption', 'debounceRendering', U)), doo(mcall(g('K'), 'setState', o({ n: 3 }))), flush,
+  ],
+});
+core('options: a new debounceRendering reschedules', {
+  comps: [counter('K')],
+  steps: [
+    render(h(C('K'), null)),
+    doo(api('setOption', 'debounceRendering', fn(['cb'], undefined, [log_('first')]))), doo(mcall(g('K'), 'setState', o({ n: 1 }))),
+    doo(api('setOption', 'debounceRendering', fn(['cb'], undefined, [log_('second'), do_(call(v('cb')))]))), doo(mcall(g('K'), 'setState', o({ n: 2 }))), flush,
+  ],
+});
+core('options: vnode hook can change vnodes', {
+  steps: [doo(api('setOption', 'vnode', fn(['vn'], undefined, [if_(eq(get(v('vn'), 'type'), 'b'), [pset(v('vn'), 'type', 'strong')])]))), render(h('div', null, h('b', null, 'bold'))), logs(typeOf(api('getOption', 'vnode')))],
+});
+
+// ---- core suspension without compat -------------------------------------------------------------------------------
+core('suspend: a thrown promise without a boundary', {
+  promises: [{ n: 'p' }],
+  comps: [['S', fc('never', [throw_(promise('p'))])]],
+  steps: [render(h('div', null, h(C('S'), null))), resolve('p'), flush],
+});
+core('suspend: a thrown thenable reaches componentDidCatch', {
+  promises: [{ n: 'p' }],
+  comps: [['S', fc('ok', [if_(not(g('ok')), [throw_(promise('p'))])])], ['B', cls({ componentDidCatch: m(undefined, [log_(typeOf(get(v('e'), 'then')), 'then is'), do_(setState(o({ c: 1 })))], { ps: ['e'] }), render: m(h('div', null, str(S('c')), h(C('S'), null))) }, { ctor: [pset(self, 'state', o({ c: 0 })), keep('b')] })]],
+  steps: [render(h(C('B'), null)), flush, doo(gset('ok', true)), doo(mcall(g('b'), 'forceUpdate')), flush],
+});
+
+// ---- unmounting -----------------------------------------------------------------------------------------------
+core('unmount: removes nested DOM once', {
+  comps: [['Kid', cls({ componentWillUnmount: m(), render: m(h('span', null, h('i', null))) })]],
+  spy: ['unmount'],
+  steps: [render(h('div', null, h('p', null, h(C('Kid'), null)), 'x')), render(h('div', null, 'x'))],
+});
+core('unmount: render null clears the container', { steps: [render(arr(h('a', null), h('b', null))), render(null), render(U), render(false), render('')] });
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

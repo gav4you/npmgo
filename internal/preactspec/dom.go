@@ -1309,6 +1309,37 @@ func (doc *Document) Get(name string) any {
 // Set writes a document property.
 func (doc *Document) Set(name string, value any) { doc.expando[name] = value }
 
+// The Node methods: the document is a node, but preact never calls these on it (the fake document has none of
+// them, so calling one throws as in the oracle).
+func (doc *Document) notAFunction(name string) {
+	panic(&jsvalue.TypeError{Message: "n." + name + " is not a function"})
+}
+
+// InsertBefore throws.
+func (doc *Document) InsertBefore(node, child preact.Node) { doc.notAFunction("insertBefore") }
+
+// RemoveChild throws.
+func (doc *Document) RemoveChild(child preact.Node) { doc.notAFunction("removeChild") }
+
+// AppendChild throws.
+func (doc *Document) AppendChild(child preact.Node) { doc.notAFunction("appendChild") }
+
+// SetAttribute throws.
+func (doc *Document) SetAttribute(name string, value any) { doc.notAFunction("setAttribute") }
+
+// RemoveAttribute throws.
+func (doc *Document) RemoveAttribute(name string) { doc.notAFunction("removeAttribute") }
+
+// AddEventListener throws.
+func (doc *Document) AddEventListener(typ string, l *preact.Listener, capture bool) {
+	doc.notAFunction("addEventListener")
+}
+
+// RemoveEventListener throws.
+func (doc *Document) RemoveEventListener(typ string, l *preact.Listener, capture bool) {
+	doc.notAFunction("removeEventListener")
+}
+
 // Has is `name in document`.
 func (doc *Document) Has(name string) bool {
 	switch name {

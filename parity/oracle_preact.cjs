@@ -260,6 +260,7 @@ function evalExpr(e, scope) {
       return n;
     }
     case 'container': return env.containers.get(e.n);
+    case 'doc': return dom.document;
     case 'byid': { const n = dom.find(dom.body, e.id); return n ? n.proxy : null; }
     case 'log': { const v = E(e.v); rec('log ' + (e.label ? e.label + ' ' : '') + enc(v)); return v; }
     case 'seq': { let v; for (const x of e.a) v = E(x); return v; }

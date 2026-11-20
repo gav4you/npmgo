@@ -57,7 +57,7 @@
 //	a}, mcall {o, m, a}, api {f, a} (an entry point's function), fn {ps, rest, body, ret, name}, add, sub, mul,
 //	eq (===), ne (!==), leq (==), lt, gt {a, b}, not {v}, and, or {a, b}, cond {c, t, f}, typeof {v}, str {v},
 //	cat {a: [...]}, len {v}, map {a, f}, g {n} / gset {n, v} (the case's globals), promise {n}, error {m} (new
-//	Error), typeerror {m}, node {c, path} (a container's descendant by child indices), container {n}, byid {id},
+//	Error), typeerror {m}, node {c, path} (a container's descendant by child indices), container {n}, doc (the document), byid {id},
 //	log {v, label} (records and returns v), seq {a}, vdump {v}.
 //
 // Statements: {let: name | [names], v}, {set: name, v}, {pset: [obj, key], v}, {do: expr}, {log: expr, label},
@@ -874,6 +874,8 @@ func (env *Env) evalObj(e map[string]any, s *scope) any {
 		return n
 	case "container":
 		return env.container(e["n"])
+	case "doc":
+		return env.dom.doc
 	case "byid":
 		if n := Find(env.dom.body, e["id"].(string)); n != nil {
 			return n
@@ -936,6 +938,9 @@ func getProp(o any, k string) any {
 		}
 		return preact.PropOfType(o, k)
 	case *jspromise.Promise:
+		if k == "then" {
+			return preact.ThenOf(x)
+		}
 		return jsvalue.Undefined{}
 	case []preact.Node:
 		items := make([]any, len(x))
