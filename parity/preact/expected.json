@@ -5079,6 +5079,243 @@
     "dom root: <div><div>P0-0P0-2</div></div>",
     "dom modal: <div>P0-1</div>"
    ]
+  },
+  {
+   "name": "testutils: act: flushes renders and effects synchronously",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"effect 0\"",
+    "log Promise",
+    "log \"after first act\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"5\"",
+    "log \"layout 5\"",
+    "log \"cleanup 0\"",
+    "log \"effect 5\"",
+    "log \"after second act\"",
+    "log \"cleanup 5\"",
+    "#3.removeChild(#4)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: without act, effects wait for the clock",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"rendered\"",
+    "log \"set\"",
+    "log \"effect 0\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"1\"",
+    "log \"layout 1\"",
+    "log \"flushed\"",
+    "log \"cleanup 0\"",
+    "log \"effect 1\"",
+    "end t=36",
+    "dom root: <div id=\"root\"><button>1</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: a callback that throws still flushes, then rethrows",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"effect 0\"",
+    "throws Error(in act)",
+    "log \"after\"",
+    "log \"undefined\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><button>0</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: nested calls flush once",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"inner act done\"",
+    "log \"outer callback done\"",
+    "log \"effect 0\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"2\"",
+    "log \"layout 2\"",
+    "log \"cleanup 0\"",
+    "log \"effect 2\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><button>2</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: nested call that throws",
+   "trace": [
+    "log caught Error(inner)",
+    "log \"outer continues\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: an async callback flushes when its promise settles",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"callback ran\"",
+    "log Promise",
+    "log \"before resolve\"",
+    "log \"effect 0\"",
+    "log \"after resolve\"",
+    "end t=0",
+    "dom root: <div id=\"root\"><button>0</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: an async callback that rejects",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"effect 0\"",
+    "log rejected with Error(async failure)",
+    "end t=0",
+    "dom root: <div id=\"root\"><button>0</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: setupRerender and teardown",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"not rendered yet\"",
+    "log \"effect 0\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"3\"",
+    "log \"layout 3\"",
+    "log \"rerendered\"",
+    "log \"cleanup 0\"",
+    "log \"effect 3\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"4\"",
+    "log \"layout 4\"",
+    "log \"undefined\"",
+    "log \"cleanup 3\"",
+    "log \"effect 4\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"5\"",
+    "log \"layout 5\"",
+    "log \"cleanup 4\"",
+    "log \"effect 5\"",
+    "end t=36",
+    "dom root: <div id=\"root\"><button>5</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: teardown restores a previous debounceRendering",
+   "trace": [
+    "render Counter {}",
+    "create #4 button in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log \"layout 0\"",
+    "log \"effect 0\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"1\"",
+    "log \"layout 1\"",
+    "log \"custom debounce\"",
+    "log \"cleanup 0\"",
+    "log \"effect 1\"",
+    "render Counter {}",
+    "#4 has onclick: true",
+    "#5.data = \"2\"",
+    "log \"layout 2\"",
+    "log \"undefined\"",
+    "log \"cleanup 1\"",
+    "log \"effect 2\"",
+    "end t=36",
+    "dom root: <div id=\"root\"><button>2</button></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: restores requestAnimationFrame",
+   "trace": [
+    "log \"function\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "testutils: act: effects that schedule more renders and effects",
+   "trace": [
+    "render Chain {}",
+    "text #4 \"0\"",
+    "#3.insertBefore(#4, null)",
+    "log \"effect at 0\"",
+    "render Chain {}",
+    "#4.data = \"1\"",
+    "log \"effect at 1\"",
+    "render Chain {}",
+    "#4.data = \"2\"",
+    "log \"effect at 2\"",
+    "render Chain {}",
+    "#4.data = \"3\"",
+    "log \"effect at 3\"",
+    "dom root: <div id=\"root\">3</div>",
+    "end t=0",
+    "dom root: <div id=\"root\">3</div>"
+   ]
   }
  ]
 }

@@ -57,3 +57,29 @@ func CallThen(v any, onFulfilled, onRejected func(any), expr string) {
 	}
 	js.Call(getProp(v, "then"), expr, onFulfilled, onRejected)
 }
+
+// CallJS calls the then method: then(onFulfilled, onRejected) on the promise or thenable (a non-function handler
+// passes the value through). It returns the promise then returns.
+func (t *thenFunc) CallJS(args ...any) any {
+	handler := func(i int) func(any) any {
+		if i >= len(args) || !js.IsFunction(args[i]) {
+			return nil
+		}
+		f := args[i]
+		return func(x any) any { return js.Call(f, "n", x) }
+	}
+	switch p := t.target.(type) {
+	case *jspromise.Promise:
+		return p.Then(handler(0), handler(1))
+	case jspromise.Thenable:
+		onF, onR := handler(0), handler(1)
+		wrap := func(h func(any) any) func(any) {
+			if h == nil {
+				return func(any) {}
+			}
+			return func(x any) { h(x) }
+		}
+		p.Then(wrap(onF), wrap(onR))
+	}
+	return jsvalue.Undefined{}
+}

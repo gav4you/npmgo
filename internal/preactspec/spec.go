@@ -212,6 +212,7 @@ type Env struct {
 	loop       *jsloop.Virtual
 	trace      []string
 	options    map[string]any // the values setOption stored, by option name
+	installed  map[string]any // the option setOption installed for each
 	optionFns  map[any]any    // the Go option a case function was converted to, by the function
 }
 
@@ -269,7 +270,7 @@ const maxTasks = 10000
 // Run runs a case in the configuration cfg and returns its trace.
 func Run(schema *Schema, c *Case, cfg *Config) (trace []string) {
 	resetModules()
-	env := &Env{cfg: cfg, globals: map[string]any{}, promises: map[string]*casePromise{}, options: map[string]any{},
+	env := &Env{cfg: cfg, globals: map[string]any{}, promises: map[string]*casePromise{}, options: map[string]any{}, installed: map[string]any{},
 		optionFns: map[any]any{}}
 	env.loop = jsloop.NewVirtual(0)
 	env.loop.MaxTasks = maxTasks
@@ -1411,13 +1412,20 @@ func (env *Env) setOption(name string, value any) {
 	default:
 		fail("setOption: unsupported option %s", name)
 	}
+	env.installed[name] = env.currentOption(name)
 }
 
-// getOption is options[name].
+// getOption is options[name]: the case's own value while the option is still the one setOption installed.
 func (env *Env) getOption(name string) any {
-	if v, ok := env.options[name]; ok {
+	cur := env.currentOption(name)
+	if v, ok := env.options[name]; ok && js.Same(cur, env.installed[name]) {
 		return v
 	}
+	return cur
+}
+
+// currentOption is the option preact has now, as a value.
+func (env *Env) currentOption(name string) any {
 	o := preact.Options
 	fnOrUndef := func(isNil bool, f any) any {
 		if isNil {
@@ -1454,6 +1462,8 @@ func (env *Env) getOption(name string) any {
 		return fnOrUndef(o.UseDebugValue == nil, o.UseDebugValue)
 	case "hydrationMismatch":
 		return fnOrUndef(o.HydrationMismatch == nil, o.HydrationMismatch)
+	case "attr":
+		return fnOrUndef(o.Attr == nil, o.Attr)
 	}
 	fail("getOption: unsupported option %s", name)
 	return nil

@@ -1276,4 +1276,77 @@ cp('createPortal: useId inside a portal', {
   steps: [render(h('div', null, h(C('Id'), null), api('createPortal', h(C('Id'), null), container('modal')), h(C('Id'), null)))],
 });
 
+// ==== test-utils ====================================================================================================
+const tu = (name, c) => add_('testutils', name, c);
+const counterHook = ['Counter', fc(h('button', op(['onClick', fn([], U, [do_(call(get(v('s'), 1), add(get(v('s'), 0), 1)))])]), str(get(v('s'), 0))), [
+  let_('s', api('useState', 0)), do_(gset('set', get(v('s'), 1))),
+  do_(api('useEffect', fn([], fn([], U, [log_(cat('cleanup ', str(get(v('s'), 0))))]), [log_(cat('effect ', str(get(v('s'), 0))))]))),
+  do_(api('useLayoutEffect', fn([], U, [log_(cat('layout ', str(get(v('s'), 0))))]))),
+])];
+tu('act: flushes renders and effects synchronously', {
+  comps: [counterHook],
+  steps: [
+    logs(api('act', fn([], U, [do_(api('render', h(C('Counter'), null), container('root')))]))), logs('after first act'),
+    doo(api('act', fn([], U, [do_(call(g('set'), 5))]))), logs('after second act'),
+    doo(api('act', fn([], U, [do_(api('render', null, container('root')))]))),
+  ],
+});
+tu('act: without act, effects wait for the clock', {
+  comps: [counterHook],
+  steps: [render(h(C('Counter'), null)), logs('rendered'), doo(call(g('set'), 1)), logs('set'), flush, logs('flushed'), run],
+});
+tu('act: a callback that throws still flushes, then rethrows', {
+  comps: [counterHook],
+  steps: [doo(api('act', fn([], U, [do_(api('render', h(C('Counter'), null), container('root'))), throw_(err('in act'))]))), logs('after'), logs(typeOf(api('getOption', 'debounceRendering')))],
+});
+tu('act: nested calls flush once', {
+  comps: [counterHook],
+  steps: [doo(api('act', fn([], U, [do_(api('render', h(C('Counter'), null), container('root'))), do_(api('act', fn([], U, [do_(call(g('set'), 2)), log_('inner act done')]))), log_('outer callback done')])))],
+});
+tu('act: nested call that throws', {
+  steps: [doo(api('act', fn([], U, [try_([do_(api('act', fn([], U, [throw_(err('inner'))])))], 'e', [log_(v('e'), 'caught')]), log_('outer continues')])))],
+});
+tu('act: an async callback flushes when its promise settles', {
+  comps: [counterHook],
+  promises: [{ n: 'p' }],
+  steps: [
+    doo(gset('result', api('act', fn([], promise('p'), [do_(api('render', h(C('Counter'), null), container('root'))), log_('callback ran')])))),
+    logs(g('result')), logs('before resolve'), resolve('p'), flush, logs('after resolve'),
+  ],
+});
+tu('act: an async callback that rejects', {
+  comps: [counterHook],
+  promises: [{ n: 'p' }],
+  steps: [
+    doo(gset('result', api('act', fn([], promise('p'), [do_(api('render', h(C('Counter'), null), container('root')))])))),
+    doo(mcall(g('result'), 'then', fn([], U, [log_('fulfilled')]), fn(['e'], U, [log_(v('e'), 'rejected with')]))),
+    reject('p', err('async failure')), flush,
+  ],
+});
+tu('setupRerender and teardown', {
+  comps: [counterHook],
+  steps: [
+    doo(gset('rerender', api('setupRerender'))), render(h(C('Counter'), null)), doo(call(g('set'), 3)), flush, logs('not rendered yet'), doo(call(g('rerender'))), logs('rerendered'),
+    doo(call(g('set'), 4)), doo(api('teardown')), logs(typeOf(api('getOption', 'debounceRendering'))), doo(call(g('set'), 5)), flush, run,
+  ],
+});
+tu('teardown restores a previous debounceRendering', {
+  comps: [counterHook],
+  steps: [
+    doo(api('setOption', 'debounceRendering', fn(['cb'], U, [log_('custom debounce'), do_(call(v('cb')))]))),
+    doo(gset('rerender', api('setupRerender'))), render(h(C('Counter'), null)), doo(call(g('set'), 1)), doo(api('teardown')),
+    doo(call(g('set'), 2)), flush, doo(api('teardown')), logs(typeOf(api('getOption', 'debounceRendering'))),
+  ],
+});
+tu('act: restores requestAnimationFrame', {
+  steps: [doo(api('setOption', 'requestAnimationFrame', fn(['cb'], U, [log_('custom raf')]))), doo(api('act', fn([], U))), logs(typeOf(api('getOption', 'requestAnimationFrame')))],
+});
+tu('act: effects that schedule more renders and effects', {
+  comps: [['Chain', fc(str(get(v('s'), 0)), [
+    let_('s', api('useState', 0)),
+    do_(api('useEffect', fn([], U, [log_(cat('effect at ', str(get(v('s'), 0)))), if_(lt(get(v('s'), 0), 3), [do_(call(get(v('s'), 1), add(get(v('s'), 0), 1)))])]), arr(get(v('s'), 0)))),
+  ])]],
+  steps: [doo(api('act', fn([], U, [do_(api('render', h(C('Chain'), null), container('root')))]))), dom()],
+});
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

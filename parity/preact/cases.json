@@ -30449,6 +30449,2531 @@
      }
     }
    ]
+  },
+  {
+   "name": "testutils: act: flushes renders and effects synchronously",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Counter"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": "after first act"
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "call",
+           "f": {
+            "$": "g",
+            "n": "set"
+           },
+           "a": [
+            5
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": "after second act"
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            null,
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: without act, effects wait for the clock",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Counter"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "log": "rendered"
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "log": "set"
+    },
+    {
+     "flush": true
+    },
+    {
+     "log": "flushed"
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: a callback that throws still flushes, then rethrows",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Counter"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         },
+         {
+          "throw": {
+           "$": "error",
+           "m": "in act"
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": "after"
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "debounceRendering"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: nested calls flush once",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Counter"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         },
+         {
+          "do": {
+           "$": "api",
+           "f": "act",
+           "a": [
+            {
+             "$": "fn",
+             "ps": [],
+             "body": [
+              {
+               "do": {
+                "$": "call",
+                "f": {
+                 "$": "g",
+                 "n": "set"
+                },
+                "a": [
+                 2
+                ]
+               }
+              },
+              {
+               "log": "inner act done"
+              }
+             ],
+             "ret": {
+              "$": "undef"
+             }
+            }
+           ]
+          }
+         },
+         {
+          "log": "outer callback done"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: nested call that throws",
+   "config": "testutils",
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "try": [
+           {
+            "do": {
+             "$": "api",
+             "f": "act",
+             "a": [
+              {
+               "$": "fn",
+               "ps": [],
+               "body": [
+                {
+                 "throw": {
+                  "$": "error",
+                  "m": "inner"
+                 }
+                }
+               ],
+               "ret": {
+                "$": "undef"
+               }
+              }
+             ]
+            }
+           }
+          ],
+          "catch": "e",
+          "handle": [
+           {
+            "log": {
+             "$": "var",
+             "n": "e"
+            },
+            "label": "caught"
+           }
+          ]
+         },
+         {
+          "log": "outer continues"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: an async callback flushes when its promise settles",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "result",
+      "v": {
+       "$": "api",
+       "f": "act",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "body": [
+          {
+           "do": {
+            "$": "api",
+            "f": "render",
+            "a": [
+             {
+              "$": "h",
+              "t": {
+               "$": "comp",
+               "n": "Counter"
+              },
+              "p": null,
+              "c": []
+             },
+             {
+              "$": "container",
+              "n": "root"
+             }
+            ]
+           }
+          },
+          {
+           "log": "callback ran"
+          }
+         ],
+         "ret": {
+          "$": "promise",
+          "n": "p"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "result"
+     }
+    },
+    {
+     "log": "before resolve"
+    },
+    {
+     "resolve": "p"
+    },
+    {
+     "flush": true
+    },
+    {
+     "log": "after resolve"
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: an async callback that rejects",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "result",
+      "v": {
+       "$": "api",
+       "f": "act",
+       "a": [
+        {
+         "$": "fn",
+         "ps": [],
+         "body": [
+          {
+           "do": {
+            "$": "api",
+            "f": "render",
+            "a": [
+             {
+              "$": "h",
+              "t": {
+               "$": "comp",
+               "n": "Counter"
+              },
+              "p": null,
+              "c": []
+             },
+             {
+              "$": "container",
+              "n": "root"
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "promise",
+          "n": "p"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "result"
+      },
+      "m": "then",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "log": "fulfilled"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       },
+       {
+        "$": "fn",
+        "ps": [
+         "e"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "var",
+           "n": "e"
+          },
+          "label": "rejected with"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "reject": "p",
+     "v": {
+      "$": "error",
+      "m": "async failure"
+     }
+    },
+    {
+     "flush": true
+    }
+   ]
+  },
+  {
+   "name": "testutils: setupRerender and teardown",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "rerender",
+      "v": {
+       "$": "api",
+       "f": "setupRerender",
+       "a": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Counter"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       3
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "log": "not rendered yet"
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "rerender"
+      },
+      "a": []
+     }
+    },
+    {
+     "log": "rerendered"
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       4
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "teardown",
+      "a": []
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "debounceRendering"
+       ]
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       5
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "run": true
+    }
+   ]
+  },
+  {
+   "name": "testutils: teardown restores a previous debounceRendering",
+   "config": "testutils",
+   "comps": [
+    [
+     "Counter",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "set",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 1
+         }
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "fn",
+            "ps": [],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "cleanup ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "s"
+                  },
+                  "k": 0
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "ret": {
+             "$": "undef"
+            }
+           }
+          }
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useLayoutEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "layout ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "button",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "onClick",
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "do": {
+              "$": "call",
+              "f": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 1
+              },
+              "a": [
+               {
+                "$": "add",
+                "a": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                },
+                "b": 1
+               }
+              ]
+             }
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          }
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "str",
+         "v": {
+          "$": "get",
+          "o": {
+           "$": "var",
+           "n": "s"
+          },
+          "k": 0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "debounceRendering",
+       {
+        "$": "fn",
+        "ps": [
+         "cb"
+        ],
+        "body": [
+         {
+          "log": "custom debounce"
+         },
+         {
+          "do": {
+           "$": "call",
+           "f": {
+            "$": "var",
+            "n": "cb"
+           },
+           "a": []
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "rerender",
+      "v": {
+       "$": "api",
+       "f": "setupRerender",
+       "a": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Counter"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       1
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "teardown",
+      "a": []
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "g",
+       "n": "set"
+      },
+      "a": [
+       2
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "teardown",
+      "a": []
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "debounceRendering"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: restores requestAnimationFrame",
+   "config": "testutils",
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "requestAnimationFrame",
+       {
+        "$": "fn",
+        "ps": [
+         "cb"
+        ],
+        "body": [
+         {
+          "log": "custom raf"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "requestAnimationFrame"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "testutils: act: effects that schedule more renders and effects",
+   "config": "testutils",
+   "comps": [
+    [
+     "Chain",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "let": "s",
+        "v": {
+         "$": "api",
+         "f": "useState",
+         "a": [
+          0
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "api",
+         "f": "useEffect",
+         "a": [
+          {
+           "$": "fn",
+           "ps": [],
+           "body": [
+            {
+             "log": {
+              "$": "cat",
+              "a": [
+               "effect at ",
+               {
+                "$": "str",
+                "v": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 0
+                }
+               }
+              ]
+             }
+            },
+            {
+             "if": {
+              "$": "lt",
+              "a": {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "s"
+               },
+               "k": 0
+              },
+              "b": 3
+             },
+             "then": [
+              {
+               "do": {
+                "$": "call",
+                "f": {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "s"
+                 },
+                 "k": 1
+                },
+                "a": [
+                 {
+                  "$": "add",
+                  "a": {
+                   "$": "get",
+                   "o": {
+                    "$": "var",
+                    "n": "s"
+                   },
+                   "k": 0
+                  },
+                  "b": 1
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           ],
+           "ret": {
+            "$": "undef"
+           }
+          },
+          {
+           "$": "arr",
+           "items": [
+            {
+             "$": "get",
+             "o": {
+              "$": "var",
+              "n": "s"
+             },
+             "k": 0
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "ret": {
+       "$": "str",
+       "v": {
+        "$": "get",
+        "o": {
+         "$": "var",
+         "n": "s"
+        },
+        "k": 0
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "act",
+      "a": [
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "do": {
+           "$": "api",
+           "f": "render",
+           "a": [
+            {
+             "$": "h",
+             "t": {
+              "$": "comp",
+              "n": "Chain"
+             },
+             "p": null,
+             "c": []
+            },
+            {
+             "$": "container",
+             "n": "root"
+            }
+           ]
+          }
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
   }
  ]
 }
