@@ -54156,6 +54156,3371 @@
      "dom": "root"
     }
    ]
+  },
+  {
+   "name": "core: props: seeded sequence 1 on <div>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "tabIndex",
+         null
+        ],
+        [
+         "download",
+         false
+        ],
+        [
+         "class",
+         "y z"
+        ],
+        [
+         "list",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "defaultChecked",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "height",
+         null
+        ],
+        [
+         "className",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "value",
+         ""
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "popover",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "tabIndex",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "href",
+         null
+        ],
+        [
+         "width",
+         10
+        ],
+        [
+         "draggable",
+         "true"
+        ],
+        [
+         "height",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "tabIndex",
+         null
+        ],
+        [
+         "download",
+         ""
+        ],
+        [
+         "children",
+         "kid"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "draggable",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "data-x",
+         1
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            "<i>y</i>"
+           ]
+          ]
+         }
+        ],
+        [
+         "onGotPointerCapture",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "onClick",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "contentEditable",
+         "false"
+        ],
+        [
+         "height",
+         10
+        ],
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h2"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "href",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "hidden",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "value",
+         null
+        ],
+        [
+         "defaultValue",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 2 on <input>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "title",
+         null
+        ],
+        [
+         "contentEditable",
+         "true"
+        ],
+        [
+         "id",
+         null
+        ],
+        [
+         "list",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "className",
+         "a"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "unknownProp",
+         false
+        ],
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "spellcheck",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "tabIndex",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "role",
+         null
+        ],
+        [
+         "size",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "defaultValue",
+         "d"
+        ],
+        [
+         "form",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "unknownProp",
+         true
+        ],
+        [
+         "id",
+         false
+        ],
+        [
+         "role",
+         null
+        ],
+        [
+         "defaultChecked",
+         true
+        ],
+        [
+         "type",
+         "checkbox"
+        ],
+        [
+         "class",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "hidden",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "aria-label",
+         "a"
+        ],
+        [
+         "className",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "title",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "unknownProp",
+         false
+        ],
+        [
+         "href",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "hidden",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "aria-label",
+         false
+        ],
+        [
+         "style",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "zIndex",
+            2
+           ],
+           [
+            "color",
+            ""
+           ]
+          ]
+         }
+        ],
+        [
+         "size",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "draggable",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 3 on <input>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "hidden",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "className",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "data-x",
+         {
+          "$": "num",
+          "v": "NaN"
+         }
+        ],
+        [
+         "onGotPointerCapture",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "children",
+         "kid"
+        ],
+        [
+         "checked",
+         0
+        ],
+        [
+         "draggable",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "form",
+         "f"
+        ],
+        [
+         "contentEditable",
+         "false"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "height",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "onClick",
+         null
+        ],
+        [
+         "draggable",
+         "true"
+        ],
+        [
+         "form",
+         "f"
+        ],
+        [
+         "aria-label",
+         {
+          "$": "num",
+          "v": "NaN"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         "b"
+        ],
+        [
+         "spellcheck",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "type",
+         "range"
+        ],
+        [
+         "id",
+         ""
+        ],
+        [
+         "width",
+         null
+        ],
+        [
+         "max",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "list",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "value",
+         {
+          "$": "num",
+          "v": "NaN"
+         }
+        ],
+        [
+         "contentEditable",
+         "false"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "input",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         true
+        ],
+        [
+         "data-x",
+         "b"
+        ],
+        [
+         "type",
+         null
+        ],
+        [
+         "children",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "max",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "style",
+         "color: red"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 4 on <a>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "size",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "height",
+         null
+        ],
+        [
+         "className",
+         ""
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "class",
+         "x"
+        ],
+        [
+         "defaultValue",
+         null
+        ],
+        [
+         "size",
+         null
+        ],
+        [
+         "list",
+         "l"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "draggable",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "a",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onGotPointerCapture",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 5 on <progress>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "type",
+         "range"
+        ],
+        [
+         "aria-label",
+         0
+        ],
+        [
+         "list",
+         "l"
+        ],
+        [
+         "title",
+         "b"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "height",
+         null
+        ],
+        [
+         "checked",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onGotPointerCapture",
+         null
+        ],
+        [
+         "role",
+         false
+        ],
+        [
+         "checked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "id",
+         1
+        ],
+        [
+         "unknownProp",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "href",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "children",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "form",
+         "f"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultValue",
+         7
+        ],
+        [
+         "unknownProp",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "progress",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "width",
+         "20"
+        ],
+        [
+         "popover",
+         "auto"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 6 on <textarea>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h2"
+         }
+        ],
+        [
+         "type",
+         "text"
+        ],
+        [
+         "tabIndex",
+         "x"
+        ],
+        [
+         "href",
+         "#a"
+        ],
+        [
+         "onClick",
+         false
+        ],
+        [
+         "max",
+         "5"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultChecked",
+         true
+        ],
+        [
+         "max",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "list",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "size",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "onClick",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "data-x",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "defaultChecked",
+         false
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            "<i>y</i>"
+           ]
+          ]
+         }
+        ],
+        [
+         "max",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "children",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "spellcheck",
+         null
+        ],
+        [
+         "children",
+         null
+        ],
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h2"
+         }
+        ],
+        [
+         "tabIndex",
+         "2"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            "<b>x</b>"
+           ]
+          ]
+         }
+        ],
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h2"
+         }
+        ],
+        [
+         "id",
+         {
+          "$": "num",
+          "v": "NaN"
+         }
+        ],
+        [
+         "defaultValue",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "textarea",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         true
+        ],
+        [
+         "className",
+         "b"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 7 on <select>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "draggable",
+         true
+        ],
+        [
+         "download",
+         ""
+        ],
+        [
+         "value",
+         "v"
+        ],
+        [
+         "checked",
+         0
+        ],
+        [
+         "style",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "lineHeight",
+            1
+           ],
+           [
+            "flexGrow",
+            0
+           ],
+           [
+            "top",
+            0
+           ]
+          ]
+         }
+        ],
+        [
+         "list",
+         null
+        ],
+        [
+         "contentEditable",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "title",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "defaultValue",
+         "d"
+        ],
+        [
+         "form",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "popover",
+         "auto"
+        ],
+        [
+         "children",
+         "kid"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            ""
+           ]
+          ]
+         }
+        ],
+        [
+         "height",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "class",
+         "x"
+        ],
+        [
+         "title",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "href",
+         null
+        ],
+        [
+         "size",
+         0
+        ],
+        [
+         "defaultChecked",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "popover",
+         null
+        ],
+        [
+         "onGotPointerCapture",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "spellcheck",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "unknownProp",
+         ""
+        ],
+        [
+         "onClick",
+         false
+        ],
+        [
+         "role",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "width",
+         null
+        ],
+        [
+         "role",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "defaultChecked",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "select",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "unknownProp",
+         false
+        ],
+        [
+         "data-x",
+         0
+        ],
+        [
+         "role",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "onClick",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 8 on <svg>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "checked",
+         null
+        ],
+        [
+         "id",
+         ""
+        ],
+        [
+         "type",
+         "checkbox"
+        ],
+        [
+         "hidden",
+         0
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "unknownProp",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "id",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "children",
+         null
+        ],
+        [
+         "draggable",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         0.5
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "list",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "role",
+         null
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": []
+         }
+        ],
+        [
+         "checked",
+         0
+        ],
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "svg",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         5
+        ],
+        [
+         "popover",
+         1
+        ],
+        [
+         "id",
+         "a"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 9 on <option>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "style",
+         null
+        ],
+        [
+         "width",
+         0
+        ],
+        [
+         "children",
+         5
+        ],
+        [
+         "className",
+         false
+        ],
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "size",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "max",
+         null
+        ],
+        [
+         "checked",
+         0
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "list",
+         null
+        ],
+        [
+         "form",
+         "f"
+        ],
+        [
+         "data-x",
+         ""
+        ],
+        [
+         "id",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "spellcheck",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "data-x",
+         "b"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "hidden",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultChecked",
+         false
+        ],
+        [
+         "aria-label",
+         {
+          "$": "num",
+          "v": "NaN"
+         }
+        ],
+        [
+         "draggable",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "option",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "id",
+         false
+        ],
+        [
+         "onClick",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "title",
+         0
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 10 on <button>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "size",
+         3
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            "<i>y</i>"
+           ]
+          ]
+         }
+        ],
+        [
+         "max",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "contentEditable",
+         true
+        ],
+        [
+         "width",
+         10
+        ],
+        [
+         "id",
+         {
+          "$": "num",
+          "v": "NaN"
+         }
+        ],
+        [
+         "aria-label",
+         "b"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "form",
+         "f"
+        ],
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "tabIndex",
+         false
+        ],
+        [
+         "children",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "class",
+         "x"
+        ],
+        [
+         "draggable",
+         false
+        ],
+        [
+         "spellcheck",
+         null
+        ],
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h2"
+         }
+        ],
+        [
+         "size",
+         0
+        ],
+        [
+         "hidden",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "width",
+         null
+        ],
+        [
+         "type",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            ""
+           ]
+          ]
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onInputCapture",
+         {
+          "$": "g",
+          "n": "h1"
+         }
+        ],
+        [
+         "popover",
+         true
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": [
+           [
+            "__html",
+            "<i>y</i>"
+           ]
+          ]
+         }
+        ],
+        [
+         "spellcheck",
+         true
+        ],
+        [
+         "height",
+         10
+        ],
+        [
+         "style",
+         "color: blue; margin: 1px"
+        ],
+        [
+         "title",
+         1
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "button",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "hidden",
+         ""
+        ],
+        [
+         "children",
+         null
+        ],
+        [
+         "popover",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "data-x",
+         0
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 11 on <my-element>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "width",
+         10
+        ],
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "href",
+         "#a"
+        ],
+        [
+         "spellcheck",
+         null
+        ],
+        [
+         "className",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "download",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "contentEditable",
+         "true"
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "checked",
+         0
+        ],
+        [
+         "onClick",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": []
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultChecked",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "dangerouslySetInnerHTML",
+         null
+        ],
+        [
+         "className",
+         "b"
+        ],
+        [
+         "download",
+         true
+        ],
+        [
+         "width",
+         0
+        ],
+        [
+         "draggable",
+         null
+        ],
+        [
+         "value",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "my-element",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "data-x",
+         "b"
+        ],
+        [
+         "class",
+         "x"
+        ],
+        [
+         "size",
+         0
+        ],
+        [
+         "type",
+         "checkbox"
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "value",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
+  },
+  {
+   "name": "core: props: seeded sequence 12 on <img>",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "h1",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h1"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h1"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "h2",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "e"
+       ],
+       "body": [
+        {
+         "log": "h2"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       },
+       "name": "h2"
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "href",
+         null
+        ],
+        [
+         "onGotPointerCapture",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "size",
+         null
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         ""
+        ],
+        [
+         "max",
+         null
+        ],
+        [
+         "draggable",
+         null
+        ],
+        [
+         "title",
+         true
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         null
+        ],
+        [
+         "width",
+         {
+          "$": "undef"
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultChecked",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "title",
+         0
+        ],
+        [
+         "className",
+         "b"
+        ],
+        [
+         "id",
+         null
+        ],
+        [
+         "style",
+         ""
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "defaultValue",
+         7
+        ],
+        [
+         "draggable",
+         true
+        ],
+        [
+         "href",
+         false
+        ],
+        [
+         "title",
+         true
+        ],
+        [
+         "aria-label",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "className",
+         {
+          "$": "num",
+          "v": "-1.5"
+         }
+        ],
+        [
+         "height",
+         10
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "height",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "role",
+         null
+        ],
+        [
+         "size",
+         3
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "img",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         {
+          "$": "g",
+          "n": "h2"
+         }
+        ],
+        [
+         "height",
+         {
+          "$": "undef"
+         }
+        ],
+        [
+         "title",
+         true
+        ],
+        [
+         "dangerouslySetInnerHTML",
+         {
+          "$": "obj",
+          "p": []
+         }
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "input"
+    }
+   ]
   }
  ]
 }

@@ -1980,4 +1980,45 @@ dbg('the devtools hook receives preact\'s options, Fragment and Component', { de
   }
 }
 
+// core: seeded sequences of props on one element (properties, attributes, styles, handlers, form values and
+// innerHTML appearing, changing kind and going away)
+{
+  let seed = 4810;
+  const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) % n; };
+  const pick = list => list[rnd(list.length)];
+  const scalars = ['a', 'b', '', 0, 1, num('-1.5'), num('NaN'), true, false, null, U];
+  const pools = {
+    id: scalars, className: scalars, class: ['x', 'y z', null, U, false], title: scalars, hidden: scalars, tabIndex: [0, 3, '2', null, U, 'x', false],
+    value: ['v', 'w', '', 0, 5, 0.5, null, U, true, false, num('NaN')], checked: [true, false, null, U, 'yes', 0],
+    defaultValue: ['d', '', null, U, 7], defaultChecked: [true, false, U], type: ['text', 'checkbox', U, null, 'range'], size: [0, 3, null, U, 'x'],
+    style: ['color: red', 'color: blue; margin: 1px', '', null, U, o({ color: 'red', width: 5 }), o({ '--x': 1, opacity: 0.5, width: null }), o({ zIndex: 2, color: '' }), o({ lineHeight: 1, flexGrow: 0, top: 0 })],
+    onClick: [g('h1'), g('h2'), null, U, false], onInputCapture: [g('h1'), g('h2'), null, U], onGotPointerCapture: [g('h1'), null, U],
+    'data-x': scalars, 'aria-label': scalars, href: ['#a', '', null, U, false], download: [true, 'file', '', false, null], role: ['button', null, U, false],
+    width: [10, '20', null, U, 0], height: [10, null, U], list: ['l', null, U], form: ['f', U], draggable: [true, false, 'true', null, U], spellcheck: [true, false, null, U],
+    popover: [true, false, 'auto', '', null, U, 1], contentEditable: ['true', 'false', true, null, U], unknownProp: scalars, max: [10, '5', null, U],
+    dangerouslySetInnerHTML: [o({ __html: '<b>x</b>' }), o({ __html: '<i>y</i>' }), o({ __html: '' }), null, U, o({})],
+    children: ['kid', U, null, 5],
+  };
+  const names = Object.keys(pools);
+  const tags = ['div', 'input', 'input', 'a', 'progress', 'textarea', 'select', 'svg', 'option', 'button', 'my-element', 'img'];
+  for (let c = 1; c <= 12; c++) {
+    const tag = tags[c - 1];
+    const steps = [doo(gset('h1', fn(['e'], U, [log_('h1')], { name: 'h1' }))), doo(gset('h2', fn(['e'], U, [log_('h2')], { name: 'h2' })))];
+    for (let s = 0; s < 7; s++) {
+      const pairs = [];
+      const used = new Set();
+      for (let n = rnd(9); n > 0; n--) {
+        const name = pick(names);
+        if (used.has(name)) continue;
+        used.add(name);
+        pairs.push([name, pick(pools[name])]);
+      }
+      // children and innerHTML together make preact drop the children; keep at most one of them
+      if (used.has('children') && used.has('dangerouslySetInnerHTML')) pairs.splice(pairs.findIndex(p => p[0] === 'children'), 1);
+      steps.push(render(h(tag, op(...pairs))));
+    }
+    steps.push(dom(), dispatch(node('root', 0), 'click'), dispatch(node('root', 0), 'input'));
+    core('props: seeded sequence ' + c + ' on <' + tag + '>', { steps });
+  }
+}
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');
