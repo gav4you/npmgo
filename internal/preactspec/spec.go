@@ -1457,6 +1457,29 @@ func (env *Env) setOption(name string, value any) {
 		if !none {
 			o.Attr = func(name string, v any) any { return call(name, v) }
 		}
+	case "catchError":
+		o.CatchError = nil
+		if !none {
+			o.CatchError = func(err any, v, oldV *preact.VNode, info any) {
+				call(err, vnodeArg(v), vnodeArg(oldV), info)
+			}
+		}
+	case "commit":
+		o.Commit = nil
+		if !none {
+			o.Commit = func(root *preact.VNode, queue []*preact.Component) {
+				items := make([]any, len(queue))
+				for i, c := range queue {
+					items[i] = c
+				}
+				call(vnodeArg(root), jsvalue.NewArray(items...))
+			}
+		}
+	case "root":
+		o.Root = nil
+		if !none {
+			o.Root = func(v any, parent preact.Node) { call(v, nodeValue(parent)) }
+		}
 	case "debounceRendering", "requestAnimationFrame":
 		var f func(cb func())
 		if !none {
@@ -1476,6 +1499,15 @@ func (env *Env) setOption(name string, value any) {
 		fail("setOption: unsupported option %s", name)
 	}
 	env.installed[name] = env.currentOption(name)
+}
+
+// vnodeArg is a vnode as an argument of a case's function (undefined for none: preact passes no old vnode from
+// commitRoot, applyRef and unmount).
+func vnodeArg(v *preact.VNode) any {
+	if v == nil {
+		return jsvalue.Undefined{}
+	}
+	return v
 }
 
 // getOption is options[name]: the case's own value while the option is still the one setOption installed.
@@ -1730,6 +1762,9 @@ func (env *Env) enc(v any, depth int) string {
 	case *preact.VNode:
 		if f := x.Foreign(); f != nil {
 			return env.enc(f, depth)
+		}
+		if !x.Has("type") {
+			return "{}" // EMPTY_OBJ, the old vnode of a mount
 		}
 		return env.encV(x)
 	case *DOMException, *jsvalue.Error, *jsvalue.TypeError, *jsvalue.RangeError, *preact.ReferenceError:

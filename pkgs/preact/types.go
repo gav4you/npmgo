@@ -381,7 +381,8 @@ var ComponentClass = &Class{Name: "b"} // BaseComponent, named b in the dist bui
 
 // New is `new C(props, context)`: a new instance of class c.
 func (c *Class) New(props, context any) *Component {
-	this := &Component{}
+	// an instance has no state and no _nextState until its constructor or preact sets them
+	this := &Component{State: jsvalue.Undefined{}, NextState: jsvalue.Undefined{}}
 	this.Render = defaultRender(this)
 	if c.BaseConstructor {
 		this.Constructor = ComponentClass

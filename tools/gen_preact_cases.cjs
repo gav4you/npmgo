@@ -1653,4 +1653,142 @@ jx('jsxAttr: style names that an empty object inherits', { steps: [
   logs(api('jsxAttr', 'style', o({ toString: 1 }))), logs(api('jsxAttr', 'style', o({ color: 'red', constructor: 0 }))), logs(api('jsxAttr', 'style', o({ '-constructor': 1, '--toString': 2 }))),
 ] });
 
+// core: paths the first cases did not reach
+core('suspend: a component that suspended before it rendered bails out with no children to adopt', {
+  promises: [{ n: 'p' }],
+  comps: [['S', cls({ shouldComponentUpdate: m(false), render: m('ok', [if_(not(g('ready')), [throw_(promise('p'))])]) })],
+    ['B', cls({ componentDidCatch: m(U, [do_(setState(o({ n: add(or(S('n'), 0), 1) })))], { ps: ['e'] }), render: m(cond(gt(S('n'), 1), 'gave up', h(C('S'), op(['n', S('n')])))) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [render(h(C('B'), null)), flush, flush, flush, logs('end')],
+});
+core('setState: a callback runs although shouldComponentUpdate bails out', {
+  comps: [['K', cls({ shouldComponentUpdate: m(false), render: m(str(S('n'))) }, { ctor: [pset(self, 'state', o({ n: 0 })), keep('k')] })]],
+  steps: [render(h(C('K'), null)), doo(mcall(g('k'), 'setState', o({ n: 1 }), fn([], U, [log_(get(self, 'state'), 'callback state')]))), flush, logs(get(g('k'), 'state')), dom()],
+});
+core('lifecycle: componentDidUpdate and render that are no longer functions', {
+  comps: [['K', cls({ componentDidUpdate: m(), render: m('k', [if_(TP('drop'), [pset(self, 'componentDidUpdate', null)])]) })],
+    ['R', cls({ render: m('r') }, { ctor: [pset(self, 'render', null)] })], ['R2', cls({ render: m('r2') }, { ctor: [pset(self, 'render', 5)] })]],
+  steps: [render(h(C('K'), null)), render(h(C('K'), op(['drop', true]))), render(h(C('R'), null)), render(h(C('R2'), null))],
+});
+core('setState and forceUpdate: callbacks that are not functions fail at commit', {
+  comps: [counter('K')],
+  steps: [render(h(C('K'), null)), doo(mcall(g('K'), 'forceUpdate', 'not a function')), flush, doo(mcall(g('K'), 'setState', o({ n: 1 }), 5)), flush, doo(mcall(g('K'), 'setState', o({ n: 2 }), 0)), flush, dom()],
+});
+core('hydrate: a component that throws into an empty container', {
+  promises: [{ n: 'p' }],
+  dom: [['root', ['div', null]], ['two', ['div', null]]],
+  comps: [['Boom', boom('hydration failed')], ['Susp', fc('s', [throw_(promise('p'))])]],
+  steps: [hydrate(h(C('Boom'), null)), hydrate(h(C('Susp'), null), 'two'), dom('root'), dom('two')],
+});
+core('hydrate: an error removes the server nodes and the boundary renders again', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'server'], ['i', null, 'more']]]],
+  comps: [['Bad', fc(h('p', null, 'client'), [if_(not(g('ok')), [throw_(err('no'))])])],
+    ['B', cls({ componentDidCatch: m(U, [do_(gset('ok', true)), do_(setState(o({ e: 1 })))], { ps: ['e'] }), render: m(h(C('Bad'), null)) }, { ctor: [pset(self, 'state', o({}))] })]],
+  steps: [hydrate(h(C('B'), null)), dom(), flush, dom()],
+});
+core('render: replaceNode with a component that suspends', {
+  dom: [['root', ['div', [['id', 'root']], ['p', null, 'old'], ['b', null, 'keep']]]],
+  promises: [{ n: 'p' }],
+  comps: [['S', fc(h('p', null, 'new'), [if_(not(g('ready')), [throw_(promise('p'))])])],
+    ['B', cls({ componentDidCatch: m(U, undefined, { ps: ['e'] }), render: m(h(C('S'), null)) }, { ctor: [keep('b')] })]],
+  steps: [render(h(C('B'), null), 'root', node('root', 0)), dom(), vdump(get(container('root'), '__k')), doo(gset('ready', true)), doo(mcall(g('b'), 'forceUpdate')), flush, dom()],
+});
+core('hydrate: a suspended component is rendered again from its server node, past comments', {
+  dom: [['root', ['div', [['id', 'root']], { '#comment': 'a' }, { '#comment': 'b' }, ['p', null, 'server'], ['u', null]]]],
+  promises: [{ n: 'p' }],
+  comps: [['S', cls({ render: m(h('p', null, 'server'), [if_(not(g('ready')), [throw_(promise('p'))])]) }, { ctor: [keep('s')] })],
+    ['B', cls({ componentDidCatch: m(U, undefined, { ps: ['e'] }), render: m(arr(h(C('S'), null), h('u', null))) })]],
+  steps: [hydrate(h(C('B'), null)), vdump(get(g('s'), '__v')), doo(gset('ready', true)), doo(mcall(g('s'), 'forceUpdate')), flush, dom(), vdump(get(g('s'), '__v'))],
+});
+core('hydrate: an element without child nodes, and children the server did not send', {
+  dom: [['root', ['div', [['id', 'root']], ['ul', null], ['p', null]]]],
+  comps: [['Nothing', fc(null)]],
+  steps: [hydrate(arr(h('ul', null, h(C('Nothing'), null), h('li', null, 'a')), h('p', null))), dom()],
+});
+core('context: a legacy context entry under a context id is used as its provider', {
+  ctxs: [['c', { default: 'default' }]],
+  comps: [['Legacy', cls({ getChildContext: m(o({ __cC0: o({ props: o({ value: 'from legacy' }), sub: fn(['c'], U, [log_(typeOf(v('c')), 'sub called with')]) }) })), render: m(arr(h(C('Kid'), null), h(consumer('c'), null, fn(['x'], v('x'))))) })],
+    ['Kid', cls({ render: m(cat('kid:', str(get(self, 'context')))) }, { statics: { contextType: 'c' } })],
+    ['Broken', cls({ getChildContext: m(o({ __cC0: o({ props: o({ value: 1 }) }) })), render: m(h(C('Kid'), null)) })]],
+  steps: [render(h(C('Legacy'), null)), render(h(C('Broken'), null))],
+});
+core('context: a class consumer keeps its own componentWillUnmount, and a provider after its unmount', {
+  ctxs: [['c', { default: 'd' }]],
+  comps: [['K', cls({ componentWillUnmount: m(), render: m(str(get(self, 'context'))) }, { statics: { contextType: 'c' }, ctor: [keep('k')] })],
+    ['Peek', cls({ render: m(null, [do_(gset('prov', get(get(self, 'context'), '__cC0')))]) })]],
+  steps: [
+    render(h(ctx('c'), op(['value', 'v']), h(C('K'), null), h(C('Peek'), null))), logs(typeOf(get(g('prov'), 'sub'))),
+    doo(mcall(g('prov'), 'sub', g('k'))), render(h(ctx('c'), op(['value', 'w']), h(C('K'), null), h(C('Peek'), null))), flush,
+    render(null), doo(mcall(g('prov'), 'shouldComponentUpdate', o({ value: 'x' }))), doo(mcall(g('prov'), 'sub', g('k'))), doo(mcall(g('prov'), 'shouldComponentUpdate', o({ value: 'w' }))),
+  ],
+});
+core('errors: getDerivedStateFromError on a function component', {
+  comps: [['Boom', boom('inner')], ['F', fc(cond(get(get(self, 'state'), 'failed'), 'function boundary', h(C('Boom'), null)))]],
+  steps: [doo(psetx(C('F'), 'getDerivedStateFromError', fn(['e'], o({ failed: get(v('e'), 'message') })))), render(h(C('F'), null)), flush, dom()],
+});
+core('options: a catchError that swallows, and none at all', {
+  comps: [['Boom', boom('x')], ['K', cls({ componentDidMount: m(U, [throw_(err('mount'))]), render: m('k') })]],
+  steps: [
+    doo(gset('old', api('getOption', 'catchError'))), doo(api('setOption', 'catchError', fn(['e', 'vn', 'old', 'info'], U, [log_(v('e'), 'swallowed'), log_(v('old'), 'old vnode'), log_(v('info'), 'info')]))),
+    render(h('div', null, h(C('Boom'), null), 'after')), dom(), render(h(C('K'), null)),
+    doo(api('setOption', 'catchError', U)), render(h('div', null, h(C('Boom'), null))), render(h('p', null, 'still works')),
+  ],
+});
+core('options: commit and root receive the tree, and a root that throws stops the render', {
+  comps: [['K', cls({ componentDidMount: m(), render: m('k') })]],
+  steps: [
+    doo(api('setOption', 'commit', fn(['root', 'queue'], U, [log_(get(v('root'), 'type'), 'commit root'), log_(v('queue'), 'queue')]))),
+    doo(api('setOption', 'root', fn(['vn', 'parent'], U, [log_(v('vn'), 'root vnode'), log_(v('parent'), 'parent'), if_(eq(v('vn'), 'stop'), [throw_(err('stopped'))])]))),
+    render(h(C('K'), null)), render('stop'), dom(),
+  ],
+});
+core('fragments: a component returning a keyless fragment of a used vnode and of plain objects', {
+  comps: [['F', fc(h(frag, null, P('kid')))], ['Keyed', fc(h(frag, op(['key', 'k']), P('kid')))]],
+  steps: [
+    doo(gset('used', h('i', null, 'used'))), render(h('div', null, g('used'))), doo(gset('obj', o({ a: 1 }))),
+    render(h('div', null, h(C('F'), op(['kid', g('used')])), h(C('F'), op(['kid', g('obj')])), h(C('F'), op(['kid', arr('x', g('obj'), arr(g('used')))])))), logs(g('obj')), logs(has(g('obj'), '__')), dom(),
+    render(h('div', null, h(C('Keyed'), op(['kid', g('obj')])))), logs(has(g('obj'), '__')), logs(get(g('obj'), '__b')), logs(get(g('obj'), '__i')), logs(get(g('obj'), '__u')),
+  ],
+});
+core('render: into a document fragment, which has no namespace', {
+  dom: [['root', ['div', null, ['template', null]]]],
+  steps: [doo(gset('frag', get(node('root', 0), 'content'))), logs(get(g('frag'), 'namespaceURI')), doo(api('render', h('p', null, 'in fragment', h('svg', null, h('g', null))), g('frag'))), dom(), doo(api('render', null, g('frag'))), dom()],
+});
+core('children: a vnode with a ref used twice', {
+  steps: [
+    doo(gset('f', fn(['el'], U, [log_(v('el'), 'ref')]))), doo(gset('r', h('i', op(['ref', g('f')])))), doo(gset('n', h('b', op(['ref', null])))),
+    render(h('div', null, g('r'), g('n'))), render(h('div', null, g('r'), g('n'), g('r'))), render(h('div', null, g('n'))),
+  ],
+});
+core('isValidElement: other values', {
+  comps: [['K', cls({ render: m('k') }, { ctor: [keep('k')] })]],
+  steps: [
+    show(api('isValidElement', true)), show(api('isValidElement', false)), show(api('isValidElement', sym('s'))), show(api('isValidElement', big('1'))), show(api('isValidElement', num('NaN'))),
+    render(h(C('K'), null)), show(api('isValidElement', g('k'))), show(api('isValidElement', container('root'))), show(api('isValidElement', C('K'))), show(api('isValidElement', api('createRef'))),
+    show(api('isValidElement', get(container('root'), '__k'))), show(api('isValidElement', '')), show(api('isValidElement', 0)),
+  ],
+});
+core('props: names with astral characters', { steps: [
+  render(h('div', op(['a😀b-c', false], ['😀', 'x'], ['o😀n', 'y'], ['data😀', false]))),
+  render(h('div', op(['a😀b-c', true]))),
+] });
+core('events: the listeners object, and a handler that is gone when the event arrives', {
+  steps: [
+    render(h('div', op(['onClick', say('outer')]), h('button', op(['onClick', say('inner')], ['onClickCapture', say('capture')]), 'b'))),
+    logs(get(node('root', 0), 'l')), logs(has(get(node('root', 0, 0), 'l'), 'clicktrue')), logs(has(get(node('root', 0, 0), 'l'), 'keydownfalse')),
+    doo(psetx(get(node('root', 0), 'l'), 'clickfalse', U)), dispatch(node('root', 0, 0), 'click'), dispatch(node('root', 0), 'click'),
+    doo(psetx(node('root', 0, 0), 'l', null)), dispatch(node('root', 0, 0), 'click'),
+  ],
+});
+core('context: Consumer, Provider and toChildArray results as values', {
+  ctxs: [['c', { default: 1 }]],
+  steps: [
+    logs(get(consumer('c'), 'name')), logs(get(ctx('c'), 'name')), logs(typeOf(ctx('c'))), logs(get(consumer('c'), 'displayName')), logs(get(get(ctx('c'), 'Consumer'), 'defaultProps')),
+    logs(api('toChildArray', arr(arr(arr()), arr(null, arr(false, 'x'))))), logs(len(api('toChildArray', h('i', null)))),
+  ],
+});
+core('children: a DOM node is not a vnode', {
+  dom: [['root', ['div', null]], ['other', ['p', null, 'x']]],
+  steps: [render(h('div', null, container('other'), 'text')), dom(), logs(get(container('other'), '__b')), render(h('div', null, 'text', container('other'))), dom(), render(h('div', null, container('other'))), dom('root'), dom('other')],
+});
+
 process.stdout.write(JSON.stringify({ cases }, null, 1) + '\n');

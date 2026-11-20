@@ -472,6 +472,10 @@ func (c *Component) Get(name string) any {
 	if v, ok := c.Own[name]; ok {
 		return v
 	}
+	if name == "isReactComponent" && ComponentPrototype.IsReactComponent != nil {
+		// Component.prototype.isReactComponent, which preact/compat sets: every instance inherits it
+		return ComponentPrototype.IsReactComponent
+	}
 	return jsvalue.Undefined{}
 }
 
@@ -483,11 +487,19 @@ func argAt(args []any, i int) any {
 	return jsvalue.Undefined{}
 }
 
-// callThis calls fn with this as `this` (fn.call(this, ...args)).
-func callThis(fn any, this *Component, args ...any) any { return callFunction(fn, this, args...) }
+// callOwn calls a value assigned as a method of an instance, with the instance as `this`; expr is the call as
+// preact's dist build writes it, for V8's TypeError when the value is not a function.
+func callOwn(value any, this *Component, expr string, args ...any) any {
+	if !js.IsFunction(value) {
+		panic(js.NotAFunction(expr))
+	}
+	return callFunction(value, this, args...)
+}
 
 // Set is the assignment c[name] = value: the instance's properties, its lifecycle methods (a function value is
-// called with the instance as `this`; null or undefined removes the method) and any other own property.
+// called with the instance as `this`; null or undefined removes the method, and so does a falsy
+// componentWillUnmount, which preact tests for truth; any other value throws where preact calls it) and any other
+// own property.
 func (c *Component) Set(name string, value any) {
 	none := jsvalue.IsNullish(value)
 	switch name {
@@ -504,17 +516,26 @@ func (c *Component) Set(name string, value any) {
 	case "render":
 		c.Render = nil
 		if !none {
-			c.Render = func(props, state, context any) any { return callThis(value, c, props, state, context) }
+			c.Render = func(props, state, context any) any { return callOwn(value, c, "h.render", props, state, context) }
 		}
 	case "getChildContext":
 		c.GetChildContext = nil
 		if !none {
-			c.GetChildContext = func() any { return callThis(value, c) }
+			c.GetChildContext = func() any { return callOwn(value, c, "h.getChildContext") }
 		}
 	case "componentWillMount", "componentDidMount", "componentWillUnmount", "UNSAFE_componentWillMount":
+		// the calls: h.componentWillMount(), the commit's n.call(t) for componentDidMount, r.componentWillUnmount()
+		expr := "h.componentWillMount"
+		switch name {
+		case "componentDidMount":
+			expr = "n.call"
+		case "componentWillUnmount":
+			expr = "r.componentWillUnmount"
+			none = !js.Truthy(value)
+		}
 		var f func()
 		if !none {
-			f = func() { callThis(value, c) }
+			f = func() { callOwn(value, c, expr) }
 		}
 		switch name {
 		case "componentWillMount":
@@ -529,7 +550,9 @@ func (c *Component) Set(name string, value any) {
 	case "componentWillReceiveProps", "UNSAFE_componentWillReceiveProps":
 		var f func(nextProps, nextContext any)
 		if !none {
-			f = func(nextProps, nextContext any) { callThis(value, c, nextProps, nextContext) }
+			f = func(nextProps, nextContext any) {
+				callOwn(value, c, "h.componentWillReceiveProps", nextProps, nextContext)
+			}
 		}
 		if name == "componentWillReceiveProps" {
 			c.ComponentWillReceiveProps = f
@@ -539,12 +562,12 @@ func (c *Component) Set(name string, value any) {
 	case "shouldComponentUpdate":
 		c.ShouldComponentUpdate = nil
 		if !none {
-			c.ShouldComponentUpdate = func(p, s, x any) any { return callThis(value, c, p, s, x) }
+			c.ShouldComponentUpdate = func(p, s, x any) any { return callOwn(value, c, "h.shouldComponentUpdate", p, s, x) }
 		}
 	case "componentWillUpdate", "UNSAFE_componentWillUpdate":
 		var f func(p, s, x any)
 		if !none {
-			f = func(p, s, x any) { callThis(value, c, p, s, x) }
+			f = func(p, s, x any) { callOwn(value, c, "h.componentWillUpdate", p, s, x) }
 		}
 		if name == "componentWillUpdate" {
 			c.ComponentWillUpdate = f
@@ -554,17 +577,17 @@ func (c *Component) Set(name string, value any) {
 	case "getSnapshotBeforeUpdate":
 		c.GetSnapshotBeforeUpdate = nil
 		if !none {
-			c.GetSnapshotBeforeUpdate = func(p, s any) any { return callThis(value, c, p, s) }
+			c.GetSnapshotBeforeUpdate = func(p, s any) any { return callOwn(value, c, "h.getSnapshotBeforeUpdate", p, s) }
 		}
 	case "componentDidUpdate":
 		c.ComponentDidUpdate = nil
 		if !none {
-			c.ComponentDidUpdate = func(p, s, snapshot any) { callThis(value, c, p, s, snapshot) }
+			c.ComponentDidUpdate = func(p, s, snapshot any) { callOwn(value, c, "h.componentDidUpdate", p, s, snapshot) }
 		}
 	case "componentDidCatch":
 		c.ComponentDidCatch = nil
 		if !none {
-			c.ComponentDidCatch = func(err, info any) { callThis(value, c, err, info) }
+			c.ComponentDidCatch = func(err, info any) { callOwn(value, c, "r.componentDidCatch", err, info) }
 		}
 	default:
 		if c.Own == nil {

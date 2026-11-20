@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsnum"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 	"github.com/gav4you/npmgo/pkgs/preact"
@@ -147,7 +148,8 @@ func (d *DOM) lid(l *preact.Listener) string {
 	return id
 }
 
-var validNameRe = regexp.MustCompile(`^[A-Za-z_:\x{0080}-\x{FFFF}][A-Za-z0-9_:.\-\x{0080}-\x{FFFF}]*$`)
+// The JavaScript twin's expression has no u flag: it sees an astral character as two surrogates, both in range.
+var validNameRe = regexp.MustCompile(`^[A-Za-z_:\x{0080}-\x{10FFFF}][A-Za-z0-9_:.\-\x{0080}-\x{10FFFF}]*$`)
 
 func validName(s string) bool { return validNameRe.MatchString(s) }
 
@@ -1355,8 +1357,8 @@ func (doc *Document) CreateElementNS(ns, name, options any) preact.Node {
 	d := doc.dom
 	nm := d.str(name)
 	line := "create #" + strconv.Itoa(d.nextID) + " " + nm + " in " + d.enc(ns)
-	if o, ok := options.(*jsvalue.Object); ok && o != nil && o.Has("is") {
-		line += " is " + d.enc(o.Get("is"))
+	if js.IsObject(options) && !js.IsFunction(options) && js.Has(options, "is") {
+		line += " is " + d.enc(js.Get(options, "is"))
 	}
 	if !validName(nm) {
 		d.rec(line + " (throws)")

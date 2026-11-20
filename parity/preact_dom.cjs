@@ -442,6 +442,7 @@ function makeDOM(schema, rec, enc) {
         return undefined;
       }
       if (name === 'toString') return () => `[object ${nodeClass(n)}]`;
+      if (name === 'constructor') return Object; // a real node has a constructor: preact does not take it for a vnode
       const v = getProp(n, name);
       if (RECORDED_GETS.has(name) && n.kind !== 'document' && !n.expando.has(name)) rec(`${ref(n)}.${name} -> ${enc(v)}`);
       return v;

@@ -93,7 +93,8 @@ func diff(
 					c = newType.(*Class).New(newProps, componentContext)
 					newVNode.Component = c
 				} else {
-					c = &Component{Props: newProps, Context: componentContext}
+					// new BaseComponent(props, context): state and _nextState are undefined
+					c = &Component{Props: newProps, Context: componentContext, State: jsvalue.Undefined{}, NextState: jsvalue.Undefined{}}
 					newVNode.Component = c
 					c.Constructor = newType
 					c.Render = doRender(c)

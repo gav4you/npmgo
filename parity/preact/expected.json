@@ -6525,6 +6525,471 @@
     "end t=0",
     "dom root: <div id=\"root\"></div>"
    ]
+  },
+  {
+   "name": "core: suspend: a component that suspended before it rendered bails out with no children to adopt",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "new S {\"n\":undefined}",
+    "S.render({\"n\":undefined}, {}, {})",
+    "B.componentDidCatch(Promise, {})",
+    "B.render({}, {\"n\":1}, {})",
+    "S.shouldComponentUpdate({\"n\":1}, {}, {})",
+    "unhandledRejection TypeError(Cannot read properties of undefined (reading 'some'))",
+    "log \"end\"",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: setState: a callback runs although shouldComponentUpdate bails out",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "text #4 \"0\"",
+    "#3.insertBefore(#4, null)",
+    "K.shouldComponentUpdate({}, {\"n\":1}, {})",
+    "log callback state {\"n\":1}",
+    "log {\"n\":1}",
+    "dom root: <div id=\"root\">0</div>",
+    "end t=0",
+    "dom root: <div id=\"root\">0</div>"
+   ]
+  },
+  {
+   "name": "core: lifecycle: componentDidUpdate and render that are no longer functions",
+   "trace": [
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #4 \"k\"",
+    "#3.insertBefore(#4, null)",
+    "K.render({\"drop\":true}, {}, {})",
+    "throws TypeError(h.componentDidUpdate is not a function)",
+    "#3.removeChild(#4)",
+    "new R {}",
+    "throws TypeError(h.render is not a function)",
+    "new R2 {}",
+    "throws TypeError(h.render is not a function)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: setState and forceUpdate: callbacks that are not functions fail at commit",
+   "trace": [
+    "new K {}",
+    "K.render({}, {\"n\":0}, {})",
+    "create #4 b in \"http://www.w3.org/1999/xhtml\"",
+    "text #5 \"0\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "K.render({}, {\"n\":0}, {})",
+    "unhandledRejection TypeError(n.call is not a function)",
+    "dom root: <div id=\"root\"><b>0</b></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><b>0</b></div>"
+   ]
+  },
+  {
+   "name": "core: hydrate: a component that throws into an empty container",
+   "trace": [
+    "render Boom {}",
+    "throws TypeError(Cannot read properties of null (reading 'length'))",
+    "render Susp {}",
+    "throws TypeError(Cannot read properties of null (reading 'length'))",
+    "dom root: <div></div>",
+    "dom two: <div></div>",
+    "end t=0",
+    "dom root: <div></div>",
+    "dom two: <div></div>"
+   ]
+  },
+  {
+   "name": "core: hydrate: an error removes the server nodes and the boundary renders again",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render Bad {}",
+    "#3.removeChild(#6)",
+    "#3.removeChild(#4)",
+    "B.componentDidCatch(Error(no), {})",
+    "dom root: <div id=\"root\"></div>",
+    "B.render({}, {\"e\":1}, {})",
+    "render Bad {}",
+    "create #8 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #9 \"client\"",
+    "#8.insertBefore(#9, null)",
+    "#3.insertBefore(#8, null)",
+    "dom root: <div id=\"root\"><p>client</p></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>client</p></div>"
+   ]
+  },
+  {
+   "name": "core: render: replaceNode with a component that suspends",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "render S {}",
+    "B.componentDidCatch(Promise, {})",
+    "throws thrown Promise",
+    "dom root: <div id=\"root\"><p>old</p><b>keep</b></div>",
+    "vdump undefined",
+    "B.render({}, {}, {})",
+    "render S {}",
+    "#4 has setAttribute: true",
+    "#5 has setAttribute: false",
+    "#5.data = \"new\"",
+    "dom root: <div id=\"root\"><p>new</p><b>keep</b></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>new</p><b>keep</b></div>"
+   ]
+  },
+  {
+   "name": "core: hydrate: a suspended component is rendered again from its server node, past comments",
+   "trace": [
+    "new B {}",
+    "B.render({}, {}, {})",
+    "new S {}",
+    "S.render({}, {}, {})",
+    "B.componentDidCatch(Promise, {})",
+    "throws thrown Promise",
+    "vdump {V(S {}) depth=2 index=0 flags=160 original=null dom=#6 children=null}",
+    "S.render({}, {}, {})",
+    "#6 has setAttribute: true",
+    "#7 has setAttribute: false",
+    "#7.data -> \"server\"",
+    "dom root: <div id=\"root\"><!--a--><!--b--><p>server</p><u></u></div>",
+    "vdump {V(S {}) depth=2 index=0 flags=0 original=null dom=#6 children=[{V(\"p\" {\"children\":\"server\"}) depth=3 index=0 flags=0 original=5 dom=#6 children=[{V(#text key=null ref=null \"server\") depth=4 index=0 flags=0 original=6 dom=#7 children=null}]}]}",
+    "end t=0",
+    "dom root: <div id=\"root\"><!--a--><!--b--><p>server</p><u></u></div>"
+   ]
+  },
+  {
+   "name": "core: hydrate: an element without child nodes, and children the server did not send",
+   "trace": [
+    "#4 has setAttribute: true",
+    "render Nothing {}",
+    "create #6 li in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"a\"",
+    "#6.insertBefore(#7, null)",
+    "#4.insertBefore(#6, null)",
+    "#5 has setAttribute: true",
+    "dom root: <div id=\"root\"><ul><li>a</li></ul><p></p></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"><ul><li>a</li></ul><p></p></div>"
+   ]
+  },
+  {
+   "name": "core: context: a legacy context entry under a context id is used as its provider",
+   "trace": [
+    "new Legacy {}",
+    "Legacy.render({}, {}, {})",
+    "Legacy.getChildContext()",
+    "new Kid {}",
+    "log sub called with \"object\"",
+    "Kid.render({}, {}, \"from legacy\")",
+    "text #4 \"kid:from legacy\"",
+    "#3.insertBefore(#4, null)",
+    "log sub called with \"object\"",
+    "text #5 \"from legacy\"",
+    "#3.insertBefore(#5, null)",
+    "#3.removeChild(#4)",
+    "#3.removeChild(#5)",
+    "new Broken {}",
+    "Broken.render({}, {}, {})",
+    "Broken.getChildContext()",
+    "new Kid {}",
+    "throws TypeError($.sub is not a function)",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: context: a class consumer keeps its own componentWillUnmount, and a provider after its unmount",
+   "trace": [
+    "new K {}",
+    "K.render({}, {}, \"v\")",
+    "text #4 \"v\"",
+    "#3.insertBefore(#4, null)",
+    "new Peek {}",
+    "Peek.render({}, {}, {\"__cC0\":C(Provider:c)})",
+    "log \"function\"",
+    "K.render({}, {}, \"w\")",
+    "#4.data = \"w\"",
+    "Peek.render({}, {}, {\"__cC0\":C(Provider:c)})",
+    "K.componentWillUnmount()",
+    "#3.removeChild(#4)",
+    "throws TypeError(Cannot read properties of null (reading 'forEach'))",
+    "throws TypeError(Cannot read properties of null (reading 'add'))",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: errors: getDerivedStateFromError on a function component",
+   "trace": [
+    "render F {}",
+    "render Boom {}",
+    "render F {}",
+    "unhandledRejection TypeError(Cannot read properties of undefined (reading 'failed'))",
+    "dom root: <div id=\"root\"></div>",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: options: a catchError that swallows, and none at all",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Boom {}",
+    "log swallowed Error(x)",
+    "log old vnode {}",
+    "log info undefined",
+    "text #5 \"after\"",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "dom root: <div id=\"root\"><div>after</div></div>",
+    "#3.removeChild(#4)",
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #6 \"k\"",
+    "#3.insertBefore(#6, null)",
+    "K.componentDidMount()",
+    "log swallowed Error(mount)",
+    "log old vnode undefined",
+    "log info undefined",
+    "#3.removeChild(#6)",
+    "create #7 div in \"http://www.w3.org/1999/xhtml\"",
+    "render Boom {}",
+    "throws TypeError(l.__e is not a function)",
+    "create #8 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #9 \"still works\"",
+    "#8.insertBefore(#9, null)",
+    "#3.insertBefore(#8, null)",
+    "end t=0",
+    "dom root: <div id=\"root\"><p>still works</p></div>"
+   ]
+  },
+  {
+   "name": "core: options: commit and root receive the tree, and a root that throws stops the render",
+   "trace": [
+    "log root vnode V(K {})",
+    "log parent #3",
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #4 \"k\"",
+    "#3.insertBefore(#4, null)",
+    "log commit root Fragment",
+    "log queue [C(K)]",
+    "K.componentDidMount()",
+    "log root vnode \"stop\"",
+    "log parent #3",
+    "throws Error(stopped)",
+    "dom root: <div id=\"root\">k</div>",
+    "end t=0",
+    "dom root: <div id=\"root\">k</div>"
+   ]
+  },
+  {
+   "name": "core: fragments: a component returning a keyless fragment of a used vnode and of plain objects",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #6 \"used\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "#4.removeChild(#5)",
+    "render F {\"kid\":V(\"i\" {\"children\":\"used\"})}",
+    "create #7 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #8 \"used\"",
+    "#7.insertBefore(#8, null)",
+    "#4.insertBefore(#7, null)",
+    "render F {\"kid\":{\"a\":1}}",
+    "render F {\"kid\":[\"x\",{\"a\":1},[V(\"i\" {\"children\":\"used\"})]]}",
+    "text #9 \"x\"",
+    "#4.insertBefore(#9, null)",
+    "create #10 i in \"http://www.w3.org/1999/xhtml\"",
+    "text #11 \"used\"",
+    "#10.insertBefore(#11, null)",
+    "#4.insertBefore(#10, null)",
+    "log {\"a\":1}",
+    "log false",
+    "dom root: <div id=\"root\"><div><i>used</i>x<i>used</i></div></div>",
+    "#4.removeChild(#7)",
+    "#4.removeChild(#9)",
+    "#4.removeChild(#10)",
+    "render Keyed {\"kid\":{\"a\":1}}",
+    "log true",
+    "log 4",
+    "log 0",
+    "log 0",
+    "end t=0",
+    "dom root: <div id=\"root\"><div></div></div>"
+   ]
+  },
+  {
+   "name": "core: render: into a document fragment, which has no namespace",
+   "trace": [
+    "log undefined",
+    "create #6 p in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"in fragment\"",
+    "#6.insertBefore(#7, null)",
+    "create #8 svg in \"http://www.w3.org/2000/svg\"",
+    "create #9 g in \"http://www.w3.org/2000/svg\"",
+    "#8.insertBefore(#9, null)",
+    "#6.insertBefore(#8, null)",
+    "#5.insertBefore(#6, null)",
+    "dom root: <div><template>{content:<p>in fragment<svg><g></g></svg></p>}</template></div>",
+    "#5.removeChild(#6)",
+    "dom root: <div><template></template></div>",
+    "end t=0",
+    "dom root: <div><template></template></div>"
+   ]
+  },
+  {
+   "name": "core: children: a vnode with a ref used twice",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "create #5 i in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#5, null)",
+    "create #6 b in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#6, null)",
+    "#3.insertBefore(#4, null)",
+    "log ref #5",
+    "create #7 i in \"http://www.w3.org/1999/xhtml\"",
+    "#4.insertBefore(#7, null)",
+    "log ref #7",
+    "log ref null",
+    "#4.removeChild(#5)",
+    "log ref null",
+    "#4.removeChild(#7)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><b></b></div></div>"
+   ]
+  },
+  {
+   "name": "core: isValidElement: other values",
+   "trace": [
+    "log false",
+    "log false",
+    "log false",
+    "log false",
+    "log false",
+    "new K {}",
+    "K.render({}, {}, {})",
+    "text #4 \"k\"",
+    "#3.insertBefore(#4, null)",
+    "log false",
+    "log false",
+    "log false",
+    "log false",
+    "log true",
+    "log false",
+    "log false",
+    "end t=0",
+    "dom root: <div id=\"root\">k</div>"
+   ]
+  },
+  {
+   "name": "core: props: names with astral characters",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has a😀b-c: false",
+    "#4.setAttribute(\"a😀b-c\", false)",
+    "#4 has 😀: false",
+    "#4.setAttribute(\"😀\", \"x\")",
+    "#4 has o😀n: false",
+    "#4.setAttribute(\"o😀n\", \"y\")",
+    "#4 has data😀: false",
+    "#4.removeAttribute(\"data😀\")",
+    "#3.insertBefore(#4, null)",
+    "#4 has 😀: false",
+    "#4.removeAttribute(\"😀\")",
+    "#4 has o😀n: false",
+    "#4.removeAttribute(\"o😀n\")",
+    "#4 has data😀: false",
+    "#4.removeAttribute(\"data😀\")",
+    "#4 has a😀b-c: false",
+    "#4.setAttribute(\"a😀b-c\", true)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div a😀b-c=\"true\"></div></div>"
+   ]
+  },
+  {
+   "name": "core: events: the listeners object, and a handler that is gone when the event arrives",
+   "trace": [
+    "create #4 div in \"http://www.w3.org/1999/xhtml\"",
+    "#4 has onclick: true",
+    "#4.addEventListener(\"click\", L1, false)",
+    "create #5 button in \"http://www.w3.org/1999/xhtml\"",
+    "#5 has onclick: true",
+    "#5.addEventListener(\"click\", L1, false)",
+    "#5 has onclick: true",
+    "#5.addEventListener(\"click\", L2, true)",
+    "text #6 \"b\"",
+    "#5.insertBefore(#6, null)",
+    "#4.insertBefore(#5, null)",
+    "#3.insertBefore(#4, null)",
+    "log {\"clickfalse\":fn:}",
+    "log true",
+    "log false",
+    "dispatch click on #5",
+    "#5 handles click (capture) with L2",
+    "event.u = 0",
+    "log \"capture click phase 2\"",
+    "#5 handles click with L1",
+    "log \"inner click phase 2\"",
+    "#4 handles click with L1",
+    "listener throws TypeError(Cannot read properties of undefined (reading 't'))",
+    "dispatch click on #4",
+    "#4 handles click with L1",
+    "event.u = 1",
+    "listener throws TypeError(u is not a function)",
+    "dispatch click on #5",
+    "#5 handles click (capture) with L2",
+    "#5 handles click with L1",
+    "#4 handles click with L1",
+    "event.u = 2",
+    "listener throws TypeError(u is not a function)",
+    "end t=0",
+    "dom root: <div id=\"root\"><div><button>b</button></div></div>"
+   ]
+  },
+  {
+   "name": "core: context: Consumer, Provider and toChildArray results as values",
+   "trace": [
+    "log \"\"",
+    "log \"l\"",
+    "log \"function\"",
+    "log undefined",
+    "log undefined",
+    "log [\"x\"]",
+    "log 1",
+    "end t=0",
+    "dom root: <div id=\"root\"></div>"
+   ]
+  },
+  {
+   "name": "core: children: a DOM node is not a vnode",
+   "trace": [
+    "create #6 div in \"http://www.w3.org/1999/xhtml\"",
+    "text #7 \"text\"",
+    "#6.insertBefore(#7, null)",
+    "#3.insertBefore(#6, null)",
+    "dom root: <div><div>text</div></div>",
+    "log 2",
+    "text #8 \"text\"",
+    "#6.insertBefore(#8, #7)",
+    "dom root: <div><div>texttext</div></div>",
+    "dom root: <div><div>texttext</div></div>",
+    "dom other: <p>x</p>",
+    "end t=0",
+    "dom root: <div><div>texttext</div></div>",
+    "dom other: <p>x</p>"
+   ]
   }
  ]
 }

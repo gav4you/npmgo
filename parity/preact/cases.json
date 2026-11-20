@@ -41052,6 +41052,3469 @@
      }
     }
    ]
+  },
+  {
+   "name": "core: suspend: a component that suspended before it rendered bails out with no children to adopt",
+   "config": "core",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": false
+        }
+       ],
+       [
+        "render",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "not",
+            "v": {
+             "$": "g",
+             "n": "ready"
+            }
+           },
+           "then": [
+            {
+             "throw": {
+              "$": "promise",
+              "n": "p"
+             }
+            }
+           ]
+          }
+         ],
+         "ret": "ok"
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "n",
+                {
+                 "$": "add",
+                 "a": {
+                  "$": "or",
+                  "a": {
+                   "$": "get",
+                   "o": {
+                    "$": "get",
+                    "o": {
+                     "$": "this"
+                    },
+                    "k": "state"
+                   },
+                   "k": "n"
+                  },
+                  "b": 0
+                 },
+                 "b": 1
+                }
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cond",
+          "c": {
+           "$": "gt",
+           "a": {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "state"
+            },
+            "k": "n"
+           },
+           "b": 1
+          },
+          "t": "gave up",
+          "f": {
+           "$": "h",
+           "t": {
+            "$": "comp",
+            "n": "S"
+           },
+           "p": {
+            "$": "obj",
+            "p": [
+             [
+              "n",
+              {
+               "$": "get",
+               "o": {
+                "$": "get",
+                "o": {
+                 "$": "this"
+                },
+                "k": "state"
+               },
+               "k": "n"
+              }
+             ]
+            ]
+           },
+           "c": []
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "flush": true
+    },
+    {
+     "log": "end"
+    }
+   ]
+  },
+  {
+   "name": "core: setState: a callback runs although shouldComponentUpdate bails out",
+   "config": "core",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "shouldComponentUpdate",
+        {
+         "ret": false
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "str",
+          "v": {
+           "$": "get",
+           "o": {
+            "$": "get",
+            "o": {
+             "$": "this"
+            },
+            "k": "state"
+           },
+           "k": "n"
+          }
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "k",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "n",
+          1
+         ]
+        ]
+       },
+       {
+        "$": "fn",
+        "ps": [],
+        "body": [
+         {
+          "log": {
+           "$": "get",
+           "o": {
+            "$": "this"
+           },
+           "k": "state"
+          },
+          "label": "callback state"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "k"
+      },
+      "k": "state"
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: lifecycle: componentDidUpdate and render that are no longer functions",
+   "config": "core",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidUpdate",
+        {}
+       ],
+       [
+        "render",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "get",
+            "o": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "props"
+            },
+            "k": "drop"
+           },
+           "then": [
+            {
+             "pset": [
+              {
+               "$": "this"
+              },
+              "componentDidUpdate"
+             ],
+             "v": null
+            }
+           ]
+          }
+         ],
+         "ret": "k"
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "R",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "r"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "render"
+        ],
+        "v": null
+       }
+      ]
+     }
+    ],
+    [
+     "R2",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "r2"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "render"
+        ],
+        "v": 5
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "drop",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "R"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "R2"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: setState and forceUpdate: callbacks that are not functions fail at commit",
+   "config": "core",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": "b",
+          "p": null,
+          "c": [
+           {
+            "$": "str",
+            "v": {
+             "$": "get",
+             "o": {
+              "$": "get",
+              "o": {
+               "$": "this"
+              },
+              "k": "state"
+             },
+             "k": "n"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": [
+          [
+           "n",
+           0
+          ]
+         ]
+        }
+       },
+       {
+        "do": {
+         "$": "gset",
+         "n": "K",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "K"
+      },
+      "m": "forceUpdate",
+      "a": [
+       "not a function"
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "K"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "n",
+          1
+         ]
+        ]
+       },
+       5
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "K"
+      },
+      "m": "setState",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "n",
+          2
+         ]
+        ]
+       },
+       0
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: hydrate: a component that throws into an empty container",
+   "config": "core",
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "two",
+     [
+      "div",
+      null
+     ]
+    ]
+   ],
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "hydration failed"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "Susp",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "promise",
+         "n": "p"
+        }
+       }
+      ],
+      "ret": "s"
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Boom"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Susp"
+      },
+      "p": null,
+      "c": []
+     },
+     "into": "two"
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dom": "two"
+    }
+   ]
+  },
+  {
+   "name": "core: hydrate: an error removes the server nodes and the boundary renders again",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "p",
+       null,
+       "server"
+      ],
+      [
+       "i",
+       null,
+       "more"
+      ]
+     ]
+    ]
+   ],
+   "comps": [
+    [
+     "Bad",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ok"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "error",
+           "m": "no"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        "client"
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "gset",
+            "n": "ok",
+            "v": true
+           }
+          },
+          {
+           "do": {
+            "$": "mcall",
+            "o": {
+             "$": "this"
+            },
+            "m": "setState",
+            "a": [
+             {
+              "$": "obj",
+              "p": [
+               [
+                "e",
+                1
+               ]
+              ]
+             }
+            ]
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Bad"
+          },
+          "p": null,
+          "c": []
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "pset": [
+         {
+          "$": "this"
+         },
+         "state"
+        ],
+        "v": {
+         "$": "obj",
+         "p": []
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: render: replaceNode with a component that suspends",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "p",
+       null,
+       "old"
+      ],
+      [
+       "b",
+       null,
+       "keep"
+      ]
+     ]
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "if": {
+         "$": "not",
+         "v": {
+          "$": "g",
+          "n": "ready"
+         }
+        },
+        "then": [
+         {
+          "throw": {
+           "$": "promise",
+           "n": "p"
+          }
+         }
+        ]
+       }
+      ],
+      "ret": {
+       "$": "h",
+       "t": "p",
+       "p": null,
+       "c": [
+        "new"
+       ]
+      }
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "S"
+          },
+          "p": null,
+          "c": []
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "b",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     },
+     "into": "root",
+     "replace": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "vdump": {
+      "$": "get",
+      "o": {
+       "$": "container",
+       "n": "root"
+      },
+      "k": "__k"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready",
+      "v": true
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "b"
+      },
+      "m": "forceUpdate",
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: hydrate: a suspended component is rendered again from its server node, past comments",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      {
+       "#comment": "a"
+      },
+      {
+       "#comment": "b"
+      },
+      [
+       "p",
+       null,
+       "server"
+      ],
+      [
+       "u",
+       null
+      ]
+     ]
+    ]
+   ],
+   "promises": [
+    {
+     "n": "p"
+    }
+   ],
+   "comps": [
+    [
+     "S",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "body": [
+          {
+           "if": {
+            "$": "not",
+            "v": {
+             "$": "g",
+             "n": "ready"
+            }
+           },
+           "then": [
+            {
+             "throw": {
+              "$": "promise",
+              "n": "p"
+             }
+            }
+           ]
+          }
+         ],
+         "ret": {
+          "$": "h",
+          "t": "p",
+          "p": null,
+          "c": [
+           "server"
+          ]
+         }
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "s",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    [
+     "B",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidCatch",
+        {
+         "ret": {
+          "$": "undef"
+         },
+         "ps": [
+          "e"
+         ]
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "arr",
+          "items": [
+           {
+            "$": "h",
+            "t": {
+             "$": "comp",
+             "n": "S"
+            },
+            "p": null,
+            "c": []
+           },
+           {
+            "$": "h",
+            "t": "u",
+            "p": null,
+            "c": []
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "B"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "vdump": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "s"
+      },
+      "k": "__v"
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "ready",
+      "v": true
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "s"
+      },
+      "m": "forceUpdate",
+      "a": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "vdump": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "s"
+      },
+      "k": "__v"
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: hydrate: an element without child nodes, and children the server did not send",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      [
+       [
+        "id",
+        "root"
+       ]
+      ],
+      [
+       "ul",
+       null
+      ],
+      [
+       "p",
+       null
+      ]
+     ]
+    ]
+   ],
+   "comps": [
+    [
+     "Nothing",
+     {
+      "kind": "fn",
+      "ret": null
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "hydrate": {
+      "$": "arr",
+      "items": [
+       {
+        "$": "h",
+        "t": "ul",
+        "p": null,
+        "c": [
+         {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Nothing"
+          },
+          "p": null,
+          "c": []
+         },
+         {
+          "$": "h",
+          "t": "li",
+          "p": null,
+          "c": [
+           "a"
+          ]
+         }
+        ]
+       },
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: context: a legacy context entry under a context id is used as its provider",
+   "config": "core",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": "default"
+     }
+    ]
+   ],
+   "comps": [
+    [
+     "Legacy",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "getChildContext",
+        {
+         "ret": {
+          "$": "obj",
+          "p": [
+           [
+            "__cC0",
+            {
+             "$": "obj",
+             "p": [
+              [
+               "props",
+               {
+                "$": "obj",
+                "p": [
+                 [
+                  "value",
+                  "from legacy"
+                 ]
+                ]
+               }
+              ],
+              [
+               "sub",
+               {
+                "$": "fn",
+                "ps": [
+                 "c"
+                ],
+                "body": [
+                 {
+                  "log": {
+                   "$": "typeof",
+                   "v": {
+                    "$": "var",
+                    "n": "c"
+                   }
+                  },
+                  "label": "sub called with"
+                 }
+                ],
+                "ret": {
+                 "$": "undef"
+                }
+               }
+              ]
+             ]
+            }
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "arr",
+          "items": [
+           {
+            "$": "h",
+            "t": {
+             "$": "comp",
+             "n": "Kid"
+            },
+            "p": null,
+            "c": []
+           },
+           {
+            "$": "h",
+            "t": {
+             "$": "consumer",
+             "n": "c"
+            },
+            "p": null,
+            "c": [
+             {
+              "$": "fn",
+              "ps": [
+               "x"
+              ],
+              "ret": {
+               "$": "var",
+               "n": "x"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        }
+       ]
+      ]
+     }
+    ],
+    [
+     "Kid",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": {
+          "$": "cat",
+          "a": [
+           "kid:",
+           {
+            "$": "str",
+            "v": {
+             "$": "get",
+             "o": {
+              "$": "this"
+             },
+             "k": "context"
+            }
+           }
+          ]
+         }
+        }
+       ]
+      ],
+      "statics": {
+       "contextType": "c"
+      }
+     }
+    ],
+    [
+     "Broken",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "getChildContext",
+        {
+         "ret": {
+          "$": "obj",
+          "p": [
+           [
+            "__cC0",
+            {
+             "$": "obj",
+             "p": [
+              [
+               "props",
+               {
+                "$": "obj",
+                "p": [
+                 [
+                  "value",
+                  1
+                 ]
+                ]
+               }
+              ]
+             ]
+            }
+           ]
+          ]
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "h",
+          "t": {
+           "$": "comp",
+           "n": "Kid"
+          },
+          "p": null,
+          "c": []
+         }
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Legacy"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "Broken"
+      },
+      "p": null,
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: context: a class consumer keeps its own componentWillUnmount, and a provider after its unmount",
+   "config": "core",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": "d"
+     }
+    ]
+   ],
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentWillUnmount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": {
+          "$": "str",
+          "v": {
+           "$": "get",
+           "o": {
+            "$": "this"
+           },
+           "k": "context"
+          }
+         }
+        }
+       ]
+      ],
+      "statics": {
+       "contextType": "c"
+      },
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "k",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    [
+     "Peek",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "body": [
+          {
+           "do": {
+            "$": "gset",
+            "n": "prov",
+            "v": {
+             "$": "get",
+             "o": {
+              "$": "get",
+              "o": {
+               "$": "this"
+              },
+              "k": "context"
+             },
+             "k": "__cC0"
+            }
+           }
+          }
+         ],
+         "ret": null
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         "v"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "K"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Peek"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "get",
+       "o": {
+        "$": "g",
+        "n": "prov"
+       },
+       "k": "sub"
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "prov"
+      },
+      "m": "sub",
+      "a": [
+       {
+        "$": "g",
+        "n": "k"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "value",
+         "w"
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "K"
+        },
+        "p": null,
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Peek"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "render": null
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "prov"
+      },
+      "m": "shouldComponentUpdate",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "value",
+          "x"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "prov"
+      },
+      "m": "sub",
+      "a": [
+       {
+        "$": "g",
+        "n": "k"
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "mcall",
+      "o": {
+       "$": "g",
+       "n": "prov"
+      },
+      "m": "shouldComponentUpdate",
+      "a": [
+       {
+        "$": "obj",
+        "p": [
+         [
+          "value",
+          "w"
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: errors: getDerivedStateFromError on a function component",
+   "config": "core",
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "inner"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "F",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "cond",
+       "c": {
+        "$": "get",
+        "o": {
+         "$": "get",
+         "o": {
+          "$": "this"
+         },
+         "k": "state"
+        },
+        "k": "failed"
+       },
+       "t": "function boundary",
+       "f": {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Boom"
+        },
+        "p": null,
+        "c": []
+       }
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "comp",
+           "n": "F"
+          },
+          "getDerivedStateFromError"
+         ],
+         "v": {
+          "$": "fn",
+          "ps": [
+           "e"
+          ],
+          "ret": {
+           "$": "obj",
+           "p": [
+            [
+             "failed",
+             {
+              "$": "get",
+              "o": {
+               "$": "var",
+               "n": "e"
+              },
+              "k": "message"
+             }
+            ]
+           ]
+          }
+         }
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "F"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "flush": true
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: options: a catchError that swallows, and none at all",
+   "config": "core",
+   "comps": [
+    [
+     "Boom",
+     {
+      "kind": "fn",
+      "body": [
+       {
+        "throw": {
+         "$": "error",
+         "m": "x"
+        }
+       }
+      ],
+      "ret": null
+     }
+    ],
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {
+         "body": [
+          {
+           "throw": {
+            "$": "error",
+            "m": "mount"
+           }
+          }
+         ],
+         "ret": {
+          "$": "undef"
+         }
+        }
+       ],
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "old",
+      "v": {
+       "$": "api",
+       "f": "getOption",
+       "a": [
+        "catchError"
+       ]
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "catchError",
+       {
+        "$": "fn",
+        "ps": [
+         "e",
+         "vn",
+         "old",
+         "info"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "var",
+           "n": "e"
+          },
+          "label": "swallowed"
+         },
+         {
+          "log": {
+           "$": "var",
+           "n": "old"
+          },
+          "label": "old vnode"
+         },
+         {
+          "log": {
+           "$": "var",
+           "n": "info"
+          },
+          "label": "info"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Boom"
+        },
+        "p": null,
+        "c": []
+       },
+       "after"
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "catchError",
+       {
+        "$": "undef"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Boom"
+        },
+        "p": null,
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "p",
+      "p": null,
+      "c": [
+       "still works"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: options: commit and root receive the tree, and a root that throws stops the render",
+   "config": "core",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "componentDidMount",
+        {}
+       ],
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "commit",
+       {
+        "$": "fn",
+        "ps": [
+         "root",
+         "queue"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "get",
+           "o": {
+            "$": "var",
+            "n": "root"
+           },
+           "k": "type"
+          },
+          "label": "commit root"
+         },
+         {
+          "log": {
+           "$": "var",
+           "n": "queue"
+          },
+          "label": "queue"
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "setOption",
+      "a": [
+       "root",
+       {
+        "$": "fn",
+        "ps": [
+         "vn",
+         "parent"
+        ],
+        "body": [
+         {
+          "log": {
+           "$": "var",
+           "n": "vn"
+          },
+          "label": "root vnode"
+         },
+         {
+          "log": {
+           "$": "var",
+           "n": "parent"
+          },
+          "label": "parent"
+         },
+         {
+          "if": {
+           "$": "eq",
+           "a": {
+            "$": "var",
+            "n": "vn"
+           },
+           "b": "stop"
+          },
+          "then": [
+           {
+            "throw": {
+             "$": "error",
+             "m": "stopped"
+            }
+           }
+          ]
+         }
+        ],
+        "ret": {
+         "$": "undef"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "render": "stop"
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: fragments: a component returning a keyless fragment of a used vnode and of plain objects",
+   "config": "core",
+   "comps": [
+    [
+     "F",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": {
+        "$": "frag"
+       },
+       "p": null,
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "kid"
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "Keyed",
+     {
+      "kind": "fn",
+      "ret": {
+       "$": "h",
+       "t": {
+        "$": "frag"
+       },
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "key",
+          "k"
+         ]
+        ]
+       },
+       "c": [
+        {
+         "$": "get",
+         "o": {
+          "$": "var",
+          "n": "props"
+         },
+         "k": "kid"
+        }
+       ]
+      }
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "used",
+      "v": {
+       "$": "h",
+       "t": "i",
+       "p": null,
+       "c": [
+        "used"
+       ]
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "g",
+        "n": "used"
+       }
+      ]
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "obj",
+      "v": {
+       "$": "obj",
+       "p": [
+        [
+         "a",
+         1
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "F"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "kid",
+           {
+            "$": "g",
+            "n": "used"
+           }
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "F"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "kid",
+           {
+            "$": "g",
+            "n": "obj"
+           }
+          ]
+         ]
+        },
+        "c": []
+       },
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "F"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "kid",
+           {
+            "$": "arr",
+            "items": [
+             "x",
+             {
+              "$": "g",
+              "n": "obj"
+             },
+             {
+              "$": "arr",
+              "items": [
+               {
+                "$": "g",
+                "n": "used"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "g",
+      "n": "obj"
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "obj"
+      },
+      "k": "__"
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "h",
+        "t": {
+         "$": "comp",
+         "n": "Keyed"
+        },
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "kid",
+           {
+            "$": "g",
+            "n": "obj"
+           }
+          ]
+         ]
+        },
+        "c": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "g",
+       "n": "obj"
+      },
+      "k": "__"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "obj"
+      },
+      "k": "__b"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "obj"
+      },
+      "k": "__i"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "obj"
+      },
+      "k": "__u"
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: render: into a document fragment, which has no namespace",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null,
+      [
+       "template",
+       null
+      ]
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "frag",
+      "v": {
+       "$": "get",
+       "o": {
+        "$": "node",
+        "c": "root",
+        "path": [
+         0
+        ]
+       },
+       "k": "content"
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "g",
+       "n": "frag"
+      },
+      "k": "namespaceURI"
+     }
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       {
+        "$": "h",
+        "t": "p",
+        "p": null,
+        "c": [
+         "in fragment",
+         {
+          "$": "h",
+          "t": "svg",
+          "p": null,
+          "c": [
+           {
+            "$": "h",
+            "t": "g",
+            "p": null,
+            "c": []
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "$": "g",
+        "n": "frag"
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "do": {
+      "$": "api",
+      "f": "render",
+      "a": [
+       null,
+       {
+        "$": "g",
+        "n": "frag"
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    }
+   ]
+  },
+  {
+   "name": "core: children: a vnode with a ref used twice",
+   "config": "core",
+   "steps": [
+    {
+     "do": {
+      "$": "gset",
+      "n": "f",
+      "v": {
+       "$": "fn",
+       "ps": [
+        "el"
+       ],
+       "body": [
+        {
+         "log": {
+          "$": "var",
+          "n": "el"
+         },
+         "label": "ref"
+        }
+       ],
+       "ret": {
+        "$": "undef"
+       }
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "r",
+      "v": {
+       "$": "h",
+       "t": "i",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "ref",
+          {
+           "$": "g",
+           "n": "f"
+          }
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "do": {
+      "$": "gset",
+      "n": "n",
+      "v": {
+       "$": "h",
+       "t": "b",
+       "p": {
+        "$": "obj",
+        "p": [
+         [
+          "ref",
+          null
+         ]
+        ]
+       },
+       "c": []
+      }
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "g",
+        "n": "r"
+       },
+       {
+        "$": "g",
+        "n": "n"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "g",
+        "n": "r"
+       },
+       {
+        "$": "g",
+        "n": "n"
+       },
+       {
+        "$": "g",
+        "n": "r"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "g",
+        "n": "n"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: isValidElement: other values",
+   "config": "core",
+   "comps": [
+    [
+     "K",
+     {
+      "kind": "class",
+      "methods": [
+       [
+        "render",
+        {
+         "ret": "k"
+        }
+       ]
+      ],
+      "ctor": [
+       {
+        "do": {
+         "$": "gset",
+         "n": "k",
+         "v": {
+          "$": "this"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       true
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       false
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "sym",
+        "d": "s"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "big",
+        "v": "1"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "num",
+        "v": "NaN"
+       }
+      ]
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": {
+       "$": "comp",
+       "n": "K"
+      },
+      "p": null,
+      "c": []
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "g",
+        "n": "k"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "container",
+        "n": "root"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "comp",
+        "n": "K"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "api",
+        "f": "createRef",
+        "a": []
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       {
+        "$": "get",
+        "o": {
+         "$": "container",
+         "n": "root"
+        },
+        "k": "__k"
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       ""
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "isValidElement",
+      "a": [
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: props: names with astral characters",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a😀b-c",
+         false
+        ],
+        [
+         "😀",
+         "x"
+        ],
+        [
+         "o😀n",
+         "y"
+        ],
+        [
+         "data😀",
+         false
+        ]
+       ]
+      },
+      "c": []
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "a😀b-c",
+         true
+        ]
+       ]
+      },
+      "c": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: events: the listeners object, and a handler that is gone when the event arrives",
+   "config": "core",
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": {
+       "$": "obj",
+       "p": [
+        [
+         "onClick",
+         {
+          "$": "fn",
+          "ps": [
+           "e"
+          ],
+          "body": [
+           {
+            "log": {
+             "$": "cat",
+             "a": [
+              "outer",
+              " ",
+              {
+               "$": "get",
+               "o": {
+                "$": "var",
+                "n": "e"
+               },
+               "k": "type"
+              },
+              " phase ",
+              {
+               "$": "str",
+               "v": {
+                "$": "get",
+                "o": {
+                 "$": "var",
+                 "n": "e"
+                },
+                "k": "eventPhase"
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       ]
+      },
+      "c": [
+       {
+        "$": "h",
+        "t": "button",
+        "p": {
+         "$": "obj",
+         "p": [
+          [
+           "onClick",
+           {
+            "$": "fn",
+            "ps": [
+             "e"
+            ],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "inner",
+                " ",
+                {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "e"
+                 },
+                 "k": "type"
+                },
+                " phase ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "e"
+                  },
+                  "k": "eventPhase"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           }
+          ],
+          [
+           "onClickCapture",
+           {
+            "$": "fn",
+            "ps": [
+             "e"
+            ],
+            "body": [
+             {
+              "log": {
+               "$": "cat",
+               "a": [
+                "capture",
+                " ",
+                {
+                 "$": "get",
+                 "o": {
+                  "$": "var",
+                  "n": "e"
+                 },
+                 "k": "type"
+                },
+                " phase ",
+                {
+                 "$": "str",
+                 "v": {
+                  "$": "get",
+                  "o": {
+                   "$": "var",
+                   "n": "e"
+                  },
+                  "k": "eventPhase"
+                 }
+                }
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         ]
+        },
+        "c": [
+         "b"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "node",
+       "c": "root",
+       "path": [
+        0
+       ]
+      },
+      "k": "l"
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "node",
+        "c": "root",
+        "path": [
+         0,
+         0
+        ]
+       },
+       "k": "l"
+      },
+      "k": "clicktrue"
+     }
+    },
+    {
+     "log": {
+      "$": "has",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "node",
+        "c": "root",
+        "path": [
+         0,
+         0
+        ]
+       },
+       "k": "l"
+      },
+      "k": "keydownfalse"
+     }
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "get",
+           "o": {
+            "$": "node",
+            "c": "root",
+            "path": [
+             0
+            ]
+           },
+           "k": "l"
+          },
+          "clickfalse"
+         ],
+         "v": {
+          "$": "undef"
+         }
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0,
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0
+      ]
+     },
+     "type": "click"
+    },
+    {
+     "do": {
+      "$": "call",
+      "f": {
+       "$": "fn",
+       "ps": [],
+       "body": [
+        {
+         "pset": [
+          {
+           "$": "node",
+           "c": "root",
+           "path": [
+            0,
+            0
+           ]
+          },
+          "l"
+         ],
+         "v": null
+        }
+       ]
+      },
+      "a": []
+     }
+    },
+    {
+     "dispatch": {
+      "$": "node",
+      "c": "root",
+      "path": [
+       0,
+       0
+      ]
+     },
+     "type": "click"
+    }
+   ]
+  },
+  {
+   "name": "core: context: Consumer, Provider and toChildArray results as values",
+   "config": "core",
+   "ctxs": [
+    [
+     "c",
+     {
+      "default": 1
+     }
+    ]
+   ],
+   "steps": [
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "consumer",
+       "n": "c"
+      },
+      "k": "name"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "ctx",
+       "n": "c"
+      },
+      "k": "name"
+     }
+    },
+    {
+     "log": {
+      "$": "typeof",
+      "v": {
+       "$": "ctx",
+       "n": "c"
+      }
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "consumer",
+       "n": "c"
+      },
+      "k": "displayName"
+     }
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "get",
+       "o": {
+        "$": "ctx",
+        "n": "c"
+       },
+       "k": "Consumer"
+      },
+      "k": "defaultProps"
+     }
+    },
+    {
+     "log": {
+      "$": "api",
+      "f": "toChildArray",
+      "a": [
+       {
+        "$": "arr",
+        "items": [
+         {
+          "$": "arr",
+          "items": [
+           {
+            "$": "arr",
+            "items": []
+           }
+          ]
+         },
+         {
+          "$": "arr",
+          "items": [
+           null,
+           {
+            "$": "arr",
+            "items": [
+             false,
+             "x"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "log": {
+      "$": "len",
+      "v": {
+       "$": "api",
+       "f": "toChildArray",
+       "a": [
+        {
+         "$": "h",
+         "t": "i",
+         "p": null,
+         "c": []
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "core: children: a DOM node is not a vnode",
+   "config": "core",
+   "dom": [
+    [
+     "root",
+     [
+      "div",
+      null
+     ]
+    ],
+    [
+     "other",
+     [
+      "p",
+      null,
+      "x"
+     ]
+    ]
+   ],
+   "steps": [
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "container",
+        "n": "other"
+       },
+       "text"
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "log": {
+      "$": "get",
+      "o": {
+       "$": "container",
+       "n": "other"
+      },
+      "k": "__b"
+     }
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       "text",
+       {
+        "$": "container",
+        "n": "other"
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "render": {
+      "$": "h",
+      "t": "div",
+      "p": null,
+      "c": [
+       {
+        "$": "container",
+        "n": "other"
+       }
+      ]
+     }
+    },
+    {
+     "dom": "root"
+    },
+    {
+     "dom": "other"
+    }
+   ]
   }
  ]
 }

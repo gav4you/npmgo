@@ -56,6 +56,7 @@ const rec = line => { if (trace) trace.push(line); };
 let M = null; // loaded modules by entry point
 let dom = null;
 let env = null;
+let attached = null; // the arguments of the devtools hook's attachPreact
 
 function loadModules(config) {
   for (const k of Object.keys(require.cache)) if (k.startsWith(pkgDir + path.sep)) delete require.cache[k];
@@ -467,7 +468,11 @@ function makeAPI(config) {
   const t = M['preact/test-utils'];
   if (t) for (const k of ['act', 'setupRerender', 'teardown']) a[k] = t[k];
   const d = M['preact/devtools'];
-  if (d) a.addHookName = d.addHookName;
+  if (d) {
+    a.addHookName = d.addHookName;
+    // what the devtools hook was attached with: is it preact's options, Fragment and Component?
+    a.devtoolsAttached = () => attached && [attached.options === p.options, attached.internals.Fragment === p.Fragment, attached.internals.Component === p.Component];
+  }
   const g = M['preact/debug'];
   if (g) for (const k of ['getDisplayName', 'getOwnerStack', 'getCurrentVNode', 'resetPropWarnings']) a[k] = g[k];
   return { api: a, values };
@@ -480,9 +485,11 @@ function setupCase(c) {
   dom = makeDOM(schema, rec, (v) => enc(v));
   dom.setErrorEncoder(encErr);
   global.document = dom.document;
+  attached = null;
   if (c.devtoolsHook) {
     globalThis.__PREACT_DEVTOOLS__ = {
       attachPreact(version, options, internals) {
+        attached = { options, internals };
         rec(`devtools.attachPreact ${enc(version)} ${typeof options} ${Object.keys(internals).join(',')}`);
       },
     };
