@@ -34,7 +34,7 @@ go test ./...
 | [`@babel/helper-string-parser`](pkgs/babel/helper-string-parser) | 7.27.1 | 3,606 cases: string and template contents, integers, code points |
 | [`preact`](pkgs/preact) with [`hooks`](pkgs/preact/hooks), [`compat`](pkgs/preact/compat) (and its [`scheduler`](pkgs/preact/compat/scheduler)), [`jsx-runtime`](pkgs/preact/jsx-runtime), [`test-utils`](pkgs/preact/test-utils), [`debug`](pkgs/preact/debug), [`devtools`](pkgs/preact/devtools) | 10.28.4 | 455 cases, 12,215 trace lines in 8 configurations of the entry points: every DOM mutation, listener, option and console call over a fake DOM on a virtual clock |
 | [`micromark-util-symbol`](pkgs/micromark-util-symbol) | 2.0.1 | 376: every key of the four tables in order, with its value |
-| [`micromark-util-character`](pkgs/micromark-util-character) (with [`micromark-util-types`](pkgs/micromark-util-types)' `Code`) | 2.1.1 | 15,729,420: each check on every code unit, the negative codes and 64 special values, under both export conditions |
+| [`micromark-util-character`](pkgs/micromark-util-character) (with [`micromark-util-types`](pkgs/micromark-util-types)' `Code`) | 2.1.1 | 15,729,516: each check on every code unit, the negative codes and 72 special values, under both export conditions |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),

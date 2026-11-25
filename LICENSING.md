@@ -34,10 +34,10 @@ for the whole repository:
   2013-present, Facebook, Inc.), in `pkgs/preact/debug/debug.go`.
 - `pkgs/micromark-util-types`, `pkgs/micromark-util-symbol` and `pkgs/micromark-util-character` translate
   micromark-util-types 2.0.2, micromark-util-symbol 2.0.1 and micromark-util-character 2.1.1, which are under the MIT
-  licence (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every Go file carries the
-  copyright line. The generated files (`tables.go` of micromark-util-symbol, with the original's comments, and
-  `data.go` of micromark-util-character) are generated from the original packages by `tools/gen_micromark.cjs` and
-  carry the same notice.
+  licence (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every translated Go file
+  carries the copyright line and names the original files it translates. The generated files (`tables.go` of
+  micromark-util-symbol, with the original's comments, and `data.go` of micromark-util-character) are generated from
+  the original packages by `tools/gen_micromark.cjs` and carry the same notice.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
