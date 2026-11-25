@@ -57,10 +57,16 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @babel/helper-string-parser (`pkgs/babel/helper-string-parser`) | 7.27.1 | MIT | ✅ match (reviewed) | 3,606 cases: readStringContents (1,751: template, double and single quotes, 1,500 of them fuzzed), readInt (1,827), readCodePoint (28), with every call to the errors object |
 | preact (`pkgs/preact` with `hooks`, `compat`, `compat/scheduler`, `jsx-runtime`, `test-utils`, `debug`, `devtools`) | 10.28.4 | MIT | ✅ match (reviewed) | 455 cases, 12,215 trace lines in 8 configurations (core 233, hooks 67, compat 81, jsx-runtime 12, test-utils 15, debug 35, debug with compat 7, devtools 5), 54 of them seeded: every DOM mutation, `in` check, listener call, option call, console call, timer exception and unhandled rejection over a fake DOM on a virtual clock; 187/187 mutations caught. Plus Go API tests with plain Go funcs (`api_test.go`, clean under `-race`) |
 
+| micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only: nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports | export list (empty), plus Go API tests of `Code` |
+| micromark-util-symbol (`pkgs/micromark-util-symbol`) | 2.0.1 | MIT | ✅ match | 376 checks: the 4 exports, and every key of `codes` (136), `constants` (34), `types` (103) and `values` (99) in key order, with its value and kind |
+| micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match | 15,729,420 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 64 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32 and 2^53); 26/26 mutations caught |
+
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
 ansi-styles 5.2.0 and 6.2.3, supports-color 5.5.0 and 8.1.1, has-flag 3.0.0. Nor are the Babel 8 versions in the ranking:
-@babel/types 8.0.5, @babel/helper-validator-identifier 8.0.4, @babel/helper-string-parser 8.0.0.
+@babel/types 8.0.5, @babel/helper-validator-identifier 8.0.4, @babel/helper-string-parser 8.0.0. Nor are the 1.x
+micromark-util versions in the ranking: micromark-util-types 1.1.0, micromark-util-symbol 1.1.0, micromark-util-character
+1.2.0.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -1133,3 +1139,53 @@ Review notes:
   parent name of an element without a parent; a null entry in Suspense's `_suspenders`; `getDomSibling` from a child
   that is not a vnode; and the exported wrappers the other entry points do not call.
 - Judged unavoidable: the limits above. `go vet`, `gofmt`, the whole suite and the suite under `-race` pass.
+
+## micromark-util (`pkgs/micromark-util-types`, `pkgs/micromark-util-symbol`, `pkgs/micromark-util-character`)
+The first three packages of micromark, the markdown parser of the unified ecosystem. All three are ES modules only; the
+oracle loads them by name from a node_modules layout (`require` of an ES module, as Node v22.12 and later allow), so
+their `exports` maps apply as they would in an application.
+
+- **micromark-util-types 2.0.2** is TypeScript declarations only: `index.js` is `export {}` (the recording checks that
+  the module exports nothing). The Go package holds the declarations the other ports need, so far `Code`
+  (`number | null`): a value with a float64 and a null flag, made with `Num` or `Null`, which `==` compares as
+  JavaScript's `===` compares (null equals only null, NaN equals nothing, -0 equals 0). Its zero value is the number
+  0, not null.
+- **micromark-util-symbol 2.0.1**: the four tables (`codes`, `constants`, `types`, `values`) are struct values, one
+  field per key in key order, with the key in the field's `js` tag. `tools/gen_micromark.cjs` generates them
+  (`tables.go`) with the original comments, reading the keys and comments from the source text and the values from the
+  loaded module, and fails unless the two agree. Codes are `Code`s; a constant is a float64 or a string as its value is.
+- **micromark-util-character 2.1.1** translates `dev/index.js` (the authored source; `index.js` is its build, with
+  micromark-util-symbol's numbers inlined). The checks that compare numbers are translated as written. The others are
+  `regexCheck(regex)`: not null, above -1, and the expression matches `String.fromCharCode(code)`, the one UTF-16 code
+  unit the number converts to (`jsnum.ToUint16`, added for this: truncated and wrapped modulo 2^16). The ASCII
+  expressions are translated as their character classes; `unicodePunctuation`'s `/\p{P}|\p{S}/u` and
+  `unicodeWhitespace`'s `/\s/` use tables of the code units V8 matches in Node v25.9.0 (Unicode 17.0), generated by
+  `tools/gen_micromark.cjs` (`data.go`) from the loaded module and checked against the expressions themselves.
+
+Verification: `parity/oracle_micromark.cjs` runs itself twice, under the default export condition and under
+`--conditions=development`, checks that each run loaded the build it should (`index.js`, `dev/index.js`), and fails
+unless both give the same results. It records the three packages' exports, the four tables, each of the 12 checks on
+every integer of the cases' domain (-131,072 to 0x11FFFF, as ranges: every code unit, the negative virtual codes, and
+eighteen periods of `String.fromCharCode`'s wrap) and on the 64 special values of `parity/micromark/cases.json`, and
+the Node and Unicode versions. The Go tests (`parity_test.go` of each package) diff the ports against it; the types
+package also has Go API tests of `Code` and jsnum a test of `ToUint16` against Node. `tools/mutate_micromark.cjs`
+applies 26 mutations to the ports, the generated tables and `ToUint16`, and all 26 are caught; its header lists the
+three changes no input can tell from the original (equivalent mutants), which it leaves out.
+
+What the original's descriptions leave out, and the port follows the expressions: `asciiAtext`'s range `\--9` runs from
+`-` to `9`, so it matches `.` too; `unicodePunctuation` matches the symbols (category S) as well as punctuation; and
+`unicodeWhitespace`'s `\s` also matches U+000B, U+2028, U+2029 and U+FEFF. The Go doc comments say so.
+
+### Known limits
+- The checks take a `Code`, which holds what the declared type allows (a number or null). A JavaScript caller can pass
+  any value, which the original then coerces (`asciiControl('5')` is true, `asciiAlpha('A')` false); the Go API has no
+  such inputs.
+- `unicodePunctuation` and `unicodeWhitespace` answer as Node v25.9.0 does (Unicode 17.0). Another Node version
+  answers differently for code units whose category changes between Unicode versions; `tools/gen_micromark.cjs`
+  regenerates the tables (it refuses any other Node version, so the recording and the tables cannot drift apart).
+- The tables are Go struct values, not JavaScript objects: no lookup by a key computed at run time (use the `js`
+  tags), no prototype, and no other keys. Assigning to them is possible, as it is in JavaScript. The checks read
+  `Codes` when they run, as the development build does, so an assignment to `Codes` changes them; with the default
+  build (numbers inlined) it does not.
+- The checks are Go funcs, with no `name` or `length` (in JavaScript the regular-expression checks are all named
+  `check`).

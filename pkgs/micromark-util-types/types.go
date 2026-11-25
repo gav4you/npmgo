@@ -1,3 +1,6 @@
+// Copyright (c) Titus Wormer <tituswormer@gmail.com>. MIT License (see LICENSE).
+// Translated to Go by the npmgo contributors from micromark-util-types 2.0.2 (index.d.ts).
+
 // Package micromarkutiltypes holds Go translations of the types of the npm package micromark-util-types@2.0.2
 // (https://github.com/micromark/micromark/tree/main/packages/micromark-util-types). The original copyright notice
 // and MIT license are preserved in LICENSE.
