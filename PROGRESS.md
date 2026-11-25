@@ -1219,13 +1219,14 @@ Review notes:
   `tables.go` in the original's order (read from the source text by a separate script; the one comment not carried
   over is the maintenance note above `types`). The facts this section states about the originals were probed in Node:
   the tables are not frozen, the names and lengths of the checks, the coercion of strings, what `\s` and
-  `\p{P}|\p{S}` match, and what an assignment to `codes` does to each build. The licences are the tarballs' files byte
-  for byte.
+  `\p{P}|\p{S}` match, and what an assignment to `codes` does to each build. None of the 53 micromark tarballs of the
+  Postiz tree assigns to a property of the four tables (a text search of the 100 files that import them). The
+  licences are the tarballs' files byte for byte, and the tarballs' SHA-512 are the npm registry's integrity values.
 - No difference in behaviour was found. Found and fixed in the tests, the tools and the docs:
   - `ToUint16` converting through int64 passed every test (the parity test's 15,729,420 checks and jsnum's own),
     while 13,910 of 3,000,017 random doubles came out wrong: the huge values recorded (1e21, 1.5e300, the largest
-    double) all end in sixteen zero bits. Five numbers past 2^63 whose low 16 bits are a matched code unit were added
-    as special values, with three fractions past 2^16, and sixteen values to jsnum's test.
+    double) all end in sixteen zero bits. Four numbers past 2^63 whose low 16 bits are a matched code unit were added
+    as special values, with a negative one and three fractions past 2^16, and sixteen values to jsnum's test.
   - The docs said the checks read `Codes` when they run, as the development build does, and nothing checked it: each
     of the four checks that compare numbers passed every test with its numbers inlined. The oracle now records the
     assignments under each condition (above). They also make the null checks of `markdownLineEnding` and
