@@ -166,6 +166,9 @@ func ToInt32(x float64) int32 {
 // toward zero and wrapped modulo 2^16 into [0, 2^16). NaN, the infinities and
 // the zeros give 0.
 func ToUint16(x float64) uint16 {
+	if x >= 0 && x < 1<<16 {
+		return uint16(x) // within the range already (the usual case): only the fraction goes
+	}
 	if math.IsNaN(x) || math.IsInf(x, 0) {
 		return 0
 	}
