@@ -7,19 +7,21 @@
 // With an argument, only the mutations whose description matches that regular expression run.
 // It exits with status 1 when a mutation survives, does not apply or does not build.
 //
-// Left out because no input can tell them apart from the original (equivalent mutants):
+// Left out because no input can tell them apart from the original (equivalent mutants; each was applied once, and
+// no test of the four packages failed):
 //   - dropping the null check of regexCheck: null converts to U+0000, which no expression matches;
 //   - moving its `> -1` bound to anything from `> -3` to `> 8`: the numbers that lets in or keeps out convert to
 //     U+FFFE, U+FFFF or U+0000 to U+0008, which no expression matches (`> -4` lets in -3, which is U+FFFD and
-//     punctuation, and `> 9` keeps out the tab);
-//   - truncating a code before AsciiControl's `< 32`: trunc(x) < 32 exactly when x < 32. That is so for a positive
-//     bound only: before `< -2` and `< 0` the numbers -2.5 and -0.5 tell it apart, and both are in the list.
-// The null checks of MarkdownLineEnding and MarkdownLineEndingOrSpace change nothing while the codes are the
-// original's (null < -2 and null < 0 are false); the cases that assign to the codes tell them apart, and they are
-// in the list. Left out because this machine cannot tell them apart, although Go leaves the conversion of a float64
-// outside an integer type's range to the implementation: widening ToUint16's shortcut to any numbers between -2^31
-// and 2^31 (amd64 gives the wrapped code unit for those anyway; past 2^31 it gives 0, which the list has), and
-// dropping ToUint16's check of NaN and the infinities (math.Mod then gives NaN, which amd64 converts to 0).
+//     punctuation, and `> 9` keeps out the tab).
+// Three changes are equivalent only while the codes are the original's. They are in the list, because the cases
+// that assign to the codes tell them apart: the null checks of MarkdownLineEnding and MarkdownLineEndingOrSpace
+// (null < -2 and null < 0 are false) and truncating a code before AsciiControl's `< 32` (trunc(x) < 32 exactly when
+// x < 32; with the bound assigned 0, -0.5 crosses it). Truncating before `< -2` and `< 0` needs no assignment: the
+// special values -2.5 and -0.5 tell it apart.
+// Left out because this machine cannot tell them apart (applied once too), although Go leaves the conversion of a
+// float64 outside an integer type's range to the implementation: widening ToUint16's shortcut to any numbers
+// between -2^31 and 2^31 (amd64 gives the wrapped code unit for those anyway; past 2^31 it gives 0, which the list
+// has), and dropping ToUint16's check of NaN and the infinities (math.Mod then gives NaN, which amd64 converts to 0).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -32,7 +34,10 @@ if (status.stdout.trim() !== '') throw new Error('the working tree is not clean:
 
 const C = 'pkgs/micromark-util-character/', S = 'pkgs/micromark-util-symbol/', T = 'pkgs/micromark-util-types/';
 const char = './' + C, sym = './' + S, types = './' + T;
-// [description, file, text to replace (its first occurrence), replacement, package whose tests must fail, tests to run]
+// A second replacement for the mutations of character.go that call math.Trunc: the import.
+const MATH = ['import (\n\t"sort"\n', 'import (\n\t"math"\n\t"sort"\n'];
+// [description, file, text to replace (its first occurrence), replacement, package whose tests must fail, tests to run,
+// and optionally a second text to replace with its replacement]
 const M = [
   ['character: atext without the dot', C + 'character.go', "{'-', '9'}", "{'-', '-'}, {'/', '9'}", char],
   ['character: alpha without z', C + 'character.go', "{'a', 'z'}}", "{'a', 'y'}}", char],
@@ -49,8 +54,9 @@ const M = [
   ['character: control without its null check', C + 'character.go', 'return !code.IsNull() && (code.Value() < symbol.Codes.Space.Value() || code == symbol.Codes.Del)', 'return code.Value() < symbol.Codes.Space.Value() || code == symbol.Codes.Del', char],
   ['character: line endings without their null check', C + 'character.go', 'return !code.IsNull() && code.Value() < symbol.Codes.HorizontalTab.Value()', 'return code.Value() < symbol.Codes.HorizontalTab.Value()', char],
   ['character: line ending or space without its null check', C + 'character.go', 'return !code.IsNull() && (code.Value() < symbol.Codes.Nul.Value() || code == symbol.Codes.Space)', 'return code.Value() < symbol.Codes.Nul.Value() || code == symbol.Codes.Space', char],
-  ['character: line endings truncate the code first', C + 'character.go', 'code.Value() < symbol.Codes.HorizontalTab.Value()', 'float64(int64(code.Value())) < symbol.Codes.HorizontalTab.Value()', char],
-  ['character: line ending or space truncates the code first', C + 'character.go', 'code.Value() < symbol.Codes.Nul.Value() ||', 'float64(int64(code.Value())) < symbol.Codes.Nul.Value() ||', char],
+  ['character: control truncates the code first', C + 'character.go', 'code.Value() < symbol.Codes.Space.Value() ||', 'math.Trunc(code.Value()) < symbol.Codes.Space.Value() ||', char, 'TestParity', ...MATH],
+  ['character: line endings truncate the code first', C + 'character.go', 'code.Value() < symbol.Codes.HorizontalTab.Value()', 'math.Trunc(code.Value()) < symbol.Codes.HorizontalTab.Value()', char, 'TestParity', ...MATH],
+  ['character: line ending or space truncates the code first', C + 'character.go', 'code.Value() < symbol.Codes.Nul.Value() ||', 'math.Trunc(code.Value()) < symbol.Codes.Nul.Value() ||', char, 'TestParity', ...MATH],
   ['character: control has the numbers inlined (the default build)', C + 'character.go', 'code.Value() < symbol.Codes.Space.Value() || code == symbol.Codes.Del)', 'code.Value() < 32 || code == micromarkutiltypes.Num(127))', char],
   ['character: line endings have the number inlined', C + 'character.go', 'code.Value() < symbol.Codes.HorizontalTab.Value()', 'code.Value() < -2', char],
   ['character: line ending or space has the numbers inlined', C + 'character.go', 'code.Value() < symbol.Codes.Nul.Value() || code == symbol.Codes.Space)', 'code.Value() < 0 || code == micromarkutiltypes.Num(32))', char],
