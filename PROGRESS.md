@@ -1252,5 +1252,5 @@ Review notes:
   false). A comparison with a code of the table or a check that compares numbers costs about 2 ns on the review
   machine. The regular-expression checks cost about 10 ns, most of it `ToUint16`'s Trunc and Mod; `ToUint16` now takes
   a number that is already a code unit directly (about 5 ns; the conversion of the other numbers is unchanged).
-- Judged unavoidable: the limits above. `go vet`, `gofmt`, the whole suite, and the touched packages under `-race` and
-  with the classic encoding/json pass.
+- Judged unavoidable: the limits above. `go vet` (with either encoding/json), `gofmt`, the whole suite and the suite
+  under `-race` pass, and so do the touched packages' tests with the classic encoding/json.
