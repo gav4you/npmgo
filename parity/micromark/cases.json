@@ -12,6 +12,63 @@
     8216.5, 8232.5, 65279.25, 65533.5, 65535.9,
     65536, 65536.5, 65568, 65569, 65601, 1114111, 1114112, 1114145,
     2147483648, 4294967296, 4294967328, 4294967361, -4294967231,
-    9007199254740992, 9007199254741056, 1e21, -1e21, 1.5e300, 1.7976931348623157e308
+    9007199254740992, 9007199254741056, 1e21, -1e21, 1.5e300, 1.7976931348623157e308,
+    65593.9, 65632.5, 4294967353.9,
+    9223372036854782000, 9223372036854784000, 18446744073709564000, 36893488147419110000, -9223372036854784000
+  ],
+  "assigned": [
+    {
+      "set": {"space": 48},
+      "calls": [
+        ["asciiControl", 40], ["asciiControl", 47.5], ["asciiControl", 48], ["asciiControl", null],
+        ["markdownLineEndingOrSpace", 48], ["markdownLineEndingOrSpace", 32],
+        ["markdownSpace", 48], ["markdownSpace", 32],
+        ["asciiDigit", 48], ["unicodeWhitespace", 32], ["unicodeWhitespace", 48]
+      ]
+    },
+    {
+      "set": {"horizontalTab": 5, "nul": 1},
+      "calls": [
+        ["markdownLineEnding", -2], ["markdownLineEnding", 4.5], ["markdownLineEnding", 5], ["markdownLineEnding", null],
+        ["markdownLineEndingOrSpace", 0], ["markdownLineEndingOrSpace", 0.5], ["markdownLineEndingOrSpace", 1],
+        ["markdownLineEndingOrSpace", null],
+        ["markdownSpace", 5], ["markdownSpace", -2], ["markdownSpace", -1]
+      ]
+    },
+    {
+      "set": {"del": 65, "virtualSpace": 66},
+      "calls": [
+        ["asciiControl", 65], ["asciiControl", 127], ["asciiControl", 31],
+        ["markdownSpace", 66], ["markdownSpace", -1], ["markdownSpace", -2],
+        ["asciiAlpha", 65], ["asciiAlpha", 127]
+      ]
+    },
+    {
+      "set": {"del": null, "horizontalTab": null, "space": null, "nul": null},
+      "calls": [
+        ["asciiControl", null], ["asciiControl", 127], ["asciiControl", -0.5], ["asciiControl", 0], ["asciiControl", 5],
+        ["markdownSpace", null], ["markdownSpace", 0], ["markdownSpace", 32], ["markdownSpace", -1],
+        ["markdownLineEnding", -1], ["markdownLineEnding", 0], ["markdownLineEnding", null],
+        ["markdownLineEndingOrSpace", null], ["markdownLineEndingOrSpace", 32], ["markdownLineEndingOrSpace", -0.5],
+        ["markdownLineEndingOrSpace", 0]
+      ]
+    },
+    {
+      "set": {
+        "space": {"$": "num", "v": "NaN"},
+        "horizontalTab": {"$": "num", "v": "-Infinity"},
+        "virtualSpace": 32.5,
+        "nul": {"$": "num", "v": "-0"}
+      },
+      "calls": [
+        ["asciiControl", 5], ["asciiControl", 127], ["asciiControl", {"$": "num", "v": "NaN"}],
+        ["markdownSpace", {"$": "num", "v": "NaN"}], ["markdownSpace", {"$": "num", "v": "-Infinity"}],
+        ["markdownSpace", 32.5], ["markdownSpace", 32],
+        ["markdownLineEnding", -1e300], ["markdownLineEnding", {"$": "num", "v": "-Infinity"}],
+        ["markdownLineEndingOrSpace", {"$": "num", "v": "-0"}], ["markdownLineEndingOrSpace", 0],
+        ["markdownLineEndingOrSpace", -5e-324], ["markdownLineEndingOrSpace", 32],
+        ["markdownLineEndingOrSpace", {"$": "num", "v": "NaN"}]
+      ]
+    }
   ]
 }

@@ -21,13 +21,17 @@ func TestParity(t *testing.T) {
 		t.Fatal(err)
 	}
 	var expected struct {
-		Symbol struct {
+		Packages map[string]string
+		Symbol   struct {
 			Exports                         []string
 			Codes, Constants, Types, Values [][2]json.RawMessage
 		}
 	}
 	if err := json.Unmarshal(raw, &expected); err != nil {
 		t.Fatal(err)
+	}
+	if v := expected.Packages["micromark-util-symbol"]; v != "2.0.1" {
+		t.Errorf("the recording is of micromark-util-symbol %q, want 2.0.1", v)
 	}
 	e := expected.Symbol
 	tables := []struct {
