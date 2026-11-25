@@ -55,7 +55,7 @@ func TestParity(t *testing.T) {
 		}
 		for j := 0; j < len(got) && j < len(tab.want); j++ {
 			checks++
-			want := tab.want[j][0].String() + ":" + canonical(t, tab.want[j][1])
+			want := canonical(t, tab.want[j][0]) + ":" + canonical(t, tab.want[j][1])
 			if got[j] != want {
 				t.Errorf("%s #%d: go %s, js %s", tab.name, j, got[j], want)
 			}
