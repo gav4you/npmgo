@@ -28,7 +28,8 @@ type Code struct {
 	null bool
 }
 
-// Null is the Code null, the end of the input stream (codes.eof).
+// Null is the Code null, the end of the input stream (codes.eof). It is a variable only because Go has no constants
+// of a struct type: do not assign to it.
 var Null = Code{null: true}
 
 // Num returns the Code of the number x.
