@@ -58,7 +58,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | preact (`pkgs/preact` with `hooks`, `compat`, `compat/scheduler`, `jsx-runtime`, `test-utils`, `debug`, `devtools`) | 10.28.4 | MIT | ✅ match (reviewed) | 455 cases, 12,215 trace lines in 8 configurations (core 233, hooks 67, compat 81, jsx-runtime 12, test-utils 15, debug 35, debug with compat 7, devtools 5), 54 of them seeded: every DOM mutation, `in` check, listener call, option call, console call, timer exception and unhandled rejection over a fake DOM on a virtual clock; 187/187 mutations caught. Plus Go API tests with plain Go funcs (`api_test.go`, clean under `-race`) |
 | micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports | export list (empty), plus Go API tests of `Code` |
 | micromark-util-symbol (`pkgs/micromark-util-symbol`) | 2.0.1 | MIT | ✅ match (reviewed) | 376 checks: the 4 exports, and every key of `codes` (136), `constants` (34), `types` (103) and `values` (99) in key order, with its value and kind |
-| micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match (reviewed) | 15,729,516 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 72 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32, 2^53 and 2^63); plus 5 assignments to `codes` with 60 calls, recorded under each condition (the port answers as the development build, which reads `codes` when a check runs); 39/39 mutations caught |
+| micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match (reviewed) | 15,729,516 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 72 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32, 2^53 and 2^63); plus 5 assignments to `codes` with 60 calls, recorded under each condition (the port answers as the development build, which reads `codes` when a check runs); 40/40 mutations caught |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -1174,9 +1174,10 @@ assignment. The Go tests (`parity_test.go` of each package) diff the ports again
 as the development build does (`TestParityAssignedCodes`). The two generated Unicode tables are also compared with a
 second source, Go's own Unicode tables (the general categories P and S; JavaScript's white space), when those are of the
 recording's Unicode version, as Go 1.27's are (`TestUnicodeTables`, skipped otherwise). The types package also has Go
-API tests of `Code` and jsnum a test of `ToUint16` against Node. `tools/mutate_micromark.cjs` applies 39 mutations to
-the ports, the generated tables, `Code` and `ToUint16`, and all 39 are caught; its header lists the changes it leaves
-out: three that no input can tell from the original (equivalent mutants) and two that an amd64 machine cannot.
+API tests of `Code` and jsnum a test of `ToUint16` against Node. `tools/mutate_micromark.cjs` applies 40 mutations to
+the ports, the generated tables, `Code` and `ToUint16`, and all 40 are caught; its header lists the changes it leaves
+out, each applied once to see that no test fails: two that no input can tell from the original (equivalent mutants)
+and two that an amd64 machine cannot.
 
 What the original's descriptions leave out, and the port follows the expressions: `asciiAtext`'s range `\--9` runs from
 `-` to `9`, so it matches `.` too; `unicodePunctuation` matches the symbols (category S) as well as punctuation;
@@ -1230,10 +1231,12 @@ Review notes:
     assignments under each condition (above). They also make the null checks of `markdownLineEnding` and
     `markdownLineEndingOrSpace` observable, which they are not with the original codes (null < -2 and null < 0 are
     false).
-  - The mutation check's header called truncating a code before an integer bound an equivalent mutant. It is one
-    before `< 32` only: before `< -2` and `< 0` the special values -2.5 and -0.5 tell it apart, and the tests did.
-    13 mutations were added (26 to 39), 7 of which the tests before the review let through: the four inlinings, the
-    two null checks and the int64 conversion.
+  - The mutation check's header called truncating a code before an integer bound an equivalent mutant. Before
+    `< -2` and `< 0` it never was: the special values -2.5 and -0.5 tell it apart, and the tests did. Before `< 32`
+    it is one only while `codes.space` is 32 (with the bound assigned 0, -0.5 crosses it). Every change the header
+    calls indistinguishable has now been applied, with all the tests of the four packages run. 14 mutations were
+    added (26 to 40), 8 of which the tests before the review let through: the four inlinings, the two null checks,
+    the truncation before `< 32` and the int64 conversion.
   - micromark-util-symbol's parity test did not compile with the classic encoding/json (it called a method that only
     encoding/json v2's `RawMessage` has; `GOEXPERIMENT=nojsonv2 go vet ./...` failed on it alone).
   - The oracle did not check which versions it loaded; it checks them, that they come from the given root, and records
