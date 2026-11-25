@@ -119,6 +119,25 @@ func TestToInt32(t *testing.T) {
 	}
 }
 
+// The expected values are Node v25.9.0's String.fromCharCode(x).charCodeAt(0).
+func TestToUint16(t *testing.T) {
+	inf := math.Inf(1)
+	for _, c := range []struct {
+		in   float64
+		want uint16
+	}{
+		{0, 0}, {math.Copysign(0, -1), 0}, {1.9, 1}, {-1.9, 65535}, {-1, 65535}, {65535, 65535}, {65536, 0},
+		{65537, 1}, {-65536, 0}, {-65537, 65535}, {-1.5, 65535}, {1e+21, 0}, {-1e+21, 0}, {9007199254740992, 0},
+		{65535.5, 65535}, {10000000000, 58368}, {-10000000000, 7168}, {32768, 32768}, {1.7976931348623157e+308, 0},
+		{math.NaN(), 0}, {inf, 0}, {-inf, 0}, {-65536.5, 0}, {0.5, 0}, {-0.5, 0}, {4294967361, 65}, {-4294967231, 65},
+		{5e-324, 0}, {-5e-324, 0}, {9007199254741056, 64},
+	} {
+		if got := ToUint16(c.in); got != c.want {
+			t.Errorf("ToUint16(%v) = %d, want %d", c.in, got, c.want)
+		}
+	}
+}
+
 // The expected values are Node v25.9.0's x >>> 0.
 func TestToUint32(t *testing.T) {
 	inf := math.Inf(1)

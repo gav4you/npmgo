@@ -161,6 +161,21 @@ func ToInt32(x float64) int32 {
 	return int32(uint32(m))
 }
 
+// ToUint16 matches the ECMAScript ToUint16 conversion (String.fromCharCode's
+// conversion of each argument to a UTF-16 code unit): the number truncated
+// toward zero and wrapped modulo 2^16 into [0, 2^16). NaN, the infinities and
+// the zeros give 0.
+func ToUint16(x float64) uint16 {
+	if math.IsNaN(x) || math.IsInf(x, 0) {
+		return 0
+	}
+	m := math.Mod(math.Trunc(x), 1<<16) // exact
+	if m < 0 {
+		m += 1 << 16
+	}
+	return uint16(m)
+}
+
 // ToUint32 matches the ECMAScript ToUint32 conversion (the >>> operator and the
 // unsigned long WebIDL conversions): the number truncated toward zero and
 // wrapped modulo 2^32 into [0, 2^32). NaN, the infinities and the zeros give 0.
