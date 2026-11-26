@@ -21,10 +21,6 @@
 //     value.)
 //   - looping a typed array's elements up to Length instead of ByteLength: past the last element both sides read
 //     undefined, which === holds for;
-//   - in dequal/lite, the arguments of the nested dequal calls the other way round: without find, dequal/lite is
-//     symmetric for the values of the model (the constructors are compared with ===, the keys of both sides must be
-//     the same set, and the rest follows by induction), so only the full dequal can tell the order (its Set and Map
-//     branches match the entries of one side against the other's);
 //   - the class name given for the DeprecationError (nodeutil.Proto's Constructor): util.inspect shows an error's
 //     class only when its name ends in "Error", and the name is DeprecationWarning.
 // Each was applied once by the pre-push review, with all the tests of the five packages and a seeded random pool of
@@ -67,6 +63,7 @@ const M = [
   ['jsvalue: dates end before 8.64e15 (TimeClip test)', JV + 'builtins.go', 'math.Abs(t) > 8.64e15', 'math.Abs(t) >= 8.64e15', jsvalueTests],
   ['jsvalue: NaN is not a key', JV + 'builtins.go', 'return x == y || (math.IsNaN(x) && math.IsNaN(y))', 'return x == y', dequalTests],
   ['jsvalue: funcs by code, not by closure', JV + 'builtins.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', dequalTests, '\t"unsafe"\n', '\t_ "unsafe"\n'],
+  ['jsvalue: keys that == cannot compare make it panic', JV + 'builtins.go', 'if ra.Comparable() && rb.Comparable() {', 'if ra.Type().Comparable() {', jsvalueTests],
   ['jsvalue: -0 stored as -0', JV + 'builtins.go', 'if f := Float(v); f == 0 && math.Signbit(f) {', 'if f := Float(v); false && f == 0 && math.Signbit(f) {', jsvalueTests],
   ['jsvalue: a key set again moves last', JV + 'builtins.go', '\tif i := m.find(key); i >= 0 {\n\t\tm.values[i] = value\n\t\treturn m\n\t}\n', '\tm.Delete(key)\n', jsvalueTests],
   ['jsvalue: a missing key reads null', JV + 'builtins.go', '\t\treturn m.values[i]\n\t}\n\treturn Undefined{}', '\t\treturn m.values[i]\n\t}\n\treturn nil', dequalTests],
@@ -146,6 +143,8 @@ const M = [
   ['lite: the final NaN test answers false', LT + 'lite.go', 'return jsops.IsNaN(foo) && jsops.IsNaN(bar)', 'return false', dequalTests],
   ['lite: element 0 of an array not compared', LT + 'lite.go', 'if n < 0 || !dequal(fa[n], ba[n], depth) {', 'if n < 0 || (n > 0 && !dequal(fa[n], ba[n], depth)) {', dequalTests],
   ['lite: keys the other side has besides not counted', LT + 'lite.go', 'return len(jsops.Keys(bar)) == n', 'return len(jsops.Keys(bar)) >= 0', dequalTests],
+  ['lite: array elements compared the other way round', LT + 'lite.go', 'if n < 0 || !dequal(fa[n], ba[n], depth) {', 'if n < 0 || !dequal(ba[n], fa[n], depth) {', dequalTests],
+  ['lite: object values compared the other way round', LT + 'lite.go', '!dequal(jsops.Get(foo, k), jsops.Get(bar, k), depth)', '!dequal(jsops.Get(bar, k), jsops.Get(foo, k), depth)', dequalTests],
   ['lite: constructors compared with SameValueZero', LT + 'lite.go', 'if js.Same(ctor, jsops.ConstructorOf(bar)) {', 'if js.Same(ctor, jsops.ConstructorOf(bar)) || (jsops.IsNaN(ctor) && jsops.IsNaN(jsops.ConstructorOf(bar))) {', dequalTests],
 
   ['devlop: ok tests for nil only', DV + 'development.go', 'assert(jsvalue.Truthy(value), false, true,', 'assert(value != nil, false, true,', devlopTests],
