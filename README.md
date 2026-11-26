@@ -42,7 +42,7 @@ go test ./...
 | [`micromark-util-encode`](pkgs/micromark-util-encode) | 2.0.1 | 3,014 strings |
 | [`micromark-util-html-tag-name`](pkgs/micromark-util-html-tag-name) | 2.0.1 | 66: both lists in order |
 | [`micromark-util-normalize-identifier`](pkgs/micromark-util-normalize-identifier) | 2.0.1 | 1,115,160: every code point, 3,079 strings, 10 programs that assign to `values.space` |
-| [`micromark-util-decode-numeric-character-reference`](pkgs/micromark-util-decode-numeric-character-reference) | 2.0.2 | 2,228,376: every number to just past U+10FFFF in base 10 and 16, 98 values and bases |
+| [`micromark-util-decode-numeric-character-reference`](pkgs/micromark-util-decode-numeric-character-reference) | 2.0.2 | 2,228,396: every number to just past U+10FFFF in base 10 and 16, 98 values and bases, 15 programs that assign to the codes and the value it reads |
 | [`micromark-util-decode-string`](pkgs/micromark-util-decode-string) | 2.0.1 | 5,357: 3,072 strings, every entity name, every ASCII escape, changes to the entity table |
 | [`micromark-util-sanitize-uri`](pkgs/micromark-util-sanitize-uri) | 2.0.1 | 12,365: 3,089 URLs through `normalizeUri` and `sanitizeUri`, with the calls of the protocol |
 | [`micromark-util-classify-character`](pkgs/micromark-util-classify-character) | 2.0.1 | 1,310,754: every integer from -131,072 to 0x11FFFF, 25 special values |

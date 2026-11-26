@@ -16,6 +16,8 @@
 //     lone surrogate, so the branch is never taken;
 //   - decode-numeric-character-reference: fromCodePoint without its integer test. parseInt gives integers, NaN and
 //     infinities only;
+//   - decode-numeric-character-reference: fromCodePoint without its upper bound. A number above 0x10FFFF is replaced
+//     before it gets there, by a test against a literal, which no assignment to the tables changes;
 //   - decode-string: the escape test `m[2] >= 0` as `m[2] > 0`. The escaped character follows the backslash, so its
 //     group never starts at 0;
 //   - sanitize-uri: ~ left out of the characters kept. encodeURIComponent does not encode ~ (nor ! and _, also
@@ -88,6 +90,16 @@ const M = [
   ['decode-numeric: the base not ToInt32\'d', D, 'int(jsnum.ToInt32(base))', 'int(base)'],
   ['decode-numeric: the base ignored', D, 'jsnum.ParseIntRadix(value, int(jsnum.ToInt32(base)))', 'jsnum.ParseIntRadix(value, 10)'],
   ['decode-numeric: another message', D, '"Invalid code point "', '"Invalid code point: "'],
+  ['decode-numeric: a literal 9, not codes.ht', D, 'code < symbol.Codes.Ht.Value() ||', 'code < 9 ||'],
+  ['decode-numeric: a literal 11, not codes.vt', D, 'micromarkutiltypes.Num(code) == symbol.Codes.Vt ||', 'micromarkutiltypes.Num(code) == micromarkutiltypes.Num(11) ||'],
+  ['decode-numeric: a literal 13, not codes.cr', D, '(code > symbol.Codes.Cr.Value() &&', '(code > 13 &&'],
+  ['decode-numeric: a literal 32, not codes.space', D, 'code < symbol.Codes.Space.Value()) ||', 'code < 32) ||'],
+  ['decode-numeric: a literal 126, not codes.tilde', D, '(code > symbol.Codes.Tilde.Value() &&', '(code > 126 &&'],
+  ['decode-numeric: codes.vt compared as a number (null is 0)', D, 'micromarkutiltypes.Num(code) == symbol.Codes.Vt ||', 'code == symbol.Codes.Vt.Value() && !micromarkutiltypes.Num(code).IsNull() ||'],
+  ['decode-numeric: fromCodePoint takes a negative number', D, 'if !(code >= 0 && code <= 0x10FFFF) ||', 'if !(code <= 0x10FFFF) ||'],
+  ['decode-numeric: the message always says NaN', D, '"Invalid code point " + jsnum.String(code)', '"Invalid code point " + jsnum.String(math.NaN())'],
+  ['decode-numeric: xFFFF tested on a Go conversion, not ToInt32', D, 'jsnum.ToInt32(code)&65_535 == 65_535 ||', 'int32(code)&65_535 == 65_535 ||'],
+  ['decode-numeric: xFFFE tested on a Go conversion, not ToInt32', D, 'jsnum.ToInt32(code)&65_535 == 65_534 ||', 'int32(code)&65_535 == 65_534 ||'],
 
   ['decode-string: 8 decimal digits', S, '[0-9]{1,7}', '[0-9]{1,8}'],
   ['decode-string: 7 hexadecimal digits', S, '[0-9A-Fa-f]{1,6}', '[0-9A-Fa-f]{1,7}'],
@@ -137,6 +149,7 @@ const EQUIVALENT = [
   ['sanitize-uri: charCodeAt past the end is 0', U, 'return micromarkutiltypes.Num(math.NaN())', 'return micromarkutiltypes.Num(math.Abs(0))'],
   ['sanitize-uri: a lone surrogate gives U+FFFD', U, 'replace = symbol.Values.ReplacementCharacter', 'replace = "\\uFFFD"'],
   ['decode-numeric: fromCodePoint without the integer test', D, ' || code != math.Trunc(code) {', ' || math.Trunc(code) != math.Trunc(code) {'],
+  ['decode-numeric: fromCodePoint without its upper bound', D, 'if !(code >= 0 && code <= 0x10FFFF) ||', 'if !(code >= 0) ||'],
   ['decode-string: an escape group never at 0', S, 'if m[2] >= 0 {', 'if m[2] > 0 {'],
   ['sanitize-uri: ~ encoded', U, "'a' <= u && u <= 'z', u == '~':", "'a' <= u && u <= 'z':"],
   ['sanitize-uri: one character after % kept', U, '\t\t\tskip = 2', '\t\t\tskip = 1'],

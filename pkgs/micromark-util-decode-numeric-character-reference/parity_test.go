@@ -68,7 +68,7 @@ func TestParity(t *testing.T) {
 	}
 
 	ran := micromarkspec.RunPrograms(t, e, c, map[string]micromarkspec.Func{"decodeNumericCharacterReference": decode})
-	if ran != 8 {
-		t.Errorf("ran %d programs, want 8", ran)
+	if ran != 15 {
+		t.Errorf("ran %d programs, want 15", ran)
 	}
 }

@@ -102,6 +102,13 @@
     {"set": {"values": {"space": "[$`|$&|$']"}}, "calls": [["normalizeIdentifier", "a\tb  c"]]},
     {"set": {"values": {"space": "$1$0$<a>$"}}, "calls": [["normalizeIdentifier", "a b"]]},
     {"set": {"values": {"space": "$$&$$$"}}, "calls": [["normalizeIdentifier", "a b"]]},
-    {"set": {"values": {"space": " $& "}}, "calls": [["normalizeIdentifier", "a\tb"], ["normalizeIdentifier", "\ta"]]}
+    {"set": {"values": {"space": " $& "}}, "calls": [["normalizeIdentifier", "a\tb"], ["normalizeIdentifier", "\ta"]]},
+    {"set": {"codes": {"ht": -5}}, "calls": [["decodeNumericCharacterReference", "-3", 10], ["decodeNumericCharacterReference", "-5", 10], ["decodeNumericCharacterReference", "-6", 10], ["decodeNumericCharacterReference", "-2", 10]]},
+    {"set": {"codes": {"ht": {"$": "num", "v": "NaN"}}}, "calls": [["decodeNumericCharacterReference", "-99999999999999999999", 10], ["decodeNumericCharacterReference", "-9999999999999999999999999", 10], ["decodeNumericCharacterReference", "-vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv", 32], ["decodeNumericCharacterReference", "-0", 10]]},
+    {"set": {"codes": {"ht": {"$": "num", "v": "NaN"}}}, "calls": [["decodeNumericCharacterReference", "-65537", 10], ["decodeNumericCharacterReference", "-65538", 10], ["decodeNumericCharacterReference", "-65539", 10], ["decodeNumericCharacterReference", "-4294967297", 10], ["decodeNumericCharacterReference", "-4294967298", 10], ["decodeNumericCharacterReference", "-4294967299", 10]]},
+    {"set": {"codes": {"ht": {"$": "num", "v": "NaN"}, "vt": null}}, "calls": [["decodeNumericCharacterReference", "0", 10]]},
+    {"set": {"codes": {"cr": null}}, "calls": [["decodeNumericCharacterReference", "10", 10], ["decodeNumericCharacterReference", "13", 10]]},
+    {"set": {"codes": {"space": null}}, "calls": [["decodeNumericCharacterReference", "20", 10]]},
+    {"set": {"codes": {"tilde": null}}, "calls": [["decodeNumericCharacterReference", "65", 10], ["decodeNumericCharacterReference", "160", 10]]}
   ]
 }
