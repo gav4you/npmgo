@@ -317,8 +317,8 @@ func checkPrograms(t *testing.T, c cases, rec conditionRecording, deprecate func
 			if wrappers[index] == nil {
 				// The default build returns a null function as it is, and calling null fails in the caller, not in
 				// devlop: V8's TypeError names the oracle's call expression ("wrappers[i] is not a function"), and a
-				// Go caller dereferences nil. The test does not make that call (a runtime error on most platforms, and
-				// the end of the process on windows/386): a nil wrapper is the outcome.
+				// Go caller dereferences nil. The test does not make that call to recover Go's runtime error: a nil
+				// wrapper is the outcome.
 				if wantCall.Threw != "TypeError" || !strings.HasSuffix(wantCall.Message, " is not a function") {
 					mismatches++
 					t.Errorf("program %d call %d: the wrapper is nil, want %s %s %s", p, k, wantCall.Returned, wantCall.Threw, wantCall.Message)

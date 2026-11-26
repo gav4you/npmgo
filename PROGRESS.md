@@ -1374,8 +1374,8 @@ machine can tell apart.
   allow a string, an Error, null and undefined.
 - The default build's assertions do nothing, but Go evaluates their arguments; a port that needs them not evaluated,
   as micromark's default build never evaluates them, guards the call with `if devlop.Development`. The default
-  build's `Deprecate` returns a nil func as it is, and calling a nil func is the caller's own failure (a runtime panic
-  on most platforms; on windows/386 with Go 1.27.4 it ends the process).
+  build's `Deprecate` returns a nil func as it is, and calling a nil func is the caller's own failure (Go's runtime
+  panic for a nil dereference).
 - character-entities' map holds strings (a JavaScript program can store any value), and `Names` is the original
   order, not a view of the map. `CharacterEntities["__proto__"] = v` adds a name, as `Object.defineProperty` does;
   JavaScript's assignment `characterEntities.__proto__ = v` adds none. decode-named-character-reference's browser
@@ -1406,8 +1406,10 @@ machine can tell apart.
   - the facts this section and the Go doc comments state about the originals (that the two builds of dequal are one
     code, which file devlop's import loads, the messages of V8's TypeErrors and RangeErrors, what a console.error that
     throws or calls a wrapper does to `codesWarned`, the first frame and the length of the warning's stack, `String`
-    of every kind of value, assignment to `__proto__`, and that the micromark tarballs of the Postiz tree import only
-    `ok` from devlop, in their development builds).
+    of every kind of value, assignment to `__proto__`). Of devlop, the 55 micromark and mdast-util-from-markdown
+    tarballs of the Postiz tree import only `ok` (43 import lines): 39 in development builds, whose default builds
+    have the calls removed, and 4 in micromark-extension-cjk-friendly and its gfm-strikethrough companion, whose one
+    build keeps the calls (devlop's default build then makes them do nothing, with their arguments evaluated).
 - No difference in dequal's or decode's results was found. Found and fixed in the ports:
   - `NewTypedArray` and `NewDataView` added the offset to the length (times the element size) before comparing with
     the buffer, and the sum wraps for a length near the top of an int: `NewTypedArray(Int16Array, buffer, 0,
@@ -1449,10 +1451,12 @@ machine can tell apart.
     that list was wrong and is withdrawn: the order of the arguments of dequal/lite's nested calls does not change
     what lite returns, but with cyclic values it changes whether a comparison ends in a RangeError or in false, by
     whose keys the for-in loop follows. Seven values now pin that for both entry points.
-  - devlop's tests ended the test binary when built for windows/386 (`GOARCH=386`, which this machine runs): the
-    parity test called the nil func that the default build's `deprecate` returns for a null function and recovered
-    the runtime error, and there that call ends the process. It now takes the nil wrapper as the outcome. (The new
-    jsvalue recording leaves out, on a 32-bit platform, the constructions whose numbers an int cannot hold.)
+  - devlop's parity test called the nil func that the default build's `deprecate` returns for a null function and
+    compared the runtime error it recovered with the recorded TypeError. It now takes the nil wrapper as the outcome
+    and does not call it. (This came up when the batch's tests were run as 32-bit binaries, `GOARCH=386`: on the
+    review machine a nil dereference ends a windows/386 binary built with Go 1.27.4 instead of panicking, a pointer's
+    as well as a func's, in a test of a few lines outside npmgo too. The other tests of the batch pass there, and the
+    new jsvalue recording leaves out, on a 32-bit platform, the constructions whose numbers an int cannot hold.)
 - The design decisions were judged and kept:
   - The build tag `npmgo_development` with both builds compiled: Node's condition is fixed for a process when it
     starts and applies to every package, as a build tag is fixed for a binary and applies to every package; a

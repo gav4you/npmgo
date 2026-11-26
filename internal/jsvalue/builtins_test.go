@@ -166,12 +166,14 @@ func TestViewLengthsThatWrap(t *testing.T) {
 	} {
 		func() {
 			defer func() {
-				if e, ok := recover().(*RangeError); !ok || !strings.HasPrefix(e.Message, "Invalid ") {
-					t.Errorf("%s of the largest length: panicked with %v, want a RangeError for the length", name, e)
+				r := recover()
+				if r == nil {
+					t.Errorf("%s of the largest length: a view, want a RangeError", name)
+				} else if e, ok := r.(*RangeError); !ok || !strings.HasPrefix(e.Message, "Invalid ") {
+					t.Errorf("%s of the largest length: panicked with %v, want a RangeError for the length", name, r)
 				}
 			}()
 			f()
-			t.Errorf("%s of the largest length: a view", name)
 		}()
 	}
 }
@@ -206,9 +208,9 @@ func TestViewNumbersPastTheIndexRange(t *testing.T) {
 	} {
 		func() {
 			defer func() {
-				e, ok := recover().(*RangeError)
-				if !ok || e.Message != c.want {
-					t.Errorf("%s: panicked with %v, want RangeError %q", c.name, e, c.want)
+				r := recover()
+				if e, ok := r.(*RangeError); !ok || e.Message != c.want {
+					t.Errorf("%s: panicked with %v, want RangeError %q", c.name, r, c.want)
 				}
 			}()
 			c.f()
