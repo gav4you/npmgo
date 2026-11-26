@@ -307,6 +307,31 @@ func ToString(v any) string {
 			return "null"
 		}
 		return errorString("RangeError", x.Message)
+	case *Map:
+		if x == nil {
+			return "null"
+		}
+		return "[object Map]"
+	case *Set:
+		if x == nil {
+			return "null"
+		}
+		return "[object Set]"
+	case *ArrayBuffer:
+		if x == nil {
+			return "null"
+		}
+		return "[object ArrayBuffer]"
+	case *DataView:
+		if x == nil {
+			return "null"
+		}
+		return "[object DataView]"
+	case *TypedArray:
+		if x == nil {
+			return "null"
+		}
+		return x.join(",") // %TypedArray%.prototype.toString is Array.prototype.toString
 	case error:
 		if IsNull(v) {
 			return "null"

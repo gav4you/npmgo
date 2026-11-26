@@ -15,6 +15,10 @@ import (
 // port. Each is held by pointer, and two values are the same object only when they are the same pointer, as in
 // JavaScript. None of them carries own properties besides what its constructor gives it (a JavaScript program can add
 // some: m.foo = 1).
+//
+// Of the package's other operations, typeof, ToBoolean, the equalities and ToString know them ("[object Map]", a
+// typed array's elements joined), except that a Date's string is not modelled (JavaScript's depends on the time zone;
+// ToString gives "[object Object]"). JSONStringify and ObjectKeys do not model them.
 
 // Date is a JavaScript Date object. Its time value is milliseconds since 1970-01-01T00:00:00Z: an integer from
 // -8.64e15 to 8.64e15, or NaN for an invalid date.
@@ -418,6 +422,15 @@ func (a *TypedArray) At(i int) any {
 	default: // BigUint64Array
 		return new(big.Int).SetUint64(binary.LittleEndian.Uint64(b))
 	}
+}
+
+// join is %TypedArray%.prototype.join(sep): the elements' strings, as Array.prototype.join gives them.
+func (a *TypedArray) join(sep string) string {
+	items := make([]any, a.length)
+	for i := range items {
+		items[i] = a.At(i)
+	}
+	return joinArray(items, sep)
 }
 
 // float16 is the number an IEEE 754 binary16 value stands for (exact: every binary16 value is a float64 value).
