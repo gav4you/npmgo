@@ -27,7 +27,8 @@ func rangeInts(from, n int) []int {
 	return out
 }
 
-// loops is the oracle's loops: whether Splice(list, start, remove, list) never returns, which it does not run.
+// loops is the oracle's loops: whether Splice(list, start, remove, list) never returns, which it does not run. It
+// holds for the sizes of the cases, which are positive (see the oracle).
 func loops(length, start, remove int, size float64) bool {
 	if !(float64(length) >= size) {
 		return false

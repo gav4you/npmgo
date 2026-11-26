@@ -17,8 +17,9 @@
 // export condition (dev/, which reads micromark-util-symbol's constants.v8MaxSafeChunkSize when it runs) beside their
 // default one (the number 10000 inlined); resolve-all and combine-extensions have one build. This script runs itself
 // twice, once under each condition, in child processes started without NODE_OPTIONS and stopped after a minute;
-// checks that each run loaded every package at its version from <root> and the build it should; fails unless both
-// runs give the same results; and prints them once.
+// checks that each run loaded every package at its version from <root> and the build it should (devlop and dequal,
+// which it does not call, are resolved and checked the same way); fails unless both runs give the same results; and
+// prints them once.
 //
 // The builds differ in one thing: with constants.v8MaxSafeChunkSize assigned (each of the cases' chunkSizes in turn),
 // the development builds insert and push in chunks of that size, and the default builds do not. The small grid of
@@ -58,6 +59,11 @@ const PACKAGES = {
   'micromark-util-subtokenize': ['2.1.0', 'index.js', 'dev/index.js'],
   'micromark-util-symbol': ['2.0.1', 'lib/default.js', 'lib/default.js'],
 };
+// What subtokenize's development build imports, and devlop's own: resolved and checked, and loaded only by them.
+const IMPORTED = {
+  devlop: ['1.1.0', 'lib/default.js', 'lib/development.js'],
+  dequal: ['2.0.3', 'dist/index.js', 'dist/index.js'],
+};
 
 const [rootArg, casesPath, mode] = process.argv.slice(2);
 const root = path.resolve(rootArg);
@@ -88,9 +94,10 @@ const range = (from, n) => Array.from({ length: n }, (_, i) => from + i);
 const STARTS = [-INF, ...range(-7, 15), INF];
 const REMOVES = [-INF, -1, 0, 1, 2, 3, 6, INF];
 
-// clampStart is chunked's own clamping of start, and loops whether splice(list, start, remove, list) would never
-// return: the insertion is chunked (the list has at least size items) and the list keeps at least size items once
-// the removed ones are gone.
+// loops is whether splice(list, start, remove, list) would never return, for a list of that length: the insertion is
+// chunked (the list has at least size items) and the list keeps at least size items once the removed ones are gone
+// (s is chunked's own clamping of start). That is for a positive size, as the cases assign: with a size of 0 or below
+// an insertion that leaves the list empty returns, and loops would say that it does not.
 function loops(length, start, remove, size) {
   if (!(length >= size)) return false; // not chunked (also NaN: never a full chunk)
   let s = start < 0 ? (-start > length ? 0 : length + start) : start > length ? length : start;
@@ -308,7 +315,7 @@ function resolveAllCases(resolveAll) {
 function run(condition) {
   const req = createRequire(path.join(root, 'package.json'));
   const entry = {};
-  for (const [name, [want]] of Object.entries(PACKAGES)) {
+  for (const [name, [want]] of Object.entries({ ...PACKAGES, ...IMPORTED })) {
     const dir = path.join(root, 'node_modules', name);
     const found = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version;
     if (found !== want) throw new Error('expected ' + name + ' ' + want + ', found ' + found);
@@ -394,7 +401,7 @@ if (mode === '--child-default' || mode === '--child-development') {
       { encoding: 'utf8', maxBuffer: 1 << 28, env, timeout: 60000 });
     if (r.status !== 0) throw new Error(condition + ' run failed (' + (r.signal || r.status) + '): ' + r.stderr);
     const out = JSON.parse(r.stdout);
-    for (const [name, want] of Object.entries(PACKAGES)) {
+    for (const [name, want] of Object.entries({ ...PACKAGES, ...IMPORTED })) {
       if (out.entry[name] !== want[column]) throw new Error(condition + ' run loaded ' + name + '/' + out.entry[name] + ', want ' + want[column]);
     }
     return out;
@@ -404,7 +411,7 @@ if (mode === '--child-default' || mode === '--child-development') {
     throw new Error('the default and development builds disagree outside the assignments');
   }
   const versions = {};
-  for (const [name, [version]] of Object.entries(PACKAGES)) versions[name] = version;
+  for (const [name, [version]] of Object.entries({ ...PACKAGES, ...IMPORTED })) versions[name] = version;
   const r = byDefault.result;
   // With a chunk size assigned, the default build answers as without (it has 10000 inlined): checked, not recorded.
   // The development build's answers are recorded where they differ from the plain ones.
