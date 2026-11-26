@@ -222,13 +222,13 @@ func Get(v any, k string) any {
 //
 // Where V8's stack runs out depends on the thread's stack size and on how V8 has compiled dequal by then. Measured in
 // Node v25.9.0 (win32-x64) by bisection, each probe in a new process, the deepest nesting that still compares is, on
-// the main thread with the default stack size, 2,606 levels for nested Sets and Map keys in a process's first call
-// (5,005 to 5,959 for nested arrays, objects and Map values) and up to 12,520 for nested arrays once V8 has optimised
-// the function; in a worker thread, whose stack is 4 MB by default, 10,381 to 49,835. MaxDepth is above the main
-// thread's limit, so every value the original compares there is compared here. A worker thread (or a larger
-// --stack-size) compares values nested more deeply than MaxDepth, which panic here: a bound above the worker's limit
-// would let a cyclic value take four times the stack before it panics (a level costs about 0.5 KB of Go stack, 0.65 KB
-// through a Set or a Map key, so 16 MB at this depth).
+// the main thread with the default stack size, about 2,600 levels for nested Sets and Map keys in a process's first
+// call (5,000 to 6,000 for nested arrays, objects and Map values) and up to about 12,500 for nested arrays once V8
+// has optimised the function; in a worker thread, whose stack is 4 MB by default, about 10,400 to 49,800. MaxDepth is
+// above the main thread's limit, so every value the original compares there is compared here. A worker thread (or a
+// larger --stack-size) compares values nested more deeply than MaxDepth, which panic here. A level costs about 0.5 KB
+// of Go stack (0.65 KB through a Set or a Map key): a cyclic value takes 16 MB of stack before it panics at this
+// depth, and would take 64 MB at a bound of 100,000, which is above the worker's limit.
 const MaxDepth = 25000
 
 // Deeper returns depth+1, the depth of a nested call, or panics with V8's RangeError at MaxDepth.

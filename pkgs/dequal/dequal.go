@@ -39,7 +39,9 @@
 // and symbol-keyed properties, getters, Proxies, Node's Buffer and other subclasses of the built-ins, SharedArrayBuffer,
 // and resizable or detached buffers. A Go value with no counterpart in the model (a struct, a Go map, a []byte) makes
 // Dequal panic with *Unsupported when it must look inside it, rather than answer for a value JavaScript does not
-// have; it is still equal to itself, as === needs no model.
+// have; it is still equal to itself, as === needs no model, where Go can tell that it is itself: a pointer, a map, and
+// a struct or an array that Go's == compares. (One that holds a slice, a map or a func cannot be told from another,
+// and == itself panics when it meets one in an interface field.)
 //
 // # Behaviour kept from the original
 //
@@ -58,9 +60,10 @@
 //     === (a Float64Array holding NaN is not equal to its copy; -0 equals 0).
 //   - A cyclic value recurses without end: V8 throws RangeError: Maximum call stack size exceeded where its stack runs
 //     out, and Dequal panics with the same *RangeError at MaxDepth (25,000) levels of recursion. On Node's main thread
-//     V8's stack runs out at 2,606 to 12,520 levels of nesting, so a finite value nested more deeply than that, but
-//     within MaxDepth, is compared here where Node throws. A worker thread has a larger stack and compares values
-//     nested up to 49,835 levels deep: one nested more deeply than MaxDepth panics here where a worker compares it.
+//     V8's stack runs out at about 2,600 to 12,500 levels of nesting, so a finite value nested more deeply than that,
+//     but within MaxDepth, is compared here where Node throws. A worker thread has a larger stack and compares values
+//     nested up to about 49,800 levels deep: one nested more deeply than MaxDepth panics here where a worker compares
+//     it.
 package dequal
 
 import (

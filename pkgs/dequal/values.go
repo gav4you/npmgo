@@ -10,9 +10,9 @@ import (
 
 // MaxDepth is the depth of recursion at which Dequal and lite.Dequal panic with a *RangeError, V8's "Maximum call stack
 // size exceeded": 25,000 nested calls, which a cyclic value always reaches. It is above the depth at which V8's stack
-// runs out on Node's main thread (measured in Node v25.9.0 at 2,606 to 12,520 levels of nesting, by the kind of value
-// and by how V8 has compiled dequal by then), and below what a worker thread reaches, whose stack is four times as
-// large by default (10,381 to 49,835 levels).
+// runs out on Node's main thread (measured in Node v25.9.0 at about 2,600 to 12,500 levels of nesting, by the kind of
+// value and by how V8 has compiled dequal by then), and below the deepest a worker thread reaches, whose stack is
+// four times as large by default (about 10,400 to 49,800 levels).
 const MaxDepth = jsops.MaxDepth
 
 type (
