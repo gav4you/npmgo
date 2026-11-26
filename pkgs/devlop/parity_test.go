@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -313,20 +312,24 @@ func checkPrograms(t *testing.T, c cases, rec conditionRecording, deprecate func
 				json.Unmarshal(a, &v)
 				args = append(args, v)
 			}
+			wantCall := want.Calls[k]
+			checks++
+			if wrappers[index] == nil {
+				// The default build returns a null function as it is, and calling null fails in the caller, not in
+				// devlop: V8's TypeError names the oracle's call expression ("wrappers[i] is not a function"), and a
+				// Go caller dereferences nil. The test does not make that call (a runtime error on most platforms, and
+				// the end of the process on windows/386): a nil wrapper is the outcome.
+				if wantCall.Threw != "TypeError" || !strings.HasSuffix(wantCall.Message, " is not a function") {
+					mismatches++
+					t.Errorf("program %d call %d: the wrapper is nil, want %s %s %s", p, k, wantCall.Returned, wantCall.Threw, wantCall.Message)
+				}
+				continue
+			}
 			got, threw := func() (result []any, threw any) {
 				defer func() { threw = recover() }()
 				return wrappers[index](args...), nil
 			}()
-			wantCall := want.Calls[k]
-			checks++
 			if wantCall.Threw != "" {
-				// The default build returns a null function as it is, and calling null fails in the caller: V8's
-				// TypeError names the oracle's call expression ("wrappers[i] is not a function"), Go's runtime error
-				// is a nil dereference. Either is the same outcome.
-				if rerr, isRuntime := threw.(runtime.Error); isRuntime && strings.HasSuffix(wantCall.Message, " is not a function") &&
-					strings.Contains(rerr.Error(), "nil pointer dereference") && reflect.ValueOf(wrappers[index]).IsNil() {
-					continue
-				}
 				e, ok := threw.(*jsvalue.TypeError)
 				if !ok || wantCall.Threw != "TypeError" || e.Message != wantCall.Message {
 					mismatches++

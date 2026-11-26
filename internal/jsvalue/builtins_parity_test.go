@@ -21,8 +21,8 @@ type builtinsRecording struct {
 	Views struct {
 		Kinds    []string              `json:"kinds"`
 		Buffers  []int                 `json:"buffers"`
-		Offsets  []int                 `json:"offsets"`
-		Lengths  []*int                `json:"lengths"`
+		Offsets  []int64               `json:"offsets"` // up to 2^53-1: past a 32-bit int
+		Lengths  []*int64              `json:"lengths"`
 		Outcomes []string              `json:"outcomes"`
 		Results  map[string][][]string `json:"results"`
 	} `json:"views"`
@@ -128,7 +128,7 @@ func rangeError(f func()) (outcome string) {
 func TestParityViews(t *testing.T) {
 	rec := loadBuiltins(t)
 	v := rec.Views
-	checks, mismatches := 0, 0
+	checks, mismatches, skipped := 0, 0, 0
 	for _, kind := range v.Kinds {
 		rows := v.Results[kind]
 		if len(rows) != len(v.Buffers) {
@@ -138,12 +138,17 @@ func TestParityViews(t *testing.T) {
 			if len(rows[bi]) != len(v.Offsets) {
 				t.Fatalf("%s, buffer %d: %d results for %d offsets", kind, n, len(rows[bi]), len(v.Offsets))
 			}
-			for oi, off := range v.Offsets {
+			for oi, off64 := range v.Offsets {
+				off := int(off64)
 				indices := strings.Fields(rows[bi][oi])
 				if len(indices) != len(v.Lengths) {
 					t.Fatalf("%s, buffer %d, offset %d: %d results for %d lengths", kind, n, off, len(indices), len(v.Lengths))
 				}
 				for li, length := range v.Lengths {
+					if int64(off) != off64 || (length != nil && int64(int(*length)) != *length) {
+						skipped++ // an int of this platform cannot hold the number
+						continue
+					}
 					var index int
 					if _, err := fmt.Sscan(indices[li], &index); err != nil || index < 0 || index >= len(v.Outcomes) {
 						t.Fatalf("bad outcome index %q", indices[li])
@@ -152,7 +157,7 @@ func TestParityViews(t *testing.T) {
 					var args []int
 					name := fmt.Sprintf("new %s(buffer of %d, %d", kind, n, off)
 					if length != nil {
-						args = []int{*length}
+						args = []int{int(*length)}
 						name += fmt.Sprintf(", %d", *length)
 					}
 					var got string
@@ -179,7 +184,8 @@ func TestParityViews(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("%d view constructions checked (%d distinct outcomes), %d mismatches", checks, len(v.Outcomes), mismatches)
+	t.Logf("%d view constructions checked (%d distinct outcomes), %d mismatches; %d left out (numbers past an int here)",
+		checks, len(v.Outcomes), mismatches, skipped)
 }
 
 // TestParityGetInt8 reads every byte of the recording's DataViews, and past both ends.

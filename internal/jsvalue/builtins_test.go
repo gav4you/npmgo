@@ -4,6 +4,7 @@ import (
 	"math"
 	"math/big"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -143,6 +144,28 @@ func TestViewRangeErrors(t *testing.T) {
 	}
 	if a := NewTypedArray(Float64Array, buf(8), 8); a.Length() != 0 {
 		t.Errorf("an empty typed array at the end")
+	}
+}
+
+// TestViewLengthsThatWrap checks the largest length an int holds: offset + length × size passes the range of an int
+// (and, for a 64-bit int, the length is past 2^53-1 too), which must be a RangeError and not a view.
+func TestViewLengthsThatWrap(t *testing.T) {
+	buf := NewArrayBuffer(make([]byte, 8))
+	for name, f := range map[string]func(){
+		"Int16Array":   func() { NewTypedArray(Int16Array, buf, 0, math.MaxInt) },
+		"Float64Array": func() { NewTypedArray(Float64Array, buf, 8, math.MaxInt/8+1) },
+		"Int8Array":    func() { NewTypedArray(Int8Array, buf, 1, math.MaxInt) },
+		"DataView":     func() { NewDataView(buf, 2, math.MaxInt) },
+	} {
+		func() {
+			defer func() {
+				if e, ok := recover().(*RangeError); !ok || !strings.HasPrefix(e.Message, "Invalid ") {
+					t.Errorf("%s of the largest length: panicked with %v, want a RangeError for the length", name, e)
+				}
+			}()
+			f()
+			t.Errorf("%s of the largest length: a view", name)
+		}()
 	}
 }
 
