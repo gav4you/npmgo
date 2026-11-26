@@ -9,6 +9,9 @@
 //
 // The changes in EQUIVALENT cannot be told from the original by any input, and the tool applies them too and requires
 // that each survives (so that the claim is checked, not only made):
+//   - chunked: the items not copied before an insertion at once (the original's Array.from(items)). Go's
+//     slices.Replace, which splice inserts with, copies the inserted elements correctly when they overlap the slice
+//     (it is written for that), so the list itself as its items gives the same list;
 //   - chunked: slice without the clamp of its end to its start. Splice slices from a chunk's start up to one size
 //     further, with a positive size (or NaN, read as 0 for both), so the end is never before the start;
 //   - chunked: the negative branch of index. Splice clamps start to 0 through the length before it splices, and its
@@ -37,7 +40,6 @@ const M = [
   ['chunked: a start past the end one short of it', K, '\t} else if s > end {\n\t\ts = end\n', '\t} else if s > end {\n\t\ts = end - 1\n'],
   ['chunked: a literal 10000, not constants.v8MaxSafeChunkSize', K, 'size := symbol.Constants.V8MaxSafeChunkSize', 'size := 10000.0\n\t_ = symbol.Constants.V8MaxSafeChunkSize'],
   ['chunked: a list of the chunk size inserted at once', K, 'if float64(len(*items)) < size {', 'if float64(len(*items)) <= size {'],
-  ['chunked: the items not copied', K, 'parameters := slices.Clone(*items) // Array.from(items)', 'parameters := *items // Array.from(items)'],
   ['chunked: the removed items kept when chunked', K, '\t\tif r != 0 {\n', '\t\tif r != 0 && false {\n'],
   ['chunked: the chunks overlap', K, '\t\t\tchunkStart += size', '\t\t\tchunkStart += size - 1'],
   ['chunked: every chunk inserted at the start', K, '\t\t\ts += size', '\t\t\ts += 0'],
@@ -86,10 +88,11 @@ const M = [
   ['combine: an object\'s add ignored', X, 's, _ := x.Get("add").(string)', 's, _ := x.Get("ad").(string)'],
   ['combine: array keys from 1', X, 'keys[i] = strconv.Itoa(i)', 'keys[i] = strconv.Itoa(i + 1)'],
   ['combine: HTML records not read', X, 'for _, typ := range forIn(right) {', 'for _, typ := range forIn(nil) {'],
-  ['combine: record values not read', X, 'return o.Get(key)', 'return jsvalue.Undefined{}'],
+  ['combine: record values not read', X, 'return o.Get(key)', 'return o.Get(key + "\x00")'],
 ];
 
 const EQUIVALENT = [
+  ['chunked: the items not copied', K, 'parameters := slices.Clone(*items) // Array.from(items)', 'parameters := *items // Array.from(items)'],
   ['chunked: slice without its end clamp', K, '\tif to < from {\n\t\tto = from', '\tif false {\n\t\tto = from'],
   ['chunked: the negative branch of index', K, 'return int(math.Max(float64(n)+x, 0))', 'return int(math.Max(float64(n)-x, 0))'],
   ['splice-buffer: setCursor without its early return', B, 'if n == left || (n > left && right == 0) || (n < 0 && left == 0) {', 'if false {'],
