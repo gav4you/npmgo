@@ -14,7 +14,8 @@ React 19's server renderer — `react` plus `react-dom/server` — `chalk` 4 wit
 entry points), `devlop` 1.1.0 (both builds), `character-entities` 2.0.2 and `decode-named-character-reference` 1.3.0 are
 ported and verified; the micromark-util 2.x string packages (`encode`, `html-tag-name`, `normalize-identifier`,
 `decode-numeric-character-reference`, `decode-string`, `sanitize-uri`, `classify-character`) are ported and verified;
-see `PROGRESS.md`).
+the micromark-util 2.x list packages (`chunked`, `resolve-all`, `combine-extensions`, and `subtokenize`'s
+`SpliceBuffer`) are ported and verified; see `PROGRESS.md`).
 
 ---
 

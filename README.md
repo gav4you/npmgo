@@ -46,6 +46,10 @@ go test ./...
 | [`micromark-util-decode-string`](pkgs/micromark-util-decode-string) | 2.0.1 | 5,366: 3,072 strings, every entity name, every ASCII escape, changes to the entity table |
 | [`micromark-util-sanitize-uri`](pkgs/micromark-util-sanitize-uri) | 2.0.1 | 12,373: 3,091 URLs through `normalizeUri` and `sanitizeUri`, with the calls of the protocol |
 | [`micromark-util-classify-character`](pkgs/micromark-util-classify-character) | 2.0.1 | 1,310,754: every integer from -131,072 to 0x11FFFF, 25 special values |
+| [`micromark-util-chunked`](pkgs/micromark-util-chunked) | 2.0.1 | 36,478: splice and push over a grid of lists, items, starts and removes, aliased items, 25,000-item inserts, four chunk sizes |
+| [`micromark-util-resolve-all`](pkgs/micromark-util-resolve-all) | 2.0.1 | 9 cases, every resolver call recorded |
+| [`micromark-util-combine-extensions`](pkgs/micromark-util-combine-extensions) | 2.0.1 | 21 cases: key order, add before and after, `__proto__` keys, null elements |
+| [`micromark-util-subtokenize`](pkgs/micromark-util-subtokenize) (`SpliceBuffer`; `subtokenize` comes with micromark) | 2.1.0 | 4,480 calls of seeded programs of every method |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),

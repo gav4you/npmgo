@@ -55,6 +55,11 @@ for the whole repository:
   micromark-util-sanitize-uri 2.0.1 and micromark-util-classify-character 2.0.1, which are under the MIT licence
   (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every translated Go file carries the
   copyright line and names the original files it translates.
+- `pkgs/micromark-util-chunked`, `pkgs/micromark-util-resolve-all`, `pkgs/micromark-util-combine-extensions` and
+  `pkgs/micromark-util-subtokenize` translate micromark-util-chunked 2.0.1, micromark-util-resolve-all 2.0.1,
+  micromark-util-combine-extensions 2.0.1 and micromark-util-subtokenize 2.1.0 (its `SpliceBuffer` so far), which are
+  under the MIT licence (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every
+  translated Go file carries the copyright line and names the original files it translates.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.

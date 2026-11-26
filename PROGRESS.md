@@ -56,7 +56,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @babel/helper-validator-identifier (`pkgs/babel/helper-validator-identifier`) | 7.28.5 | MIT | ✅ match (reviewed) | 2,228,784 checks: isIdentifierStart / isIdentifierChar on every code point and 32 other numbers, isIdentifierName on 48 strings, the keyword predicates on 60 words |
 | @babel/helper-string-parser (`pkgs/babel/helper-string-parser`) | 7.27.1 | MIT | ✅ match (reviewed) | 3,606 cases: readStringContents (1,751: template, double and single quotes, 1,500 of them fuzzed), readInt (1,827), readCodePoint (28), with every call to the errors object |
 | preact (`pkgs/preact` with `hooks`, `compat`, `compat/scheduler`, `jsx-runtime`, `test-utils`, `debug`, `devtools`) | 10.28.4 | MIT | ✅ match (reviewed) | 455 cases, 12,215 trace lines in 8 configurations (core 233, hooks 67, compat 81, jsx-runtime 12, test-utils 15, debug 35, debug with compat 7, devtools 5), 54 of them seeded: every DOM mutation, `in` check, listener call, option call, console call, timer exception and unhandled rejection over a fake DOM on a virtual clock; 187/187 mutations caught. Plus Go API tests with plain Go funcs (`api_test.go`, clean under `-race`) |
-| micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports | export list (empty), plus Go API tests of `Code` |
+| micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports, and the kinds of `Event`, `Token`, `TokenizeContext`, `Construct`, `Resolver` and the extension records with the fields the ports so far read (see the micromark-util lists section) | export list (empty), plus Go API tests of `Code` |
 | micromark-util-symbol (`pkgs/micromark-util-symbol`) | 2.0.1 | MIT | ✅ match (reviewed) | 376 checks: the 4 exports, and every key of `codes` (136), `constants` (34), `types` (103) and `values` (99) in key order, with its value and kind |
 | micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match (reviewed) | 15,729,516 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 72 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32, 2^53 and 2^63); plus 5 assignments to `codes` with 60 calls, recorded under each condition (the port answers as the development build, which reads `codes` when a check runs); 40/40 mutations caught |
 | dequal (`pkgs/dequal`, with `dequal/lite` in `pkgs/dequal/lite`) | 2.0.3 | MIT | ✅ match (reviewed) | 197,192 checks: `dequal` and `dequal/lite` on every ordered pair of 314 values (98,596 each): primitives, symbols, functions, plain objects (own `constructor` properties, key order, `__proto__` as an own key), arrays, nested and cyclic values, Dates, RegExps, Maps and Sets (NaN and -0 keys, object keys found by deep equality, matches that hold one way only), ArrayBuffers, DataViews, the 12 typed-array kinds, errors; 125/125 mutations caught (with the three packages below and the jsvalue types, which are also diffed against a recording of Node's own built-ins) |
@@ -70,6 +70,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark-util-decode-string (`pkgs/micromark-util-decode-string`) | 2.0.1 | MIT | ✅ match (reviewed) | 5,366 checks: the cases' strings and 3,000 random ones (3,072), `&name;` for every name of character-entities (2,125), a backslash before each ASCII character (128), 9 programs that change character-entities' table (25 calls; two of them add the empty name, and names with U+017F and U+212A, none of which the expression matches), and 8 that assign to micromark-util-symbol's tables (16 calls) |
 | micromark-util-sanitize-uri (`pkgs/micromark-util-sanitize-uri`) | 2.0.1 | MIT | ✅ match (reviewed) | 12,373 checks: `normalizeUri`, and `sanitizeUri` without a protocol and with one that answers true, then false (with the arguments it is called with), of the cases' strings and 3,000 random ones (3,091 × 4); `null` and `undefined`; 3 programs that assign to `codes` (6 calls) |
 | micromark-util-classify-character (`pkgs/micromark-util-classify-character`) | 2.0.1 | MIT | ✅ match (reviewed) | 1,310,754 checks: every integer from -131,072 to 0x11FFFF (1,310,720), 25 special values (null, NaN, ±Infinity, -0, fractions, numbers past 2^16, 2^32 and 2^53), and 3 programs that assign to `codes` and `constants` (9 calls) |
+| micromark-util-chunked (`pkgs/micromark-util-chunked`) | 2.0.1 | MIT | ✅ match | 36,478 checks: `splice` on every list of 0 to 5 items with 0 to 7 items, at 17 starts (±Infinity among them) and 8 removes, and with the list itself as its items; `push` and which array it returns; 9,999 to 25,000 items into lists of 0, 3 and 20,000; the same grid with chunk sizes 3, NaN, Infinity and 1 assigned to `constants.v8MaxSafeChunkSize`, as the development build answers (its 1,094 insertions that never return are listed, not run); 50/50 mutations caught (with the three packages below) |
+| micromark-util-resolve-all (`pkgs/micromark-util-resolve-all`) | 2.0.1 | MIT | ✅ match | 9 cases: resolvers shared by constructs and distinct ones, resolvers that change, copy, replace or drop the events, constructs without one, a null construct; every call recorded (which resolver, the array it was given, its length, the context) |
+| micromark-util-combine-extensions (`pkgs/micromark-util-combine-extensions`) | 2.0.1 | MIT | ✅ match | 21 cases (16 of `combineExtensions`, 5 of `combineHtmlExtensions`): add before and after, single constructs, arrays, falsy values, codes as values, the key order of codes, hooks and token types, `__proto__` keys, an extension combined twice, null and undefined elements; the result's keys in order and each value, or the TypeError |
+| micromark-util-subtokenize (`pkgs/micromark-util-subtokenize`) | 2.1.0 | MIT | ✅ match (`SpliceBuffer` only; `subtokenize` comes with micromark, whose tokenizer it needs) | 4,480 calls: 160 seeded programs of every method of `SpliceBuffer` on buffers of numbers, and the first 40 again with each chunk size, each call with its result and the buffer's two halves after it |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -1690,3 +1694,70 @@ the original) and requires that each survives.
 - Judged unavoidable: the limits above. `gofmt`, `go vet` and the whole suite pass with and without the
   `npmgo_development` tag; the seven packages and `internal/micromarkspec` also pass under `-race`, as 32-bit binaries
   and with the classic encoding/json (`GOEXPERIMENT=nojsonv2`).
+
+## micromark-util lists (`pkgs/micromark-util-chunked`, `-resolve-all`, `-combine-extensions`, `-subtokenize`'s `SpliceBuffer`)
+The micromark-util 2.x packages that work on micromark's arrays, events and extensions, and the declarations of
+micromark-util-types they need. They are ES modules only, loaded by name from a node_modules layout.
+
+- **micromark-util-types 2.0.2** gains the kinds of micromark's values, with only the fields the ports so far read
+  (the micromark port adds the rest): `Event` (the tuple `[kind, token, context]`) is a struct held by pointer, as
+  setext-underline replaces a tuple's token in place and arrays of events share tuples; arrays of events are
+  `*[]*Event`, so that every holder sees a change; `Token` and `TokenizeContext` are held by pointer; `Construct` by
+  pointer (micromark compares constructs by identity), with `Add` and `ResolveAll`; `Resolver` is a func, compared by
+  closure identity as JavaScript compares functions. Extensions and their records are JavaScript objects, the model's
+  `jsvalue.Object` (re-exported as `Object`, `Extension`, `ConstructRecord`, `NormalizedExtension`, `HtmlExtension`,
+  `Handles`), and lists in them the model's `jsvalue.Array` (`Array`).
+- **micromark-util-chunked 2.0.1**: `Splice(list *[]T, start, remove int, items *[]T)` and `Push(list, items *[]T)
+  *[]T`, over pointers to slices: the original changes the array it is given, and `push` returns `items` itself when
+  `list` is empty. The index arithmetic is done on float64s, as on JavaScript's numbers, with `math.MaxInt` and
+  `math.MinInt` standing for ±Infinity (subtokenize passes `Number.POSITIVE_INFINITY`), so that nothing overflows.
+  `items` is a pointer because an insertion in chunks reads the items after it has spliced the list: when they are the
+  same array, each chunk is read from the list as the earlier ones left it, and when the list still holds a chunk's
+  worth after the removal, the original never returns, and neither does the port. `jsvalue.Array.Ref`, added for
+  this, gives the pointer to an *Array's storage, so that `Splice` changes a JavaScript array of the model in place.
+- **micromark-util-subtokenize 2.1.0**'s `SpliceBuffer` is a generic type with the original's public `Left` and
+  `Right`; `Shift` and `Pop` give `(item, ok)` where the original gives `T | undefined`; `UnshiftMany` reverses its
+  argument in place, as the original's `items.reverse()` does. `subtokenize` itself needs micromark's tokenizer and
+  comes with it.
+- **micromark-util-resolve-all 2.0.1**: `ResolveAll` calls each construct's `ResolveAll` once per resolver, comparing
+  resolvers with `js.Same` (the closure object), and panics with the original's TypeError for a nil construct.
+- **micromark-util-combine-extensions 2.0.1** translates `combineExtensions` and `combineHtmlExtensions` over the
+  object model: for-in is an object's keys (an array's indices), the records it builds keep JavaScript's key order
+  (array indices ascending, then insertion order), and its assignments are the model's `Put`, so that an own
+  `"__proto__"` hook, code or token type adds no key, as the assignment in JavaScript changes the prototype instead.
+  An element's `add` is a `Construct`'s `Add` or an object's own `add`; a micromark `Code` is the number or null it is
+  (null and undefined elements throw the original's TypeError); a Go value outside the model where the original reads
+  keys or a property panics with `*Unsupported`.
+
+Builds: chunked and subtokenize have a `development` export condition, which reads `constants.v8MaxSafeChunkSize`
+from micromark-util-symbol when it runs; the default builds have 10000 inlined. The ports read the Go table, as the
+development builds do (as the other micromark ports read micromark-util-symbol's tables). The size changes no result
+but for the aliased insertions above, and NaN, which makes chunked insertions and SpliceBuffer's pushes of that many
+items push nothing; the recording has the development build's answers with sizes 3, NaN, Infinity and 1 assigned.
+
+Verification: `parity/oracle_micromark_lists.cjs` runs itself under both conditions (child processes without
+`NODE_OPTIONS`, stopped after a minute), checks the versions and the files that loaded, fails unless both runs agree,
+and records the grids, programs and cases above (`parity/micromark-lists/`). With each chunk size assigned it checks
+that the default build answers as without, and records the development build's answers where they differ. Cases where
+the original never returns are listed as such by the oracle's predicate, which the Go test recomputes, and are not run.
+`internal/micromarkspec/lists.go` reads the recording and builds the cases' values (constructs, functions and objects
+shared by id) and describes results as the oracle does. Go API tests: Splice and Push on a `*Array` through `Ref`,
+indices near the ends of an int; resolver identity (one func on two constructs, two closures from one factory, a
+literal that captures nothing), a nil construct; Go slices as arrays of constructs, the `*Unsupported` values, null
+elements; SpliceBuffer copying its initial items. `tools/mutate_micromark_lists.cjs` applies 50 mutations, and all are
+caught; it also applies the four changes its header calls equivalent and requires that each survives.
+
+### Known limits
+- Indices are ints: the originals also take fractions and NaN (truncated, or read as 0), which an int cannot hold.
+- A Go slice that shares the list's storage without being the list (such as `(*list)[1:3]`) is not a JavaScript array
+  of its own: as the items of an insertion in chunks it reads the list as the deletion left it. Copy it first. An
+  argument of `SpliceBuffer` that is its own `Left` or `Right` is read as it was when the call began (the original's
+  chunked push of its own array never returns).
+- A Go func literal that captures nothing can be one func value however often it is evaluated, so two such resolvers
+  are one resolver here, where JavaScript makes a new function each time (an API test shows it).
+- The object model has no prototypes: combineExtensions' for-in does not see inherited enumerable keys, and a
+  `"__proto__"` hook, code or token type changes no prototype (the result's own keys are the original's).
+- A hook's value that is a non-empty string (for-in would list its characters), and Go values outside the model (a
+  struct, a Go map) where the original reads keys or `add`, panic with `*Unsupported`.
+- Non-returning cases are faithful: an aliased insertion in chunks that stays a chunk long, and a chunk size of 0 or
+  below, loop forever, as the originals do.
