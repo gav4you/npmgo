@@ -16,10 +16,16 @@
 // micromark-util-symbol when Splice runs; the default one (index.js) has 10000 inlined. Like dev/index.js, Splice
 // reads symbol.Constants.V8MaxSafeChunkSize when it runs, so an assignment to it changes Splice, as it changes the
 // development build (the parity test records both builds). The size decides how items are inserted: at once, or in
-// chunks of that size. That changes the result only when items is list itself and the insertion is chunked: each
-// chunk is then read from the list as the earlier chunks left it, and when the list holds at least the size of a
-// chunk once the removed items are gone, every chunk read is a full one and Splice never returns, as the original
-// never does. A size of 0 or below never returns either, and NaN inserts nothing, in both.
+// chunks of that size. With a positive size that changes the result only when items is list itself and the insertion
+// is chunked: each chunk is then read from the list as the earlier chunks left it, and when the list holds at least
+// the size of a chunk once the removed items are gone, every chunk read is a full one and Splice never returns, as the
+// original never does. With NaN nothing is inserted (the removal is still made). With a size of 0 or below Splice
+// never returns either, unless there is nothing to insert. All of it is the original's behaviour too.
+//
+// list and items must not be nil: where the original throws a TypeError for null, a nil pointer is Go's nil
+// dereference here (Push of an empty list returns items as it is, nil too). And a Go slice that shares list's storage
+// without being list, such as (*list)[1:3], is not an array of its own, as every JavaScript array is: an insertion in
+// chunks reads it after the removal and the earlier chunks have moved list's items under it. Copy it first.
 package micromarkutilchunked
 
 import (

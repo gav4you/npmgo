@@ -23,6 +23,9 @@ type TypeError = jsvalue.TypeError
 // It calls the ResolveAll of each construct in order, skipping constructs without one and resolvers already called
 // (resolvers are compared by identity, as JavaScript compares functions: see micromark-util-types' Resolver), and
 // passes each the events the one before returned, starting with events. It returns the events the last one returned.
+//
+// constructs is read as it is when ResolveAll is called. The original reads the array's length again before each
+// construct, so a resolver that adds a construct to that array has it called too, which a Go slice cannot show.
 func ResolveAll(constructs []*micromarkutiltypes.Construct, events *[]*micromarkutiltypes.Event,
 	context *micromarkutiltypes.TokenizeContext) *[]*micromarkutiltypes.Event {
 	called := []micromarkutiltypes.Resolver{}

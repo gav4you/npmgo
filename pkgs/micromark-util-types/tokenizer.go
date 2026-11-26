@@ -35,8 +35,8 @@ type Extension = Object
 // character code.
 type ConstructRecord = Object
 
-// NormalizedExtension is an Extension whose every record value is an array (index.d.ts's `NormalizedExtension`), as
-// micromark-util-combine-extensions makes it.
+// NormalizedExtension is a combined extension (index.d.ts's `NormalizedExtension`, an Extension none of whose hooks
+// is undefined). micromark-util-combine-extensions makes one, in which every value of every record is an array.
 type NormalizedExtension = Object
 
 // HtmlExtension is an HTML extension (index.d.ts's `HtmlExtension`): an object with the keys enter and exit, whose
@@ -76,6 +76,8 @@ type TokenizeContext struct {
 // calls each one once): two Go func values are the same resolver when they are the same closure, so a top-level func
 // is one resolver, and each evaluation of a func literal that captures a variable makes another. A func literal that
 // captures nothing can be one value however often it is evaluated, where JavaScript makes a new function each time.
+// And a method value (x.M) is a new func value each time it is evaluated, where JavaScript's x.m is one function:
+// keep it in a variable to have one resolver.
 type Resolver func(events *[]*Event, context *TokenizeContext) *[]*Event
 
 // Construct is a construct (index.d.ts's `Construct`), held by pointer: micromark compares constructs by identity.

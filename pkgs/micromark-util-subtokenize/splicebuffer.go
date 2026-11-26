@@ -13,9 +13,10 @@
 // The package's "development" export condition (dev/) reads constants.v8MaxSafeChunkSize from micromark-util-symbol
 // when it pushes many items; the default one has 10000 inlined. Like dev/, the port reads
 // symbol.Constants.V8MaxSafeChunkSize when it runs, so an assignment to it changes the port as it changes the
-// development build (the parity test records both builds). A positive size only splits a push into chunks, which
-// changes no result; NaN makes every push of that many items or more push nothing (moves of the cursor included), and a
-// size of 0 or below never returns, in the original as here.
+// development build (the parity test records both builds). A positive size only splits a push of an array into
+// chunks, which changes no result. With NaN such a push adds nothing: the items of PushMany, UnshiftMany and Splice are
+// not added, and a move of the cursor loses the items it moves (Push and Unshift still add their one item). With a
+// size of 0 or below such a push never returns, unless the array is empty. All of it is the original's behaviour too.
 package micromarkutilsubtokenize
 
 import (
@@ -36,6 +37,17 @@ type RangeError = jsvalue.RangeError
 // Indices are ints, and the original's Number.POSITIVE_INFINITY is math.MaxInt (math.MinInt is -Infinity): the
 // arithmetic is done on float64s, as on JavaScript's numbers, so they are clamped as JavaScript clamps the infinities.
 // The original also takes fractions and NaN, which an int cannot hold.
+//
+// From 0 through Len the methods do what their names say. Outside that range Get panics, and SetCursor, Slice and
+// Splice follow the original's arithmetic on the two halves, which is not the clamping of Array.prototype's methods
+// that the original's descriptions promise: a negative index counts back from the cursor, not from the end of the
+// buffer, and an index past the end by less than the length of Right falls inside Right (see each of the three). The
+// two infinities do reach the two ends.
+//
+// The items given to PushMany, UnshiftMany and Splice must not be the buffer's own Left or Right. The original then
+// reads the array as its move of the cursor leaves it (pushMany(buffer.left) appends the whole buffer to itself, and a
+// push in chunks of an array onto itself never returns); the port has a Go slice of the storage as it was before the
+// move, and UnshiftMany reverses it in place, items of the buffer included.
 type SpliceBuffer[T any] struct {
 	// Left is the array of items before the cursor.
 	Left []T
@@ -77,9 +89,14 @@ func (b *SpliceBuffer[T]) Shift() (item T, ok bool) {
 	return pop(&b.Right)
 }
 
-// Slice returns the items from start up to, not including, end, in order. Without end (the original's null or
-// undefined), up to the end; start and end are read as Array.prototype.slice reads them for whichever half they fall
-// in, as the original reads them.
+// Slice returns the items from start up to, not including, end, in order, as a new slice; without end (the
+// original's null or undefined), up to the end of the buffer.
+//
+// That is for 0 <= start <= end <= Len. Outside it the original reads start and end as Array.prototype.slice reads
+// them for whichever half they fall in, and so does the port: a negative start or end counts back from the cursor;
+// an end past the length by k, with k less than len(Right), ends the slice k items after the cursor; and a start past
+// the length still gives items of Right (Slice(8) of 1,2,3 | 4,5,6,7 is 5,6,7). math.MaxInt as end is the end of the
+// buffer.
 func (b *SpliceBuffer[T]) Slice(start int, end ...int) []T {
 	s, stop := number(start), math.Inf(1)
 	if len(end) > 0 {
@@ -99,9 +116,14 @@ func (b *SpliceBuffer[T]) Slice(start int, end ...int) []T {
 	return append(slice(b.Left, s, math.Inf(1)), tail...)
 }
 
-// Splice removes deleteCount items at start (fewer at the end of the buffer) and inserts items there (nil for none,
-// as the original's null or undefined; the original's undefined deleteCount is 0). It returns the items removed, in
-// order, and leaves the cursor after the inserted items.
+// Splice moves the cursor to start, removes deleteCount items after it and inserts items there (nil for none, as the
+// original's null or undefined; the original's undefined deleteCount is 0). It returns the items removed, in order, as
+// a new slice, and leaves the cursor after the inserted items.
+//
+// The original says that it mimics Array.prototype.splice. Outside the buffer it does not, and nor does the port:
+// start moves the cursor as SetCursor does (a negative start counts back from the cursor), and with r items after the
+// cursor a deleteCount from r+1 to 2r-1 removes deleteCount-r items, not r (2r or more, and math.MaxInt, remove them
+// all; a negative one removes none).
 func (b *SpliceBuffer[T]) Splice(start, deleteCount int, items []T) []T {
 	count := number(deleteCount) // deleteCount || 0: an int is never NaN, and 0 is 0
 	b.setCursor(math.Trunc(number(start)))
@@ -147,6 +169,11 @@ func (b *SpliceBuffer[T]) UnshiftMany(items []T) {
 }
 
 // SetCursor moves the cursor to n, moving items between Left and Right.
+//
+// The original's description says that a negative n ends at the start and an n past the length at the end. Its code
+// does otherwise, and so does the port: a negative n counts back from the cursor (-1 moves the last item of Left
+// over; -len(Left) or below moves them all, to the start), and an n past the length by k moves only k items of Right
+// over (all of them once k is len(Right)). math.MinInt and math.MaxInt are the start and the end.
 func (b *SpliceBuffer[T]) SetCursor(n int) { b.setCursor(number(n)) }
 
 func (b *SpliceBuffer[T]) setCursor(n float64) {

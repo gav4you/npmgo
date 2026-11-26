@@ -13,9 +13,16 @@
 // combined ones are new objects of the same kind, whose keys come in JavaScript's order. The functions read the
 // extensions as the original does with for-in and property reads: the keys of an object (an array's are its
 // indices), and the elements of an array (an *Array or a Go slice). A construct is a *micromarkutiltypes.Construct,
-// whose Add is the add the original reads; an *Object's own "add" serves too. A value outside npmgo's model of
-// JavaScript values where the original reads keys or a property (a Go struct or map, or a string, whose characters
-// for-in would list), panics with *Unsupported.
+// whose Add is the add the original reads; an *Object's own "add" serves too.
+//
+// Where the original reads the keys or the add of a value, the port reads those of an *Object, an array, a Code (a
+// number or null), a primitive or a func, and a *Construct's Add. Any other Go value there panics with *Unsupported:
+// a struct or a Go map; the model's other objects (a Map or a Date, of which for-in would list nothing, and a typed
+// array, of which it would list the indices); a *Construct as a hook's value, and a non-empty string as one (for-in
+// would list the construct's properties and the string's characters).
+//
+// The model has no prototypes: for-in lists own keys only, and a result does not carry the prototypes that the
+// original's assignments to "__proto__" keys install (CombineHtmlExtensions says what they do within a call).
 package micromarkutilcombineextensions
 
 import (
@@ -39,13 +46,13 @@ type (
 	TypeError = jsvalue.TypeError
 )
 
-// Unsupported is what the functions panic with when they must read the keys or a property of a Go value that has no
-// counterpart in npmgo's model of JavaScript values: an error, whose Type is the value's Go type.
+// Unsupported is what the functions panic with when they must read the keys or a property of a Go value that they do
+// not read those of (see the package comment), or follow one as a prototype: an error, whose Type is the value's Go
+// type.
 type Unsupported struct{ Type string }
 
 func (u *Unsupported) Error() string {
-	return "micromark-util-combine-extensions: a Go value of type " + u.Type +
-		" is not a JavaScript value of npmgo's model"
+	return "micromark-util-combine-extensions: cannot read the keys or the properties of a Go value of type " + u.Type
 }
 
 // CombineExtensions combines multiple syntax extensions into one.
@@ -269,7 +276,8 @@ func ownObject(all *Object, hook string) *Object {
 }
 
 // forIn lists the keys a for-in loop over v visits: an object's keys in order, an array's indices, and none for null,
-// undefined, booleans, numbers, BigInts, symbols and functions. Any other value panics with *Unsupported.
+// undefined, booleans, numbers, BigInts, symbols, functions and the empty string. Any other value panics with
+// *Unsupported.
 func forIn(v any) []string {
 	switch x := v.(type) {
 	case *Object:
