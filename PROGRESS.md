@@ -59,10 +59,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports | export list (empty), plus Go API tests of `Code` |
 | micromark-util-symbol (`pkgs/micromark-util-symbol`) | 2.0.1 | MIT | ✅ match (reviewed) | 376 checks: the 4 exports, and every key of `codes` (136), `constants` (34), `types` (103) and `values` (99) in key order, with its value and kind |
 | micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match (reviewed) | 15,729,516 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 72 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32, 2^53 and 2^63); plus 5 assignments to `codes` with 60 calls, recorded under each condition (the port answers as the development build, which reads `codes` when a check runs); 40/40 mutations caught |
-| dequal (`pkgs/dequal`, with `dequal/lite` in `pkgs/dequal/lite`) | 2.0.3 | MIT | ✅ match | 121,032 checks: `dequal` and `dequal/lite` on every ordered pair of 246 values (60,516 each): primitives, symbols, functions, plain objects (own `constructor` properties, key order, `__proto__` as an own key), arrays, nested and cyclic values, Dates, RegExps, Maps and Sets (NaN and -0 keys, object keys found by deep equality, matches that hold one way only), ArrayBuffers, DataViews, the 12 typed-array kinds, errors; 73/73 mutations caught (with the three packages below) |
-| devlop (`pkgs/devlop`) | 1.1.0 | MIT | ✅ match | both builds, chosen by the build tag `npmgo_development` as by Node's `development` export condition: 282 assertions each (`ok` on 16 values with 15 messages, `equal` on 7 pairs with 5, `unreachable` with 7) and 7 `deprecate` programs (37 checks each: whether each wrapper is the function, what each call returns or throws, and what standard error shows, stack frames collapsed) |
-| character-entities (`pkgs/character-entities`) | 2.0.2 | MIT | ✅ match | 4,250 checks: the 2,125 names in key order, with their characters |
-| decode-named-character-reference (`pkgs/decode-named-character-reference`) | 1.3.0 | MIT | ✅ match (the Node build; the browser build is not ported) | 2,190 checks: every name, 54 other strings (Object.prototype's members, case and semicolon variants, numeric references, ""), and 11 decodes after a program that changes `characterEntities` |
+| dequal (`pkgs/dequal`, with `dequal/lite` in `pkgs/dequal/lite`) | 2.0.3 | MIT | ✅ match (reviewed) | 197,192 checks: `dequal` and `dequal/lite` on every ordered pair of 314 values (98,596 each): primitives, symbols, functions, plain objects (own `constructor` properties, key order, `__proto__` as an own key), arrays, nested and cyclic values, Dates, RegExps, Maps and Sets (NaN and -0 keys, object keys found by deep equality, matches that hold one way only), ArrayBuffers, DataViews, the 12 typed-array kinds, errors; 125/125 mutations caught (with the three packages below and the jsvalue types, which are also diffed against a recording of Node's own built-ins) |
+| devlop (`pkgs/devlop`) | 1.1.0 | MIT | ✅ match (reviewed) | both builds, chosen by the build tag `npmgo_development` as by Node's `development` export condition: 1,033 assertions each (`ok` on 26 values with 35 messages, `equal` on 14 pairs with 8, `unreachable` with 11) and 9 `deprecate` programs (59 checks each: whether each wrapper is the function, what each call returns or throws, and what standard error shows, stack frames collapsed) |
+| character-entities (`pkgs/character-entities`) | 2.0.2 | MIT | ✅ match (reviewed) | 4,250 checks: the 2,125 names in key order, with their characters |
+| decode-named-character-reference (`pkgs/decode-named-character-reference`) | 1.3.0 | MIT | ✅ match (reviewed; the Node build; the browser build is not ported) | 2,190 checks: every name, 54 other strings (Object.prototype's members, case and semicolon variants, numeric references, ""), and 11 decodes after a program that changes `characterEntities` |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -1279,15 +1279,17 @@ the versions and the files that loaded.
   `browser`: an own-property lookup in characterEntities, read when it runs, so a change to the map is decoded (the
   oracle's program sets, defines, deletes and puts back; `__proto__` and `constructor` included). The result
   `string | false` is `(string, bool)`, as `ms.Parse` gives `number | undefined`.
-- **dequal 2.0.3**: `Dequal` translates `dist/index.js` and `lite.Dequal` `lite/index.js` (the `.mjs` builds are the
-  same code). The values are npmgo's model of JavaScript values (`internal/jsvalue`), to which this port adds `Date`,
-  `Map`, `Set`, `ArrayBuffer`, `DataView` and `TypedArray` (the 12 kinds of Node v25, Float16Array included), in
-  `builtins.go`: Map keys and Set values compare by SameValueZero and store -0 as +0, Dates are TimeClip'd, typed
-  arrays read little-endian, and the view constructors panic with V8's RangeErrors in the specification's order. The
-  JavaScript operations dequal performs (`constructor`, `typeof`, `ArrayBuffer.isView`, for-in, `hasOwnProperty`, `in`,
-  a property read, `Object.keys`) are in `pkgs/dequal/internal/jsops`; a plain object's own `constructor` property is
-  its constructor, compared with `===` (and with no Go `==`, which would panic on a slice or a func). `pkgs/dequal`
-  re-exports the types and their constructors (`Obj`, `NewMap`, `NewTypedArray`, …), as preact re-exports `Object`.
+- **dequal 2.0.3**: `Dequal` translates `dist/index.js` and `lite.Dequal` `lite/index.js` (the `.mjs` builds, which
+  devlop's own `import` loads, are the same code but for the export statement; the oracle checks it). The values are
+  npmgo's model of JavaScript values (`internal/jsvalue`), to which this port adds `Date`, `Map`, `Set`, `ArrayBuffer`,
+  `DataView` and `TypedArray` (the 12 kinds of Node v25, Float16Array included), in `builtins.go`: Map keys and Set
+  values compare by SameValueZero and store -0 as +0, Dates are TimeClip'd, typed arrays read little-endian, the view
+  constructors panic with V8's RangeErrors in the specification's order, and `String(value)` is JavaScript's (a Date's
+  excepted). The JavaScript operations dequal performs (`constructor`, `typeof`, `ArrayBuffer.isView`, for-in,
+  `hasOwnProperty`, `in`, a property read, `Object.keys`) are in `pkgs/dequal/internal/jsops`; a plain object's own
+  `constructor` property is its constructor, compared with `===` (and with no Go `==`, which would panic on a slice or
+  a func). `pkgs/dequal` re-exports the types and their constructors (`Obj`, `NewMap`, `NewTypedArray`, …), as preact
+  re-exports `Object`, and from jsops the panic value `Unsupported` and the recursion bound `MaxDepth`.
 - **devlop 1.1.0** has two builds, chosen by Node's export conditions: `lib/development.js` under
   `--conditions=development` and `lib/default.js` otherwise, in which every function does nothing (`deprecate`
   returns its function). Both are compiled here; the build tag `npmgo_development` selects the development build
@@ -1298,24 +1300,32 @@ the versions and the files that loaded.
   writes `console.error(new DeprecationError(message, code))` through `ConsoleError`: `nodeutil.Format` of the error,
   whose stack lists the Go frames from the wrapper up (at most 10). The codes warned for are module state
   (`modstate` resets them) and are checked and added in one step under a lock, so that two goroutines cannot both
-  warn for one code.
+  warn for one code; a code is taken back if `ConsoleError` panics, as JavaScript never adds it then.
 
 Verification: `parity/oracle_entities.cjs` records the table, the decoding of every name and of the cases' 54 other
 strings, and the cases' program (`parity/entities/`). `parity/oracle_devlop.cjs` runs itself under the default
-condition and under `--conditions=development`; it records `dequal` and `dequal/lite` on every ordered pair of the
-cases' pool of 246 values (t, f, or R for the RangeError of a stack overflow; the two runs must agree), devlop's
-assertions under each condition (what each call returns or throws, with an AssertionError's fields), and each
-`deprecate` program in a new process under each condition, with what the process writes to standard error and every
-run of stack-frame lines made one line (`parity/devlop/`). The Go value specs are built by `internal/devlopspec`. Plain
-`go test ./...` checks both of devlop's builds against their recordings (`parity_test.go` calls the two
-implementations) and that the exported functions are the default build's (`dispatch_default_test.go`);
-`go test -tags npmgo_development ./pkgs/devlop/` checks that they are the development build's. Go API tests cover what
-the cases do not build: Go slices and funcs, Go values outside the model, own `constructor` properties that are slices
-or funcs, the recursion bound (`pkgs/dequal/api_test.go`); Deprecate over named, variadic and boxed func types, values
-that are not funcs, and 64 goroutines (`pkgs/devlop/api_test.go`, clean under `-race`); the jsvalue types against
-values from Node (`internal/jsvalue/builtins_test.go`). `tools/mutate_devlop.cjs` applies 73 mutations to the four
-packages and the jsvalue types, and all 73 are caught; its header lists four changes that no value of the model can
-tell from the original (equivalent mutants), each applied once to see that no test fails.
+condition and under `--conditions=development`, in child processes started without `NODE_OPTIONS` and the colour
+variables of the environment; it records `dequal` and `dequal/lite` on every ordered pair of the cases' pool of 314
+values (t, f, or R for the RangeError of a stack overflow; the two runs must agree), devlop's assertions under each
+condition (what each call returns or throws, with an AssertionError's fields), and each `deprecate` program in a new
+process under each condition, with what the process writes to standard error and every run of stack-frame lines made
+one line (`parity/devlop/`). `parity/oracle_jsbuiltins.cjs` records what Node's own built-ins do for the types added to
+jsvalue (`parity/jsvalue/builtins.json`): 13,728 constructions of a DataView or a typed array of every kind over a grid
+of buffer lengths, offsets and lengths (the view, or V8's RangeError), `getInt8`, the 65,536 binary16 patterns of a
+Float16Array, elements of every kind, TimeClip, `String(value)`, and 60 programs of Map and Set operations over keys
+that include NaN, -0, BigInts, symbols, objects and functions. The Go value specs are built by `internal/devlopspec`
+(`parity/devlop_spec.cjs` in the oracles). Plain `go test ./...` checks both of devlop's builds against their
+recordings (`parity_test.go` calls the two implementations) and that the exported functions are the default build's
+(`dispatch_default_test.go`); `go test -tags npmgo_development ./pkgs/devlop/` checks that they are the development
+build's. Go API tests cover what the cases do not build: Go slices and funcs, Go values outside the model, own
+`constructor` properties that are slices or funcs, the recursion bound (`pkgs/dequal/api_test.go`); Deprecate over
+named, variadic and boxed func types, values that are not funcs, 64 goroutines, the frames of the warning's stack, a
+`ConsoleError` that panics or calls wrappers itself, and a message that is a nil pointer of an error type
+(`pkgs/devlop/api_test.go`, clean under `-race`); offsets and lengths that only a 64-bit int can hold, and keys that
+Go cannot compare (`internal/jsvalue/builtins_test.go`). `tools/mutate_devlop.cjs` applies 125 mutations to the four
+packages and the jsvalue types, and all 125 are caught; its header lists five changes that no value of the model can
+tell from the original (equivalent mutants), each applied once to see that no test fails, and one that only a 32-bit
+machine can tell apart.
 
 ### Known limits
 - dequal compares the values of npmgo's model. Left out: prototype chains (an object from `Object.create(proto)`, with
@@ -1323,13 +1333,23 @@ tell from the original (equivalent mutants), each applied once to see that no te
   holes in arrays, extra properties on arrays, functions and the built-in objects (`m.foo = 1`), non-enumerable and
   symbol-keyed properties, getters and Proxies, Node's `Buffer` and other subclasses of the built-ins,
   `SharedArrayBuffer`, and resizable or detached buffers. A Go value with no counterpart in the model (a struct, a Go
-  map, a `[]byte`) panics with `*jsops.Unsupported` when dequal must look inside it, rather than answer for a value
-  JavaScript does not have; it is still equal to itself (`===` needs no model).
+  map, a `[]byte`) panics with `*dequal.Unsupported` when dequal must look inside it, rather than answer for a value
+  JavaScript does not have. It is still equal to itself (`===` needs no model) where Go can tell that it is itself: a
+  struct that holds a slice, a map or a func cannot be told from another, and Go's `==` panics on one that holds it
+  in an interface field.
 - A cyclic value makes dequal recurse without end. V8 throws `RangeError: Maximum call stack size exceeded` where its
-  stack runs out, measured in Node v25.9.0 at 3,125 levels (nested Sets) to 12,500 (nested arrays in optimised code);
-  the port panics with the same RangeError at 25,000 levels (`jsops.MaxDepth`), so a finite value nested more deeply
-  than V8's limit but within 25,000 levels is compared here where Node throws.
+  stack runs out, which depends on the thread's stack and on how V8 has compiled dequal by then: measured in Node
+  v25.9.0 (win32-x64) by bisection, each probe in a new process, the deepest nesting that still compares is 2,607
+  levels (nested Sets or Map keys, in a process's first call) to 12,517 (nested arrays, once the function is
+  optimised) on the main thread, and 10,381 to 49,835 in a worker thread, whose stack is 4 MB by default (the figures
+  move by a few levels with the script that measures). The port panics with the same RangeError at 25,000 levels
+  (`dequal.MaxDepth`). So a finite value nested more deeply than V8's limit but within 25,000 levels is compared here
+  where Node throws, and one nested more deeply than 25,000 levels panics here where a worker thread (or a main thread
+  with a larger `--stack-size`) compares it. A level costs about 0.5 KB of Go stack: a cyclic value takes 16 MB of
+  stack and 4 to 9 ms on the review machine before it panics.
 - Map and Set lookups are linear in the number of entries (JavaScript's are constant time); results are the same.
+  Building a Set of n values and comparing two are quadratic for it: two Sets of 10,000 numbers take 0.3 s to build
+  and 0.15 s to compare on the review machine, of 30,000 numbers 2.7 s and 1.3 s (Node: about a millisecond each).
 - Typed arrays and DataViews are built over bytes (`NewTypedArray(kind, buffer, offset, length)`), as
   `new Float64Array(buffer, offset, length)` builds them; there is no constructor from numbers (which would need the
   conversions of each element type), and the order is little-endian.
@@ -1341,13 +1361,113 @@ tell from the original (equivalent mutants), each applied once to see that no te
 - The deprecation warning's stack lists Go frames where V8 lists JavaScript's, and is never coloured, where Node colours
   it when standard error is a colour terminal (or `FORCE_COLOR` says so). Messages and codes are strings, as the
   original's types say (`""` is a code of its own, as in JavaScript); JavaScript also takes other values (a numeric
-  code is printed). JavaScript adds a code after `console.error` returns, so a `ConsoleError` that calls another
-  wrapper with the same code warns again there and not here.
+  code is printed, and never remembered). JavaScript adds a code after `console.error` returns, so a `ConsoleError`
+  that calls another wrapper with the same code warns again there and not here.
 - An assertion's message that is a Go error (a value with an `Error` method, not nil) stands for JavaScript's Error
   instance and is panicked as it is. The `AssertionError`'s `Error()` is its message (JavaScript's `String(error)` is
-  `Assertion: message`), and it has no stack.
+  `Assertion: message`), and it has no stack. A message of another type is converted as jsvalue converts a value to a
+  string, which is JavaScript's conversion for the primitives, plain objects, arrays, RegExps, Maps, Sets, buffers,
+  views and typed arrays, and is not for a function (JavaScript gives its source text), a Date (the local time), a
+  plain object with an own `toString` that is not a `func() string` or a `func() any` (JavaScript calls any function,
+  and throws a TypeError when there is none to call), and an array that contains itself (JavaScript leaves the inner
+  one out; jsvalue's conversion recurses until the stack is used up, which ends the program). The original's types
+  allow a string, an Error, null and undefined.
 - The default build's assertions do nothing, but Go evaluates their arguments; a port that needs them not evaluated,
-  as micromark's default build never evaluates them, guards the call with `if devlop.Development`.
+  as micromark's default build never evaluates them, guards the call with `if devlop.Development`. The default
+  build's `Deprecate` returns a nil func as it is, and calling a nil func is the caller's own failure (a runtime panic
+  on most platforms; on windows/386 with Go 1.27.4 it ends the process).
 - character-entities' map holds strings (a JavaScript program can store any value), and `Names` is the original
-  order, not a view of the map. decode-named-character-reference's browser build (`index.dom.js`, which asks a DOM's
-  HTML parser and also decodes numeric references such as `#123`) is not ported.
+  order, not a view of the map. `CharacterEntities["__proto__"] = v` adds a name, as `Object.defineProperty` does;
+  JavaScript's assignment `characterEntities.__proto__ = v` adds none. decode-named-character-reference's browser
+  build (`index.dom.js`, which asks a DOM's HTML parser and also decodes numeric references such as `#123`) is not
+  ported.
+
+### Review notes
+- Pre-push review (Fable 5.2, 2026-11-25), against a fresh extraction of the four tarballs (each into its own empty
+  directory; their SHA-512 are the npm registry's integrity values, and the four LICENSE files are the tarballs' byte
+  for byte). Read line by line against the Go: dequal's `dist/index.js` and `lite/index.js` (the order of every
+  comparison, `find`'s arguments, `get` with the found key, the `len--` loops, `!ctor ||`, for-in with the own and `in`
+  checks, the final NaN test), devlop's `lib/development.js` and `lib/default.js` (the message's coercion,
+  `instanceof Error`, `generated`, `codesWarned` with the empty and the missing code, `code || undefined`, the header
+  of an empty message), decode's `index.js`, and the four `exports` maps. Before any change, both oracles and the
+  generator, re-run with Node v25.9.0, reproduced the recordings and `table.go`, and all 73 mutations were caught.
+- Checked outside the recordings, each against the originals in Node:
+  - dequal and dequal/lite on every ordered pair of 13 seeded random pools (27,490,000 pairs for each entry point:
+    values in families of near-copies, with shared and cyclic objects, every typed-array kind, own `constructor`,
+    `__proto__` and index keys), with no mismatch;
+  - the jsvalue types on 147,030 constructions of views (offsets and lengths up to 2^53-1), every binary16 pattern,
+    4,800 elements, 333 dates and 6,921 Map and Set operations, with no mismatch; a reduced grid is now recorded and
+    tested (above);
+  - 193 deprecate programs with awkward messages and codes (both quote kinds, newlines, control characters, text that
+    looks like a stack frame, 100-character strings), with no mismatch: `nodeutil.Format` prints them as
+    `console.error` does;
+  - `table.go` against the source text of `index.js`, read as text by a separate script (2,125 entries, no
+    difference);
+  - the facts this section and the Go doc comments state about the originals (that the two builds of dequal are one
+    code, which file devlop's import loads, the messages of V8's TypeErrors and RangeErrors, what a console.error that
+    throws or calls a wrapper does to `codesWarned`, the first frame and the length of the warning's stack, `String`
+    of every kind of value, assignment to `__proto__`, and that the micromark tarballs of the Postiz tree import only
+    `ok` from devlop, in their development builds).
+- No difference in dequal's or decode's results was found. Found and fixed in the ports:
+  - `NewTypedArray` and `NewDataView` added the offset to the length (times the element size) before comparing with
+    the buffer, and the sum wraps for a length near the top of an int: `NewTypedArray(Int16Array, buffer, 0,
+    math.MaxInt)` gave a view of 2^63-1 elements with a byteLength of -2, where JavaScript throws a RangeError. The
+    comparisons no longer add; an offset or length past 2^53-1 fails first, as ToIndex does, and the messages print
+    the JavaScript number an int is.
+  - `jsvalue.ToString` gave `[object Object]` for the new built-in objects: as an assertion's message, 123 of the 244
+    pool values tried (all but the two cyclic arrays) gave a message that Node does not give. A Map, a Set, an
+    ArrayBuffer, a DataView and a typed array now convert as in JavaScript; the 16 that remain (functions, Dates,
+    objects with an own `toString` that is not callable) are limits, listed above with the cyclic array, which the
+    pre-existing conversion of arrays does not survive (it is not changed here: other ports use it).
+  - The documentation named `*jsops.Unsupported` and `jsops.MaxDepth`, which no caller outside `pkgs/dequal` can
+    import (devlop cannot), so the panic could not be told from another by its type. Package dequal re-exports both.
+  - A `ConsoleError` that panics left its code remembered, where JavaScript, which adds the code after
+    `console.error` returns, never adds it (the next wrapper with that code warns in Node). The code is now taken
+    back. The other difference of adding first, a `ConsoleError` that calls a wrapper with the same code, was
+    documented and stays.
+  - A Map key or Set value that is a Go struct holding a slice in an interface field made `==` panic; it is now a key
+    of its own, as a struct with a slice field was. (dequal itself still meets that panic in `js.Same`, which other
+    ports use; the limits say so.)
+  - `pkgs/dequal/lite` had no LICENSE (every other subpackage for an entry point carries one).
+- Found and fixed in the tests and the tools:
+  - With `FORCE_COLOR` set, as CI systems set it, the oracle recorded the deprecation warnings with colour codes and
+    with the frame lines of Node's own modules, which the colour hides from the normalisation; `NODE_OPTIONS` could
+    change the recording too. Its child processes now start without those variables.
+  - devlop's development build imports dequal's `dist/index.mjs`, not the `dist/index.js` the oracle records; the
+    oracle now fails unless the two are the same code but for the export statement.
+  - Changes to the ports that passed every test: a Set element that `find` misses counted as no mismatch when the
+    other Set holds undefined; byte 0 of a DataView never compared; the arguments of the nested `dequal` calls the
+    other way round (for a Map's values in dequal, and everywhere in dequal/lite); own constructors compared with
+    SameValueZero; `getInt8` reading unsigned; `Map.Delete` leaving the value; every symbol the same Map key; a
+    big-endian Uint16Array; a nil pointer of an error type thrown as the message; the skip count and the limit of the
+    warning's stack (the recording folds the frames into one line). The pool gained 68 values (246 to 314), devlop's
+    cases 751 assertions for each build and two programs, jsvalue the recording above, and the API tests the stack,
+    the sinks and the nil message; the mutation check gained 52 mutations (73 to 125).
+  - The mutation check's four equivalent mutants were each applied, with all the tests of the five packages and a
+    random pool of 1,500 values: none can be told from the original, as its header argues. A fifth is listed (the
+    class name given for the DeprecationError, which util.inspect does not show). The review's own first addition to
+    that list was wrong and is withdrawn: the order of the arguments of dequal/lite's nested calls does not change
+    what lite returns, but with cyclic values it changes whether a comparison ends in a RangeError or in false, by
+    whose keys the for-in loop follows. Seven values now pin that for both entry points.
+  - devlop's tests ended the test binary when built for windows/386 (`GOARCH=386`, which this machine runs): the
+    parity test called the nil func that the default build's `deprecate` returns for a null function and recovered
+    the runtime error, and there that call ends the process. It now takes the nil wrapper as the outcome. (The new
+    jsvalue recording leaves out, on a 32-bit platform, the constructions whose numbers an int cannot hold.)
+- The design decisions were judged and kept:
+  - The build tag `npmgo_development` with both builds compiled: Node's condition is fixed for a process when it
+    starts and applies to every package, as a build tag is fixed for a binary and applies to every package; a
+    constant lets the compiler remove guarded assertions as micromark's build removes them, and compiling both builds
+    in every configuration lets plain `go test ./...` diff both against their recordings.
+  - dequal's value model and the `Unsupported` panic: answering false for a Go struct or map would be an answer
+    JavaScript never gives.
+  - `MaxDepth` 25,000: above the main thread's limit in every state measured (12,517 at most). It is below the
+    deepest a worker thread reaches (49,835), which the limits now say; a bound of 100,000 would have a cyclic value
+    take 64 MB of stack instead of 16 before it panics.
+  - Linear Map and Set lookups: right in every result, and slow for large collections (the limits give the times); a
+    hash index for primitives and pointers would remove that.
+  - decode's `(string, bool)`, as `ms.Parse`; `Deprecate` panicking with a Go message for a value that is not a
+    func, since a Go wrapper needs a func type; and adding a code before the warning is written, which keeps one
+    warning for a code among goroutines at the price of the documented difference for a re-entrant sink.
+- Judged unavoidable: the limits above. `gofmt`, `go vet` and the whole suite pass with and without the
+  `npmgo_development` tag; the batch's packages also pass under `-race`, with the classic encoding/json
+  (`GOEXPERIMENT=nojsonv2`) and as 32-bit binaries.
