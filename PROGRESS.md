@@ -63,13 +63,13 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | devlop (`pkgs/devlop`) | 1.1.0 | MIT | ✅ match (reviewed) | both builds, chosen by the build tag `npmgo_development` as by Node's `development` export condition: 1,033 assertions each (`ok` on 26 values with 35 messages, `equal` on 14 pairs with 8, `unreachable` with 11) and 9 `deprecate` programs (59 checks each: whether each wrapper is the function, what each call returns or throws, and what standard error shows, stack frames collapsed) |
 | character-entities (`pkgs/character-entities`) | 2.0.2 | MIT | ✅ match (reviewed) | 4,250 checks: the 2,125 names in key order, with their characters |
 | decode-named-character-reference (`pkgs/decode-named-character-reference`) | 1.3.0 | MIT | ✅ match (reviewed; the Node build; the browser build is not ported) | 2,190 checks: every name, 54 other strings (Object.prototype's members, case and semicolon variants, numeric references, ""), and 11 decodes after a program that changes `characterEntities` |
-| micromark-util-encode (`pkgs/micromark-util-encode`) | 2.0.1 | MIT | ✅ match | 3,014 checks: the cases' strings and 3,000 seeded pseudo-random ones; 117/117 mutations caught (with the six packages below) |
-| micromark-util-html-tag-name (`pkgs/micromark-util-html-tag-name`) | 2.0.1 | MIT | ✅ match | 66 checks: the 62 block names and the 4 raw names, in order |
-| micromark-util-normalize-identifier (`pkgs/micromark-util-normalize-identifier`) | 2.0.1 | MIT | ✅ match | 1,115,160 checks: every code point but the surrogates (1,112,064), the cases' strings and 3,000 random ones (3,079), and 10 programs that assign to micromark-util-symbol's `values` (17 calls, recorded under both export conditions; 8 of the programs assign a replacement pattern, `$&` and its kind) |
-| micromark-util-decode-numeric-character-reference (`pkgs/micromark-util-decode-numeric-character-reference`) | 2.0.2 | MIT | ✅ match | 2,228,396 checks: every integer from 0 to 0x10FFFF + 16 written in base 10 and in base 16 (2,228,256), 98 values and bases (white space, signs, prefixes, every conversion of the radix, the NaN that reaches `String.fromCodePoint`), and 15 programs that assign to `codes` and `values` (42 calls: numbers, null and NaN as codes, and negative numbers that then reach the noncharacter tests and `String.fromCodePoint`) |
-| micromark-util-decode-string (`pkgs/micromark-util-decode-string`) | 2.0.1 | MIT | ✅ match | 5,366 checks: the cases' strings and 3,000 random ones (3,072), `&name;` for every name of character-entities (2,125), a backslash before each ASCII character (128), 9 programs that change character-entities' table (25 calls; two of them add the empty name, and names with U+017F and U+212A, none of which the expression matches), and 8 that assign to micromark-util-symbol's tables (16 calls) |
-| micromark-util-sanitize-uri (`pkgs/micromark-util-sanitize-uri`) | 2.0.1 | MIT | ✅ match | 12,373 checks: `normalizeUri`, and `sanitizeUri` without a protocol and with one that answers true, then false (with the arguments it is called with), of the cases' strings and 3,000 random ones (3,091 × 4); `null` and `undefined`; 3 programs that assign to `codes` (6 calls) |
-| micromark-util-classify-character (`pkgs/micromark-util-classify-character`) | 2.0.1 | MIT | ✅ match | 1,310,754 checks: every integer from -131,072 to 0x11FFFF (1,310,720), 25 special values (null, NaN, ±Infinity, -0, fractions, numbers past 2^16, 2^32 and 2^53), and 3 programs that assign to `codes` and `constants` (9 calls) |
+| micromark-util-encode (`pkgs/micromark-util-encode`) | 2.0.1 | MIT | ✅ match (reviewed) | 3,014 checks: the cases' strings and 3,000 seeded pseudo-random ones; 117/117 mutations caught (with the six packages below) |
+| micromark-util-html-tag-name (`pkgs/micromark-util-html-tag-name`) | 2.0.1 | MIT | ✅ match (reviewed) | 66 checks: the 62 block names and the 4 raw names, in order |
+| micromark-util-normalize-identifier (`pkgs/micromark-util-normalize-identifier`) | 2.0.1 | MIT | ✅ match (reviewed) | 1,115,160 checks: every code point but the surrogates (1,112,064), the cases' strings and 3,000 random ones (3,079), and 10 programs that assign to micromark-util-symbol's `values` (17 calls, recorded under both export conditions; 8 of the programs assign a replacement pattern, `$&` and its kind) |
+| micromark-util-decode-numeric-character-reference (`pkgs/micromark-util-decode-numeric-character-reference`) | 2.0.2 | MIT | ✅ match (reviewed) | 2,228,396 checks: every integer from 0 to 0x10FFFF + 16 written in base 10 and in base 16 (2,228,256), 98 values and bases (white space, signs, prefixes, every conversion of the radix, the NaN that reaches `String.fromCodePoint`), and 15 programs that assign to `codes` and `values` (42 calls: numbers, null and NaN as codes, and negative numbers that then reach the noncharacter tests and `String.fromCodePoint`) |
+| micromark-util-decode-string (`pkgs/micromark-util-decode-string`) | 2.0.1 | MIT | ✅ match (reviewed) | 5,366 checks: the cases' strings and 3,000 random ones (3,072), `&name;` for every name of character-entities (2,125), a backslash before each ASCII character (128), 9 programs that change character-entities' table (25 calls; two of them add the empty name, and names with U+017F and U+212A, none of which the expression matches), and 8 that assign to micromark-util-symbol's tables (16 calls) |
+| micromark-util-sanitize-uri (`pkgs/micromark-util-sanitize-uri`) | 2.0.1 | MIT | ✅ match (reviewed) | 12,373 checks: `normalizeUri`, and `sanitizeUri` without a protocol and with one that answers true, then false (with the arguments it is called with), of the cases' strings and 3,000 random ones (3,091 × 4); `null` and `undefined`; 3 programs that assign to `codes` (6 calls) |
+| micromark-util-classify-character (`pkgs/micromark-util-classify-character`) | 2.0.1 | MIT | ✅ match (reviewed) | 1,310,754 checks: every integer from -131,072 to 0x11FFFF (1,310,720), 25 special values (null, NaN, ±Infinity, -0, fractions, numbers past 2^16, 2^32 and 2^53), and 3 programs that assign to `codes` and `constants` (9 calls) |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -1545,12 +1545,14 @@ change character-entities' table; and 39 programs that assign to micromark-util-
 default build's answers and the development build's (70 of the 90 differ), and what the same calls answer without the
 assignments. Each call is recorded with what it returns, or the name and message of what it throws. The Go side reads
 the recording through `internal/micromarkspec`, which also makes the programs' assignments to the Go tables (by the
-fields' `js` tags) and checks that the port answers as the development build. Go API tests pin what JavaScript cannot
-express: bytes that are not valid UTF-8 (kept by `Encode`, `NormalizeIdentifier` and `DecodeString`, each one
-`%EF%BF%BD` in `NormalizeUri`), the `RangeError` aliases with `errors.As`, a `*regexp.Regexp` and a stateful func as the
-protocol. `tools/mutate_micromark_util.cjs` applies 117 mutations to the seven ports, and all 117 are caught; it also
-applies the 13 changes its header calls equivalent (no input can tell them from the original) and requires that each
-survives.
+fields' `js` tags) and checks that the port answers as the development build: each package's test runs the programs
+that call its functions, and `internal/micromarkspec`'s own test runs every program with all the ports at once, so
+that none is left out. Go API tests pin what JavaScript cannot express: bytes that are not valid UTF-8 (kept by
+`Encode`, `NormalizeIdentifier` and `DecodeString`, each one `%EF%BF%BD` in `NormalizeUri`), the `RangeError` aliases
+with `errors.As`, a `*regexp.Regexp` (written both with the letters in both cases and with `(?i)`) and a stateful func
+as the protocol, and what the protocol is given. `tools/mutate_micromark_util.cjs` applies 117 mutations to the seven
+ports, and all 117 are caught; it also applies the 13 changes its header calls equivalent (no input can tell them from
+the original) and requires that each survives.
 
 ### Known limits
 - Go strings cannot hold a lone surrogate, which a JavaScript string can: such inputs cannot be passed (the original's
@@ -1571,7 +1573,9 @@ survives.
 - micromark-util-symbol's tables hold Go types (a `Code`, a float64, a string): a program can assign only values of
   those types, where JavaScript can assign anything (a string to a code, an object to a value).
 - The ports answer as the development builds when a program has assigned to micromark-util-symbol's tables; the
-  default builds have the values inlined and do not change (see Builds above).
+  default builds have the values inlined and do not change (see Builds above). The tables are package variables: a
+  program that assigns to one while another goroutine runs a port has a data race, which JavaScript, with its one
+  thread, cannot have.
 - `DecodeNumericCharacterReference` in a base that is neither 10 nor a power of two (micromark passes 10 and 16): an
   integer past 2^53 is read rounded to nearest (`jsnum.ParseIntRadix`), where V8's parseInt adds up rounded partial
   products, an approximation that ECMAScript allows there. Of 20,000 random strings of digits in each such base,
@@ -1585,3 +1589,100 @@ survives.
 - `NormalizeIdentifier`'s case mappings and `ClassifyCharacter`'s whitespace and punctuation are those of Node v25.9.0
   (ICU 78.2, Unicode 17.0); another Node version can map or classify the characters its Unicode version changed
   differently.
+
+### Review notes
+- Pre-push review (Fable 5.2, 2026-11-26), against a fresh extraction of the eleven tarballs (the seven, and
+  micromark-util-symbol, micromark-util-character, decode-named-character-reference and character-entities), each into
+  its own empty directory; their SHA-512 are the npm registry's integrity values, and the seven LICENSE files are the
+  tarballs' byte for byte. Read line by line against the Go: `index.js` of encode and of html-tag-name, and both
+  `dev/index.js` and `index.js` of the other five (the builds differ in the inlined values and the layout only), with
+  the `exports` maps: the flags and the class of each expression; what each `replace` is given (a function in encode
+  and in decode-string, a string twice in normalize-identifier); each comparison with a code (`<` and `>` convert null
+  to 0, `===` converts nothing); the order of sanitizeUri's tests (the protocol's `test` comes last, and is not called
+  once an earlier one holds); `charCodeAt` past the end, `url || ''` and `if (replace)`. Before any change the oracle,
+  re-run with Node v25.9.0 on that extraction, reproduced `expected.json` byte for byte, and all 74 mutations were
+  caught with the six equivalent changes surviving; after the last change it reproduces the recording again, and 117
+  mutations are caught with 13 surviving.
+- Checked outside the recording, against the originals in Node under both export conditions (they agree wherever
+  nothing is assigned; where tables are assigned, the ports are compared with the development build):
+  - 127,390,289 enumerated inputs, compared in blocks by hash. Through decodeString (79.7 million): every string of up
+    to 7 of the ten characters its expression tells apart, of 8 and 9 over seven, runs of 0 to 9 digits and names of 29
+    to 63 characters with what precedes and follows them, every ASCII string of up to 3, and every code point in six
+    positions. Through normalizeIdentifier (29 million): every code point in 25 contexts (before and after Σ, between
+    cased letters, with combining marks and the dot above), and every string of up to 6 of eight characters. Through
+    normalizeUri and sanitizeUri, without a protocol and with three (7.2 million): every string of up to 6 of ten
+    characters, `%` before every pair of ASCII characters, and every code point in five positions. Through
+    decodeNumericCharacterReference (10.1 million): every string of up to 4 of the sixteen characters parseInt tells
+    apart, in 19 bases. Through encode, 1.4 million. 7,772,802 of them with tables assigned.
+  - 2,600,774 seeded random strings; 520 long ones (18.4 million code units); 60,000 random programs that assign to
+    the tables (677,682 calls: numbers, null, NaN, the infinities, -0 and fractions as codes and constants,
+    replacement patterns and other strings as values); every replacement pattern of up to 5 of eleven tokens as
+    `values.space` (177,156 patterns, 1,240,092 calls); and classifyCharacter of 6,000,000 random doubles.
+  - The Go ports alone, on 400,000 strings with bytes that are not valid UTF-8: an invalid sequence splits the text,
+    is kept by `Encode`, `DecodeString` and `NormalizeIdentifier`, and is one `%EF%BF%BD` for each of its bytes in
+    `NormalizeUri`.
+  - The facts this section and the doc comments state about the originals, probed in Node: what each function does
+    with a number in place of a string, the code units that the `i` flag lets decode-string's expression match (the
+    ASCII letters only), the ASCII characters that normalizeUri keeps and those that encodeURIComponent leaves, what a
+    lone surrogate becomes, the white space that parseInt skips (that of `\s`), that the tables and the lists are not
+    frozen, and what a protocol with the `g` flag does. How the 122 markdown packages of the Postiz tree use the seven
+    was read by text search: the two lists are only read (`includes`), the base is 10 or 16, and nothing assigns to
+    the tables.
+- One difference in behaviour was found, and fixed in the port. The development build gives `values.space` to
+  `replace` as its replacement, which JavaScript reads as a pattern, and the port wrote the string as it is: with `$&`
+  assigned, `normalizeIdentifier(" a\tb ")` is `A\tB` in the development build and was `$&A$&B$&` here. 4,346 of the
+  60,000 random programs differed, every one of them in this (the two programs the batch recorded assigned `_` and two
+  spaces). `NormalizeIdentifier` now substitutes `$$`, `$&`, `` $` `` and `$'` as JavaScript does for an expression
+  without groups, 8 programs record it, and nothing differs. The default build, and a program that assigns nothing,
+  never saw the difference.
+- Found and fixed in the tests and the tools:
+  - The reason given for writing decode-string's letters in both cases (Go's `(?i)` also folds U+017F and U+212A) was
+    checked by nothing: with `(?i)` every test passed, because a name with one of those characters is in no entity
+    table and falls back to its own text either way. So did an expression that matches an empty name. Two programs now
+    add such names to the table, and the original leaves the references to them alone.
+  - With the codes as they are, a negative number never gets past decodeNumericCharacterReference's first test, so
+    five changes passed every test: `fromCodePoint` taking a negative number, a message that always says NaN, each of
+    the two noncharacter tests on a Go conversion in place of ToInt32, and `codes.vt` compared as a number (a null one
+    then equals 0). 7 programs assign -5 and NaN to `codes.ht`, and null to each of the other codes it reads.
+  - `RunPrograms` leaves out a program that calls a function it was not given, and each package counted the programs
+    of its own functions: a program calling functions of two packages would have been recorded and checked by no
+    test. `internal/micromarkspec` has a test now that runs them all.
+  - The mutation check gained 43 mutations (74 to 117: the seven changes above, which survived at the batch's last
+    commit, 8 of the new substitution, and 28 that the tests caught and the tool did not try) and 7 equivalent changes
+    (6 to 13), each applied: `fromCodePoint` without its upper bound, `!` and `_` left out of the characters
+    normalizeUri keeps, its ASCII branch ending before DEL or taking U+0080, and a surrogate pair recognised without
+    either of two bounds that the units of a Go string always satisfy.
+- Found and fixed in the docs:
+  - The limits said that a `*regexp.Regexp` with `(?i)` differs from JavaScript's `i` flag as a protocol, "which an
+    API test shows". The test passed unchanged with the protocol written with `(?i)`: the protocol is given ASCII
+    only, since normalizeUri has percent-encoded everything else (two URLs now record what `test` is called with).
+    The same lines wrote the Kelvin sign as an ASCII K, and so did a line that this review added in c477730, corrected
+    in the commit after it.
+  - NaN reaches `String.fromCodePoint` for any value when the converted base is neither 0 nor from 2 to 36, not only
+    for a value with no digit; a `RangeError` comes through decodeString in more ways than the one described; the
+    port never gives encodeURIComponent a string that is not well-formed (a comment said that it panics); and the
+    original encodes `values.replacementCharacter` in place of a lone surrogate.
+  - A limit was not stated: parseInt past 2^53 in the bases where ECMAScript allows an approximation (above, with the
+    measurements and an example of each consequence). `jsnum.ParseIntRadix` agrees with V8 on all 120,000 random
+    strings in bases 2, 4, 8, 10, 16 and 32, and in the other bases on every string whose value is at most 2^53; it is
+    not changed.
+- The design decisions were judged and kept:
+  - Reading micromark-util-symbol's tables when a port runs, with and without the tag: the two builds agree on every
+    input above when nothing is assigned, so the choice shows only to a program that assigns, and it is the choice of
+    micromark-util-character's port. It commits a port to using each value of the tables the way the original uses
+    it, which the batch had missed for `values.space`.
+  - `SanitizeUri`'s protocol as a `func(string) bool`: the original calls nothing of the RegExp but `test`, at most
+    once, and the recording has the argument of each call; what it is given is ASCII, so an expression in Go's syntax
+    stands in exactly.
+  - `ClassifyCharacter`'s `(float64, bool)`: the callers in the tree compare the result with the two constants, test
+    it for truth, or `&` it, and each reads off the pair (the group is 0 when ok is false, as undefined is 0 to `&`).
+  - The base as a float64: decode-string passes `constants.numericBaseDecimal` and `numericBaseHexadecimal`, which a
+    program can assign any number, and parseInt's conversion of the radix is recorded for 19 bases.
+  - Bytes that are not valid UTF-8 kept, and one unit each for normalizeUri: the property above holds on the 400,000
+    strings.
+  - decode-string's expression in Go's syntax: every atom is ASCII, the alternatives exclude one another by their
+    first character, and a shorter run of digits or letters never lets the `;` match, so there is one match at most at
+    each position, whichever way it is searched for; the 79.7 million enumerated inputs agree.
+- Judged unavoidable: the limits above. `gofmt`, `go vet` and the whole suite pass with and without the
+  `npmgo_development` tag; the seven packages and `internal/micromarkspec` also pass under `-race`, as 32-bit binaries
+  and with the classic encoding/json (`GOEXPERIMENT=nojsonv2`).
