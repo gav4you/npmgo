@@ -13,9 +13,12 @@
 //     held, so k in bar is always true there;
 //   - dropping `!jsvalue.Truthy(ctor) ||` from the same test: ctor is falsy only for a plain object whose own
 //     constructor property is falsy, and a plain object is typeof 'object' anyway;
-//   - calling find for every truthy Set element or Map key, not only objects (dropping `jsops.IsObjectType(tmp)`): for
-//     a truthy primitive or a function, dequal(key, tar) holds exactly when key === tar, so find returns tar itself,
-//     which has() then finds; NaN, -0 and the other falsy values are not truthy;
+//   - calling find for every truthy Set element, not only objects (dropping `jsops.IsObjectType(tmp)` from the Set
+//     branch): for a truthy primitive or a function, dequal(key, tar) holds exactly when key === tar, so find returns
+//     tar itself when bar has it, which has() then finds, and undefined when it does not, which fails as has() would;
+//     NaN, -0 and the other falsy values are not truthy. (The same change in the Map branch is not equivalent, and is
+//     in the list: a missing primitive key then fails at once, where get() reads undefined, which equals an undefined
+//     value.)
 //   - looping a typed array's elements up to Length instead of ByteLength: past the last element both sides read
 //     undefined, which === holds for.
 'use strict';
@@ -76,6 +79,9 @@ const M = [
   ['dequal: find for falsy elements too', DQ + 'dequal.go', 'if jsvalue.Truthy(tmp) && jsops.IsObjectType(tmp) {\n\t\t\t\t\t\ttmp = find(bs, tmp, depth)', 'if jsops.IsObjectType(tmp) {\n\t\t\t\t\t\ttmp = find(bs, tmp, depth)', dequalTests],
   ['dequal: find compares the other way round', DQ + 'dequal.go', 'if dequal(key, tar, depth) {', 'if dequal(tar, key, depth) {', dequalTests],
   ['dequal: find returns the last match', DQ + 'dequal.go', '\tfor _, key := range keys {\n\t\tif dequal(key, tar, depth) {\n\t\t\treturn key\n\t\t}\n\t}\n\treturn jsvalue.Undefined{}', '\tvar found any = jsvalue.Undefined{}\n\tfor _, key := range keys {\n\t\tif dequal(key, tar, depth) {\n\t\t\tfound = key\n\t\t}\n\t}\n\treturn found', dequalTests],
+  ['dequal: find for every truthy Map key', DQ + 'dequal.go', 'if jsvalue.Truthy(tmp) && jsops.IsObjectType(tmp) {
+						tmp = find(bm', 'if jsvalue.Truthy(tmp) {
+						tmp = find(bm', dequalTests],
   ['dequal: Maps of any size', DQ + 'dequal.go', 'if fm.Size() != bm.Size() {', 'if false {', dequalTests],
   ['dequal: Map values read with the key itself', DQ + 'dequal.go', 'if !dequal(values[i], bm.Get(tmp), depth) {', 'if !dequal(values[i], bm.Get(fm.Keys()[i]), depth) {', dequalTests],
   ['dequal: Map keys not looked up', DQ + 'dequal.go', 'tmp = find(bm, tmp, depth)\n\t\t\t\t\t\tif !jsvalue.Truthy(tmp) {\n\t\t\t\t\t\t\treturn false\n\t\t\t\t\t\t}', 'tmp = find(bm, tmp, depth)', dequalTests],
