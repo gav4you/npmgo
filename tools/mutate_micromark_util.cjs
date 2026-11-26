@@ -20,10 +20,15 @@
 //     before it gets there, by a test against a literal, which no assignment to the tables changes;
 //   - decode-string: the escape test `m[2] >= 0` as `m[2] > 0`. The escaped character follows the backslash, so its
 //     group never starts at 0;
-//   - sanitize-uri: ~ left out of the characters kept. encodeURIComponent does not encode ~ (nor ! and _, also
-//     kept), so replacing it with its encoding changes nothing;
+//   - sanitize-uri: ~, ! or _ left out of the characters kept. encodeURIComponent does not encode them (nor the
+//     letters, the digits and - . * ' ( ), also kept), so replacing one with its encoding changes nothing;
 //   - sanitize-uri: one unit skipped after a % that is kept, not two. Both are ASCII letters or digits, which
-//     normalizeUri never encodes, so reading the second again changes nothing.
+//     normalizeUri never encodes, so reading the second again changes nothing;
+//   - sanitize-uri: the ASCII branch ending before DEL, or taking U+0080 too. Neither is among the characters kept,
+//     and both branches encode what they do not keep in the same way;
+//   - sanitize-uri: a surrogate pair recognised without testing that its first unit is a high surrogate, or that its
+//     second is not above U+DFFF. The units of a Go string hold surrogates only as pairs, and the loop skips the
+//     second unit of each.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -50,6 +55,8 @@ const M = [
   ['encode: the encoded character kept too', E, 'start = i + 1', 'start = i'],
   ['encode: nothing ever encoded', E, 'if start == 0 {\n\t\treturn value', 'if start >= 0 {\n\t\treturn value'],
   ['encode: no semicolon', E, 'b.WriteString("&" + name + ";")', 'b.WriteString("&" + name)'],
+  ['encode: amp misspelt', E, `'&': "amp"`, `'&': "am"`],
+  ['encode: < encoded as gt', E, `'<': "lt"`, `'<': "gt"`],
 
   ['html-tag-name: search left out', H, '\t"search",\n', ''],
   ['html-tag-name: textarea left out', H, '"style", "textarea"}', '"style"}'],
@@ -64,6 +71,12 @@ const M = [
   ['normalize-identifier: lowercase last', N, 'return jsvalue.ToUpperCase(jsvalue.ToLowerCase(value))', 'return jsvalue.ToLowerCase(jsvalue.ToUpperCase(value))'],
   ['normalize-identifier: Go\'s simple case mapping', N, 'return jsvalue.ToUpperCase(jsvalue.ToLowerCase(value))', 'return strings.ToUpper(strings.ToLower(value)) + jsvalue.ToUpperCase("")'],
   ['normalize-identifier: each whitespace character collapsed alone', N, 'for end < len(value) && markdownWhitespace(value[end]) {', 'for false {'],
+  ['normalize-identifier: \\t not collapsed', N, "c == '\\t' || c == '\\n' ||", "c == '\\n' ||"],
+  ['normalize-identifier: \\n not collapsed', N, "c == '\\t' || c == '\\n' ||", "c == '\\t' ||"],
+  ['normalize-identifier: a space not collapsed', N, "c == '\\r' || c == ' ' }", "c == '\\r' }"],
+  ['normalize-identifier: \\v and \\f collapsed too', N, "c == '\\r' || c == ' ' }", "c == '\\r' || c == ' ' || c == '\\v' || c == '\\f' }"],
+  ['normalize-identifier: every space at the ends trimmed', N, '\treturn value[start:end]', '\treturn strings.Trim(value[start:end], " ")'],
+  ['normalize-identifier: all white space at the ends trimmed', N, '\treturn value[start:end]', '\treturn strings.TrimSpace(value[start:end])'],
   ['normalize-identifier: values.space written as it is, not as a replacement pattern', N, 'substitute(&b, space, value, i, end)', 'b.WriteString(space)'],
   ['normalize-identifier: $$ not made one', N, "case '$':\n\t\t\tb.WriteByte('$')", "case '$':\n\t\t\tb.WriteString(\"$$\")"],
   ['normalize-identifier: $& is the whole value', N, 'b.WriteString(value[from:to])', 'b.WriteString(value)'],
@@ -142,6 +155,16 @@ const M = [
   ['sanitize-uri: the protocol tests the whole value', U, 'protocol(value[:colon])', 'protocol(value)'],
   ['sanitize-uri: encoded before normalized', U, 'micromarkutilencode.Encode(NormalizeUri(url))', 'NormalizeUri(micromarkutilencode.Encode(url))'],
   ['sanitize-uri: a rejected protocol kept', U, '\treturn ""\n}', '\treturn value\n}'],
+  ['sanitize-uri: the first character after % not checked', U, 'micromarkutilcharacter.AsciiAlphanumeric(unitAt(units, index+1)) &&\n', ''],
+  ['sanitize-uri: hexadecimal digits only after % (the first)', U, 'micromarkutilcharacter.AsciiAlphanumeric(unitAt(units, index+1)) &&', 'micromarkutilcharacter.AsciiHexDigit(unitAt(units, index+1)) &&'],
+  ['sanitize-uri: hexadecimal digits only after % (the second)', U, 'micromarkutilcharacter.AsciiAlphanumeric(unitAt(units, index+2)) {', 'micromarkutilcharacter.AsciiHexDigit(unitAt(units, index+2)) {'],
+  ['sanitize-uri: encode not applied', U, 'micromarkutilencode.Encode(NormalizeUri(url))', 'NormalizeUri(url) + micromarkutilencode.Encode("")'],
+  ['sanitize-uri: # encoded', U, "case u == '!', u == '#', u == '$',", "case u == '!', u == '$',"],
+  ['sanitize-uri: $ encoded', U, "case u == '!', u == '#', u == '$',", "case u == '!', u == '#',"],
+  ['sanitize-uri: = encoded', U, "u == '=', ", ''],
+  ['sanitize-uri: & encoded', U, "'&' <= u && u <= ';'", "'\\'' <= u && u <= ';'"],
+  ['sanitize-uri: a pair encoded as the character after it', U, 'replace = string(utf16.DecodeRune(rune(code), rune(next)))', 'replace = string(utf16.DecodeRune(rune(code), rune(next)) + 1)'],
+  ['sanitize-uri: a colon after a slash is still a protocol', U, '(slash > -1 && colon > slash) ||', '(slash > -1 && colon > slash && false) ||'],
 
   ['classify: null, not codes.eof', C, 'if code == symbol.Codes.Eof ||', 'if code.IsNull() ||'],
   ['classify: line endings and spaces left out', C, 'micromarkutilcharacter.MarkdownLineEndingOrSpace(code) ||', ''],
@@ -160,6 +183,12 @@ const EQUIVALENT = [
   ['decode-string: an escape group never at 0', S, 'if m[2] >= 0 {', 'if m[2] > 0 {'],
   ['sanitize-uri: ~ encoded', U, "'a' <= u && u <= 'z', u == '~':", "'a' <= u && u <= 'z':"],
   ['sanitize-uri: one character after % kept', U, '\t\t\tskip = 2', '\t\t\tskip = 1'],
+  ['sanitize-uri: ! encoded', U, "case u == '!', u == '#', u == '$',", "case u == '#', u == '$',"],
+  ['sanitize-uri: _ encoded', U, "u == '_',", ''],
+  ['sanitize-uri: DEL in the branch of the other characters', U, '} else if code < 128 {', '} else if code < 127 {'],
+  ['sanitize-uri: U+0080 in the ASCII branch', U, '} else if code < 128 {', '} else if code <= 128 {'],
+  ['sanitize-uri: the first unit of a pair not tested for being a high surrogate', U, 'if code < 56_320 && next > 56_319 && next < 57_344 {', 'if next > 56_319 && next < 57_344 {'],
+  ['sanitize-uri: the second unit of a pair not tested for its upper bound', U, 'if code < 56_320 && next > 56_319 && next < 57_344 {', 'if code < 56_320 && next > 56_319 {'],
 ];
 
 const only = process.argv[2] && new RegExp(process.argv[2]);

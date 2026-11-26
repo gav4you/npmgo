@@ -63,7 +63,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | devlop (`pkgs/devlop`) | 1.1.0 | MIT | ✅ match (reviewed) | both builds, chosen by the build tag `npmgo_development` as by Node's `development` export condition: 1,033 assertions each (`ok` on 26 values with 35 messages, `equal` on 14 pairs with 8, `unreachable` with 11) and 9 `deprecate` programs (59 checks each: whether each wrapper is the function, what each call returns or throws, and what standard error shows, stack frames collapsed) |
 | character-entities (`pkgs/character-entities`) | 2.0.2 | MIT | ✅ match (reviewed) | 4,250 checks: the 2,125 names in key order, with their characters |
 | decode-named-character-reference (`pkgs/decode-named-character-reference`) | 1.3.0 | MIT | ✅ match (reviewed; the Node build; the browser build is not ported) | 2,190 checks: every name, 54 other strings (Object.prototype's members, case and semicolon variants, numeric references, ""), and 11 decodes after a program that changes `characterEntities` |
-| micromark-util-encode (`pkgs/micromark-util-encode`) | 2.0.1 | MIT | ✅ match | 3,014 checks: the cases' strings and 3,000 seeded pseudo-random ones; 99/99 mutations caught (with the six packages below) |
+| micromark-util-encode (`pkgs/micromark-util-encode`) | 2.0.1 | MIT | ✅ match | 3,014 checks: the cases' strings and 3,000 seeded pseudo-random ones; 117/117 mutations caught (with the six packages below) |
 | micromark-util-html-tag-name (`pkgs/micromark-util-html-tag-name`) | 2.0.1 | MIT | ✅ match | 66 checks: the 62 block names and the 4 raw names, in order |
 | micromark-util-normalize-identifier (`pkgs/micromark-util-normalize-identifier`) | 2.0.1 | MIT | ✅ match | 1,115,160 checks: every code point but the surrogates (1,112,064), the cases' strings and 3,000 random ones (3,079), and 10 programs that assign to micromark-util-symbol's `values` (17 calls, recorded under both export conditions; 8 of the programs assign a replacement pattern, `$&` and its kind) |
 | micromark-util-decode-numeric-character-reference (`pkgs/micromark-util-decode-numeric-character-reference`) | 2.0.2 | MIT | ✅ match | 2,228,396 checks: every integer from 0 to 0x10FFFF + 16 written in base 10 and in base 16 (2,228,256), 98 values and bases (white space, signs, prefixes, every conversion of the radix, the NaN that reaches `String.fromCodePoint`), and 15 programs that assign to `codes` and `values` (42 calls: numbers, null and NaN as codes, and negative numbers that then reach the noncharacter tests and `String.fromCodePoint`) |
@@ -1547,8 +1547,8 @@ the recording through `internal/micromarkspec`, which also makes the programs' a
 fields' `js` tags) and checks that the port answers as the development build. Go API tests pin what JavaScript cannot
 express: bytes that are not valid UTF-8 (kept by `Encode`, `NormalizeIdentifier` and `DecodeString`, each one
 `%EF%BF%BD` in `NormalizeUri`), the `RangeError` aliases with `errors.As`, a `*regexp.Regexp` and a stateful func as the
-protocol. `tools/mutate_micromark_util.cjs` applies 99 mutations to the seven ports, and all 99 are caught; it also
-applies the seven changes its header calls equivalent (no input can tell them from the original) and requires that each
+protocol. `tools/mutate_micromark_util.cjs` applies 117 mutations to the seven ports, and all 117 are caught; it also
+applies the 13 changes its header calls equivalent (no input can tell them from the original) and requires that each
 survives.
 
 ### Known limits
