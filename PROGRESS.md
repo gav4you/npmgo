@@ -76,7 +76,9 @@ Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/IS
 ansi-styles 5.2.0 and 6.2.3, supports-color 5.5.0 and 8.1.1, has-flag 3.0.0. Nor are the Babel 8 versions in the ranking:
 @babel/types 8.0.5, @babel/helper-validator-identifier 8.0.4, @babel/helper-string-parser 8.0.0. Nor are the 1.x
 micromark-util versions in the ranking: micromark-util-types 1.1.0, micromark-util-symbol 1.1.0, micromark-util-character
-1.2.0.
+1.2.0, micromark-util-encode 1.1.0, micromark-util-html-tag-name 1.2.0, micromark-util-normalize-identifier 1.1.0,
+micromark-util-decode-numeric-character-reference 1.1.0, micromark-util-decode-string 1.1.0, micromark-util-sanitize-uri
+1.2.0, micromark-util-classify-character 1.1.0.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -1666,6 +1668,8 @@ the original) and requires that each survives.
     measurements and an example of each consequence). `jsnum.ParseIntRadix` agrees with V8 on all 120,000 random
     strings in bases 2, 4, 8, 10, 16 and 32, and in the other bases on every string whose value is at most 2^53; it is
     not changed.
+  - The note under the ledger named the 1.x versions of types, symbol and character as not yet ported; the ranking
+    also has a 1.x version of each of the seven (encode 1.1.0 to classify-character 1.1.0), which it names now.
 - The design decisions were judged and kept:
   - Reading micromark-util-symbol's tables when a port runs, with and without the tag: the two builds agree on every
     input above when nothing is assigned, so the choice shows only to a program that assigns, and it is the choice of
