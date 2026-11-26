@@ -10,8 +10,10 @@
 //   done
 // (GNU tar on Windows needs --force-local for paths like C:/...). The packages are loaded by name from <root>, so their
 // "exports" maps apply as they would in an application: dequal resolves to dist/index.js and dequal/lite to
-// lite/index.js (their require builds; the import builds are the same code), devlop (an ES module, loaded with require,
-// as Node v22.12 and later allow) to lib/default.js, or to lib/development.js under --conditions=development.
+// lite/index.js (their require builds), devlop (an ES module, loaded with require, as Node v22.12 and later allow) to
+// lib/default.js, or to lib/development.js under --conditions=development. devlop's development build imports dequal
+// itself, which resolves to the import build, dist/index.mjs: the script checks that the import builds are the code of
+// the require builds but for the export statement.
 //
 // This script runs itself under each condition, checks the versions and the files each run loaded, and records:
 //   - dequal and dequal/lite of every ordered pair of the cases' pool: t (true), f (false) or R (the RangeError of a
@@ -27,7 +29,9 @@
 //     ("    at ...") replaced by one line "    at …" (keeping the " {" that util.inspect adds to the last one), so that
 //     no path or line number is recorded.
 //
-// Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine.
+// Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine. The runs are child
+// processes without NODE_OPTIONS and the colour variables (FORCE_COLOR, NO_COLOR, NODE_DISABLE_COLORS) of the
+// environment, which would change what they load and write.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -62,6 +66,15 @@ function load(devlopEntry) {
   entry.devlop = rel('devlop');
   if (entry.dequal !== 'dist/index.js' || entry['dequal/lite'] !== 'lite/index.js' || entry.devlop !== devlopEntry) {
     throw new Error('unexpected entry points ' + JSON.stringify(entry));
+  }
+  // devlop's development build imports dequal, which resolves to the import build (dist/index.mjs), not to the require
+  // build that is recorded here: the two must be the same code but for how they export it.
+  const code = file => fs.readFileSync(path.join(root, 'node_modules', 'dequal', file), 'utf8')
+    .replace(/^export function dequal/m, 'function dequal').replace(/\s*exports\.dequal = dequal;\s*$/, '').trim();
+  for (const dir of ['dist', 'lite']) {
+    if (code(dir + '/index.mjs') !== code(dir + '/index.js')) {
+      throw new Error('dequal: ' + dir + '/index.mjs is not the code of ' + dir + '/index.js');
+    }
   }
   return { entry, dequal: req('dequal'), lite: req('dequal/lite'), devlop: req('devlop') };
 }
@@ -181,9 +194,17 @@ function normalizeStderr(text) {
   return out.join('\n');
 }
 
+// The children run without the variables that change what they load or write: NODE_OPTIONS (which can add a
+// condition, or change Error.stackTraceLimit) and the colour switches (FORCE_COLOR makes console.error colour the
+// warning although standard error is not a terminal).
+const childEnv = Object.assign({}, process.env);
+for (const name of Object.keys(childEnv)) {
+  if (['NODE_OPTIONS', 'FORCE_COLOR', 'NO_COLOR', 'NODE_DISABLE_COLORS'].includes(name.toUpperCase())) delete childEnv[name];
+}
+
 function spawn(flags, args) {
   const r = spawnSync(process.execPath, [...flags, __filename, root, path.resolve(casesPath), ...args],
-    { encoding: 'utf8', maxBuffer: 1 << 28 });
+    { encoding: 'utf8', maxBuffer: 1 << 28, env: childEnv });
   if (r.status !== 0) throw new Error('child ' + args.join(' ') + ' failed: ' + r.stderr);
   return r;
 }
