@@ -25,7 +25,9 @@ func topLevel(events *[]*micromarkutiltypes.Event, _ *micromarkutiltypes.Tokeniz
 // TestResolverIdentity checks how resolvers are told apart: one func on two constructs is called once (as one
 // JavaScript function on two constructs), two closures from one factory are two resolvers (as two functions a factory
 // made), and a func literal that captures nothing is one value however often it is evaluated, so it is called once,
-// where JavaScript would call the two functions its two evaluations make (the documented difference).
+// where JavaScript would call the two functions its two evaluations make (a documented difference). A method value is
+// the other documented difference: each evaluation of x.M is a new func value, called once each, where JavaScript's
+// x.m is one function; kept in a variable, it is one resolver.
 func TestResolverIdentity(t *testing.T) {
 	events := &[]*micromarkutiltypes.Event{}
 	ctx := &micromarkutiltypes.TokenizeContext{Events: events}
@@ -72,6 +74,26 @@ func TestResolverIdentity(t *testing.T) {
 	if literalCalls != 1 {
 		t.Errorf("a literal that captures nothing, evaluated twice, was called %d times, want 1 (see Resolver)", literalCalls)
 	}
+
+	method := &methodResolver{}
+	run(method.resolve, method.resolve)
+	if method.calls != 2 {
+		t.Errorf("a method value evaluated twice was called %d times, want 2 (see Resolver)", method.calls)
+	}
+	method.calls = 0
+	kept := micromarkutiltypes.Resolver(method.resolve)
+	run(kept, kept)
+	if method.calls != 1 {
+		t.Errorf("a method value kept in a variable, on two constructs, was called %d times, want 1", method.calls)
+	}
+}
+
+// methodResolver has a resolver as a method.
+type methodResolver struct{ calls int }
+
+func (m *methodResolver) resolve(events *[]*micromarkutiltypes.Event, _ *micromarkutiltypes.TokenizeContext) *[]*micromarkutiltypes.Event {
+	m.calls++
+	return events
 }
 
 var literalCalls int

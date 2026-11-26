@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gav4you/npmgo/internal/micromarkspec"
 	symbol "github.com/gav4you/npmgo/pkgs/micromark-util-symbol"
 	micromarkutiltypes "github.com/gav4you/npmgo/pkgs/micromark-util-types"
 )
@@ -76,4 +77,39 @@ func TestChunkSizeZero(t *testing.T) {
 			t.Fatalf("with a chunk size of %v, an insertion of no items did not return", size)
 		}
 	}
+}
+
+// TestNeverReturns runs calls that never return, in the original as here, each in a process of its own that must still
+// be running a moment later (micromarkspec.NeverReturns): an insertion of one item or more with a chunk size of 0 or
+// below, whose loop over the chunks never gets further, and a list inserted into itself in chunks while it keeps a
+// chunk's worth, whose every chunk is a full one (the parity test tells such calls by a predicate and runs none).
+func TestNeverReturns(t *testing.T) {
+	sized := func(size float64, call func()) func() {
+		return func() {
+			symbol.Constants.V8MaxSafeChunkSize = size
+			call()
+		}
+	}
+	micromarkspec.NeverReturns(t, map[string]func(){
+		"a chunk size of 0, one item": sized(0, func() {
+			list := []int{1, 2, 3}
+			Splice(&list, 1, 1, &[]int{9})
+		}),
+		"a chunk size of -1, two items": sized(-1, func() {
+			list := []int{1, 2, 3}
+			Splice(&list, 1, 0, &[]int{8, 9})
+		}),
+		"a chunk size of -Infinity, a push of one item": sized(math.Inf(-1), func() {
+			list := []int{1}
+			Push(&list, &[]int{9})
+		}),
+		"a chunk size of 3, a list of four into itself with one removed": sized(3, func() {
+			list := []int{1, 2, 3, 4}
+			Splice(&list, 0, 1, &list)
+		}),
+		"a chunk size of 1, a push of a list onto itself": sized(1, func() {
+			list := []int{1}
+			Push(&list, &list)
+		}),
+	})
 }

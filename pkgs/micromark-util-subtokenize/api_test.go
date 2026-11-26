@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gav4you/npmgo/internal/micromarkspec"
 	symbol "github.com/gav4you/npmgo/pkgs/micromark-util-symbol"
 )
 
@@ -98,4 +99,20 @@ func TestChunkSizeZero(t *testing.T) {
 			t.Fatalf("with a chunk size of %v, pushes of no items did not return", size)
 		}
 	}
+}
+
+// TestNeverReturns runs calls that never return, in the original as here, each in a process of its own that must still
+// be running a moment later (micromarkspec.NeverReturns): with a chunk size of 0 or below, a push of an array of one
+// item or more, and a move of the cursor, which pushes the items it moves.
+func TestNeverReturns(t *testing.T) {
+	sized := func(size float64, call func()) func() {
+		return func() {
+			symbol.Constants.V8MaxSafeChunkSize = size
+			call()
+		}
+	}
+	micromarkspec.NeverReturns(t, map[string]func(){
+		"a chunk size of 0, PushMany of one item":  sized(0, func() { NewSpliceBuffer([]int{1, 2, 3}).PushMany([]int{4}) }),
+		"a chunk size of -1, a move of the cursor": sized(-1, func() { NewSpliceBuffer([]int{1, 2, 3}).SetCursor(1) }),
+	})
 }

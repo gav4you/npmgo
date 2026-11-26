@@ -143,3 +143,21 @@ func TestJSONCircular(t *testing.T) {
 		t.Errorf("shared, not circular: %s", got)
 	}
 }
+
+// TestArrayRef checks that Ref is the array's own storage: every call gives the same pointer, a change made through
+// it is the array's (insertions and removals included), and a change to the array shows through it.
+func TestArrayRef(t *testing.T) {
+	a := NewArray(1, 2, 3)
+	ref := a.Ref()
+	if ref != a.Ref() {
+		t.Errorf("two calls of Ref give two pointers")
+	}
+	*ref = append((*ref)[:1], "x", "y", "z")
+	if a.Len() != 4 || a.At(0) != 1 || a.At(1) != "x" || a.At(3) != "z" {
+		t.Errorf("after a change through Ref the array is %v, want [1 x y z]", a.Items())
+	}
+	a.Push(9)
+	if got := *ref; len(got) != 5 || got[4] != 9 {
+		t.Errorf("after a push the slice Ref points to is %v, want [1 x y z 9]", got)
+	}
+}
