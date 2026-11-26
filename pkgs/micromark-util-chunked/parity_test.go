@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gav4you/npmgo/internal/micromarkspec"
 	symbol "github.com/gav4you/npmgo/pkgs/micromark-util-symbol"
@@ -104,6 +105,25 @@ func grid(size float64) (g, aliased, pushes []any) {
 	return g, aliased, pushes
 }
 
+// gridWithin is grid with a deadline. A port that goes on for ever in a call that the original returns from (one of
+// which loops says that it returns) would never finish the grid: the test fails after ten seconds instead, and the
+// call is left running.
+func gridWithin(t *testing.T, size float64) (g, aliased, pushes []any) {
+	t.Helper()
+	done := make(chan [3][]any, 1)
+	go func() {
+		g, aliased, pushes := grid(size)
+		done <- [3][]any{g, aliased, pushes}
+	}()
+	select {
+	case parts := <-done:
+		return parts[0], parts[1], parts[2]
+	case <-time.After(10 * time.Second):
+		t.Fatalf("with a chunk size of %v, a call that the original returns from has not returned after ten seconds", size)
+		return nil, nil, nil
+	}
+}
+
 func compare(t *testing.T, what string, got []any, want []json.RawMessage) {
 	t.Helper()
 	if len(got) != len(want) {
@@ -156,7 +176,7 @@ func TestParity(t *testing.T) {
 		t.Errorf("the original exports %v, want %v (Push and Splice here)", got, want)
 	}
 
-	g, aliased, pushes := grid(symbol.Constants.V8MaxSafeChunkSize)
+	g, aliased, pushes := gridWithin(t, symbol.Constants.V8MaxSafeChunkSize)
 	compare(t, "splice", g, raws(t, e.ChunkedGrid))
 	compare(t, "splice of the list itself", aliased, e.ChunkedAliased)
 	compare(t, "push", pushes, e.ChunkedPushes)
@@ -218,7 +238,7 @@ func TestParity(t *testing.T) {
 		}
 		old := symbol.Constants.V8MaxSafeChunkSize
 		symbol.Constants.V8MaxSafeChunkSize = size
-		g, aliased, pushes := grid(size)
+		g, aliased, pushes := gridWithin(t, size)
 		symbol.Constants.V8MaxSafeChunkSize = old
 		what := "with a chunk size of " + strconv.FormatFloat(size, 'g', -1, 64) + ": "
 		compare(t, what+"splice", g, wantGrid)
