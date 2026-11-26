@@ -1,0 +1,98 @@
+{
+  "comment": [
+    "Cases for parity/oracle_micromark_util.cjs (micromark-util-encode, -html-tag-name, -normalize-identifier,",
+    "-decode-numeric-character-reference, -decode-string, -sanitize-uri and -classify-character). Strings are JSON strings",
+    "(well-formed: a Go string cannot hold a lone surrogate). A number that JSON cannot write is {\"$\": \"num\", \"v\": text}",
+    "(NaN, Infinity, -Infinity, -0); null is null. A call is [function, ...arguments]. The oracle adds seeded pseudo-random",
+    "strings to the lists of strings and records each with its input."
+  ],
+  "encode": [
+    "", "a", "\"", "&", "<", ">", "\"&<>", "a & b", "&amp;", "<a href=\"x\">'y'</a>", "&&&&", "é&😀<", "\u0000&\n>", ";#"
+  ],
+  "normalizeIdentifier": [
+    "", " ", "  ", "\t", "\n", "\r", "\r\n", " \t\n\r ", "a", " a", "a ", " a ", "a b", "a  b", "a\tb", "a\nb", "a\r\nb",
+    "  a \t b  ", "Foo", "FOO", "foo", "constructor", "__proto__", "toString", "ẞ", "ß", "straße", "İ", "i̇", "ı", "I",
+    "ϴ", "θ", "Θ", "ϑ", "ς", "σ", "Σ", "ΑΣ", "ΑΣ Α", "ΣΑ", "ΌΣΟΣ", "ŉ", "ǰ", "ΐ", "ΰ", "և", "ﬀ", "ﬃ", "ﬓ", "ᾳ", "ᾼ",
+    "ᾷ", "Ω", "K", "Å", "ſ", "ǅ", "Ǆ", "ǆ", "𐐀", "𐐨", "ა", "Ა", "Ꭰ", "ꭰ", " a ", "a b", "a　b",
+    "\u000bb\u000c", "a\u0085b", "a b", "ͅ", "ᾼ", "1", "-", "😀", "İ̇", "ΆΣ́"
+  ],
+  "decodeNumeric": [
+    ["", 10], ["", 16], ["0", 10], ["-0", 10], ["8", 10], ["9", 10], ["10", 10], ["11", 10], ["12", 10], ["13", 10],
+    ["14", 10], ["31", 10], ["32", 10], ["126", 10], ["127", 10], ["159", 10], ["160", 10], ["55295", 10], ["55296", 10],
+    ["57343", 10], ["57344", 10], ["64975", 10], ["64976", 10], ["65007", 10], ["65008", 10], ["65533", 10],
+    ["65534", 10], ["65535", 10], ["65536", 10], ["131070", 10], ["131071", 10], ["1114109", 10], ["1114110", 10],
+    ["1114111", 10], ["1114112", 10], ["9999999", 10], ["99999999999999999999", 10], ["4294967295", 10],
+    ["4294967297", 10], ["-5", 10], ["-1114111", 10], ["+65", 10], [" 65", 10], ["\t\n\u000b\u000c\r 65", 10],
+    [" 65", 10], ["﻿65", 10], [" 65", 10], ["　65", 10], [" 65", 10], ["᠎65", 10],
+    ["\u008565", 10], ["65abc", 10], ["6.5", 10], ["1e3", 10], ["0x41", 10], ["0x41", 16], ["0X41", 16], ["41", 16],
+    ["4g", 16], ["g", 16], ["x41", 16], ["-0x41", 16], ["FFFF", 16], ["fffe", 16], ["FFFD", 16], ["1FFFF", 16],
+    ["10FFFF", 16], ["110000", 16], ["D800", 16], ["DFFF", 16], ["E000", 16], ["FDD0", 16], ["FDEF", 16],
+    ["FDF0", 16], ["7FFFFFFF", 16], ["FFFFFFFF", 16], ["1000000000000000041", 16], ["٣", 10], ["１２", 10], ["0", 0],
+    ["0x41", 0], ["65", 0], ["41", 8], ["41", 2], ["101", 2], ["1000001", 2], ["z", 36], ["1z", 36], ["41", 1],
+    ["41", 37], ["41", 16.9], ["41", -16], ["41", 4294967312], ["41", {"$": "num", "v": "NaN"}],
+    ["41", {"$": "num", "v": "Infinity"}], ["41", {"$": "num", "v": "-0"}], ["41", 0.5], ["41", 36.5]
+  ],
+  "decodeString": [
+    "", "plain", "\\", "\\\\", "\\*", "\\a", "\\\\*", "a\\!b", "\\é", "\\😀", "&", "&;", "&amp", "&amp;", "&AMP;",
+    "&Amp;", "&amp;amp;", "&&amp;;", "&#;", "&#x;", "&#X41;", "&#x41;", "&#65;", "&#0;", "&#00000065;", "&#0000065;",
+    "&#x0000041;", "&#x000041;", "&#xD800;", "&#xDFFF;", "&#55296;", "&#1114112;", "&#9999999;", "&#x10FFFF;",
+    "&#x110000;", "&#xFFFFFF;", "&#xg;", "&#xa;", "&#a;", "&#x1F600;", "&#128512;", "&copy;", "&copy", "&notit;",
+    "&not;it", "&CounterClockwiseContourIntegral;", "&aCounterClockwiseContourIntegral;", "&toString;",
+    "&constructor;", "&hasOwnProperty;", "&__proto__;", "&valueOf;", "\\&amp;", "&\\amp;", "&amp\\;", "\\&#65;",
+    "&#65\\;", "a\\\\&amp;b", "&#x41;&#x42;&#67;", "&lt;&gt;&quot;&apos;", "&nbsp;", "&NotNestedGreaterGreater;",
+    "&#9;&#10;&#11;&#12;&#13;", "&#X;", "&#x-41;", "&#+65;", "&# 65;", "&#65 ;", "&ﬀ;", "&a&b;", "&&", "&#&#65;"
+  ],
+  "uri": [
+    "", "a", "http://example.com", "https://example.com/a b?c=d#e", "javascript:alert(1)", "JAVASCRIPT:alert(1)",
+    "mailto:a@b.c", "/path?x=1#y", "a b", "%", "%2", "%20", "%2g", "%zz", "%Zz", "%%", "%%20", "%é", "%2é", "é",
+    "😀", "�", "a:b/c", "a/b:c", "?a:b", "#a:b", "a?b:c", "a#b:c", ":", ":a", "a:", "a::b", "<script>",
+    "\"quoted\"", "a&b", "a&amp;b", "[", "]", "\\", "^", "`", "{", "|", "}", "~", "_", "!", "$", "'", "(", ")", "*",
+    "+", ",", ";", "=", "@", "-", ".", "\u0000", "\u001f", " ", "\u007f", "\u0080", "ÿ", "߿", "ࠀ",
+    "￿", "퟿", "", "𐀀", "􏿿", "%F0%9F%98%80", "a%", "a%2", "%a", "http://ä.example/ö?ü#ß",
+    "ftp://x", "data:text/html,<b>", "vbscript:x", "HTTP://X", "http:", "https:", "ircs://x", "xmpp:x", "mailto:",
+    "javascript&colon;alert(1)", "java\nscript:alert(1)", " javascript:alert(1)"
+  ],
+  "classify": {
+    "domain": [-131072, 1179648],
+    "special": [
+      null, {"$": "num", "v": "NaN"}, {"$": "num", "v": "Infinity"}, {"$": "num", "v": "-Infinity"},
+      {"$": "num", "v": "-0"}, 0, 0.5, 9.5, 32.5, 33.5, -0.5, -1.5, -2, -3, -4, -5, -6, -1000000, 65568, 65569,
+      4294967329, 4294967328, 9007199254740992, 1e21, 1.5e300
+    ]
+  },
+  "entityPrograms": [
+    {"set": {"amp": ""}, "calls": ["&amp;", "&lt;"]},
+    {"set": {"zz": "ZZ"}, "calls": ["&zz;", "&zz", "&ZZ;"]},
+    {"delete": ["lt"], "calls": ["&lt;", "&gt;"]},
+    {"set": {"amp": "AND"}, "calls": ["&amp;&amp;", "\\&amp;"]},
+    {"set": {"abcdefghijklmnopqrstuvwxyzABCDE": "31", "abcdefghijklmnopqrstuvwxyzABCDEF": "32"},
+     "calls": ["&abcdefghijklmnopqrstuvwxyzABCDE;", "&abcdefghijklmnopqrstuvwxyzABCDEF;"]},
+    {"set": {"constructor": "C", "toString": "T"}, "calls": ["&constructor;", "&toString;", "&valueOf;"]},
+    {"set": {"65": "sixty-five"}, "calls": ["&65;", "&#65;"]}
+  ],
+  "assigned": [
+    {"set": {"codes": {"ht": 10}}, "calls": [["decodeNumericCharacterReference", "9", 10], ["decodeNumericCharacterReference", "10", 10]]},
+    {"set": {"codes": {"vt": 12}}, "calls": [["decodeNumericCharacterReference", "11", 10], ["decodeNumericCharacterReference", "12", 10]]},
+    {"set": {"codes": {"cr": 20, "space": 40}}, "calls": [["decodeNumericCharacterReference", "14", 10], ["decodeNumericCharacterReference", "21", 10], ["decodeNumericCharacterReference", "35", 10]]},
+    {"set": {"codes": {"tilde": 100}}, "calls": [["decodeNumericCharacterReference", "101", 10], ["decodeNumericCharacterReference", "126", 10]]},
+    {"set": {"codes": {"ht": null}}, "calls": [["decodeNumericCharacterReference", "1", 10], ["decodeNumericCharacterReference", "-0", 10]]},
+    {"set": {"codes": {"ht": {"$": "num", "v": "NaN"}, "vt": null}}, "calls": [["decodeNumericCharacterReference", "1", 10], ["decodeNumericCharacterReference", "11", 10]]},
+    {"set": {"codes": {"ht": -5}}, "calls": [["decodeNumericCharacterReference", "-1", 10], ["decodeNumericCharacterReference", "0", 10]]},
+    {"set": {"values": {"replacementCharacter": "?"}}, "calls": [["decodeNumericCharacterReference", "0", 10], ["decodeString", "&#0;&#xD800;&#xDFFF;&#55295;&#57344;"]]},
+    {"set": {"values": {"space": "_"}}, "calls": [["normalizeIdentifier", "a b"], ["normalizeIdentifier", " a\tb "]]},
+    {"set": {"values": {"space": "  "}}, "calls": [["normalizeIdentifier", "\ta\nb\r"], ["normalizeIdentifier", " "]]},
+    {"set": {"codes": {"numberSign": 97}}, "calls": [["decodeString", "&amp;"], ["decodeString", "&a;"], ["decodeString", "&#65;"]]},
+    {"set": {"codes": {"lowercaseX": 49}}, "calls": [["decodeString", "&#123;"], ["decodeString", "&#x41;"]]},
+    {"set": {"codes": {"uppercaseX": 120}}, "calls": [["decodeString", "&#x41;"], ["decodeString", "&#X41;"]]},
+    {"set": {"constants": {"numericBaseDecimal": 8}}, "calls": [["decodeString", "&#65;"], ["decodeString", "&#89;"]]},
+    {"set": {"constants": {"numericBaseHexadecimal": 10}}, "calls": [["decodeString", "&#x41;"], ["decodeString", "&#xA;"]]},
+    {"set": {"constants": {"numericBaseDecimal": 1}}, "calls": [["decodeString", "&#65;"]]},
+    {"set": {"codes": {"numberSign": 97, "lowercaseX": 0}}, "calls": [["decodeString", "&a;"], ["decodeString", "&ax;"]]},
+    {"set": {"codes": {"percentSign": 60}}, "calls": [["normalizeUri", "<ab"], ["normalizeUri", "%ab"], ["sanitizeUri", "<ab<"]]},
+    {"set": {"codes": {"percentSign": 233}}, "calls": [["normalizeUri", "éab"], ["normalizeUri", "éa"]]},
+    {"set": {"codes": {"percentSign": null}}, "calls": [["normalizeUri", "%ab"]]},
+    {"set": {"codes": {"eof": 0}}, "calls": [["classifyCharacter", 0], ["classifyCharacter", null]]},
+    {"set": {"constants": {"characterGroupWhitespace": 7, "characterGroupPunctuation": 0}}, "calls": [["classifyCharacter", 32], ["classifyCharacter", 33], ["classifyCharacter", null], ["classifyCharacter", 65]]},
+    {"set": {"codes": {"nul": -10, "space": 65}}, "calls": [["classifyCharacter", -5], ["classifyCharacter", 65], ["classifyCharacter", 32]]}
+  ]
+}
