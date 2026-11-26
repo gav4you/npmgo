@@ -1,4 +1,6 @@
 // Copyright (c) 2023 Titus Wormer <tituswormer@gmail.com>. MIT License (see LICENSE).
+// Translated to Go by the npmgo contributors from devlop 1.1.0 (lib/default.js, and the exported functions of
+// lib/development.js, whose bodies are in development.go).
 
 // Package devlop is a Go translation of the npm package devlop@1.1.0 (https://github.com/wooorm/devlop): assertions
 // and deprecation warnings that run in development and do nothing otherwise. The original copyright notice and MIT

@@ -1,4 +1,5 @@
 // Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com). MIT License (see ../LICENSE).
+// Translated to Go by the npmgo contributors from dequal 2.0.3 (lite/index.js; lite/index.mjs is the same code).
 
 // Package lite is a Go translation of the "dequal/lite" entry point of the npm package dequal@2.0.3
 // (lite/index.js): dequal without its branches for Sets, Maps, ArrayBuffers, DataViews and typed arrays. The values

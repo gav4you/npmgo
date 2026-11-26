@@ -1,3 +1,6 @@
+// Copyright (c) Titus Wormer <tituswormer@gmail.com>. MIT License (see LICENSE).
+// Translated to Go by the npmgo contributors from decode-named-character-reference 1.3.0 (index.js).
+
 // Package decodenamedcharacterreference is a Go translation of the npm package
 // decode-named-character-reference@1.3.0 (https://github.com/wooorm/decode-named-character-reference): it decodes one
 // named character reference of HTML, given without the & and the ; ("amp", "notin"). The original copyright notice

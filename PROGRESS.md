@@ -59,6 +59,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports | export list (empty), plus Go API tests of `Code` |
 | micromark-util-symbol (`pkgs/micromark-util-symbol`) | 2.0.1 | MIT | ✅ match (reviewed) | 376 checks: the 4 exports, and every key of `codes` (136), `constants` (34), `types` (103) and `values` (99) in key order, with its value and kind |
 | micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match (reviewed) | 15,729,516 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 72 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32, 2^53 and 2^63); plus 5 assignments to `codes` with 60 calls, recorded under each condition (the port answers as the development build, which reads `codes` when a check runs); 40/40 mutations caught |
+| dequal (`pkgs/dequal`, with `dequal/lite` in `pkgs/dequal/lite`) | 2.0.3 | MIT | ✅ match | 121,032 checks: `dequal` and `dequal/lite` on every ordered pair of 246 values (60,516 each): primitives, symbols, functions, plain objects (own `constructor` properties, key order, `__proto__` as an own key), arrays, nested and cyclic values, Dates, RegExps, Maps and Sets (NaN and -0 keys, object keys found by deep equality, matches that hold one way only), ArrayBuffers, DataViews, the 12 typed-array kinds, errors; 73/73 mutations caught (with the three packages below) |
+| devlop (`pkgs/devlop`) | 1.1.0 | MIT | ✅ match | both builds, chosen by the build tag `npmgo_development` as by Node's `development` export condition: 282 assertions each (`ok` on 16 values with 15 messages, `equal` on 7 pairs with 5, `unreachable` with 7) and 7 `deprecate` programs (37 checks each: whether each wrapper is the function, what each call returns or throws, and what standard error shows, stack frames collapsed) |
+| character-entities (`pkgs/character-entities`) | 2.0.2 | MIT | ✅ match | 4,250 checks: the 2,125 names in key order, with their characters |
+| decode-named-character-reference (`pkgs/decode-named-character-reference`) | 1.3.0 | MIT | ✅ match (the Node build; the browser build is not ported) | 2,190 checks: every name, 54 other strings (Object.prototype's members, case and semicolon variants, numeric references, ""), and 11 decodes after a program that changes `characterEntities` |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -1258,3 +1262,92 @@ Review notes:
   a number that is already a code unit directly (about 5 ns; the conversion of the other numbers is unchanged).
 - Judged unavoidable: the limits above. `go vet` (with either encoding/json), `gofmt`, the whole suite and the suite
   under `-race` pass, and so do the touched packages' tests with the classic encoding/json.
+
+## dequal, devlop, character-entities, decode-named-character-reference
+Four dependencies of micromark: `devlop` gives micromark's development builds their assertions (the default builds have
+them compiled out), `dequal` is devlop's deep equality, and `decode-named-character-reference` (with its table,
+`character-entities`) decodes character references for micromark-util-decode-string, micromark-core-commonmark and
+micromark. devlop, character-entities and decode-named-character-reference are ES modules only; the oracles load every
+package by name from a node_modules layout, so their `exports` maps apply as they would in an application, and check
+the versions and the files that loaded.
+
+- **character-entities 2.0.2**: `Names` (the 2,125 names in the object's key order, which is the source's: mostly ASCII
+  order, not quite) and `CharacterEntities` (the map from name to characters), from `table.go`, which
+  `tools/gen_entities.cjs` generates from the loaded module. Every value is a string of one or two code points;
+  invisible and combining characters are written as `\u` escapes.
+- **decode-named-character-reference 1.3.0** translates `index.js`, the build of every export condition but
+  `browser`: an own-property lookup in characterEntities, read when it runs, so a change to the map is decoded (the
+  oracle's program sets, defines, deletes and puts back; `__proto__` and `constructor` included). The result
+  `string | false` is `(string, bool)`, as `ms.Parse` gives `number | undefined`.
+- **dequal 2.0.3**: `Dequal` translates `dist/index.js` and `lite.Dequal` `lite/index.js` (the `.mjs` builds are the
+  same code). The values are npmgo's model of JavaScript values (`internal/jsvalue`), to which this port adds `Date`,
+  `Map`, `Set`, `ArrayBuffer`, `DataView` and `TypedArray` (the 12 kinds of Node v25, Float16Array included), in
+  `builtins.go`: Map keys and Set values compare by SameValueZero and store -0 as +0, Dates are TimeClip'd, typed
+  arrays read little-endian, and the view constructors panic with V8's RangeErrors in the specification's order. The
+  JavaScript operations dequal performs (`constructor`, `typeof`, `ArrayBuffer.isView`, for-in, `hasOwnProperty`, `in`,
+  a property read, `Object.keys`) are in `pkgs/dequal/internal/jsops`; a plain object's own `constructor` property is
+  its constructor, compared with `===` (and with no Go `==`, which would panic on a slice or a func). `pkgs/dequal`
+  re-exports the types and their constructors (`Obj`, `NewMap`, `NewTypedArray`, …), as preact re-exports `Object`.
+- **devlop 1.1.0** has two builds, chosen by Node's export conditions: `lib/development.js` under
+  `--conditions=development` and `lib/default.js` otherwise, in which every function does nothing (`deprecate`
+  returns its function). Both are compiled here; the build tag `npmgo_development` selects the development build
+  through the constant `Development` (see ROADMAP: the tag is the condition, for every port). `Ok`, `Equal` and
+  `Unreachable` panic with an `*AssertionError` (name, code, message, actual, expected, generated, operator), or with
+  the message itself when it is an error (JavaScript's `instanceof Error`); a symbol message panics with the TypeError
+  the Error constructor throws. `Deprecate` wraps a func of any type (`reflect.MakeFunc`); the first call of a wrapper
+  writes `console.error(new DeprecationError(message, code))` through `ConsoleError`: `nodeutil.Format` of the error,
+  whose stack lists the Go frames from the wrapper up (at most 10). The codes warned for are module state
+  (`modstate` resets them) and are checked and added in one step under a lock, so that two goroutines cannot both
+  warn for one code.
+
+Verification: `parity/oracle_entities.cjs` records the table, the decoding of every name and of the cases' 54 other
+strings, and the cases' program (`parity/entities/`). `parity/oracle_devlop.cjs` runs itself under the default
+condition and under `--conditions=development`; it records `dequal` and `dequal/lite` on every ordered pair of the
+cases' pool of 246 values (t, f, or R for the RangeError of a stack overflow; the two runs must agree), devlop's
+assertions under each condition (what each call returns or throws, with an AssertionError's fields), and each
+`deprecate` program in a new process under each condition, with what the process writes to standard error and every
+run of stack-frame lines made one line (`parity/devlop/`). The Go value specs are built by `internal/devlopspec`. Plain
+`go test ./...` checks both of devlop's builds against their recordings (`parity_test.go` calls the two
+implementations) and that the exported functions are the default build's (`dispatch_default_test.go`);
+`go test -tags npmgo_development ./pkgs/devlop/` checks that they are the development build's. Go API tests cover what
+the cases do not build: Go slices and funcs, Go values outside the model, own `constructor` properties that are slices
+or funcs, the recursion bound (`pkgs/dequal/api_test.go`); Deprecate over named, variadic and boxed func types, values
+that are not funcs, and 64 goroutines (`pkgs/devlop/api_test.go`, clean under `-race`); the jsvalue types against
+values from Node (`internal/jsvalue/builtins_test.go`). `tools/mutate_devlop.cjs` applies 73 mutations to the four
+packages and the jsvalue types, and all 73 are caught; its header lists four changes that no value of the model can
+tell from the original (equivalent mutants), each applied once to see that no test fails.
+
+### Known limits
+- dequal compares the values of npmgo's model. Left out: prototype chains (an object from `Object.create(proto)`, with
+  inherited enumerable properties, or with a null prototype), class instances, boxed primitives (`new Number(1)`),
+  holes in arrays, extra properties on arrays, functions and the built-in objects (`m.foo = 1`), non-enumerable and
+  symbol-keyed properties, getters and Proxies, Node's `Buffer` and other subclasses of the built-ins,
+  `SharedArrayBuffer`, and resizable or detached buffers. A Go value with no counterpart in the model (a struct, a Go
+  map, a `[]byte`) panics with `*jsops.Unsupported` when dequal must look inside it, rather than answer for a value
+  JavaScript does not have; it is still equal to itself (`===` needs no model).
+- A cyclic value makes dequal recurse without end. V8 throws `RangeError: Maximum call stack size exceeded` where its
+  stack runs out, measured in Node v25.9.0 at 3,125 levels (nested Sets) to 12,500 (nested arrays in optimised code);
+  the port panics with the same RangeError at 25,000 levels (`jsops.MaxDepth`), so a finite value nested more deeply
+  than V8's limit but within 25,000 levels is compared here where Node throws.
+- Map and Set lookups are linear in the number of entries (JavaScript's are constant time); results are the same.
+- Typed arrays and DataViews are built over bytes (`NewTypedArray(kind, buffer, offset, length)`), as
+  `new Float64Array(buffer, offset, length)` builds them; there is no constructor from numbers (which would need the
+  conversions of each element type), and the order is little-endian.
+- devlop's `Deprecate`: the wrapper has the type of the func it wraps; JavaScript's also passes `this`, can be called
+  with `new` (`Reflect.construct`) and inherits the function's own properties (`Object.setPrototypeOf`), none of which
+  a Go func has. A value that is not a func panics: with JavaScript's TypeError for undefined and the primitives, with a
+  Go message for anything else (JavaScript wraps an object or null and throws when the wrapper is called; a nil func
+  is that null, and its wrapper panics with V8's TypeError after warning).
+- The deprecation warning's stack lists Go frames where V8 lists JavaScript's, and is never coloured, where Node colours
+  it when standard error is a colour terminal (or `FORCE_COLOR` says so). Messages and codes are strings, as the
+  original's types say (`""` is a code of its own, as in JavaScript); JavaScript also takes other values (a numeric
+  code is printed). JavaScript adds a code after `console.error` returns, so a `ConsoleError` that calls another
+  wrapper with the same code warns again there and not here.
+- An assertion's message that is a Go error (a value with an `Error` method, not nil) stands for JavaScript's Error
+  instance and is panicked as it is. The `AssertionError`'s `Error()` is its message (JavaScript's `String(error)` is
+  `Assertion: message`), and it has no stack.
+- The default build's assertions do nothing, but Go evaluates their arguments; a port that needs them not evaluated,
+  as micromark's default build never evaluates them, guards the call with `if devlop.Development`.
+- character-entities' map holds strings (a JavaScript program can store any value), and `Names` is the original
+  order, not a view of the map. decode-named-character-reference's browser build (`index.dom.js`, which asks a DOM's
+  HTML parser and also decodes numeric references such as `#123`) is not ported.

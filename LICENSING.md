@@ -38,6 +38,14 @@ for the whole repository:
   carries the copyright line and names the original files it translates. The generated files (`tables.go` of
   micromark-util-symbol, with the original's comments, and `data.go` of micromark-util-character) are generated from
   the original packages by `tools/gen_micromark.cjs` and carry the same notice.
+- `pkgs/dequal` (with `pkgs/dequal/lite`), `pkgs/devlop`, `pkgs/character-entities` and
+  `pkgs/decode-named-character-reference` translate dequal 2.0.3 (MIT, Copyright (c) Luke Edwards), devlop 1.1.0 (MIT,
+  Copyright (c) 2023 Titus Wormer), character-entities 2.0.2 (MIT, Copyright (c) 2015 Titus Wormer) and
+  decode-named-character-reference 1.3.0 (MIT, Copyright (c) Titus Wormer); each directory has the package's `LICENSE`
+  (dequal/lite uses dequal's), and every translated Go file carries the copyright line and names the original files it
+  translates. character-entities' `table.go` is generated from the original package by `tools/gen_entities.cjs` and
+  carries the same notice. The JavaScript value types added to `internal/jsvalue` for dequal (`builtins.go`) and
+  `pkgs/dequal/internal/jsops` are written for this project.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.

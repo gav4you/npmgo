@@ -1,4 +1,5 @@
 // Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com). MIT License (see LICENSE).
+// Translated to Go by the npmgo contributors from dequal 2.0.3 (dist/index.js; dist/index.mjs is the same code).
 
 // Package dequal is a Go translation of the npm package dequal@2.0.3 (https://github.com/lukeed/dequal): a deep
 // equality check of two JavaScript values. The original copyright notice and MIT license are preserved in LICENSE.

@@ -10,7 +10,9 @@ React 19's server renderer — `react` plus `react-dom/server` — `chalk` 4 wit
 `@opentelemetry/semantic-conventions` 1.40.0 are ported and verified; `@babel/types` 7.29.0 with
 `@babel/helper-validator-identifier` 7.28.5 and `@babel/helper-string-parser` 7.27.1 are ported and verified; `preact`
 10.28.4 with all its entry points is ported and verified; `micromark-util-symbol` 2.0.1 and
-`micromark-util-character` 2.1.1, with `micromark-util-types` 2.0.2's `Code`, are ported and verified; see `PROGRESS.md`).
+`micromark-util-character` 2.1.1, with `micromark-util-types` 2.0.2's `Code`, are ported and verified; `dequal` 2.0.3 (both
+entry points), `devlop` 1.1.0 (both builds), `character-entities` 2.0.2 and `decode-named-character-reference` 1.3.0 are
+ported and verified; see `PROGRESS.md`).
 
 ---
 
@@ -54,6 +56,16 @@ Classification outcomes:
   1b port. The reason is recorded.
 - **Blocked**: licence does not permit redistribution, or needs a capability Go cannot provide; listed
   with the reason.
+
+Development builds: where a package has a build that Node's `development` export condition selects
+(`node --conditions=development`), the port keeps both builds, and the Go build tag `npmgo_development` selects the
+development build, for every port at once, as the condition does for every package of a Node process. A port's constant
+`Development` reports the choice, so that a port using it can compile development-only code out as the original's
+default build has it compiled out (`if devlop.Development { devlop.Ok(...) }`). The tag carries the module's name so
+that it switches nothing in other Go modules (`development` is a common tag). Plain `go test ./...` checks both builds
+against their recordings; the verification before a push also runs `go vet -tags npmgo_development ./...` and
+`go test -tags npmgo_development ./...`, which check the tagged build. First used by `devlop` (2026-11-25);
+micromark-util-character, ported before, answers as its development build does, with no tag.
 
 ### Licence gate (required before anything goes public)
 | Licence | Action |

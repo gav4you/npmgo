@@ -1,3 +1,7 @@
+// Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>. MIT License (see LICENSE).
+// Translated to Go by the npmgo contributors from character-entities 2.0.2 (index.js, whose table is generated into
+// table.go).
+
 // Package characterentities is a Go translation of the npm package character-entities@2.0.2
 // (https://github.com/wooorm/character-entities): the named character references of HTML and the characters each
 // stands for. The original copyright notice and MIT license are preserved in LICENSE.
