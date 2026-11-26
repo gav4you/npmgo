@@ -48,7 +48,7 @@ const M = [
   ['jsvalue: dates keep -0', JV + 'builtins.go', '\tif t == 0 {\n\t\tt = 0 // +0, also for -0\n\t}\n', '', jsvalueTests],
   ['jsvalue: dates end before 8.64e15', JV + 'builtins.go', 'math.Abs(t) > 8.64e15', 'math.Abs(t) >= 8.64e15', dequalTests],
   ['jsvalue: NaN is not a key', JV + 'builtins.go', 'return x == y || (math.IsNaN(x) && math.IsNaN(y))', 'return x == y', dequalTests],
-  ['jsvalue: funcs by code, not by closure', JV + 'builtins.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', dequalTests, 'import (\n\t"encoding/binary"', 'import (\n\t_ "unsafe"\n\t"encoding/binary"'],
+  ['jsvalue: funcs by code, not by closure', JV + 'builtins.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', dequalTests, '\t"unsafe"\n)', '\t_ "unsafe"\n)'],
   ['jsvalue: -0 stored as -0', JV + 'builtins.go', 'if f := Float(v); f == 0 && math.Signbit(f) {', 'if f := Float(v); false && f == 0 && math.Signbit(f) {', jsvalueTests],
   ['jsvalue: a key set again moves last', JV + 'builtins.go', '\tif i := m.find(key); i >= 0 {\n\t\tm.values[i] = value\n\t\treturn m\n\t}\n', '\tm.Delete(key)\n', jsvalueTests],
   ['jsvalue: a missing key reads null', JV + 'builtins.go', '\t\treturn m.values[i]\n\t}\n\treturn Undefined{}', '\t\treturn m.values[i]\n\t}\n\treturn nil', dequalTests],
