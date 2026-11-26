@@ -230,7 +230,12 @@
     {"$": "map", "id": "k1", "entries": [[{"$": "ref", "id": "k1"}, 1]]},
     {"$": "map", "id": "k2", "entries": [[{"$": "ref", "id": "k2"}, 1]]},
     {"$": "obj", "props": [["x", {"$": "ref", "id": "c1"}]]},
-    {"$": "obj", "props": [["x", {"$": "ref", "id": "c1"}]]}
+    {"$": "obj", "props": [["x", {"$": "ref", "id": "c1"}]]},
+    {"$": "arr", "items": [{"$": "ref", "id": "c1"}, 1]},
+    {"$": "arr", "items": [{"$": "ref", "id": "c2"}, 2]},
+    {"$": "obj", "props": [["a", {"$": "ref", "id": "c1"}], ["b", 1]]},
+    {"$": "obj", "props": [["a", {"$": "ref", "id": "c2"}], ["b", 2]]},
+    {"$": "map", "entries": [[{"$": "obj", "props": [["a", 1]]}, 1], [{"$": "obj", "props": [["a", 1]]}, 1]]}
   ],
   "ok": {
     "values": [true, false, 0, 1, {"$": "num", "v": "-0"}, {"$": "num", "v": "NaN"}, "", "a", null, {"$": "undef"},

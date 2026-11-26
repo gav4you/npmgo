@@ -1,0 +1,156 @@
+// Mutation check of the parity and API tests of character-entities, decode-named-character-reference, dequal (and
+// dequal/lite), devlop and the jsvalue types dequal added: applies each deliberate change below, runs the tests named
+// for it, and restores the file with `git checkout -- <file>`. Every mutation should make a test fail ("caught").
+//
+// Run from the repository root, on a clean tree (it refuses otherwise, since it restores files from git):
+//   node tools/mutate_devlop.cjs [pattern]
+// With an argument, only the mutations whose description matches that regular expression run.
+// It exits with status 1 when a mutation survives, does not apply or does not build.
+//
+// Left out because no value of the model can tell them apart from the original (equivalent mutants):
+//   - dropping `!jsops.In(bar, k) ||` from the generic branch of dequal and dequal/lite: ForIn lists own keys only
+//     (the model has no prototype chains), and a key own in foo reaches the `in` test only once HasOwn(bar, k) has
+//     held, so k in bar is always true there;
+//   - dropping `!jsvalue.Truthy(ctor) ||` from the same test: ctor is falsy only for a plain object whose own
+//     constructor property is falsy, and a plain object is typeof 'object' anyway;
+//   - calling find for every truthy Set element or Map key, not only objects (dropping `jsops.IsObjectType(tmp)`): for
+//     a truthy primitive or a function, dequal(key, tar) holds exactly when key === tar, so find returns tar itself,
+//     which has() then finds; NaN, -0 and the other falsy values are not truthy;
+//   - looping a typed array's elements up to Length instead of ByteLength: past the last element both sides read
+//     undefined, which === holds for.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const root = process.cwd();
+const status = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });
+if (status.status !== 0) throw new Error('git status failed: ' + status.stderr);
+if (status.stdout.trim() !== '') throw new Error('the working tree is not clean: commit or set aside your changes first');
+
+const CE = 'pkgs/character-entities/', DN = 'pkgs/decode-named-character-reference/';
+const DQ = 'pkgs/dequal/', LT = 'pkgs/dequal/lite/', OPS = 'pkgs/dequal/internal/jsops/', DV = 'pkgs/devlop/';
+const JV = 'internal/jsvalue/';
+const dequalTests = { pkg: './' + DQ, run: '.' };
+const jsvalueTests = { pkg: './' + JV, run: 'TestNewDate|TestMapSet|TestTypedArrayElements|TestViewRangeErrors' };
+const devlopTests = { pkg: './' + DV, run: '.' };
+// [description, file, text to replace (its first occurrence), replacement, tests ({pkg, run, tags}), and optionally a
+// second text to replace with its replacement]
+const M = [
+  ['entities: the last name left out', CE + 'characterentities.go', 'for i, e := range table {', 'for i, e := range table[:len(table)-1] {', { pkg: './' + CE, run: '.' }],
+  ['entities: names in reverse order', CE + 'characterentities.go', 'Names[i] = e.name', 'Names[len(table)-1-i] = e.name', { pkg: './' + CE, run: '.' }],
+  ['entities: amp is &amp;', CE + 'table.go', '{"amp", "&"}', '{"amp", "&amp;"}', { pkg: './' + CE, run: '.' }],
+  ['decode: never found', DN + 'decode.go', 'return characters, ok', 'return characters, false', { pkg: './' + DN, run: '.' }],
+  ['decode: always found', DN + 'decode.go', 'return characters, ok', 'return characters, true', { pkg: './' + DN, run: '.' }],
+  ['decode: a snapshot of the table', DN + 'decode.go', 'characters, ok := characterentities.CharacterEntities[value]', 'characters, ok := snapshot[value]', { pkg: './' + DN, run: '.' }, 'func DecodeNamedCharacterReference', 'var snapshot = func() map[string]string {\n\tm := map[string]string{}\n\tfor k, v := range characterentities.CharacterEntities {\n\t\tm[k] = v\n\t}\n\treturn m\n}()\n\nfunc DecodeNamedCharacterReference'],
+
+  ['jsvalue: dates keep their fraction', JV + 'builtins.go', '\tt = math.Trunc(t)\n', '', jsvalueTests],
+  ['jsvalue: dates keep -0', JV + 'builtins.go', '\tif t == 0 {\n\t\tt = 0 // +0, also for -0\n\t}\n', '', jsvalueTests],
+  ['jsvalue: dates end before 8.64e15', JV + 'builtins.go', 'math.Abs(t) > 8.64e15', 'math.Abs(t) >= 8.64e15', dequalTests],
+  ['jsvalue: NaN is not a key', JV + 'builtins.go', 'return x == y || (math.IsNaN(x) && math.IsNaN(y))', 'return x == y', dequalTests],
+  ['jsvalue: funcs by code, not by closure', JV + 'builtins.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', dequalTests, 'import (\n\t"encoding/binary"', 'import (\n\t_ "unsafe"\n\t"encoding/binary"'],
+  ['jsvalue: -0 stored as -0', JV + 'builtins.go', 'if f := Float(v); f == 0 && math.Signbit(f) {', 'if f := Float(v); false && f == 0 && math.Signbit(f) {', jsvalueTests],
+  ['jsvalue: a key set again moves last', JV + 'builtins.go', '\tif i := m.find(key); i >= 0 {\n\t\tm.values[i] = value\n\t\treturn m\n\t}\n', '\tm.Delete(key)\n', jsvalueTests],
+  ['jsvalue: a missing key reads null', JV + 'builtins.go', '\t\treturn m.values[i]\n\t}\n\treturn Undefined{}', '\t\treturn m.values[i]\n\t}\n\treturn nil', dequalTests],
+  ['jsvalue: a Set keeps duplicates', JV + 'builtins.go', '\tif s.find(v) < 0 {\n\t\ts.items = append(s.items, normalizeZero(v))\n\t}', '\ts.items = append(s.items, normalizeZero(v))', jsvalueTests],
+  ['jsvalue: Int16Array unsigned', JV + 'builtins.go', 'return float64(int16(binary.LittleEndian.Uint16(b)))', 'return float64(binary.LittleEndian.Uint16(b))', jsvalueTests],
+  ['jsvalue: Float16 subnormals one step small', JV + 'builtins.go', 'math.Ldexp(frac, -24)', 'math.Ldexp(frac, -25)', jsvalueTests],
+  ['jsvalue: Float16 without its sign', JV + 'builtins.go', '\tif h&0x8000 != 0 {\n\t\tv = -v\n\t}\n', '', jsvalueTests],
+  ['jsvalue: byteLength is length', JV + 'builtins.go', 'func (a *TypedArray) ByteLength() int { return a.length * a.kind.BytesPerElement() }', 'func (a *TypedArray) ByteLength() int { return a.length }', jsvalueTests],
+  ['jsvalue: getInt8 ignores the offset', JV + 'builtins.go', 'return int8(v.buffer.data[v.byteOffset+i])', 'return int8(v.buffer.data[i])', dequalTests],
+  ['jsvalue: typed array length checked before the offset alignment', JV + 'builtins.go', '\tif byteOffset%size != 0 {', '\tif len(length) > 0 && length[0] < 0 {\n\t\tpanic(&RangeError{Message: "Invalid typed array length: " + strconv.Itoa(length[0])})\n\t}\n\tif byteOffset%size != 0 {', jsvalueTests],
+
+  ['jsops: the own constructor ignored', OPS + 'jsops.go', '\t\tif c, ok := x.Lookup("constructor"); ok {\n\t\t\treturn c\n\t\t}\n', '', dequalTests],
+  ['jsops: one constructor for every typed array', OPS + 'jsops.go', 'return typedArrays[x.Kind()]', 'return typedArrays[jsvalue.Uint8Array]', dequalTests],
+  ['jsops: TypeError is Error', OPS + 'jsops.go', '\tcase *jsvalue.TypeError:\n\t\treturn TypeError', '\tcase *jsvalue.TypeError:\n\t\treturn Error', dequalTests],
+  ['jsops: a typed array has no own elements', OPS + 'jsops.go', '\tcase *jsvalue.TypedArray:\n\t\t_, ok := elementIndex(x, k)\n\t\treturn ok\n\t}\n\tpanic(unsupported(v))\n}\n\n// In', '\tcase *jsvalue.TypedArray:\n\t\treturn false\n\t}\n\tpanic(unsupported(v))\n}\n\n// In', dequalTests],
+  ['jsops: depth bound off by one', OPS + 'jsops.go', 'if depth >= MaxDepth {', 'if depth > MaxDepth {', dequalTests],
+  ['jsops: depth bound at 5,000', OPS + 'jsops.go', 'const MaxDepth = 25000', 'const MaxDepth = 5000', dequalTests],
+
+  ['dequal: no Date branch', DQ + 'dequal.go', 'if is(ctor, jsops.Date) {', 'if false {', dequalTests],
+  ['dequal: RegExps by source only', DQ + 'dequal.go', 'return foo.(*jsvalue.RegExp).String() == bar.(*jsvalue.RegExp).String()', 'return foo.(*jsvalue.RegExp).Source == bar.(*jsvalue.RegExp).Source', dequalTests],
+  ['dequal: arrays without their first element', DQ + 'dequal.go', 'if n < 0 || !dequal(fa[n], ba[n], depth) {', 'if n < 1 || !dequal(fa[n], ba[n], depth) {', dequalTests],
+  ['dequal: arrays from the first element', DQ + 'dequal.go', 'if n < 0 || !dequal(fa[n], ba[n], depth) {', 'if n < 0 || !dequal(fa[len(fa)-1-n], ba[len(ba)-1-n], depth) || false {', dequalTests],
+  ['dequal: Sets of any size', DQ + 'dequal.go', 'if fs.Size() != bs.Size() {', 'if false {', dequalTests],
+  ['dequal: find for falsy elements too', DQ + 'dequal.go', 'if jsvalue.Truthy(tmp) && jsops.IsObjectType(tmp) {\n\t\t\t\t\t\ttmp = find(bs, tmp, depth)', 'if jsops.IsObjectType(tmp) {\n\t\t\t\t\t\ttmp = find(bs, tmp, depth)', dequalTests],
+  ['dequal: find compares the other way round', DQ + 'dequal.go', 'if dequal(key, tar, depth) {', 'if dequal(tar, key, depth) {', dequalTests],
+  ['dequal: find returns the last match', DQ + 'dequal.go', '\tfor _, key := range keys {\n\t\tif dequal(key, tar, depth) {\n\t\t\treturn key\n\t\t}\n\t}\n\treturn jsvalue.Undefined{}', '\tvar found any = jsvalue.Undefined{}\n\tfor _, key := range keys {\n\t\tif dequal(key, tar, depth) {\n\t\t\tfound = key\n\t\t}\n\t}\n\treturn found', dequalTests],
+  ['dequal: Maps of any size', DQ + 'dequal.go', 'if fm.Size() != bm.Size() {', 'if false {', dequalTests],
+  ['dequal: Map values read with the key itself', DQ + 'dequal.go', 'if !dequal(values[i], bm.Get(tmp), depth) {', 'if !dequal(values[i], bm.Get(fm.Keys()[i]), depth) {', dequalTests],
+  ['dequal: Map keys not looked up', DQ + 'dequal.go', 'tmp = find(bm, tmp, depth)\n\t\t\t\t\t\tif !jsvalue.Truthy(tmp) {\n\t\t\t\t\t\t\treturn false\n\t\t\t\t\t\t}', 'tmp = find(bm, tmp, depth)', dequalTests],
+  ['dequal: ArrayBuffers by length only', DQ + 'dequal.go', 'if is(ctor, jsops.ArrayBuffer) {\n\t\t\t\tfoo = jsvalue.NewTypedArray(jsvalue.Uint8Array, foo.(*jsvalue.ArrayBuffer), 0)\n\t\t\t\tbar = jsvalue.NewTypedArray(jsvalue.Uint8Array, bar.(*jsvalue.ArrayBuffer), 0)\n\t\t\t}', 'if is(ctor, jsops.ArrayBuffer) {\n\t\t\t\treturn foo.(*jsvalue.ArrayBuffer).ByteLength() == bar.(*jsvalue.ArrayBuffer).ByteLength()\n\t\t\t}', dequalTests],
+  ['dequal: DataViews by length only', DQ + 'dequal.go', 'if n < 0 || fv.GetInt8(n) != bv.GetInt8(n) {', 'if n < 0 {', dequalTests],
+  ['dequal: typed arrays by SameValueZero', DQ + 'dequal.go', 'if n < 0 || !js.Same(jsops.Index(foo, n), jsops.Index(bar, n)) {', 'if n < 0 || !(js.Same(jsops.Index(foo, n), jsops.Index(bar, n)) || jsops.IsNaN(jsops.Index(foo, n)) && jsops.IsNaN(jsops.Index(bar, n))) {', dequalTests],
+  ['dequal: no typed-array branch', DQ + 'dequal.go', 'if jsops.IsView(foo) {', 'if false {', dequalTests],
+  ['dequal: own keys not counted', DQ + 'dequal.go', '\t\t\t\t\t\tn++\n', '', dequalTests],
+  ['dequal: the other side need not own the key', DQ + 'dequal.go', '\t\t\t\t\t\tif !jsops.HasOwn(bar, k) {\n\t\t\t\t\t\t\treturn false\n\t\t\t\t\t\t}\n', '', dequalTests],
+  ['dequal: NaN equals anything', DQ + 'dequal.go', 'return jsops.IsNaN(foo) && jsops.IsNaN(bar)', 'return jsops.IsNaN(foo) || jsops.IsNaN(bar)', dequalTests],
+  ['dequal: no identity shortcut', DQ + 'dequal.go', '\tif js.Same(foo, bar) {\n\t\treturn true\n\t}\n', '', dequalTests],
+
+  ['lite: arrays without their first element', LT + 'lite.go', 'if n < 0 || !dequal(fa[n], ba[n], depth) {', 'if n < 1 || !dequal(fa[n], ba[n], depth) {', dequalTests],
+  ['lite: own keys not counted', LT + 'lite.go', '\t\t\t\t\t\tn++\n', '', dequalTests],
+  ['lite: the other side need not own the key', LT + 'lite.go', '\t\t\t\t\t\tif !jsops.HasOwn(bar, k) {\n\t\t\t\t\t\t\treturn false\n\t\t\t\t\t\t}\n', '', dequalTests],
+  ['lite: NaN equals anything', LT + 'lite.go', 'return jsops.IsNaN(foo) && jsops.IsNaN(bar)', 'return jsops.IsNaN(foo) || jsops.IsNaN(bar)', dequalTests],
+  ['lite: RegExps by source only', LT + 'lite.go', 'return foo.(*jsvalue.RegExp).String() == bar.(*jsvalue.RegExp).String()', 'return foo.(*jsvalue.RegExp).Source == bar.(*jsvalue.RegExp).Source', dequalTests],
+  ['lite: no Date branch', LT + 'lite.go', 'if is(ctor, jsops.Date) {', 'if false {', dequalTests],
+
+  ['devlop: ok tests for nil only', DV + 'development.go', 'assert(jsvalue.Truthy(value), false, true,', 'assert(value != nil, false, true,', devlopTests],
+  ['devlop: every message generated', DV + 'development.go', 'Generated: !jsvalue.Truthy(userMessage),', 'Generated: true,', devlopTests],
+  ['devlop: an Error message not thrown as it is', DV + 'development.go', '\tif _, isError := userMessage.(error); isError && !jsvalue.IsNull(userMessage) {\n\t\tpanic(userMessage) // userMessage instanceof Error\n\t}\n', '', devlopTests],
+  ['devlop: messages by fmt', DV + 'development.go', 'text = jsvalue.ToString(userMessage)', 'text = fmt.Sprint(userMessage)', devlopTests],
+  ['devlop: unreachable says unreachable', DV + 'development.go', '"ok", "Unreachable", message)', '"ok", "unreachable", message)', devlopTests],
+  ['devlop: equal is operator ok', DV + 'development.go', 'actual, expected, "equal",', 'actual, expected, "ok",', devlopTests],
+  ['devlop: equal compares with ===', DV + 'development.go', 'assert(dequal.Dequal(actual, expected),', 'assert(actual == expected,', devlopTests],
+  ['devlop: the empty code printed', DV + 'development.go', 'if len(code) > 0 && code[0] != "" {', 'if len(code) > 0 {', devlopTests],
+  ['devlop: codes not shared', DV + 'development.go', 'skip := len(code) > 0 && codesWarned.set[code[0]]', 'skip := false', devlopTests],
+  ['devlop: the empty code not remembered', DV + 'development.go', 'if !skip && len(code) > 0 {', 'if !skip && len(code) > 0 && code[0] != "" {', devlopTests],
+  ['devlop: a warning on every call', DV + 'development.go', '\t\tfirst := !warned\n\t\twarned = true\n', '\t\tfirst := true\n\t\t_ = warned\n', devlopTests],
+  ['devlop: a colon after an empty message', DV + 'development.go', '\tif message != "" {\n\t\theader += ": " + message\n\t}', '\theader += ": " + message', devlopTests],
+  ['devlop: no stack frames', DV + 'development.go', '\t\tfmt.Fprintf(&stack, "\\n    at %s (%s:%d)", f.Function, f.File, f.Line)\n', '\t\t_ = f\n', devlopTests],
+  ['devlop: a null function called without a TypeError', DV + 'development.go', '\t\tif value.IsNil() {', '\t\tif false {', devlopTests],
+  ['devlop: the default ok asserts', DV + 'devlop.go', 'func defaultOk(value any, message []any) {}', 'func defaultOk(value any, message []any) { developmentOk(value, message) }', devlopTests],
+  ['devlop: the default deprecate wraps', DV + 'devlop.go', 'func defaultDeprecate[F any](fn F) F { return fn }', 'func defaultDeprecate[F any](fn F) F { return developmentDeprecate(fn, "", nil) }', devlopTests],
+  ['devlop: Development true by default', DV + 'condition_default.go', 'const Development = false', 'const Development = true', { pkg: './' + DV, run: 'TestDispatch' }],
+  ['devlop: Development false with the tag', DV + 'condition_development.go', 'const Development = true', 'const Development = false', { pkg: './' + DV, run: 'TestDispatch', tags: 'npmgo_development' }],
+  ['devlop: exported Ok always the default build', DV + 'devlop.go', '\tif Development {\n\t\tdevelopmentOk(value, message)', '\tif false {\n\t\tdevelopmentOk(value, message)', { pkg: './' + DV, run: 'TestDispatch', tags: 'npmgo_development' }],
+];
+
+const only = process.argv[2] && new RegExp(process.argv[2]);
+let failures = 0;
+let caught = 0;
+let ran = 0;
+for (const [name, file, from, to, tests, from2, to2] of M) {
+  if (only && !only.test(name)) continue;
+  ran++;
+  const full = path.join(root, file);
+  const src = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
+  let verdict;
+  const apply = (s, a, b) => {
+    const at = s.indexOf(a);
+    return at < 0 ? null : s.slice(0, at) + b + s.slice(at + a.length);
+  };
+  let mutated = apply(src, from, to);
+  if (mutated !== null && from2 !== undefined) mutated = apply(mutated, from2, to2);
+  if (mutated === null) {
+    verdict = 'NOT APPLIED (text not found)';
+  } else {
+    fs.writeFileSync(full, mutated);
+    try {
+      const args = ['test', tests.pkg, '-run', tests.run, '-count=1', '-timeout=300s'];
+      if (tests.tags) args.splice(1, 0, '-tags', tests.tags);
+      const r = spawnSync('go', args, { cwd: root, encoding: 'utf8' });
+      const out = r.stdout + r.stderr;
+      if (/\[build failed\]|\[setup failed\]/.test(out)) verdict = 'BUILD ERROR';
+      else if (r.status === 0) verdict = 'SURVIVED';
+      else verdict = 'caught';
+    } finally {
+      spawnSync('git', ['checkout', '--', file], { cwd: root });
+    }
+  }
+  if (verdict === 'caught') caught++; else failures++;
+  console.log(`${verdict.padEnd(30)} ${name}`);
+}
+const after = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });
+console.log('working tree after: ' + (after.stdout.trim() || 'clean'));
+console.log(`${caught} of ${ran} mutations caught`);
+process.exitCode = failures ? 1 : 0;
