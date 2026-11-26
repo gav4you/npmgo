@@ -119,8 +119,10 @@ func developmentDeprecate[F any](fn F, message string, code []string) F {
 		warned = true
 		mu.Unlock()
 		if first {
-			// The code is checked and added in one step, so that two goroutines cannot both warn for it; JavaScript
-			// adds it after console.error returns, which only a ConsoleError that calls a wrapper could tell apart.
+			// The code is checked and added in one step, so that two goroutines cannot both warn for it. JavaScript
+			// adds it after console.error returns: a ConsoleError that calls a wrapper with the same code warns for
+			// it again there and not here, and a ConsoleError that panics leaves the code out, which the deferred
+			// func below does (console.error that throws never gets to codesWarned.add).
 			codesWarned.Lock()
 			skip := len(code) > 0 && codesWarned.set[code[0]]
 			if !skip && len(code) > 0 {
@@ -131,7 +133,16 @@ func developmentDeprecate[F any](fn F, message string, code []string) F {
 			}
 			codesWarned.Unlock()
 			if !skip {
+				written := false
+				defer func() {
+					if !written && len(code) > 0 {
+						codesWarned.Lock()
+						delete(codesWarned.set, code[0])
+						codesWarned.Unlock()
+					}
+				}()
 				deprecationWarning(message, code)
+				written = true
 			}
 		}
 		if value.IsNil() {

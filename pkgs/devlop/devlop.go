@@ -35,8 +35,20 @@
 //     Error.stackTraceLimit does) where V8 lists JavaScript's, and the text is never coloured, where Node colours it
 //     when standard error is a colour terminal (or FORCE_COLOR says so). Messages and codes are strings (with "" a
 //     code of its own, as in JavaScript), as the original's types say; JavaScript also takes any value.
+//   - The codes warned for are shared by all goroutines, and a code is checked and added in one step, before the
+//     warning is written, so that two goroutines cannot both warn for it. JavaScript adds the code once console.error
+//     has returned: a ConsoleError that itself calls another wrapper with the same code makes that one warn too in
+//     JavaScript, and not here. (When ConsoleError panics, the code is taken back, as JavaScript never adds it.)
 //   - An assertion's message that is a Go error (any value with an Error method, not nil) is the JavaScript Error
 //     instance: it is thrown (panicked) as it is.
+//   - Any other message that is not a string is converted as npmgo's model converts a value to a string, which is
+//     JavaScript's conversion for booleans, numbers, BigInts, symbols (a TypeError), plain objects, arrays, RegExps,
+//     Maps, Sets, ArrayBuffers, DataViews and typed arrays. It is not JavaScript's for a function (whose string is its
+//     source text), for a Date (the time in the local zone, or "Invalid Date"), for a plain object with an own
+//     toString property that is not a func() string or a func() any (JavaScript calls any function, and without a
+//     callable one turns to valueOf or throws a TypeError), or for an array that contains itself (JavaScript leaves
+//     the inner one out; the conversion here recurses until the stack is used up). The original's types allow a
+//     string, an Error, null and undefined.
 package devlop
 
 // Deprecate is deprecate(fn, message, code): in the development build, a wrapper of fn that the first time it is
@@ -66,7 +78,8 @@ func Equal(actual, expected any, message ...any) {
 // false, expected true, default message "Expected value to be truthy") unless value is truthy. message is optional:
 // an error (JavaScript's Error instance) is panicked as it is; another truthy value is the AssertionError's message,
 // converted to a string as JavaScript's Error constructor converts it (5 is "5", a symbol panics with JavaScript's
-// TypeError); a falsy one ("" or null) gives the default message. In the default build it does nothing.
+// TypeError; the limits above name the values whose conversion is not JavaScript's); a falsy one ("" or null) gives
+// the default message. In the default build it does nothing.
 func Ok(value any, message ...any) {
 	if Development {
 		developmentOk(value, message)
