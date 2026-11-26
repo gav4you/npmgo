@@ -50,7 +50,8 @@
     "+", ",", ";", "=", "@", "-", ".", "\u0000", "\u001f", " ", "\u007f", "\u0080", "ÿ", "߿", "ࠀ",
     "￿", "퟿", "", "𐀀", "􏿿", "%F0%9F%98%80", "a%", "a%2", "%a", "http://ä.example/ö?ü#ß",
     "ftp://x", "data:text/html,<b>", "vbscript:x", "HTTP://X", "http:", "https:", "ircs://x", "xmpp:x", "mailto:",
-    "javascript&colon;alert(1)", "java\nscript:alert(1)", " javascript:alert(1)"
+    "javascript&colon;alert(1)", "java\nscript:alert(1)", " javascript:alert(1)",
+    "http\u017f://a", "HTTP\u212a:x"
   ],
   "classify": {
     "domain": [-131072, 1179648],

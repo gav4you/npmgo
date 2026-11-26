@@ -39,9 +39,11 @@ import (
 // url is the original's string | null | undefined, which it reads as url || "": null and undefined are "" here.
 // protocol is the original's RegExp | null | undefined, of which the original calls protocol.test, and nil stands
 // for null and undefined. It is called at most once: with the part of the encoded value before its first colon, when
-// the value has a colon and has no "/", "?" or "#" before it. A *regexp.Regexp's MatchString serves (in Go's syntax,
-// whose (?i) also folds U+017F with s and U+212A with k, which JavaScript's i flag without the u flag does not), and
-// so does any func, which can keep state as a RegExp with the g or y flag keeps its lastIndex.
+// the value has a colon and has no "/", "?" or "#" before it. That text is ASCII, since NormalizeUri has
+// percent-encoded every other character (unless a program has assigned codes.percentSign a code above 127), so a
+// *regexp.Regexp's MatchString answers as the JavaScript expression does, even one with Go's (?i), which, unlike
+// JavaScript's i flag without the u flag, also folds U+017F with s and U+212A with k: neither reaches it. Any func
+// serves, and it can keep state as a RegExp with the g or y flag keeps its lastIndex.
 func SanitizeUri(url string, protocol func(string) bool) string {
 	value := micromarkutilencode.Encode(NormalizeUri(url))
 

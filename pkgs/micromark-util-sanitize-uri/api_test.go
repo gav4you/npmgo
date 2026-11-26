@@ -1,6 +1,7 @@
 package micromarkutilsanitizeuri
 
 import (
+	"reflect"
 	"regexp"
 	"testing"
 )
@@ -23,23 +24,43 @@ func TestInvalidUTF8(t *testing.T) {
 	}
 }
 
-// TestProtocols checks the protocol func: a *regexp.Regexp's MatchString, and a func that keeps state as a RegExp with
-// the g flag keeps lastIndex (each call of test starts where the last match ended, and a failed one starts over), which
-// SanitizeUri calls once per URL that has a protocol.
+// TestProtocols checks the protocol func. A *regexp.Regexp's MatchString, with the letters written in both cases and
+// with Go's (?i): the two answer the same, because the protocol is given ASCII text only (NormalizeUri has
+// percent-encoded every other character, so the long s of "httpſ:", which Go's (?i) folds with s and JavaScript's i
+// flag without the u flag does not, reaches it as %C5%BF; the parity test records the same of the original). And a
+// func that keeps state as a RegExp with the g flag keeps lastIndex (each call of test starts where the last match
+// ended, and a failed one starts over), which SanitizeUri calls once per URL that has a protocol.
 func TestProtocols(t *testing.T) {
-	href := regexp.MustCompile(`^(?:[Hh][Tt][Tt][Pp][Ss]?|[Ii][Rr][Cc][Ss]?|[Mm][Aa][Ii][Ll][Tt][Oo]|[Xx][Mm][Pp][Pp])$`).MatchString
-	for in, want := range map[string]string{
-		"http://a":            "http://a",
-		"HTTPS://a":           "HTTPS://a",
-		"javascript:alert(1)": "",
-		"httpſ://a":           "", // JavaScript's /^https?$/i does not fold ſ with s
-		"mailto:a@b":          "mailto:a@b",
-		"./javascript:x":      "./javascript:x",
-		"a b:c":               "",
+	for name, href := range map[string]func(string) bool{
+		"the letters in both cases": regexp.MustCompile(`^(?:[Hh][Tt][Tt][Pp][Ss]?|[Ii][Rr][Cc][Ss]?|[Mm][Aa][Ii][Ll][Tt][Oo]|[Xx][Mm][Pp][Pp])$`).MatchString,
+		"(?i)":                      regexp.MustCompile(`(?i)^(?:https?|ircs?|mailto|xmpp)$`).MatchString,
 	} {
-		if got := SanitizeUri(in, href); got != want {
-			t.Errorf("SanitizeUri(%q, href) = %q, want %q", in, got, want)
+		for in, want := range map[string]string{
+			"http://a":            "http://a",
+			"HTTPS://a":           "HTTPS://a",
+			"javascript:alert(1)": "",
+			"httpſ://a":           "", // the protocol is given "http%C5%BF"
+			"mailto:a@b":          "mailto:a@b",
+			"./javascript:x":      "./javascript:x",
+			"a b:c":               "",
+		} {
+			if got := SanitizeUri(in, href); got != want {
+				t.Errorf("SanitizeUri(%q) with %s = %q, want %q", in, name, got, want)
+			}
 		}
+	}
+
+	// What the protocol is given: the encoded value before its first colon, and nothing when a "/" comes first.
+	var given []string
+	record := func(s string) bool {
+		given = append(given, s)
+		return false
+	}
+	for _, in := range []string{"httpſ://a", "a&b:c", "é:x", "%41:x", "a/b:c"} {
+		SanitizeUri(in, record)
+	}
+	if want := []string{"http%C5%BF", "a&amp;b", "%C3%A9", "%41"}; !reflect.DeepEqual(given, want) {
+		t.Errorf("the protocol was given %q, want %q", given, want)
 	}
 
 	// /a/g.test(s) from lastIndex: "a" then "a" again from index 1 of "a" fails (and resets), then succeeds.

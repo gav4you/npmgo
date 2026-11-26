@@ -11252,6 +11252,8 @@
   ["javascript&colon;alert(1)",{"r":"javascript&colon;alert(1)"},{"r":"javascript&amp;colon;alert(1)"},[{"r":"javascript&amp;colon;alert(1)"},[]],[{"r":"javascript&amp;colon;alert(1)"},[]]],
   ["java\nscript:alert(1)",{"r":"java%0Ascript:alert(1)"},{"r":"java%0Ascript:alert(1)"},[{"r":"java%0Ascript:alert(1)"},["java%0Ascript"]],[{"r":""},["java%0Ascript"]]],
   [" javascript:alert(1)",{"r":"%20javascript:alert(1)"},{"r":"%20javascript:alert(1)"},[{"r":"%20javascript:alert(1)"},["%20javascript"]],[{"r":""},["%20javascript"]]],
+  ["httpſ://a",{"r":"http%C5%BF://a"},{"r":"http%C5%BF://a"},[{"r":"http%C5%BF://a"},["http%C5%BF"]],[{"r":""},["http%C5%BF"]]],
+  ["HTTPK:x",{"r":"HTTP%E2%84%AA:x"},{"r":"HTTP%E2%84%AA:x"},[{"r":"HTTP%E2%84%AA:x"},["HTTP%E2%84%AA"]],[{"r":""},["HTTP%E2%84%AA"]]],
   ["</%zz/[%20@�javascript=&~",{"r":"%3C/%zz/%5B%20@%EF%BF%BDjavascript=&~"},{"r":"%3C/%zz/%5B%20@%EF%BF%BDjavascript=&amp;~"},[{"r":"%3C/%zz/%5B%20@%EF%BF%BDjavascript=&amp;~"},[]],[{"r":"%3C/%zz/%5B%20@%EF%BF%BDjavascript=&amp;~"},[]]],
   ["]_`}~,@|>!#",{"r":"%5D_%60%7D~,@%7C%3E!#"},{"r":"%5D_%60%7D~,@%7C%3E!#"},[{"r":"%5D_%60%7D~,@%7C%3E!#"},[]],[{"r":"%5D_%60%7D~,@%7C%3E!#"},[]]],
   ["]>{%}\u0000=%zz$",{"r":"%5D%3E%7B%25%7D%00=%zz$"},{"r":"%5D%3E%7B%25%7D%00=%zz$"},[{"r":"%5D%3E%7B%25%7D%00=%zz$"},[]],[{"r":"%5D%3E%7B%25%7D%00=%zz$"},[]]],
