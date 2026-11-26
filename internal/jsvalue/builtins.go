@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"strconv"
 	"unsafe"
+
+	"github.com/gav4you/npmgo/internal/jsnum"
 )
 
 // The built-in objects below (Date, Map, Set, ArrayBuffer, DataView and the typed arrays) were added for the dequal
@@ -228,8 +230,16 @@ func (b *ArrayBuffer) ByteLength() int { return len(b.data) }
 // Bytes returns the buffer's bytes (not a copy).
 func (b *ArrayBuffer) Bytes() []byte { return b.data }
 
+// isIndex reports whether ToIndex(n) succeeds: n is an integer from 0 to 2^53-1. (A JavaScript offset or length past
+// that is a RangeError before anything else is checked; only a 64-bit int can hold one.)
+func isIndex(n int) bool { return n >= 0 && uint64(n) <= 1<<53-1 }
+
+// indexString is how V8 prints an offset or a length in a RangeError's message: the JavaScript number, which for a
+// Go int past 2^53 is the nearest double (9223372036854775807 prints as 9223372036854776000).
+func indexString(n int) string { return jsnum.String(float64(n)) }
+
 func startOffsetError(offset int) *RangeError {
-	return &RangeError{Message: "Start offset " + strconv.Itoa(offset) + " is outside the bounds of the buffer"}
+	return &RangeError{Message: "Start offset " + indexString(offset) + " is outside the bounds of the buffer"}
 }
 
 // DataView is a JavaScript DataView: a window of bytes onto an ArrayBuffer.
@@ -246,10 +256,11 @@ func NewDataView(buffer *ArrayBuffer, byteOffset int, byteLength ...int) *DataVi
 	}
 	n := buffer.ByteLength() - byteOffset
 	if len(byteLength) > 0 {
-		n = byteLength[0]
-		if n < 0 || byteOffset+n > buffer.ByteLength() {
-			panic(&RangeError{Message: "Invalid DataView length " + strconv.Itoa(n)})
+		// offset + viewByteLength > bufferByteLength, without the sum: it can pass the range of an int.
+		if byteLength[0] < 0 || byteLength[0] > n {
+			panic(&RangeError{Message: "Invalid DataView length " + indexString(byteLength[0])})
 		}
+		n = byteLength[0]
 	}
 	return &DataView{buffer: buffer, byteOffset: byteOffset, length: n}
 }
@@ -331,14 +342,14 @@ type TypedArray struct {
 // the view does not fit in the buffer, checked in the order of the ECMAScript specification.
 func NewTypedArray(kind TypedArrayKind, buffer *ArrayBuffer, byteOffset int, length ...int) *TypedArray {
 	size := kind.BytesPerElement()
-	if byteOffset < 0 {
+	if !isIndex(byteOffset) {
 		panic(startOffsetError(byteOffset))
 	}
 	if byteOffset%size != 0 {
 		panic(&RangeError{Message: "start offset of " + kind.String() + " should be a multiple of " + strconv.Itoa(size)})
 	}
-	if len(length) > 0 && length[0] < 0 {
-		panic(&RangeError{Message: "Invalid typed array length: " + strconv.Itoa(length[0])})
+	if len(length) > 0 && !isIndex(length[0]) {
+		panic(&RangeError{Message: "Invalid typed array length: " + indexString(length[0])})
 	}
 	var n int
 	if len(length) == 0 {
@@ -351,8 +362,10 @@ func NewTypedArray(kind TypedArrayKind, buffer *ArrayBuffer, byteOffset int, len
 		n = (buffer.ByteLength() - byteOffset) / size
 	} else {
 		n = length[0]
-		if byteOffset+n*size > buffer.ByteLength() {
-			panic(&RangeError{Message: "Invalid typed array length: " + strconv.Itoa(n)})
+		// offset + newLength × elementSize > bufferByteLength, without the product and the sum: they can pass the
+		// range of an int.
+		if byteOffset > buffer.ByteLength() || n > (buffer.ByteLength()-byteOffset)/size {
+			panic(&RangeError{Message: "Invalid typed array length: " + indexString(n)})
 		}
 	}
 	return &TypedArray{kind: kind, buffer: buffer, byteOffset: byteOffset, length: n}

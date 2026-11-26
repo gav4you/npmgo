@@ -3,6 +3,7 @@ package jsvalue
 import (
 	"math"
 	"math/big"
+	"strconv"
 	"testing"
 )
 
@@ -142,5 +143,45 @@ func TestViewRangeErrors(t *testing.T) {
 	}
 	if a := NewTypedArray(Float64Array, buf(8), 8); a.Length() != 0 {
 		t.Errorf("an empty typed array at the end")
+	}
+}
+
+// TestViewNumbersPastTheIndexRange checks offsets and lengths that only a 64-bit int can hold: past 2^53-1, where
+// JavaScript's ToIndex fails before any other check, and so large that offset + length × size passes the range of an
+// int. The messages are V8's for the JavaScript number each int is (Node v25.9.0: new Int16Array(b, 2**63) and so on).
+func TestViewNumbersPastTheIndexRange(t *testing.T) {
+	if strconv.IntSize < 64 {
+		t.Skip("needs 64-bit ints")
+	}
+	var one int64 = 1 // shifted at run time: the constants below do not fit a 32-bit int
+	buf := func(n int) *ArrayBuffer { return NewArrayBuffer(make([]byte, n)) }
+	for _, c := range []struct {
+		name string
+		f    func()
+		want string
+	}{
+		{"new Int16Array(b(8), 0, 2**62)", func() { NewTypedArray(Int16Array, buf(8), 0, int(one<<62)) }, "Invalid typed array length: 4611686018427388000"},
+		{"new Int32Array(b(8), 0, 2**61)", func() { NewTypedArray(Int32Array, buf(8), 0, int(one<<61)) }, "Invalid typed array length: 2305843009213694000"},
+		{"new Float64Array(b(8), 8, 2**60)", func() { NewTypedArray(Float64Array, buf(8), 8, int(one<<60)) }, "Invalid typed array length: 1152921504606847000"},
+		{"new Int8Array(b(8), 1, 2**63)", func() { NewTypedArray(Int8Array, buf(8), 1, math.MaxInt) }, "Invalid typed array length: 9223372036854776000"},
+		{"new Int16Array(b(8), 0, -(2**63))", func() { NewTypedArray(Int16Array, buf(8), 0, math.MinInt) }, "Invalid typed array length: -9223372036854776000"},
+		{"new DataView(b(8), 2, 2**63)", func() { NewDataView(buf(8), 2, math.MaxInt) }, "Invalid DataView length 9223372036854776000"},
+		{"new DataView(b(8), 8, 2**63)", func() { NewDataView(buf(8), 8, math.MaxInt) }, "Invalid DataView length 9223372036854776000"},
+		{"new DataView(b(8), 2**63)", func() { NewDataView(buf(8), math.MaxInt) }, "Start offset 9223372036854776000 is outside the bounds of the buffer"},
+		{"new DataView(b(8), -(2**63), 1)", func() { NewDataView(buf(8), math.MinInt, 1) }, "Start offset -9223372036854776000 is outside the bounds of the buffer"},
+		{"new Int16Array(b(8), 2**63)", func() { NewTypedArray(Int16Array, buf(8), math.MaxInt) }, "Start offset 9223372036854776000 is outside the bounds of the buffer"},
+		{"new Int16Array(b(3), 2**53+2)", func() { NewTypedArray(Int16Array, buf(3), int(one<<53+2)) }, "Start offset 9007199254740994 is outside the bounds of the buffer"},
+		{"new Int16Array(b(8), 2**53-1)", func() { NewTypedArray(Int16Array, buf(8), int(one<<53-1)) }, "start offset of Int16Array should be a multiple of 2"},
+		{"new Int16Array(b(8), -(2**63))", func() { NewTypedArray(Int16Array, buf(8), math.MinInt) }, "Start offset -9223372036854776000 is outside the bounds of the buffer"},
+	} {
+		func() {
+			defer func() {
+				e, ok := recover().(*RangeError)
+				if !ok || e.Message != c.want {
+					t.Errorf("%s: panicked with %v, want RangeError %q", c.name, e, c.want)
+				}
+			}()
+			c.f()
+		}()
 	}
 }
