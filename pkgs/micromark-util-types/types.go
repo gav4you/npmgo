@@ -6,8 +6,9 @@
 // and MIT license are preserved in LICENSE.
 //
 // The package is types only: its index.js exports nothing and all of it is TypeScript declarations (index.d.ts).
-// The declarations are translated here as the Go ports of the other micromark packages need them; so far that is
-// Code.
+// The declarations are translated here as the Go ports of the other micromark packages need them: Code, and the kinds
+// of Event, Token, TokenizeContext, Construct, Resolver and the extension records (tokenizer.go), with the fields that
+// the ports so far read.
 package micromarkutiltypes
 
 // Code is a character code (index.d.ts's `Code`, which is `number | null`).

@@ -46,6 +46,10 @@ func (a *Array) Items() []any {
 	return a.items
 }
 
+// Ref returns a pointer to the array's storage, for code written over *[]T (such as micromark-util-chunked's Splice):
+// whatever it does to the slice it points to, insertions and removals included, it does to the array.
+func (a *Array) Ref() *[]any { return &a.items }
+
 // Push is a.push(...v): it appends the values and returns the new length.
 func (a *Array) Push(v ...any) int {
 	a.items = append(a.items, v...)
