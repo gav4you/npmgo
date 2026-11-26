@@ -24,7 +24,8 @@ var Names []string
 // CharacterEntities maps each name to its characters, like characterEntities[name] for an own property. It can be
 // changed, as the JavaScript object can (characterEntities.foo = 'bar', delete characterEntities.amp), and the packages
 // that read it, such as decode-named-character-reference, see the change; the map is not safe to change while another
-// goroutine reads it.
+// goroutine reads it. (An entry named "__proto__" is a name like any other here, as it is in JavaScript after
+// Object.defineProperty; the JavaScript assignment characterEntities.__proto__ = v adds no name.)
 var CharacterEntities map[string]string
 
 func init() {

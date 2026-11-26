@@ -24,6 +24,13 @@
 //
 // which the compiler removes when Development is false.
 //
+// # Panics
+//
+// A failed assertion panics with an *AssertionError, as the original throws one. The errors that the original leaves
+// to JavaScript to throw are npmgo's model of them, which package dequal names: *dequal.TypeError (a symbol as an
+// assertion's message; Deprecate of undefined or a primitive; a call of the wrapper of a nil func) and
+// *dequal.RangeError (Equal on a cyclic value).
+//
 // # Limits
 //
 //   - Deprecate's wrapper has the type of the func it wraps and calls it; JavaScript's wrapper also passes `this`, can be
@@ -65,7 +72,9 @@ func Deprecate[F any](fn F, message string, code ...string) F {
 
 // Equal is equal(actual, expected, message): in the development build, it panics with an *AssertionError (operator
 // "equal", default message "Expected values to be deeply equal") unless dequal(actual, expected); see Ok for message.
-// In the default build it does nothing.
+// What dequal.Dequal panics with passes through, as what the original's dequal throws does: a *dequal.RangeError for
+// a cyclic value, and *dequal.Unsupported for a Go value outside dequal's model. In the default build it does
+// nothing.
 func Equal(actual, expected any, message ...any) {
 	if Development {
 		developmentEqual(actual, expected, message)
