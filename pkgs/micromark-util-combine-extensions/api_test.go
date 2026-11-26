@@ -26,15 +26,18 @@ func TestGoSlices(t *testing.T) {
 	}
 }
 
-// TestUnsupported checks the values outside the model, where the original reads keys or a property: a Go struct as an
-// element of a list of constructs, a non-empty string as a hook's value (for-in would list its characters), and a
-// construct as a hook's value (for-in would list its properties).
+// TestUnsupported checks the values whose keys or add the functions do not read, where the original reads them: a Go
+// struct as an element of a list of constructs, a non-empty string as a hook's value (for-in would list its
+// characters), a construct as a hook's value (for-in would list its properties), and one of the model's other objects,
+// a Map, as either (for-in would list nothing, and it has no add).
 func TestUnsupported(t *testing.T) {
 	type notJS struct{ Add string }
 	for name, ext := range map[string]*micromarkutiltypes.Extension{
 		"a struct element":     micromarkutiltypes.NewObject("flow", micromarkutiltypes.NewObject("1", []any{notJS{"after"}})),
 		"a string hook value":  micromarkutiltypes.NewObject("flow", "abc"),
 		"a construct as hooks": micromarkutiltypes.NewObject("flow", &micromarkutiltypes.Construct{}),
+		"a Map hook value":     micromarkutiltypes.NewObject("flow", jsvalue.NewMap()),
+		"a Map element":        micromarkutiltypes.NewObject("flow", micromarkutiltypes.NewObject("1", []any{jsvalue.NewMap()})),
 	} {
 		func() {
 			defer func() {

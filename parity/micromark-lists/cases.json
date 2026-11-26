@@ -6,7 +6,8 @@
     "{\"$\": \"undef\"} is undefined; {\"$\": \"obj\", \"id\"?: id, \"props\": [[key, spec], ...]} a plain object whose own",
     "properties are made in that order (\"__proto__\" included, as JSON.parse makes it); {\"$\": \"arr\", \"items\": [...]}",
     "an array; {\"$\": \"con\", \"id\": id, \"add\"?: string} a construct (one object per id); {\"$\": \"fn\", \"id\": id} a",
-    "function (one per id); {\"$\": \"code\", \"v\": number or null} a character code."
+    "function (one per id); {\"$\": \"code\", \"v\": number, {\"$\": \"num\", \"v\": \"NaN\"} or null} a character",
+    "code."
   ],
   "chunkSizes": [3, {"$": "num", "v": "NaN"}, {"$": "num", "v": "Infinity"}, 1],
   "resolveAll": [
@@ -38,7 +39,7 @@
       {"$": "obj", "props": [["flow", {"$": "obj", "props": [["1", {"$": "con", "id": "d"}]]}], ["document", {"$": "undef"}], ["contentInitial", false], ["flowInitial", 0], ["string", ""]]}
     ],
     [
-      {"$": "obj", "props": [["flow", {"$": "obj", "props": [["1", null], ["2", {"$": "undef"}], ["3", false], ["4", 0], ["5", ""], ["6", {"$": "arr", "items": []}], ["7", {"$": "con", "id": "a"}], ["8", {"$": "code", "v": 0}], ["9", {"$": "code", "v": null}], ["10", {"$": "code", "v": 5}]]}]]}
+      {"$": "obj", "props": [["flow", {"$": "obj", "props": [["1", null], ["2", {"$": "undef"}], ["3", false], ["4", 0], ["5", ""], ["6", {"$": "arr", "items": []}], ["7", {"$": "con", "id": "a"}], ["8", {"$": "code", "v": 0}], ["9", {"$": "code", "v": null}], ["10", {"$": "code", "v": 5}], ["11", {"$": "code", "v": {"$": "num", "v": "NaN"}}]]}]]}
     ],
     [
       {"$": "obj", "props": [["attentionMarkers", {"$": "obj", "props": [["null", {"$": "arr", "items": [{"$": "code", "v": 42}, {"$": "code", "v": 95}]}]]}], ["disable", {"$": "obj", "props": [["null", {"$": "arr", "items": ["codeIndented", "autolink"]}]]}]]},

@@ -4,7 +4,9 @@ import (
 	"math"
 	"reflect"
 	"testing"
+	"time"
 
+	symbol "github.com/gav4you/npmgo/pkgs/micromark-util-symbol"
 	micromarkutiltypes "github.com/gav4you/npmgo/pkgs/micromark-util-types"
 )
 
@@ -46,6 +48,32 @@ func TestExtremeIndices(t *testing.T) {
 		Splice(&list, c.start, c.remove, &[]int{9})
 		if !reflect.DeepEqual(list, c.want) {
 			t.Errorf("Splice(%d, %d) gives %v, want %v", c.start, c.remove, list, c.want)
+		}
+	}
+}
+
+// TestChunkSizeZero checks the half of a chunk size of 0 or below that returns. The development build, which the port
+// follows, inserts in chunks of constants.v8MaxSafeChunkSize: with a size that is not positive its loop over the
+// chunks never ends, in the original as here, unless there is nothing to insert, when the loop never starts and only
+// the removal is made.
+func TestChunkSizeZero(t *testing.T) {
+	old := symbol.Constants.V8MaxSafeChunkSize
+	defer func() { symbol.Constants.V8MaxSafeChunkSize = old }()
+	for _, size := range []float64{0, -1, math.Inf(-1)} {
+		symbol.Constants.V8MaxSafeChunkSize = size
+		done := make(chan []int, 1)
+		go func() {
+			list := []int{1, 2, 3}
+			Splice(&list, 1, 1, &[]int{})
+			done <- *Push(&list, &[]int{})
+		}()
+		select {
+		case got := <-done:
+			if !reflect.DeepEqual(got, []int{1, 3}) {
+				t.Errorf("with a chunk size of %v, Splice(1, 1) of no items gives %v, want [1 3]", size, got)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("with a chunk size of %v, an insertion of no items did not return", size)
 		}
 	}
 }

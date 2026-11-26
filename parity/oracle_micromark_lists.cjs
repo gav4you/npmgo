@@ -226,7 +226,7 @@ function builder() {
   const build = spec => {
     if (spec === null || typeof spec !== 'object') return spec;
     if (spec.$ === 'undef') return undefined;
-    if (spec.$ === 'code') return spec.v;
+    if (spec.$ === 'code') return spec.v === null ? null : specNumber(spec.v);
     const key = spec.$ + ':' + spec.id;
     if (spec.id !== undefined && byId[key]) return byId[key];
     let v;

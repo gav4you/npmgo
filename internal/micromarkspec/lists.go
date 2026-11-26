@@ -145,12 +145,7 @@ func (b *Builder) Build(raw json.RawMessage) any {
 	case "undef":
 		return jsvalue.Undefined{}
 	case "code":
-		if string(parts.V) == "null" {
-			return micromarkutiltypes.Null
-		}
-		var n float64
-		json.Unmarshal(parts.V, &n)
-		return micromarkutiltypes.Num(n)
+		return Code(b.t, parts.V)
 	}
 	key := ""
 	if parts.ID != nil {
