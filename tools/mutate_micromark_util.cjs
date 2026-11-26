@@ -117,6 +117,13 @@ const M = [
   ['decode-string: a literal #, not codes.numberSign', S, 'if head == symbol.Codes.NumberSign {', "if head == micromarkutiltypes.Num('#') {"],
   ['decode-string: charCodeAt past the end is 0', S, 'return micromarkutiltypes.Num(math.NaN())', 'return micromarkutiltypes.Num(math.Abs(0))'],
   ['decode-string: escapes not decoded', S, 'if m[2] >= 0 {', 'if m[2] >= 0 && false {'],
+  ['decode-string: (?i) in place of the letters in both cases', S, 'regexp.MustCompile("', 'regexp.MustCompile("(?i)" + "'],
+  ['decode-string: an empty name matched', S, '[0-9A-Za-z]{1,31}', '[0-9A-Za-z]{0,31}'],
+  ['decode-string: no decimal digit needed', S, '[0-9]{1,7}', '[0-9]{0,7}'],
+  ['decode-string: no hexadecimal digit needed', S, '[0-9A-Fa-f]{1,6}', '[0-9A-Fa-f]{0,6}'],
+  ['decode-string: a literal x, not codes.lowercaseX', S, 'hex := head == symbol.Codes.LowercaseX ||', "hex := head == micromarkutiltypes.Num('x') ||"],
+  ['decode-string: a literal X, not codes.uppercaseX', S, '|| head == symbol.Codes.UppercaseX', "|| head == micromarkutiltypes.Num('X')"],
+  ['decode-string: a literal 16, not constants.numericBaseHexadecimal', S, 'reference[2:], symbol.Constants.NumericBaseHexadecimal', 'reference[2:], 16'],
 
   ['sanitize-uri: ; encoded', U, "'&' <= u && u <= ';'", "'&' <= u && u <= ':'"],
   ['sanitize-uri: ? encoded', U, "'?' <= u && u <= 'Z'", "'@' <= u && u <= 'Z'"],

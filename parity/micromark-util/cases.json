@@ -68,7 +68,9 @@
     {"set": {"abcdefghijklmnopqrstuvwxyzABCDE": "31", "abcdefghijklmnopqrstuvwxyzABCDEF": "32"},
      "calls": ["&abcdefghijklmnopqrstuvwxyzABCDE;", "&abcdefghijklmnopqrstuvwxyzABCDEF;"]},
     {"set": {"constructor": "C", "toString": "T"}, "calls": ["&constructor;", "&toString;", "&valueOf;"]},
-    {"set": {"65": "sixty-five"}, "calls": ["&65;", "&#65;"]}
+    {"set": {"65": "sixty-five"}, "calls": ["&65;", "&#65;"]},
+    {"set": {"": "EMPTY"}, "calls": ["&;", "a&;b", "&#;"]},
+    {"set": {"\u017f": "LONG S", "\u212a": "KELVIN", "\u017fup": "SUP"}, "calls": ["&\u017f;", "&\u212a;", "&\u017fup;", "&#\u212a;", "&s;", "&k;"]}
   ],
   "assigned": [
     {"set": {"codes": {"ht": 10}}, "calls": [["decodeNumericCharacterReference", "9", 10], ["decodeNumericCharacterReference", "10", 10]]},
