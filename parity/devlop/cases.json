@@ -211,6 +211,13 @@
     {"$": "err", "kind": "TypeError", "msg": "a"},
     {"$": "err", "kind": "RangeError", "msg": "a"},
 
+    {"$": "set", "items": [{"$": "set", "items": [{"$": "obj", "props": [["a", 1]]}, {"$": "obj", "props": [["a", 1]]}]}]},
+    {"$": "set", "items": [{"$": "set", "items": [{"$": "obj", "props": [["a", 1]]}, 5]}]},
+    {"$": "map", "entries": [[{"$": "set", "items": [{"$": "obj", "props": [["a", 1]]}, {"$": "obj", "props": [["a", 1]]}]}, 1]]},
+    {"$": "map", "entries": [[{"$": "set", "items": [{"$": "obj", "props": [["a", 1]]}, 5]}, 1]]},
+    {"$": "obj", "props": [["toString", {"$": "undef"}], ["x", 1]]},
+    {"$": "obj", "props": [["x", 1], ["y", 2]]},
+
     {"$": "obj", "id": "c1", "props": [["self", {"$": "ref", "id": "c1"}]]},
     {"$": "obj", "id": "c2", "props": [["self", {"$": "ref", "id": "c2"}]]},
     {"$": "obj", "props": [["self", {"$": "obj", "props": [["self", {"$": "obj", "props": []}]]}]]},
