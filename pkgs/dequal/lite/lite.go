@@ -1,4 +1,4 @@
-// Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com). MIT License (see ../LICENSE).
+// Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com). MIT License (see LICENSE).
 // Translated to Go by the npmgo contributors from dequal 2.0.3 (lite/index.js; lite/index.mjs is the same code).
 
 // Package lite is a Go translation of the "dequal/lite" entry point of the npm package dequal@2.0.3
@@ -6,9 +6,11 @@
 // it compares, and the types that build them, are package dequal's; see its documentation.
 //
 // What leaving those branches out does, as in the original: a Set, a Map, an ArrayBuffer or a DataView is compared
-// as an object with no own enumerable keys, so any two Sets are equal, and any two Maps (each with each); a typed
-// array is compared as an object whose keys are its element indices, so its elements are compared with dequal (a
-// Float64Array holding NaN equals its copy, which it does not for dequal).
+// as an object with no own enumerable keys, so any two Sets are equal, and so are any two Maps, any two ArrayBuffers
+// and any two DataViews (a Set and a Map are not: their constructors differ); a typed array is compared as an object
+// whose keys are its element indices, so its elements are compared with dequal (a Float64Array holding NaN equals its
+// copy, which it does not for dequal). It panics as package dequal's Dequal does: with *dequal.Unsupported for a Go
+// value outside the model, and with a *dequal.RangeError at dequal.MaxDepth levels of recursion.
 package lite
 
 import (

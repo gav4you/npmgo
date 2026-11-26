@@ -3,9 +3,23 @@
 
 package dequal
 
-import "github.com/gav4you/npmgo/internal/jsvalue"
+import (
+	"github.com/gav4you/npmgo/internal/jsvalue"
+	"github.com/gav4you/npmgo/pkgs/dequal/internal/jsops"
+)
+
+// MaxDepth is the depth of recursion at which Dequal and lite.Dequal panic with a *RangeError, V8's "Maximum call stack
+// size exceeded": 25,000 nested calls, which a cyclic value always reaches. It is above the depth at which V8's stack
+// runs out on Node's main thread (measured in Node v25.9.0 at 2,606 to 12,520 levels of nesting, by the kind of value
+// and by how V8 has compiled dequal by then), and below what a worker thread reaches, whose stack is four times as
+// large by default (10,381 to 49,835 levels).
+const MaxDepth = jsops.MaxDepth
 
 type (
+	// Unsupported is what Dequal and lite.Dequal panic with when they must look inside a Go value that has no
+	// counterpart in the model of JavaScript values (a struct, a Go map, a []byte): an error, whose Type is the value's
+	// Go type.
+	Unsupported = jsops.Unsupported
 	// Undefined is JavaScript's undefined.
 	Undefined = jsvalue.Undefined
 	// Object is an ordered JavaScript plain object.

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/gav4you/npmgo/internal/jsvalue"
-	"github.com/gav4you/npmgo/pkgs/dequal/internal/jsops"
 	"github.com/gav4you/npmgo/pkgs/dequal/lite"
 )
 
@@ -71,9 +70,9 @@ func TestUnsupported(t *testing.T) {
 			func() {
 				defer func() {
 					r := recover()
-					var u *jsops.Unsupported
-					if err, ok := r.(error); !ok || !errors.As(err, &u) {
-						t.Errorf("%s(%#v, %#v) panicked with %v, want *jsops.Unsupported", name, c.a, c.b, r)
+					var u *Unsupported
+					if err, ok := r.(error); !ok || !errors.As(err, &u) || u.Type == "" {
+						t.Errorf("%s(%#v, %#v) panicked with %v, want *Unsupported", name, c.a, c.b, r)
 					}
 				}()
 				f(c.a, c.b)
@@ -112,7 +111,7 @@ func TestDepth(t *testing.T) {
 			t.Errorf("%s at 20,000 levels", name)
 		}
 		for _, c := range []struct{ a, b any }{
-			{nest(jsops.MaxDepth, 1), nest(jsops.MaxDepth, 1)},
+			{nest(MaxDepth, 1), nest(MaxDepth, 1)},
 			{func() any { o := Obj(); o.Set("self", o); return o }(), func() any { o := Obj(); o.Set("self", o); return o }()},
 		} {
 			func() {
@@ -124,7 +123,8 @@ func TestDepth(t *testing.T) {
 				f(c.a, c.b)
 			}()
 		}
-		if !f(nest(jsops.MaxDepth-2, 1), nest(jsops.MaxDepth-2, 1)) {
+		// MaxDepth-1 arrays around a number are MaxDepth nested calls, the most that return.
+		if !f(nest(MaxDepth-1, 1), nest(MaxDepth-1, 1)) {
 			t.Errorf("%s just within MaxDepth", name)
 		}
 	}

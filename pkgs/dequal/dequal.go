@@ -38,7 +38,7 @@
 // properties on arrays, functions, Maps, Sets, Dates, RegExps, typed arrays and the rest (m.foo = 1), non-enumerable
 // and symbol-keyed properties, getters, Proxies, Node's Buffer and other subclasses of the built-ins, SharedArrayBuffer,
 // and resizable or detached buffers. A Go value with no counterpart in the model (a struct, a Go map, a []byte) makes
-// Dequal panic with *jsops.Unsupported when it must look inside it, rather than answer for a value JavaScript does not
+// Dequal panic with *Unsupported when it must look inside it, rather than answer for a value JavaScript does not
 // have; it is still equal to itself, as === needs no model.
 //
 // # Behaviour kept from the original
@@ -56,9 +56,11 @@
 //     one-entry Maps are equal (the missing key reads undefined).
 //   - ArrayBuffers compare their bytes; DataViews their bytes as getInt8 reads them; typed arrays their elements with
 //     === (a Float64Array holding NaN is not equal to its copy; -0 equals 0).
-//   - A cyclic value recurses without end: V8 throws RangeError: Maximum call stack size exceeded, and so does Dequal,
-//     as a panic, at jsops.MaxDepth (25,000) levels of recursion. V8 runs out of stack at 3,000 to 12,500 levels, so a
-//     finite value nested more deeply than that is compared here where Node throws.
+//   - A cyclic value recurses without end: V8 throws RangeError: Maximum call stack size exceeded where its stack runs
+//     out, and Dequal panics with the same *RangeError at MaxDepth (25,000) levels of recursion. On Node's main thread
+//     V8's stack runs out at 2,606 to 12,520 levels of nesting, so a finite value nested more deeply than that, but
+//     within MaxDepth, is compared here where Node throws. A worker thread has a larger stack and compares values
+//     nested up to 49,835 levels deep: one nested more deeply than MaxDepth panics here where a worker compares it.
 package dequal
 
 import (
