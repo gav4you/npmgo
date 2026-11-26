@@ -38,7 +38,7 @@
       {"$": "obj", "props": [["flow", {"$": "obj", "props": [["1", {"$": "con", "id": "d"}]]}], ["document", {"$": "undef"}], ["contentInitial", false], ["flowInitial", 0], ["string", ""]]}
     ],
     [
-      {"$": "obj", "props": [["flow", {"$": "obj", "props": [["1", null], ["2", {"$": "undef"}], ["3", false], ["4", 0], ["5", ""], ["6", {"$": "arr", "items": []}], ["7", {"$": "con", "id": "a"}]]}]]}
+      {"$": "obj", "props": [["flow", {"$": "obj", "props": [["1", null], ["2", {"$": "undef"}], ["3", false], ["4", 0], ["5", ""], ["6", {"$": "arr", "items": []}], ["7", {"$": "con", "id": "a"}], ["8", {"$": "code", "v": 0}], ["9", {"$": "code", "v": null}], ["10", {"$": "code", "v": 5}]]}]]}
     ],
     [
       {"$": "obj", "props": [["attentionMarkers", {"$": "obj", "props": [["null", {"$": "arr", "items": [{"$": "code", "v": 42}, {"$": "code", "v": 95}]}]]}], ["disable", {"$": "obj", "props": [["null", {"$": "arr", "items": ["codeIndented", "autolink"]}]]}]]},
