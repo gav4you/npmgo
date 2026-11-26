@@ -29,6 +29,12 @@
 //     class only when its name ends in "Error", and the name is DeprecationWarning.
 // Each was applied once by the pre-push review, with all the tests of the five packages and a seeded random pool of
 // 1,500 values run through the original and the ports: nothing failed.
+//
+// Left out because a 64-bit machine cannot tell it apart:
+//   - NewTypedArray comparing byteOffset+length*size with the buffer's length (the sum it avoids): a length that
+//     passes ToIndex's range check (2^53-1 at most) times an element size cannot wrap a 64-bit int. A 32-bit int
+//     wraps, and TestViewLengthsThatWrap then fails (`GOARCH=386 go test ./internal/jsvalue/`, where the machine can
+//     run a 32-bit binary).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -81,7 +87,6 @@ const M = [
   ['jsvalue: BigUint64Array read signed', JV + 'builtins.go', 'return new(big.Int).SetUint64(binary.LittleEndian.Uint64(b))', 'return big.NewInt(int64(binary.LittleEndian.Uint64(b)))', jsvalueTests],
   ['jsvalue: a DataView may pass the end of its buffer by one', JV + 'builtins.go', 'if byteLength[0] < 0 || byteLength[0] > n {', 'if byteLength[0] < 0 || byteLength[0] > n+1 {', jsvalueTests],
   ['jsvalue: a DataView length added to its offset (wraps)', JV + 'builtins.go', 'if byteLength[0] < 0 || byteLength[0] > n {', 'if byteLength[0] < 0 || byteOffset+byteLength[0] > buffer.ByteLength() {', jsvalueTests],
-  ['jsvalue: a typed array length multiplied and added (wraps)', JV + 'builtins.go', 'if byteOffset > buffer.ByteLength() || n > (buffer.ByteLength()-byteOffset)/size {', 'if byteOffset+n*size > buffer.ByteLength() {', jsvalueTests],
   ['jsvalue: an offset past 2^53-1 reaches the alignment check', JV + 'builtins.go', '\tif !isIndex(byteOffset) {', '\tif byteOffset < 0 {', jsvalueTests],
   ['jsvalue: numbers in the messages cut to 32 bits', JV + 'builtins.go', 'func indexString(n int) string { return jsnum.String(float64(n)) }', 'func indexString(n int) string { return jsnum.String(float64(int32(n))) }', jsvalueTests],
   ['jsvalue: String(map) is [object Object]', JV + 'jsvalue.go', '\t\treturn "[object Map]"', '\t\treturn "[object Object]"', jsvalueTests],
@@ -168,7 +173,7 @@ const M = [
   ['devlop: eleven stack frames', DV + 'development.go', 'const stackTraceLimit = 10', 'const stackTraceLimit = 11', devlopTests],
   ['devlop: the name property is DeprecationError', DV + 'development.go', '{Key: "name", Value: "DeprecationWarning"},', '{Key: "name", Value: "DeprecationError"},', devlopTests],
   ['devlop: codes survive a module reset', DV + 'development.go', '\t\tcodesWarned.set = nil\n', '', devlopTests],
-  ['devlop: a code stays warned for when ConsoleError panics', DV + 'development.go', 'if !written && len(code) > 0 {', 'if false {', devlopTests],
+  ['devlop: a code stays warned for when ConsoleError panics', DV + 'development.go', 'if !written && len(code) > 0 {', 'if !written && len(code) > 0 && false {', devlopTests],
   ['devlop: a null function is returned as it is', DV + 'development.go', '\tvar mu sync.Mutex\n\twarned := false\n', '\tif value.IsNil() {\n\t\treturn fn\n\t}\n\tvar mu sync.Mutex\n\twarned := false\n', devlopTests],
   ['devlop: the wrapper drops what the func returns', DV + 'development.go', '\t\treturn value.Call(args)\n', '\t\tvalue.Call(args)\n\t\tout := make([]reflect.Value, value.Type().NumOut())\n\t\tfor i := range out {\n\t\t\tout[i] = reflect.Zero(value.Type().Out(i))\n\t\t}\n\t\treturn out\n', devlopTests],
   ['devlop: the default ok asserts', DV + 'devlop.go', 'func defaultOk(value any, message []any) {}', 'func defaultOk(value any, message []any) { developmentOk(value, message) }', devlopTests],
