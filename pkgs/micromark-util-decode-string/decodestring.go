@@ -47,7 +47,8 @@ var characterEscapeOrReference = regexp.MustCompile("\\\\([!-/:-@\\[-`{-~])|&(#(
 // a named one (1 to 31 ASCII letters and digits, then `;`) by decode-named-character-reference when its table has the
 // name (and maps it to a non-empty string); otherwise the text is kept. What the numeric decoding panics with passes
 // through: no value the expression matches gives one, but a program that assigns to micromark-util-symbol's tables
-// can make a named reference read as a numeric one with no digits, which panics with a *RangeError.
+// can make a named reference read as a numeric one with no digits, or have the digits read in a base that has none
+// of them, which panics with a *RangeError.
 func DecodeString(value string) string {
 	matches := characterEscapeOrReference.FindAllStringSubmatchIndex(value, -1)
 	if matches == nil {

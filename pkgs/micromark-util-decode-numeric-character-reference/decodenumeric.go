@@ -25,7 +25,8 @@ import (
 )
 
 // RangeError is JavaScript's RangeError, which DecodeNumericCharacterReference panics with where the original throws
-// one: String.fromCodePoint's "Invalid code point NaN" when value holds no number in base.
+// one: String.fromCodePoint's "Invalid code point NaN", when parseInt finds no number (see
+// DecodeNumericCharacterReference).
 type RangeError = jsvalue.RangeError
 
 // DecodeNumericCharacterReference turns the number (in string form as either hexa- or plain decimal) coming from a
@@ -34,12 +35,18 @@ type RangeError = jsvalue.RangeError
 // Sort of like `String.fromCodePoint(Number.parseInt(value, base))`, but makes non-characters and control characters
 // safe.
 //
-// value is read as Number.parseInt reads it (leading white space, a sign, the digits of base, and for base 16 a 0x
-// that it skips), and base is converted as parseInt converts its radix (ToInt32, with 0 meaning 10). Then a C0
-// control character other than tab, line feed, form feed and carriage return, DEL and the C1 controls, a surrogate,
-// a noncharacter, a negative number and one above U+10FFFF become values.replacementCharacter (U+FFFD). NaN, which
-// parseInt gives when value holds no digit of base, passes every one of those tests and reaches String.fromCodePoint,
-// which throws: the port panics with that *RangeError.
+// value is read as Number.parseInt reads it (leading white space, a sign, the digits of base, and before them a 0x
+// that base 16 skips and that makes base 0 read hexadecimal digits), and base is converted as parseInt converts its
+// radix (ToInt32, with 0 meaning 10). Then a C0 control character other than tab, line feed, form feed and carriage
+// return, DEL and the C1 controls, a surrogate, a noncharacter, a negative number and one above U+10FFFF become
+// values.replacementCharacter (U+FFFD). NaN, which parseInt gives when value holds no digit of base, and whatever
+// value holds when base, converted, is neither 0 nor from 2 to 36, passes every one of those tests and reaches
+// String.fromCodePoint, which throws: the port panics with that *RangeError. (Once a program has assigned
+// micromark-util-symbol's codes.ht, a negative number can pass the tests too, and the RangeError then names it.)
+//
+// micromark passes 10 and 16. In a base that is neither 10 nor a power of two, an integer past 2^53 is read rounded
+// to nearest here, where V8 accumulates a rounding error (see jsnum.ParseIntRadix; ECMAScript allows an approximation
+// there). Every such number is replaced as above, so the difference shows only once a program has assigned codes.ht.
 func DecodeNumericCharacterReference(value string, base float64) string {
 	code := jsnum.ParseIntRadix(value, int(jsnum.ToInt32(base)))
 

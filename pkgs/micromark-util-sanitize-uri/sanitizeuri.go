@@ -145,9 +145,10 @@ func uriSafe(u uint16) bool {
 	return false
 }
 
-// encodeURIComponent is the global encodeURIComponent of one character (or of values.replacementCharacter). It
-// throws a URIError only for a string that is not well-formed, which a program can make values.replacementCharacter;
-// the port panics with that *jsvalue.URIError.
+// encodeURIComponent is the global encodeURIComponent of one character. In JavaScript it throws a URIError for a
+// string that is not well-formed, which the original can give it only after a program has assigned such a string to
+// values.replacementCharacter. The port never gives it one (the lone-surrogate branch is not reached from a Go
+// string), and would panic with the *jsvalue.URIError if it did.
 func encodeURIComponent(s string) string {
 	encoded, err := jsvalue.EncodeURIComponent(s)
 	if err != nil {

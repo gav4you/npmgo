@@ -1504,8 +1504,9 @@ application, and checks the versions and the files that loaded.
   float64) string` reads value with `jsnum.ParseIntRadix`, the radix converted as parseInt converts it (ToInt32, 0
   meaning 10), and replaces as the original does (C0 and C1 controls but tab, line feed, form feed and carriage return;
   surrogates; noncharacters; negative numbers and numbers above U+10FFFF). NaN, which parseInt gives for a value with no
-  digit of base, passes every test and reaches `String.fromCodePoint`, which throws `RangeError: Invalid code point
-  NaN`: the port panics with that `*RangeError`, which the package names (`RangeError`, an alias of jsvalue's).
+  digit of base, and for any value when the converted base is neither 0 nor from 2 to 36, passes every test and reaches
+  `String.fromCodePoint`, which throws `RangeError: Invalid code point NaN`: the port panics with that `*RangeError`,
+  which the package names (`RangeError`, an alias of jsvalue's).
 - **micromark-util-decode-string 2.0.1**: `DecodeString` runs the original's expression in Go's syntax, with the
   letters written in both cases in place of the `i` flag: JavaScript's `i` without `u` matches ASCII letters only,
   where Go's `(?i)` also folds U+017F with s and U+212A with k (recorded: with each of the two characters added to the
@@ -1552,10 +1553,10 @@ applies the 13 changes its header calls equivalent (no input can tell them from 
 survives.
 
 ### Known limits
-- Go strings cannot hold a lone surrogate, which a JavaScript string can: such inputs cannot be passed (normalizeUri
-  turns one into `values.replacementCharacter`). A byte that is not valid UTF-8, which no JavaScript string holds, is
-  kept by `Encode`, `NormalizeIdentifier` and `DecodeString`, and is one unit, U+FFFD, for `NormalizeUri` (a surrogate
-  written in UTF-8, three such bytes, becomes three `%EF%BF%BD`).
+- Go strings cannot hold a lone surrogate, which a JavaScript string can: such inputs cannot be passed (the original's
+  normalizeUri encodes `values.replacementCharacter` in its place). A byte that is not valid UTF-8, which no JavaScript
+  string holds, is kept by `Encode`, `NormalizeIdentifier` and `DecodeString`, and is one unit, U+FFFD, for
+  `NormalizeUri` (a surrogate written in UTF-8, three such bytes, becomes three `%EF%BF%BD`).
 - The arguments have the declared types: strings, a float64 base, a `Code`, and a func for the protocol. A JavaScript
   caller can pass other values, which the originals coerce or throw on (`decodeNumericCharacterReference(65, 10)`
   converts 65 to "65"; `encode(5)` throws a TypeError); the Go API has no such inputs. A protocol that is a JavaScript
@@ -1571,6 +1572,16 @@ survives.
   those types, where JavaScript can assign anything (a string to a code, an object to a value).
 - The ports answer as the development builds when a program has assigned to micromark-util-symbol's tables; the
   default builds have the values inlined and do not change (see Builds above).
+- `DecodeNumericCharacterReference` in a base that is neither 10 nor a power of two (micromark passes 10 and 16): an
+  integer past 2^53 is read rounded to nearest (`jsnum.ParseIntRadix`), where V8's parseInt adds up rounded partial
+  products, an approximation that ECMAScript allows there. Of 20,000 random strings of digits in each such base,
+  between 2,674 (base 3) and 8,131 (base 36) are read differently, by up to 9 units in the last place, none of them at
+  or below 2^53 (Node v25.9.0 on win32-x64; other processors were not measured). Every such number is negative or above
+  U+10FFFF and becomes U+FFFD in both, so it shows only after a program has assigned `codes.ht` so that negative
+  numbers pass the first test. The `RangeError` then names a number whose last digits can differ
+  (`-11913968639360887000` here, `-11913968639360889000` in Node, for `-1n8f4a01e6O11R` in base 28), and a number can
+  count as a noncharacter in one and not in the other (`-1121202011211211122211110112021212` in base 3 is
+  -9007199254806530, U+FFFD here by its low 16 bits; Node reads -9007199254806528 and throws).
 - `NormalizeIdentifier`'s case mappings and `ClassifyCharacter`'s whitespace and punctuation are those of Node v25.9.0
   (ICU 78.2, Unicode 17.0); another Node version can map or classify the characters its Unicode version changed
   differently.
