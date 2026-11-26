@@ -42,10 +42,11 @@ for the whole repository:
   `pkgs/decode-named-character-reference` translate dequal 2.0.3 (MIT, Copyright (c) Luke Edwards), devlop 1.1.0 (MIT,
   Copyright (c) 2023 Titus Wormer), character-entities 2.0.2 (MIT, Copyright (c) 2015 Titus Wormer) and
   decode-named-character-reference 1.3.0 (MIT, Copyright (c) Titus Wormer); each directory has the package's `LICENSE`
-  (dequal/lite uses dequal's), and every translated Go file carries the copyright line and names the original files it
-  translates. character-entities' `table.go` is generated from the original package by `tools/gen_entities.cjs` and
-  carries the same notice. The JavaScript value types added to `internal/jsvalue` for dequal (`builtins.go`) and
-  `pkgs/dequal/internal/jsops` are written for this project.
+  (`pkgs/dequal/lite` a copy of dequal's), and every translated Go file carries the copyright line and names the
+  original files it translates. character-entities' `table.go` is generated from the original package by
+  `tools/gen_entities.cjs` and carries the same notice. The JavaScript value types added to `internal/jsvalue` for
+  dequal (`builtins.go`) and `pkgs/dequal/internal/jsops`, the JavaScript operations dequal performs on them, are
+  written for this project (the last item below).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -63,7 +64,7 @@ for the whole repository:
   the top of that file.
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
-  `internal/reactspec/`, `internal/preactspec/`, docs) are
+  `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `pkgs/dequal/internal/jsops/`, docs) are
   released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors
