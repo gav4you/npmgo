@@ -88,7 +88,7 @@ const M = [
   ['combine: an object\'s add ignored', X, 's, _ := x.Get("add").(string)', 's, _ := x.Get("ad").(string)'],
   ['combine: array keys from 1', X, 'keys[i] = strconv.Itoa(i)', 'keys[i] = strconv.Itoa(i + 1)'],
   ['combine: HTML records not read', X, 'for _, typ := range forIn(right) {', 'for _, typ := range forIn(nil) {'],
-  ['combine: record values not read', X, 'return o.Get(key)', 'return o.Get(key + "\x00")'],
+  ['combine: record values not read', X, 'return o.Get(key)', 'return o.Get(key + "?")'],
 ];
 
 const EQUIVALENT = [
