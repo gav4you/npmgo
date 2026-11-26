@@ -12,7 +12,9 @@
 // the parity test records both. They differ only for a program that assigns to micromark-util-symbol's values: like
 // dev/index.js, NormalizeIdentifier reads symbol.Values.Space when it runs, so such an assignment changes it, as it
 // changes the development build; the default build has the string inlined and does not change (the parity test
-// records that for both builds too).
+// records that for both builds too). dev/index.js gives values.space to String.prototype.replace as its replacement,
+// which JavaScript reads as a pattern, so an assigned value's `$$`, `$&`, "$`" and `$'` are substituted here as
+// they are there (the parity test records such assignments).
 package micromarkutilnormalizeidentifier
 
 import (
@@ -33,10 +35,10 @@ import (
 // Using uppercase last makes sure keys will never interact with default prototypal values (such as `constructor`):
 // nothing in the prototype of `Object` is uppercase.
 //
-// Each run of tabs, line feeds, carriage returns and spaces becomes values.space (a space), a space at the start and
-// one at the end are removed, and the case mappings are JavaScript's toLowerCase and toUpperCase: the full,
-// locale-independent mappings of Node's ICU (Unicode 17.0), so ß becomes SS and İ becomes I followed by U+0307
-// (jsvalue.ToLowerCase and jsvalue.ToUpperCase).
+// Each run of tabs, line feeds, carriage returns and spaces becomes values.space (a space; a replacement pattern, if a
+// program has assigned one), a space at the start and one at the end are removed, and the case mappings are
+// JavaScript's toLowerCase and toUpperCase: the full, locale-independent mappings of Node's ICU (Unicode 17.0), so ß
+// becomes SS and İ becomes I followed by U+0307 (jsvalue.ToLowerCase and jsvalue.ToUpperCase).
 func NormalizeIdentifier(value string) string {
 	// Collapse markdown whitespace.
 	value = collapse(value, symbol.Values.Space)
@@ -48,7 +50,8 @@ func NormalizeIdentifier(value string) string {
 	return jsvalue.ToUpperCase(jsvalue.ToLowerCase(value))
 }
 
-// collapse is value.replace(/[\t\n\r ]+/g, space): each run of the four characters becomes space.
+// collapse is value.replace(/[\t\n\r ]+/g, space): each run of the four characters becomes what the replacement
+// pattern space gives for it (space itself, unless it holds a `$`: see substitute).
 func collapse(value, space string) string {
 	var b strings.Builder
 	start := 0
@@ -63,7 +66,7 @@ func collapse(value, space string) string {
 			end++
 		}
 		b.WriteString(value[start:i])
-		b.WriteString(space)
+		substitute(&b, space, value, i, end)
 		start, i, replaced = end, end, true
 	}
 	if !replaced {
@@ -71,6 +74,38 @@ func collapse(value, space string) string {
 	}
 	b.WriteString(value[start:])
 	return b.String()
+}
+
+// substitute appends what the replacement pattern template gives for the match value[from:to]: ECMAScript's
+// GetSubstitution, which String.prototype.replace applies to a replacement that is a string, for an expression
+// without capturing groups. `$$` is a dollar sign, `$&` the match, "$`" the text of value before the match and `$'`
+// the text after it; every other character is itself, a `$` before anything else included (`$1` and `$<name>` refer
+// to groups, which the expression does not have, and stay as they are written).
+func substitute(b *strings.Builder, template, value string, from, to int) {
+	for {
+		i := strings.IndexByte(template, '$')
+		if i < 0 || i == len(template)-1 {
+			b.WriteString(template)
+			return
+		}
+		b.WriteString(template[:i])
+		switch template[i+1] {
+		case '$':
+			b.WriteByte('$')
+		case '&':
+			b.WriteString(value[from:to])
+		case '`':
+			b.WriteString(value[:from])
+		case '\'':
+			b.WriteString(value[to:])
+		default:
+			// Not a pattern: the dollar sign is itself, and what follows it is read on.
+			b.WriteByte('$')
+			template = template[i+1:]
+			continue
+		}
+		template = template[i+2:]
+	}
 }
 
 // markdownWhitespace reports whether c is in the class [\t\n\r ].

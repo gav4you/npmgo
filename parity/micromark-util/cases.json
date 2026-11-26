@@ -94,6 +94,14 @@
     {"set": {"codes": {"percentSign": null}}, "calls": [["normalizeUri", "%ab"]]},
     {"set": {"codes": {"eof": 0}}, "calls": [["classifyCharacter", 0], ["classifyCharacter", null]]},
     {"set": {"constants": {"characterGroupWhitespace": 7, "characterGroupPunctuation": 0}}, "calls": [["classifyCharacter", 32], ["classifyCharacter", 33], ["classifyCharacter", null], ["classifyCharacter", 65]]},
-    {"set": {"codes": {"nul": -10, "space": 65}}, "calls": [["classifyCharacter", -5], ["classifyCharacter", 65], ["classifyCharacter", 32]]}
+    {"set": {"codes": {"nul": -10, "space": 65}}, "calls": [["classifyCharacter", -5], ["classifyCharacter", 65], ["classifyCharacter", 32]]},
+    {"set": {"values": {"space": "$&"}}, "calls": [["normalizeIdentifier", " a\tb "], ["normalizeIdentifier", "x \n y"]]},
+    {"set": {"values": {"space": "$$"}}, "calls": [["normalizeIdentifier", "a b"], ["normalizeIdentifier", "\t"]]},
+    {"set": {"values": {"space": "$`"}}, "calls": [["normalizeIdentifier", "a b c"], ["normalizeIdentifier", " a"]]},
+    {"set": {"values": {"space": "$'"}}, "calls": [["normalizeIdentifier", "a b c"], ["normalizeIdentifier", "a "]]},
+    {"set": {"values": {"space": "[$`|$&|$']"}}, "calls": [["normalizeIdentifier", "a\tb  c"]]},
+    {"set": {"values": {"space": "$1$0$<a>$"}}, "calls": [["normalizeIdentifier", "a b"]]},
+    {"set": {"values": {"space": "$$&$$$"}}, "calls": [["normalizeIdentifier", "a b"]]},
+    {"set": {"values": {"space": " $& "}}, "calls": [["normalizeIdentifier", "a\tb"], ["normalizeIdentifier", "\ta"]]}
   ]
 }

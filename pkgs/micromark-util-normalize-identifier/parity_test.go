@@ -10,7 +10,8 @@ import (
 
 // TestParity checks NormalizeIdentifier against the recording of parity/oracle_micromark_util.cjs: the original
 // module's exports; normalizeIdentifier of the cases' strings, of 3,000 seeded pseudo-random ones and of every code
-// point but the surrogates; and the cases' programs that assign to micromark-util-symbol's values.
+// point but the surrogates; and the cases' programs that assign to micromark-util-symbol's values (a string, or a
+// replacement pattern, which the original's replace substitutes).
 func TestParity(t *testing.T) {
 	e, c := micromarkspec.Load(t)
 	e.CheckVersion(t, "micromark-util-normalize-identifier", "2.0.1")
@@ -62,7 +63,7 @@ func TestParity(t *testing.T) {
 			return micromarkspec.Call(func() any { return NormalizeIdentifier(s) })
 		},
 	})
-	if ran != 2 {
-		t.Errorf("ran %d programs, want 2", ran)
+	if ran != 10 {
+		t.Errorf("ran %d programs, want 10", ran)
 	}
 }
