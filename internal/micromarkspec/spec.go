@@ -146,7 +146,8 @@ type Cases struct {
 	Assigned []Program
 }
 
-// Load reads the recording and the cases, from a test of a package in pkgs/.
+// Load reads the recording and the cases, from a test of a package two directories below the repository's root (a
+// package of pkgs/, or this one).
 func Load(t *testing.T) (*Expected, *Cases) {
 	t.Helper()
 	var e Expected
@@ -228,7 +229,8 @@ type Func func(t *testing.T, args []json.RawMessage) Outcome
 // assigned, which must give "plain"; with its assignments made to micromark-util-symbol's tables, which must give
 // the development build's results (the port reads the tables when it runs, as the development builds do); and it
 // checks that the recording shows the default build unchanged by the assignments. It returns how many programs it
-// ran.
+// ran: a program with a call to a function that is not in funcs is left out (this package's own test gives all the
+// functions, and so leaves none out).
 func RunPrograms(t *testing.T, e *Expected, c *Cases, funcs map[string]Func) int {
 	t.Helper()
 	if len(e.Plain) != len(c.Assigned) || len(e.Assigned.Default) != len(c.Assigned) || len(e.Assigned.Development) != len(c.Assigned) {
