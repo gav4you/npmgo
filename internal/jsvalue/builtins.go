@@ -84,7 +84,9 @@ func sameValueZero(a, b any) bool {
 	case reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:
 		return ra.Pointer() == rb.Pointer()
 	}
-	if ra.Type().Comparable() {
+	// A Go value outside the model (a struct, an array): the same when == says so. One that == cannot compare (it
+	// holds a slice, a map or a func, be it in an interface field, where == would panic) is a key of its own.
+	if ra.Comparable() && rb.Comparable() {
 		return a == b
 	}
 	return false

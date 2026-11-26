@@ -57,6 +57,13 @@ func TestMapSet(t *testing.T) {
 	if NewSet(f).Has(two) || !NewSet(f).Has(f) {
 		t.Errorf("functions are told apart by their function object")
 	}
+	// Go values outside the model: a struct that == compares is a key by its value, and one that holds a slice (in an
+	// interface field, where == would panic) is a key of its own.
+	type holder struct{ v any }
+	if NewSet(holder{1}, holder{1}).Size() != 1 || NewSet(holder{[]int{1}}, holder{[]int{1}}).Size() != 2 ||
+		NewMap(holder{[]int{1}}, "x").Has(holder{[]int{1}}) {
+		t.Errorf("structs as keys")
+	}
 }
 
 // TestTypedArrayElements reads each kind against values from Node v25.9.0.
