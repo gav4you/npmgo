@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/gav4you/npmgo/internal/jsvalue"
 	micromarkutiltypes "github.com/gav4you/npmgo/pkgs/micromark-util-types"
 )
 
@@ -72,5 +73,57 @@ func TestNullElements(t *testing.T) {
 				micromarkutiltypes.NewObject("flow", micromarkutiltypes.NewObject("1", []any{element})),
 			})
 		}()
+	}
+}
+
+// TestPrototypeValues checks what a "__proto__" token type of an HTML extension does with each kind of value. The
+// original makes an object or null the prototype of the combined record, and CombineHtmlExtensions follows what
+// that prototype does to the assignments after it: a Go value whose properties it does not know (neither an *Object,
+// an array, a func, a primitive nor null) panics with *Unsupported there, and the others do not, and add no key.
+func TestPrototypeValues(t *testing.T) {
+	type notJS struct{}
+	combine := func(v any) *Object {
+		// NewObject makes "__proto__" an own property, as JSON.parse does.
+		return CombineHtmlExtensions([]*micromarkutiltypes.HtmlExtension{
+			micromarkutiltypes.NewObject("enter", micromarkutiltypes.NewObject("__proto__", v, "a", 1)),
+		})
+	}
+	for name, v := range map[string]any{
+		"a struct":    notJS{},
+		"a Go map":    map[string]any{},
+		"a Construct": &micromarkutiltypes.Construct{},
+		"a Map":       jsvalue.NewMap(),
+	} {
+		func() {
+			defer func() {
+				err, _ := recover().(error)
+				var u *Unsupported
+				if !errors.As(err, &u) || u.Type == "" {
+					t.Errorf("%s as a prototype: panicked with %v, want *Unsupported", name, err)
+				}
+			}()
+			combine(v)
+		}()
+	}
+	for name, v := range map[string]any{
+		"nil":            nil,
+		"a nil func":     (func())(nil),
+		"a func":         func() {},
+		"an object":      micromarkutiltypes.NewObject("q", 1),
+		"an array":       micromarkutiltypes.NewArray(1),
+		"a Go slice":     []int{1},
+		"undefined":      jsvalue.Undefined{},
+		"a number":       5,
+		"a string":       "s",
+		"a null Code":    micromarkutiltypes.Null,
+		"a number Code":  micromarkutiltypes.Num(7),
+		"a boolean":      true,
+		"a symbol":       jsvalue.NewSymbol("s"),
+		"a nil *Object":  (*Object)(nil),
+		"a nil Go slice": []any(nil),
+	} {
+		if keys := combine(v).Get("enter").(*Object).Keys(); len(keys) != 1 || keys[0] != "a" {
+			t.Errorf("%s as a prototype: the record's keys are %v, want [a]", name, keys)
+		}
 	}
 }

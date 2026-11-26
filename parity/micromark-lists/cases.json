@@ -77,6 +77,81 @@
     ],
     [
       {"$": "obj", "props": [["enter", {"$": "arr", "items": [{"$": "fn", "id": "h1"}, {"$": "fn", "id": "h2"}]}]]}
+    ],
+    [{"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}], ["name", {"$": "fn", "id": "x"}]]}]]}],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["length", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [{"$": "obj", "props": [["enter", {"$": "obj", "props": [["a", {"$": "fn", "id": "y"}], ["__proto__", {"$": "fn", "id": "p"}], ["caller", {"$": "fn", "id": "x"}]]}]]}],
+    [
+      {"$": "obj", "props": [["exit", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["exit", {"$": "obj", "props": [["arguments", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["name", {"$": "fn", "id": "x"}], ["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["name", {"$": "fn", "id": "y"}], ["prototype", {"$": "fn", "id": "x"}], ["toString", {"$": "fn", "id": "y"}], ["call", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["q", {"$": "fn", "id": "y"}]]}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["name", {"$": "fn", "id": "x"}], ["length", {"$": "fn", "id": "y"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", 5]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "undef"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", "s"]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "code", "v": 7}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", false]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["name", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", null]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "x"}], ["name", {"$": "fn", "id": "y"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "code", "v": null}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}], ["length", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", {"$": "undef"}], ["q", {"$": "fn", "id": "y"}]]}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "x"}], ["name", {"$": "fn", "id": "p"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "arr", "items": [{"$": "fn", "id": "y"}]}], ["length", {"$": "fn", "id": "x"}], ["0", {"$": "fn", "id": "x"}], ["5", {"$": "fn", "id": "y"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["length", {"$": "fn", "id": "y"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["name", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "arr", "items": [{"$": "fn", "id": "y"}]}], ["length", {"$": "fn", "id": "x"}], ["0", {"$": "fn", "id": "x"}], ["5", {"$": "fn", "id": "y"}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "obj", "props": []}]]}]]},
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["name", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [{"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}], ["name", {"$": "obj", "props": [["a", {"$": "fn", "id": "x"}]]}]]}],
+    [
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["arguments", {"$": "obj", "props": [["a", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", null], ["a", {"$": "fn", "id": "x"}]]}]]},
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["b", {"$": "fn", "id": "y"}]]}]]},
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["c", {"$": "fn", "id": "p"}]]}], ["enter", {"$": "obj", "props": [["a", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", {"$": "fn", "id": "p"}]]}]]},
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["q", {"$": "fn", "id": "y"}]]}]]},
+      {"$": "obj", "props": [["name", {"$": "obj", "props": [["a", {"$": "fn", "id": "x"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["__proto__", 1]]}]]}]]},
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["b", {"$": "fn", "id": "y"}]]}]]}
+    ],
+    [
+      {"$": "obj", "props": [["enter", {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["name", {"$": "fn", "id": "y"}], ["length", {"$": "fn", "id": "y"}]]}], ["name", {"$": "fn", "id": "x"}]]}]]},
+      {"$": "obj", "props": [["__proto__", {"$": "obj", "props": [["enter", {"$": "fn", "id": "p"}], ["exit", {"$": "fn", "id": "p"}]]}], ["exit", {"$": "obj", "props": [["a", {"$": "fn", "id": "x"}]]}]]}
     ]
   ]
 }

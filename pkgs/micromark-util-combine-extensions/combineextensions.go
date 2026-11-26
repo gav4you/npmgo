@@ -34,7 +34,8 @@ type (
 	// Array is micromark-util-types' Array.
 	Array = micromarkutiltypes.Array
 	// TypeError is JavaScript's TypeError, which the functions panic with where the original throws one: reading the
-	// add of a null or undefined element of an array of constructs.
+	// add of a null or undefined element of an array of constructs, and, in CombineHtmlExtensions, an assignment
+	// that a function installed as a prototype refuses (see CombineHtmlExtensions).
 	TypeError = jsvalue.TypeError
 )
 
@@ -115,28 +116,135 @@ func constructs(existing *Array, list []any) {
 //
 // For each hook (enter, exit) of each extension, in order, each handler is set in the combined record for its token
 // type, so that a later extension's handler replaces an earlier one's.
+//
+// The original sets them by assignment (left[type] = right[type]), and an assignment to "__proto__" is not like the
+// others: where the extension has that as an own key, as JSON.parse makes one, it changes the prototype of the
+// combined record to the key's value (an object or null; any other value changes nothing) and adds no key. The model
+// has no prototypes, but what the new prototype does to the assignments that follow in the same call is kept (see
+// prototypes): after a function, the token types "name", "length", "caller" and "arguments" panic with the original's
+// TypeError; after null, or an object with an own "__proto__", a later "__proto__" is an own key like any other. The
+// same holds one level up, for a hook "__proto__", whose record becomes the prototype of the result. A Go value that
+// is neither an *Object, an array, a func, a primitive nor null panics with *Unsupported where it would become a
+// prototype.
 func CombineHtmlExtensions(htmlExtensions []*micromarkutiltypes.HtmlExtension) *micromarkutiltypes.HtmlExtension {
 	handlers := micromarkutiltypes.NewObject()
+	protos := prototypes{}
 	index := -1
 
 	for index++; index < len(htmlExtensions); index++ {
-		htmlExtension(handlers, htmlExtensions[index])
+		htmlExtension(protos, handlers, htmlExtensions[index])
 	}
 
 	return handlers
 }
 
 // htmlExtension merges extension into all.
-func htmlExtension(all *Object, extension *micromarkutiltypes.HtmlExtension) {
+func htmlExtension(protos prototypes, all *Object, extension *micromarkutiltypes.HtmlExtension) {
 	for _, hook := range forIn(extension) {
-		left := ownObject(all, hook)
+		// const maybe = hasOwnProperty.call(all, hook) ? all[hook] : undefined
+		// const left = maybe || (all[hook] = {})
+		//
+		// all's own values are objects this function made, so maybe is one or undefined; left is the new object
+		// whether or not the assignment made it an own property of all.
+		var left *Object
+		if all.Has(hook) {
+			left = all.Get(hook).(*Object)
+		} else {
+			left = micromarkutiltypes.NewObject()
+			protos.assign(all, hook, left)
+		}
 		right := get(extension, hook)
 
 		if truthy(right) {
 			for _, typ := range forIn(right) {
-				left.Put(typ, get(right, typ))
+				protos.assign(left, typ, get(right, typ))
 			}
 		}
+	}
+}
+
+// prototypes holds, for one call of CombineHtmlExtensions, the prototype of each object the call made (the result and
+// its records) whose prototype an assignment to "__proto__" has changed: null (a nullPrototype), an *Object, an array
+// or a func. An object that is not in the map still has Object.prototype. The prototypes are kept for the one thing
+// they change during the call, what a later assignment to the object does; the result does not carry them.
+type prototypes map[*Object]any
+
+// nullPrototype is the prototype null.
+type nullPrototype struct{}
+
+// assign is the original's assignment o[key] = value, in strict mode (the original is a module), for an object o that
+// CombineHtmlExtensions made. An own property is set. Otherwise JavaScript looks for the property along o's prototype
+// chain, and what it finds first decides:
+//   - nothing, or a data property that can be written: o gets an own property. Every property of an *Object (an own
+//     "__proto__" too), of an array, and of Object.prototype, Array.prototype and Function.prototype is one, but for
+//     those below;
+//   - Object.prototype's "__proto__", an accessor: its setter changes o's prototype (setPrototype), and o gets no
+//     property. A prototype of null ends the chain before Object.prototype, and one with an own "__proto__" comes
+//     before it: after either, the assignment makes an own property "__proto__";
+//   - a function's own "name" and "length", which cannot be written, and Function.prototype's accessors "caller" and
+//     "arguments", whose setter throws: a TypeError, with V8's message.
+//
+// A Go func stands for an ordinary function (a class also refuses "prototype", and V8 names an async or a generator
+// function in the first message).
+func (p prototypes) assign(o *Object, key string, value any) {
+	if o.Has(key) {
+		o.Set(key, value)
+		return
+	}
+	for proto, changed := p[o]; changed; {
+		switch x := proto.(type) {
+		case nullPrototype:
+			o.Set(key, value)
+			return
+		case *Object:
+			if x.Has(key) {
+				o.Set(key, value)
+				return
+			}
+			// x is the caller's object, whose prototype is Object.prototype, or a record this call made.
+			proto, changed = p[x]
+		default:
+			if isFunction(x) {
+				switch key {
+				case "name", "length":
+					panic(&TypeError{Message: "Cannot assign to read only property '" + key + "' of object '[object Object]'"})
+				case "caller", "arguments":
+					panic(&TypeError{Message: "'caller', 'callee', and 'arguments' properties may not be accessed on " +
+						"strict mode functions or the arguments objects for calls to them"})
+				}
+			}
+			// The other properties of a function and of an array are data properties that can be written, and so
+			// are those of Function.prototype and Array.prototype, which come next; then comes Object.prototype.
+			changed = false
+		}
+	}
+	if key == "__proto__" {
+		p.setPrototype(o, value)
+		return
+	}
+	o.Set(key, value)
+}
+
+// setPrototype is the setter of Object.prototype's "__proto__", called on o: an object or null becomes o's prototype,
+// and any other value (undefined or a primitive) changes nothing. A Go value whose properties assign does not know (it
+// is neither an *Object, an array, a func, a primitive nor null) panics with *Unsupported.
+func (p prototypes) setPrototype(o *Object, value any) {
+	if c, ok := value.(micromarkutiltypes.Code); ok {
+		if !c.IsNull() {
+			return // a number
+		}
+		value = nil
+	}
+	_, object := value.(*Object)
+	switch {
+	case jsvalue.IsNull(value):
+		p[o] = nullPrototype{}
+	case object || jsvalue.IsArray(value) || isFunction(value):
+		p[o] = value
+	case jsvalue.IsUndefined(value) || primitive(value):
+		// Neither an object nor null: the setter does nothing.
+	default:
+		panic(unsupported(value))
 	}
 }
 
@@ -145,9 +253,12 @@ func htmlExtension(all *Object, extension *micromarkutiltypes.HtmlExtension) {
 //	const maybe = hasOwnProperty.call(all, hook) ? all[hook] : undefined
 //	const left = maybe || (all[hook] = {})
 //
-// all's values are objects these functions made, so maybe is one or undefined. For the key "__proto__" the assignment
-// makes the new object all's prototype and adds no key, so each extension's "__proto__" hook gets a new object, as in
-// the original.
+// in syntaxExtension. all's values are objects that function made, so maybe is one or undefined. For the key
+// "__proto__" the assignment makes the new object all's prototype and adds no key, so each extension's "__proto__"
+// hook gets a new object, as in the original. Put is the whole of both assignments of syntaxExtension (this one and
+// left[code] = []): the prototypes they install are the records and arrays that function makes itself, which hold
+// only data properties that can be written and leave Object.prototype's "__proto__" in reach, so that no later
+// assignment does anything else (unlike those of htmlExtension, which install the caller's values: see prototypes).
 func ownObject(all *Object, hook string) *Object {
 	if all.Has(hook) {
 		return all.Get(hook).(*Object)
@@ -178,7 +289,7 @@ func forIn(v any) []string {
 		}
 		return keys
 	}
-	if jsvalue.IsNullish(v) || primitive(v) {
+	if jsvalue.IsNullish(v) || keyless(v) {
 		return nil
 	}
 	panic(unsupported(v))
@@ -218,7 +329,7 @@ func add(v any) string {
 		panic(&TypeError{Message: "Cannot read properties of undefined (reading 'add')"})
 	case jsvalue.IsNull(v):
 		panic(&TypeError{Message: "Cannot read properties of null (reading 'add')"})
-	case jsvalue.IsArray(v) || primitive(v):
+	case jsvalue.IsArray(v) || keyless(v):
 		return ""
 	}
 	panic(unsupported(v))
@@ -232,17 +343,20 @@ func truthy(v any) bool {
 	return jsvalue.Truthy(v)
 }
 
-// primitive reports whether v is a boolean, a number, a string, a BigInt, a symbol or a function: values that have no
-// keys for for-in and no "add" property (a function has no own enumerable property in the model).
+// primitive reports whether v is a boolean, a number, a string, a BigInt or a symbol.
 func primitive(v any) bool {
 	switch v.(type) {
 	case bool, string, jsvalue.Symbol:
 		return true
 	}
-	if jsvalue.IsNumber(v) || jsvalue.TypeOf(v) == "bigint" {
-		return true
-	}
-	return reflect.ValueOf(v).Kind() == reflect.Func
+	return jsvalue.IsNumber(v) || jsvalue.TypeOf(v) == "bigint"
 }
+
+// isFunction reports whether v is a function: a Go func (a nil one is null, which the callers test first).
+func isFunction(v any) bool { return reflect.ValueOf(v).Kind() == reflect.Func }
+
+// keyless reports whether v is a primitive or a function: values that have no keys for for-in and no "add" property
+// (a function has no own enumerable property in the model).
+func keyless(v any) bool { return primitive(v) || isFunction(v) }
 
 func unsupported(v any) *Unsupported { return &Unsupported{Type: reflect.TypeOf(v).String()} }
