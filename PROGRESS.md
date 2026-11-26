@@ -70,10 +70,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark-util-decode-string (`pkgs/micromark-util-decode-string`) | 2.0.1 | MIT | ✅ match (reviewed) | 5,366 checks: the cases' strings and 3,000 random ones (3,072), `&name;` for every name of character-entities (2,125), a backslash before each ASCII character (128), 9 programs that change character-entities' table (25 calls; two of them add the empty name, and names with U+017F and U+212A, none of which the expression matches), and 8 that assign to micromark-util-symbol's tables (16 calls) |
 | micromark-util-sanitize-uri (`pkgs/micromark-util-sanitize-uri`) | 2.0.1 | MIT | ✅ match (reviewed) | 12,373 checks: `normalizeUri`, and `sanitizeUri` without a protocol and with one that answers true, then false (with the arguments it is called with), of the cases' strings and 3,000 random ones (3,091 × 4); `null` and `undefined`; 3 programs that assign to `codes` (6 calls) |
 | micromark-util-classify-character (`pkgs/micromark-util-classify-character`) | 2.0.1 | MIT | ✅ match (reviewed) | 1,310,754 checks: every integer from -131,072 to 0x11FFFF (1,310,720), 25 special values (null, NaN, ±Infinity, -0, fractions, numbers past 2^16, 2^32 and 2^53), and 3 programs that assign to `codes` and `constants` (9 calls) |
-| micromark-util-chunked (`pkgs/micromark-util-chunked`) | 2.0.1 | MIT | ✅ match | 36,478 checks: `splice` on every list of 0 to 5 items with 0 to 7 items, at 17 starts (±Infinity among them) and 8 removes, and with the list itself as its items; `push` and which array it returns; 9,999 to 25,000 items into lists of 0, 3 and 20,000; the same grid with chunk sizes 3, NaN, Infinity and 1 assigned to `constants.v8MaxSafeChunkSize`, as the development build answers (its 1,094 insertions that never return are listed, not run); 50/50 mutations caught (with the three packages below) |
-| micromark-util-resolve-all (`pkgs/micromark-util-resolve-all`) | 2.0.1 | MIT | ✅ match | 9 cases: resolvers shared by constructs and distinct ones, resolvers that change, copy, replace or drop the events, constructs without one, a null construct; every call recorded (which resolver, the array it was given, its length, the context) |
-| micromark-util-combine-extensions (`pkgs/micromark-util-combine-extensions`) | 2.0.1 | MIT | ✅ match | 21 cases (16 of `combineExtensions`, 5 of `combineHtmlExtensions`): add before and after, single constructs, arrays, falsy values, codes as values, the key order of codes, hooks and token types, `__proto__` keys, an extension combined twice, null and undefined elements; the result's keys in order and each value, or the TypeError |
-| micromark-util-subtokenize (`pkgs/micromark-util-subtokenize`) | 2.1.0 | MIT | ✅ match (`SpliceBuffer` only; `subtokenize` comes with micromark, whose tokenizer it needs) | 4,480 calls: 160 seeded programs of every method of `SpliceBuffer` on buffers of numbers, and the first 40 again with each chunk size, each call with its result and the buffer's two halves after it |
+| micromark-util-chunked (`pkgs/micromark-util-chunked`) | 2.0.1 | MIT | ✅ match (reviewed) | 36,474 checks: `splice` on every list of 0 to 5 items with 0 to 7 items, at 17 starts (±Infinity among them) and 8 removes, and with the list itself as its items; `push` and which array it returns; 9,999 to 25,000 items into lists of 0, 3 and 20,000; the same grid with chunk sizes 3, NaN, Infinity and 1 assigned to `constants.v8MaxSafeChunkSize`, as the development build answers (its 1,098 calls that never return, 1,094 insertions of a list into itself and 4 pushes of one onto itself, are listed, not run; `TestNeverReturns` runs five calls that never return, each in a child process that must not end by itself); 115/115 mutations caught (with the three packages below and `jsvalue.Array.Ref`) |
+| micromark-util-resolve-all (`pkgs/micromark-util-resolve-all`) | 2.0.1 | MIT | ✅ match (reviewed) | 9 cases: resolvers shared by constructs and distinct ones, resolvers that change, copy, replace or drop the events, constructs without one, a null construct; every call recorded (which resolver, the array it was given, its length, the context) |
+| micromark-util-combine-extensions (`pkgs/micromark-util-combine-extensions`) | 2.0.1 | MIT | ✅ match (reviewed) | 39 cases (16 of `combineExtensions`, 23 of `combineHtmlExtensions`): add before and after, single constructs, arrays, falsy values, codes as values (NaN among them), the key order of codes, hooks and token types, `__proto__` keys and what the prototypes they install do to the assignments after them, an extension combined twice, null and undefined elements; the result's keys in order and each value, or the TypeError |
+| micromark-util-subtokenize (`pkgs/micromark-util-subtokenize`) | 2.1.0 | MIT | ✅ match (reviewed; `SpliceBuffer` only; `subtokenize` comes with micromark, whose tokenizer it needs) | 4,480 calls: 160 seeded programs of every method of `SpliceBuffer` on buffers of numbers, and the first 40 again with each chunk size, each call with its result and the buffer's two halves after it |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -82,7 +82,8 @@ ansi-styles 5.2.0 and 6.2.3, supports-color 5.5.0 and 8.1.1, has-flag 3.0.0. Nor
 micromark-util versions in the ranking: micromark-util-types 1.1.0, micromark-util-symbol 1.1.0, micromark-util-character
 1.2.0, micromark-util-encode 1.1.0, micromark-util-html-tag-name 1.2.0, micromark-util-normalize-identifier 1.1.0,
 micromark-util-decode-numeric-character-reference 1.1.0, micromark-util-decode-string 1.1.0, micromark-util-sanitize-uri
-1.2.0, micromark-util-classify-character 1.1.0.
+1.2.0, micromark-util-classify-character 1.1.0, micromark-util-chunked 1.1.0, micromark-util-resolve-all 1.1.0,
+micromark-util-combine-extensions 1.1.0, micromark-util-subtokenize 1.1.0.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -1718,46 +1719,222 @@ micromark-util-types they need. They are ES modules only, loaded by name from a 
 - **micromark-util-subtokenize 2.1.0**'s `SpliceBuffer` is a generic type with the original's public `Left` and
   `Right`; `Shift` and `Pop` give `(item, ok)` where the original gives `T | undefined`; `UnshiftMany` reverses its
   argument in place, as the original's `items.reverse()` does. `subtokenize` itself needs micromark's tokenizer and
-  comes with it.
+  comes with it. Outside the buffer the port follows the original's code, not its descriptions, which promise the
+  clamping of `Array.prototype`'s methods: a negative index counts back from the cursor and not from the end
+  (`setCursor(-1)` moves one item over); a cursor set past the length by k moves k items of the right half;
+  `splice` with r items after the cursor and a count of r+1 to 2r-1 removes count-r of them; `slice(8)` of a buffer
+  of 7 with the cursor at 3 gives its last three items. Only the infinities reach the two ends. The Go doc comments
+  of `SetCursor`, `Slice` and `Splice` say so.
 - **micromark-util-resolve-all 2.0.1**: `ResolveAll` calls each construct's `ResolveAll` once per resolver, comparing
   resolvers with `js.Same` (the closure object), and panics with the original's TypeError for a nil construct.
 - **micromark-util-combine-extensions 2.0.1** translates `combineExtensions` and `combineHtmlExtensions` over the
   object model: for-in is an object's keys (an array's indices), the records it builds keep JavaScript's key order
-  (array indices ascending, then insertion order), and its assignments are the model's `Put`, so that an own
-  `"__proto__"` hook, code or token type adds no key, as the assignment in JavaScript changes the prototype instead.
-  An element's `add` is a `Construct`'s `Add` or an object's own `add`; a micromark `Code` is the number or null it is
-  (null and undefined elements throw the original's TypeError); a Go value outside the model where the original reads
-  keys or a property panics with `*Unsupported`.
+  (array indices ascending, then insertion order), and an assignment to an own `"__proto__"` hook, code or token type
+  adds no key, as in JavaScript it changes the prototype instead. In `combineExtensions` that is the whole of it (the
+  model's `Put`): the prototypes its assignments install are records and arrays of its own making, which change
+  nothing afterwards. In `combineHtmlExtensions` the prototype is the extension's own value, and the port follows
+  what it does to the assignments after it in the same call: after a function, the token types `name`, `length`,
+  `caller` and `arguments` throw the original's TypeError; after null, or an object with an own `"__proto__"`, a later
+  `"__proto__"` is an own key; and a `"__proto__"` hook, whose record becomes the prototype of the result, does the
+  same to the hooks after it. An element's `add` is a `Construct`'s `Add` or an object's own `add`; a micromark `Code`
+  is the number or null it is (null and undefined elements throw the original's TypeError); a Go value whose keys or
+  `add` the port does not read, where the original reads them, panics with `*Unsupported` (see the limits).
 
 Builds: chunked and subtokenize have a `development` export condition, which reads `constants.v8MaxSafeChunkSize`
 from micromark-util-symbol when it runs; the default builds have 10000 inlined. The ports read the Go table, as the
-development builds do (as the other micromark ports read micromark-util-symbol's tables). The size changes no result
-but for the aliased insertions above, and NaN, which makes chunked insertions and SpliceBuffer's pushes of that many
-items push nothing; the recording has the development build's answers with sizes 3, NaN, Infinity and 1 assigned.
+development builds do (as the other micromark ports read micromark-util-symbol's tables). A positive size changes no
+result but for the aliased insertions above. With NaN nothing is inserted or pushed as an array: chunked still
+removes, and SpliceBuffer loses the items its cursor moves. With a size of 0 or below an insertion or push of one
+item or more never returns, and one of none returns. The recording has the development build's answers with sizes 3,
+NaN, Infinity and 1 assigned.
 
 Verification: `parity/oracle_micromark_lists.cjs` runs itself under both conditions (child processes without
-`NODE_OPTIONS`, stopped after a minute), checks the versions and the files that loaded, fails unless both runs agree,
-and records the grids, programs and cases above (`parity/micromark-lists/`). With each chunk size assigned it checks
-that the default build answers as without, and records the development build's answers where they differ. Cases where
-the original never returns are listed as such by the oracle's predicate, which the Go test recomputes, and are not run.
-`internal/micromarkspec/lists.go` reads the recording and builds the cases' values (constructs, functions and objects
-shared by id) and describes results as the oracle does. Go API tests: Splice and Push on a `*Array` through `Ref`,
-indices near the ends of an int; resolver identity (one func on two constructs, two closures from one factory, a
-literal that captures nothing), a nil construct; Go slices as arrays of constructs, the `*Unsupported` values, null
-elements; SpliceBuffer copying its initial items. `tools/mutate_micromark_lists.cjs` applies 50 mutations, and all are
-caught; it also applies the four changes its header calls equivalent and requires that each survives.
+`NODE_OPTIONS`, stopped after a minute), checks the versions and the files that loaded (those of devlop and dequal
+too, which subtokenize's development build brings in), fails unless both runs agree, and records the grids, programs
+and cases above (`parity/micromark-lists/`). With each chunk size assigned it checks that the default build answers
+as without, and records the development build's answers where they differ. Calls that the original never returns
+from are listed as such by the oracle's predicate, which the Go test recomputes, and are run by neither; seven calls
+that never return are run by `TestNeverReturns` of chunked and of subtokenize, each in a child process that must
+still be running a quarter of a second later (`micromarkspec.NeverReturns`). `internal/micromarkspec/lists.go` reads
+the recording and builds the cases' values (constructs, functions and objects shared by id) and describes results as
+the oracle does. Go API tests: Splice and Push on a `*Array` through `Ref` (and `Ref` in jsvalue's own tests),
+indices near the ends of an int, a chunk size of 0 or below with nothing to insert; resolver identity (one func on
+two constructs, two closures from one factory, a literal that captures nothing, a method value), a nil construct; Go
+slices as arrays of constructs, the `*Unsupported` values, null elements, each kind of value as a `"__proto__"` token
+type; SpliceBuffer copying its initial items and returning new arrays. `tools/mutate_micromark_lists.cjs` applies 115
+mutations, and all are caught; it also applies the 19 changes its header calls equivalent and requires that each
+survives.
 
 ### Known limits
 - Indices are ints: the originals also take fractions and NaN (truncated, or read as 0), which an int cannot hold.
-- A Go slice that shares the list's storage without being the list (such as `(*list)[1:3]`) is not a JavaScript array
-  of its own: as the items of an insertion in chunks it reads the list as the deletion left it. Copy it first. An
-  argument of `SpliceBuffer` that is its own `Left` or `Right` is read as it was when the call began (the original's
-  chunked push of its own array never returns).
-- A Go func literal that captures nothing can be one func value however often it is evaluated, so two such resolvers
-  are one resolver here, where JavaScript makes a new function each time (an API test shows it).
-- The object model has no prototypes: combineExtensions' for-in does not see inherited enumerable keys, and a
-  `"__proto__"` hook, code or token type changes no prototype (the result's own keys are the original's).
-- A hook's value that is a non-empty string (for-in would list its characters), and Go values outside the model (a
-  struct, a Go map) where the original reads keys or `add`, panic with `*Unsupported`.
-- Non-returning cases are faithful: an aliased insertion in chunks that stays a chunk long, and a chunk size of 0 or
-  below, loop forever, as the originals do.
+  `math.MaxInt` and `math.MinInt` are the infinities and nothing else, and an int past 2^53 stands for the nearest
+  JavaScript number (`SpliceBuffer.Get` prints it so in its message).
+- chunked's `list` and `items` must not be nil pointers: a nil one is Go's nil dereference, where the original throws
+  a TypeError for null (`Push` of an empty list returns a nil `items` as it is, as the original returns null). A Go
+  slice that shares the list's storage without being the list (such as `(*list)[1:3]`) is not a JavaScript array of
+  its own: an insertion in chunks reads it after the removal and the earlier chunks have moved the list's items under
+  it. Copy it first (an insertion at once copies the items itself).
+- The items given to SpliceBuffer's `PushMany`, `UnshiftMany` and `Splice` must not be the buffer's own `Left` or
+  `Right`. The original reads that array as its move of the cursor leaves it (`pushMany(buffer.left)` on 1,2 | 3,4
+  gives 1,2,3,4,1,2,3,4, and a push in chunks of an array onto itself never returns); the port has a Go slice of the
+  storage as it was before the move (it gives 1,2,3,4,1,2), and `UnshiftMany` reverses it in place, items of the
+  buffer included.
+- Two Go func values are one resolver when they are one closure. A func literal that captures nothing can be one
+  value however often it is evaluated, where JavaScript makes a new function each time; and a method value (`x.M`) is
+  a new value each time it is evaluated, where JavaScript's `x.m` is one function (keep it in a variable to have one
+  resolver). An API test shows both. `ResolveAll` reads its list of constructs as it is when called (a Go slice): a
+  resolver that adds a construct to the caller's list is not seen, where the original reads the array's length again
+  before each construct and calls it too.
+- The object model has no prototypes. The for-in of combineExtensions and combineHtmlExtensions does not see
+  inherited enumerable keys. A result has the original's own keys but not the prototypes that `"__proto__"` keys
+  install in the original: a for-in over it later, as when a combined extension is combined again, lists its own keys
+  only, where the original also lists those of the prototypes (the codes of a `"__proto__"` hook's record come back
+  as hooks). Within a call of combineHtmlExtensions the prototypes are followed for an object, an array, a function, a
+  primitive and null. A Go func stands for an ordinary function (a class as a prototype also refuses the token type
+  `prototype`, and V8 names an async or a generator function in its message), and any other Go value as a prototype
+  panics with `*Unsupported`.
+- Where the original reads the keys or the `add` of a value, the port reads those of an object, an array, a `Code`,
+  a primitive or a func, and a `*Construct`'s `Add`. Any other Go value there panics with `*Unsupported`: a struct or
+  a Go map; the model's other objects (a Map, a Set, a Date or a RegExp, of which JavaScript's for-in lists nothing,
+  and a typed array, of which it lists the indices); a `*Construct` as a hook's value and a non-empty string as one
+  (for-in lists the construct's properties and the string's characters).
+- Calls that never return are faithful: an insertion of a list into itself in chunks while it keeps a chunk's worth,
+  a push of a list onto itself in chunks, and an insertion or push of one item or more with a chunk size of 0 or
+  below go on for ever, as the originals do.
+
+### Review notes
+- Pre-push review (Fable 5.2, 2026-11-26), against a fresh extraction of the eight tarballs (the four, and
+  micromark-util-symbol, micromark-util-types, devlop and dequal), each into its own empty directory; their SHA-512 are
+  the npm registry's integrity values, and the five LICENSE files are the tarballs' byte for byte. Read line by line
+  against the Go: chunked's `dev/index.js` and `index.js` (they differ in the inlined 10000 and the layout only),
+  subtokenize's `dev/lib/splice-buffer.js` and `lib/splice-buffer.js` (the same), resolve-all's and
+  combine-extensions' `index.js`, the `exports` maps, and the declarations of `index.d.ts` that `tokenizer.go`
+  translates: each clamp of `start` and `remove`, what `Array.prototype.splice` and `slice` make of a number
+  (truncated, counted from the end when negative, clamped), each comparison with a length, `deleteCount || 0`,
+  `if (items)`, `initial ? [...initial] : []`, the order of `setCursor`'s tests, `called.includes`, for-in with
+  `hasOwnProperty.call`, `maybe || (all[hook] = {})`, `list[index].add === 'after'`. Before any change the oracle,
+  re-run with Node v25.9.0 on that extraction, reproduced `expected.json` byte for byte (also with `NODE_OPTIONS`,
+  `FORCE_COLOR`, `NODE_ENV` and `TZ` set, from another directory), and all 50 mutations were caught with the 4
+  equivalent changes surviving; after the last change it reproduces the recording again, and 115 mutations are
+  caught with 19 surviving.
+- Checked outside the recording, against the originals in Node under both export conditions (they agree wherever
+  no chunk size is assigned; with one assigned, the ports are compared with the development build):
+  - chunked: 619,200 enumerated calls (every list of 0 to 7 items with 0 to 7 items or with itself, at 33 starts and
+    13 removes, ±2^31, 2^53, 2^62 and the infinities among them, under 20 chunk sizes: integers, fractions, NaN, the
+    infinities, 0 and negative ones) and 1,205 of 9,999 to 30,001 items into lists of up to 25,000, with no
+    difference. Node ran each call with a guard that tells the calls that never return (121,072 of them), which the
+    Go side does not run; 210 of them, from each of the 15 chunk sizes that have any, were run in child processes:
+    with a positive size the list grew past 20,000 items each time, with a size of 0 or below the call went on
+    without growing, and none came back;
+  - the oracle's predicate for those calls, against guarded runs of the original: 59,136 insertions of a list into
+    itself and pushes onto itself (lists of 0 to 13 items, chunk sizes 1 to 10) with no disagreement, 4,223 of them
+    on the boundary that keep exactly a chunk and never return, and 3,231 that keep one item fewer and return;
+  - SpliceBuffer: 18,000 seeded programs (432,000 calls of every method, with indices around the buffer and the
+    cursor, far outside both, from ±2^31 to 2^63-1024 and the infinities; 31,615 RangeErrors) under 9 chunk sizes,
+    with no difference;
+  - resolveAll: 40,000 seeded lists of constructs (shared resolvers, constructs without one, null constructs) with
+    seven resolver behaviours (the array changed, a copy, a new array, an empty one, undefined, the first events
+    again, the context's own array), with every call's arguments and the arrays afterwards (62,555 calls, 5,844
+    TypeErrors), with no difference;
+  - combineExtensions and combineHtmlExtensions: 120,004 seeded lists of extensions (hooks, codes and token types
+    from pools with `__proto__`, `constructor`, `length`, `name` and numeric-looking keys, in every order; constructs
+    with every `add`, objects with an `add` of any kind, arrays, arrays and extensions shared between positions,
+    falsy and odd values, null and undefined elements; and four lists of up to 25,000 constructs), and 968,170 lists
+    of HTML extensions built around `__proto__` keys (every pair of 1,070 small extensions whose first has one, and
+    400,000 random lists of three to seven). One difference, below;
+  - the facts this section and the doc comments state about the originals, probed in Node: what a chunk size of 0
+    or below, NaN and Infinity do; the TypeErrors for null arguments; what SpliceBuffer does with indices outside the
+    buffer, with its own arrays as arguments and with NaN as the size; that a resolver that adds a construct has it
+    called; what for-in lists of a string, a function, a Map, a typed array and a construct; the key order of codes
+    (array indices up to 2^32-2 first); and what each kind of value does as a prototype;
+  - how micromark uses the four (text search of the 55 micromark and mdast-util-from-markdown tarballs of the Postiz
+    tree, nothing run): `events[content][1] = heading` in setext-underline (an event's token replaced in place),
+    `resolveAllConstructs.includes(construct)` in micromark's tokenizer (constructs by identity), `chunks =
+    push(chunks, slice)` and `nextEvents = push(nextEvents, resolveAll(...))` (what `push` returns is the list or the
+    items themselves, and is pushed to again), `splice(eventsArray, 0, Number.POSITIVE_INFINITY, ...)` in subtokenize;
+    no call site gives a list as its own items, and nothing but subtokenize uses SpliceBuffer.
+- One difference in behaviour was found, and fixed in the port (01e52da). combineHtmlExtensions sets handlers by
+  assignment, so a token type `__proto__` that is an own key of an extension changes the prototype of the combined
+  record to its value, and the assignments after it go through that prototype. The port made the assignment do
+  nothing and went on as before. On values the batch's own cases build it differed: after a function, the token types
+  `name` and `length` (read-only properties of the function) and `caller` and `arguments` (Function.prototype's
+  throwing accessors) throw a TypeError in the original and were set here; after null (which ends the prototype
+  chain before Object.prototype's `__proto__` accessor) and after an object with an own `__proto__`, a later
+  `__proto__` is an own key in the original and was dropped here; and a `__proto__` hook does the same one level up,
+  its record being the prototype of the result. 2,860 of the 120,004 random lists differed (all of them HTML ones,
+  2,842 where the original throws) and 164,133 of the 968,170 built around `__proto__`. CombineHtmlExtensions now
+  keeps, for the call, the prototype of each object it made, and assigns as JavaScript does along that chain; 18
+  cases record it (13 fail on the code before), and both runs agree on every case. combineExtensions needed no
+  change: the prototypes its own assignments install are the records and arrays it makes itself (the 80,000 random
+  lists of syntax extensions agreed before and after).
+- Found and fixed in the tests and the tools:
+  - Two of the four changes that the mutation check called equivalent ("cannot be told from the original by any
+    input") are not: chunked's slice without the clamp of its end to its start, and the negative branch of its
+    index. With a positive chunk size nothing tells them apart; with a size of -1 and two items to insert, Splice
+    goes on for ever, as the original does, and each change panics instead. They are mutations now.
+  - The calls that never return were told by a predicate and run by nothing on the Go side. `TestNeverReturns` of
+    chunked and of subtokenize runs seven of them in child processes (`micromarkspec.NeverReturns`), which is what
+    catches the two changes above; and chunked's parity test runs its grid with a deadline, so that a port that goes
+    on for ever where the original returns fails in ten seconds (the first of the batch's mutations was still
+    running after five minutes, to be caught by go test's own timeout).
+  - Changes to the ports that passed every test: SpliceBuffer's `Slice` returning a view of `Left` (before the
+    cursor, and as the start of a slice across it) and `Splice` a view of `Right`, which only go wrong when the
+    buffer changes afterwards; one more round of the loop over the chunks in both packages, which only shows with a
+    chunk size of 0 or below and nothing to insert (the original returns); a NaN code counted as true; and
+    `jsvalue.Array.Ref` returning a pointer to a copy, which jsvalue's own tests did not notice (those of chunked
+    and combine-extensions did). API tests and one recorded case close them.
+  - The mutation check gained 65 mutations (50 to 115: the changes above, 17 of the assignments of
+    combineHtmlExtensions along the prototypes, and others that the tests caught and the tool did not try) and 17
+    equivalent changes (4, less the 2 above, to 19), each applied, and each also run against the whole differential
+    run: the mapping of `math.MaxInt` and `math.MinInt` to the infinities in chunked (2^63 is clamped as Infinity
+    is; in SpliceBuffer, whose `Get` prints the index, the same change is caught), the original's
+    `remove > 0 ? remove : 0`, `Trunc` wherever the number is an int, the copies of the items and of each chunk in
+    chunked, three of `Slice`'s branch bounds, and the tests of a hook's value for truth before a for-in.
+  - The oracle checked five of the seven packages it names: devlop and dequal, which subtokenize's development
+    build brings in, are resolved and checked too. The comment of its predicate named a function that does not exist
+    and did not say that it holds for positive sizes only (with a size of 0 or below it is wrong for an insertion
+    that leaves the list empty, which returns; the cases assign no such size).
+- Found and fixed in the docs:
+  - The 36,478 checks of chunked counted 4 pushes of a list onto itself that never return and are not run: 36,474
+    are run, and 1,098 calls are listed and not run (the 1,094 that were named, and those 4).
+  - "A chunk size of 0 or below never returns" (this section, the limits and two package comments): it returns when
+    there is nothing to insert or push, in the original as in the port.
+  - SpliceBuffer's doc comments described `Splice` as removing "fewer at the end of the buffer" and `SetCursor` as
+    moving the cursor to n, and the section said nothing of what happens outside the buffer, where the original's
+    code and its own descriptions part (above).
+  - The limit about SpliceBuffer's own arrays as arguments gave the original's side as "its chunked push of its own
+    array never returns", which is the case of 10,000 items or more; below that the original returns another buffer
+    than the port's (`pushMany(buffer.left)`). The limit about Go slices that share the list's storage named the
+    removal only (a chunk inserted in place moves the items too); nil pointers were not mentioned.
+  - "A Go value outside the model panics with `*Unsupported`": so do values of the model (a Map, a Date, a typed
+    array) and a `*Construct` as a hook's value, and the error's text said of them that they are not values of the
+    model. The limits list what is read, and the text is "cannot read the keys or the properties of a Go value of
+    type T".
+  - "The result's own keys are the original's" was not so for combineHtmlExtensions (above), and is now; that a
+    result combined again differs when the first combination installed prototypes was not said.
+  - `NormalizedExtension` was described as `index.d.ts`'s type "whose every record value is an array", which is
+    what combine-extensions makes and not what the declaration says; a method value as a resolver, and a resolver
+    that adds a construct to the list, were limits not stated; the note under the ledger did not name the 1.x
+    versions of the four packages, which are in the ranking; ROADMAP's status line kept the date of the day before.
+- The design decisions were judged:
+  - `*[]T` for the arrays the originals share or change, and `Ref` for an array of the model: kept. micromark's own
+    calls need it (what `push` returns is pushed to again), aliasing is reproduced down to the calls that never
+    return, and the differential runs agree. A nil pointer and a slice that shares the list's storage are the
+    price, and are limits.
+  - `Event`, `Token`, `TokenizeContext` and `Construct` by pointer and resolvers by closure identity: kept, on
+    micromark's own uses (above). `ResolveAll` takes a Go slice of constructs: micromark gives it a local array and
+    the `insideSpan.null` array of a combined extension, whose elements a caller converts.
+  - combineExtensions over the object model: kept for combineExtensions; changed for combineHtmlExtensions, whose
+    assignments now follow the prototypes they install (above). `*Unsupported` for the values that are not read:
+    kept, with what it covers stated.
+  - `SpliceBuffer[T]` with public `Left` and `Right`, `(item, ok)` and an `UnshiftMany` that reverses in place:
+    kept. The items stay Go slices (`[]T`), which is why the buffer's own halves cannot be given as items (a limit;
+    subtokenize never does).
+  - The chunk size read from the table when the port runs, with and without the tag: kept, as in the other
+    micromark ports; both builds' answers are recorded.
+  - Calls that never return told by a predicate and not run: kept for the recording (neither side can record
+    them), with the predicate checked against the original on the boundary and a sample now run in child processes.
+- Judged unavoidable: the limits above. `gofmt`, `go vet` and the whole suite pass with and without the
+  `npmgo_development` tag; the four packages, micromark-util-types, `internal/jsvalue` and `internal/micromarkspec`
+  also pass under `-race` and as 32-bit binaries, and the differential runs agree as 32-bit binaries too, on the
+  cases whose indices an int32 holds (244,119 of chunked's calls and 284,376 of SpliceBuffer's, and all the others).
