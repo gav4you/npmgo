@@ -17,7 +17,11 @@
 //   - decode-numeric-character-reference: fromCodePoint without its integer test. parseInt gives integers, NaN and
 //     infinities only;
 //   - decode-string: the escape test `m[2] >= 0` as `m[2] > 0`. The escaped character follows the backslash, so its
-//     group never starts at 0.
+//     group never starts at 0;
+//   - sanitize-uri: ~ left out of the characters kept. encodeURIComponent does not encode ~ (nor ! and _, also
+//     kept), so replacing it with its encoding changes nothing;
+//   - sanitize-uri: one unit skipped after a % that is kept, not two. Both are ASCII letters or digits, which
+//     normalizeUri never encodes, so reading the second again changes nothing.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -49,7 +53,7 @@ const M = [
   ['html-tag-name: textarea left out', H, '"style", "textarea"}', '"style"}'],
   ['html-tag-name: h1 and h2 swapped', H, '\t"h1",\n\t"h2",\n', '\t"h2",\n\t"h1",\n'],
 
-  ['normalize-identifier: a literal space, not values.space', N, 'value = collapse(value, symbol.Values.Space)', 'value = collapse(value, " ")'],
+  ['normalize-identifier: a literal space, not values.space', N, 'value = collapse(value, symbol.Values.Space)', 'value = collapse(value, " "+symbol.Values.Space[:0])'],
   ['normalize-identifier: \\r not collapsed', N, "c == '\\t' || c == '\\n' || c == '\\r' || c == ' '", "c == '\\t' || c == '\\n' || c == ' '"],
   ['normalize-identifier: the end not trimmed', N, "\tif end > start && value[end-1] == ' ' {", '\tif false {'],
   ['normalize-identifier: the start not trimmed', N, '\t\tstart = 1\n', '\t\tstart = 0\n'],
@@ -83,7 +87,7 @@ const M = [
   ['decode-string: no X', S, '[xX]', '[x]'],
   ['decode-string: no lowercase hexadecimal digits', S, '[0-9A-Fa-f]', '[0-9A-F]'],
   ['decode-string: no uppercase in names', S, '[0-9A-Za-z]', '[0-9a-z]'],
-  ['decode-string: no escapes of {|}~', S, '{-~])', '])'],
+  ['decode-string: no escapes of {|}~', S, '{-~])|&(#(?:[0-9]', '])|&(#(?:[0-9]'],
   ['decode-string: the backslash kept', S, 'return value[m[2]:m[3]]', 'return value[m[0]:m[3]]'],
   ['decode-string: an empty entity decoded', S, 'ok && characters != ""', 'ok'],
   ['decode-string: X not hexadecimal', S, 'hex := head == symbol.Codes.LowercaseX || head == symbol.Codes.UppercaseX', 'hex := head == symbol.Codes.LowercaseX'],
@@ -94,11 +98,9 @@ const M = [
   ['decode-string: charCodeAt past the end is 0', S, 'return micromarkutiltypes.Num(math.NaN())', 'return micromarkutiltypes.Num(math.Abs(0))'],
   ['decode-string: escapes not decoded', S, 'if m[2] >= 0 {', 'if m[2] >= 0 && false {'],
 
-  ['sanitize-uri: ~ encoded', U, "'a' <= u && u <= 'z', u == '~':", "'a' <= u && u <= 'z':"],
   ['sanitize-uri: ; encoded', U, "'&' <= u && u <= ';'", "'&' <= u && u <= ':'"],
   ['sanitize-uri: ? encoded', U, "'?' <= u && u <= 'Z'", "'@' <= u && u <= 'Z'"],
   ['sanitize-uri: one character after % checked', U, 'micromarkutilcharacter.AsciiAlphanumeric(unitAt(units, index+2)) {', 'micromarkutilcharacter.AsciiAlphanumeric(unitAt(units, index+1)) {'],
-  ['sanitize-uri: one character after % kept', U, '\t\t\tskip = 2', '\t\t\tskip = 1'],
   ['sanitize-uri: the low surrogate read again', U, '\t\t\t\tskip = 1', '\t\t\t\tskip = 0'],
   ['sanitize-uri: the skipped units kept twice', U, 'start = index + skip + 1', 'start = index + 1'],
   ['sanitize-uri: U+DC00 not a low surrogate', U, 'next > 56_319 && next < 57_344', 'next > 56_320 && next < 57_344'],
@@ -108,8 +110,8 @@ const M = [
   ['sanitize-uri: not encoded', U, 'encodeURIComponent(replace))', 'replace)'],
   ['sanitize-uri: a colon at 0 is no protocol', U, 'colon < 0 ||', 'colon <= 0 ||'],
   ['sanitize-uri: a slash at 0 does not count', U, '(slash > -1 && colon > slash) ||', '(slash > 0 && colon > slash) ||'],
-  ['sanitize-uri: ? before the colon ignored', U, '(questionMark > -1 && colon > questionMark) ||', ''],
-  ['sanitize-uri: # before the colon ignored', U, '(numberSign > -1 && colon > numberSign) ||', ''],
+  ['sanitize-uri: ? before the colon ignored', U, '(questionMark > -1 && colon > questionMark) ||', '(questionMark > -1 && colon > questionMark && false) ||'],
+  ['sanitize-uri: # before the colon ignored', U, '(numberSign > -1 && colon > numberSign) ||', '(numberSign > -1 && colon > numberSign && false) ||'],
   ['sanitize-uri: the protocol tests the whole value', U, 'protocol(value[:colon])', 'protocol(value)'],
   ['sanitize-uri: encoded before normalized', U, 'micromarkutilencode.Encode(NormalizeUri(url))', 'NormalizeUri(micromarkutilencode.Encode(url))'],
   ['sanitize-uri: a rejected protocol kept', U, '\treturn ""\n}', '\treturn value\n}'],
@@ -128,6 +130,8 @@ const EQUIVALENT = [
   ['sanitize-uri: a lone surrogate gives U+FFFD', U, 'replace = symbol.Values.ReplacementCharacter', 'replace = "\\uFFFD"'],
   ['decode-numeric: fromCodePoint without the integer test', D, ' || code != math.Trunc(code) {', ' || math.Trunc(code) != math.Trunc(code) {'],
   ['decode-string: an escape group never at 0', S, 'if m[2] >= 0 {', 'if m[2] > 0 {'],
+  ['sanitize-uri: ~ encoded', U, "'a' <= u && u <= 'z', u == '~':", "'a' <= u && u <= 'z':"],
+  ['sanitize-uri: one character after % kept', U, '\t\t\tskip = 2', '\t\t\tskip = 1'],
 ];
 
 const only = process.argv[2] && new RegExp(process.argv[2]);

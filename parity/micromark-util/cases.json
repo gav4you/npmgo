@@ -78,6 +78,7 @@
     {"set": {"codes": {"ht": null}}, "calls": [["decodeNumericCharacterReference", "1", 10], ["decodeNumericCharacterReference", "-0", 10]]},
     {"set": {"codes": {"ht": {"$": "num", "v": "NaN"}, "vt": null}}, "calls": [["decodeNumericCharacterReference", "1", 10], ["decodeNumericCharacterReference", "11", 10]]},
     {"set": {"codes": {"ht": -5}}, "calls": [["decodeNumericCharacterReference", "-1", 10], ["decodeNumericCharacterReference", "0", 10]]},
+    {"set": {"values": {"replacementCharacter": "?"}}, "calls": [["decodeNumericCharacterReference", "55295", 10], ["decodeNumericCharacterReference", "55296", 10], ["decodeNumericCharacterReference", "57343", 10], ["decodeNumericCharacterReference", "57344", 10], ["decodeNumericCharacterReference", "FDCF", 16], ["decodeNumericCharacterReference", "FDD0", 16], ["decodeNumericCharacterReference", "110000", 16]]},
     {"set": {"values": {"replacementCharacter": "?"}}, "calls": [["decodeNumericCharacterReference", "0", 10], ["decodeString", "&#0;&#xD800;&#xDFFF;&#55295;&#57344;"]]},
     {"set": {"values": {"space": "_"}}, "calls": [["normalizeIdentifier", "a b"], ["normalizeIdentifier", " a\tb "]]},
     {"set": {"values": {"space": "  "}}, "calls": [["normalizeIdentifier", "\ta\nb\r"], ["normalizeIdentifier", " "]]},

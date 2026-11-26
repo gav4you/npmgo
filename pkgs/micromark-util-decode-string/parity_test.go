@@ -111,7 +111,7 @@ func TestParity(t *testing.T) {
 			return micromarkspec.Call(func() any { return decodenumeric.DecodeNumericCharacterReference(value, base) })
 		},
 	})
-	if ran != 15 {
-		t.Errorf("ran %d programs, want 15", ran)
+	if ran != 16 {
+		t.Errorf("ran %d programs, want 16", ran)
 	}
 }
