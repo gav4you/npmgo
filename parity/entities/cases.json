@@ -1,0 +1,23 @@
+{
+  "comment": "Strings decoded besides every name of characterEntities, and a program that changes the object, decodes, and puts it back. Each step of the program is set (characterEntities[name] = value), define (Object.defineProperty with a plain data property, which makes __proto__ an own property) or delete.",
+  "extra": [
+    "", "constructor", "toString", "__proto__", "hasOwnProperty", "valueOf", "isPrototypeOf", "propertyIsEnumerable",
+    "toLocaleString", "__defineGetter__", "__lookupSetter__",
+    "amp;", "&amp", "&amp;", "Amp", "aMP", "AMp", "am", "ampx", " amp", "amp ", "AMP;",
+    "#123", "#x123", "#X41", "#", "#38", "notin", "not", "notit", "noti", "semi", "Tab", "NewLine",
+    "emsp", "emsp13", "emsp1", "sup", "sup1", "sup4", "x", "é", "eacute", "Eacute", "EACUTE", "😀", "amp\u0000", "amp\n",
+    "ＡＭＰ", "ampampampampampampampampampampampampampampampampampampampampampamp", "0", "1", "length", "name"
+  ],
+  "program": {
+    "steps": [
+      {"op": "set", "name": "foo", "value": "bar"},
+      {"op": "set", "name": "amp", "value": "AND"},
+      {"op": "delete", "name": "lt"},
+      {"op": "define", "name": "constructor", "value": "C"},
+      {"op": "define", "name": "__proto__", "value": "P"},
+      {"op": "set", "name": "", "value": "empty"},
+      {"op": "set", "name": "😀", "value": "smile"}
+    ],
+    "decode": ["foo", "amp", "AMP", "lt", "gt", "constructor", "__proto__", "toString", "", "😀", "bar"]
+  }
+}
