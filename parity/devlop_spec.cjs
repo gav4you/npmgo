@@ -53,6 +53,11 @@ function builder() {
         for (let i = 0; i < spec.depth; i++) v = [v];
         return v;
       }
+      case 'cyc': {
+        const o = {};
+        o.self = o;
+        return o;
+      }
       case 'date': return new Date(build(spec.ms));
       case 're': {
         const r = new RegExp(spec.src, spec.flags);

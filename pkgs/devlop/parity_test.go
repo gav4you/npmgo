@@ -137,6 +137,8 @@ func observe(f func(), msg []any, args []any) (o outcome) {
 				Generated: &generated, Operator: e.Operator, Actual: which(e.Actual), Expected: which(e.Expected)}
 		case *jsvalue.TypeError:
 			o = outcome{Threw: "TypeError", Name: "TypeError", Message: e.Message, Keys: []string{}}
+		case *jsvalue.RangeError: // dequal's, for a cyclic value: it passes through Equal
+			o = outcome{Threw: "RangeError", Name: "RangeError", Message: e.Message, Keys: []string{}}
 		default:
 			o = outcome{Threw: fmt.Sprintf("Go panic %T: %v", r, r)}
 		}

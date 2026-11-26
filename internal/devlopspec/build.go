@@ -158,6 +158,10 @@ func (b *Builder) Build(raw json.RawMessage) any {
 			v = jsvalue.NewArray(v)
 		}
 		return v
+	case "cyc":
+		o := &jsvalue.Object{}
+		o.Set("self", o)
+		return o
 	case "date":
 		return jsvalue.NewDate(jsvalue.Float(b.Build(s.Ms)))
 	case "re":
