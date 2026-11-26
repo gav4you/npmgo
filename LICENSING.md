@@ -47,6 +47,14 @@ for the whole repository:
   `tools/gen_entities.cjs` and carries the same notice. The JavaScript value types added to `internal/jsvalue` for
   dequal (`builtins.go`) and `pkgs/dequal/internal/jsops`, the JavaScript operations dequal performs on them, are
   written for this project (the last item below).
+- `pkgs/micromark-util-encode`, `pkgs/micromark-util-html-tag-name`, `pkgs/micromark-util-normalize-identifier`,
+  `pkgs/micromark-util-decode-numeric-character-reference`, `pkgs/micromark-util-decode-string`,
+  `pkgs/micromark-util-sanitize-uri` and `pkgs/micromark-util-classify-character` translate micromark-util-encode 2.0.1,
+  micromark-util-html-tag-name 2.0.1, micromark-util-normalize-identifier 2.0.1,
+  micromark-util-decode-numeric-character-reference 2.0.2, micromark-util-decode-string 2.0.1,
+  micromark-util-sanitize-uri 2.0.1 and micromark-util-classify-character 2.0.1, which are under the MIT licence
+  (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every translated Go file carries the
+  copyright line and names the original files it translates.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -64,7 +72,7 @@ for the whole repository:
   the top of that file.
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
-  `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `pkgs/dequal/internal/jsops/`, docs) are
+  `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `pkgs/dequal/internal/jsops/`, docs) are
   released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors

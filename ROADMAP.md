@@ -12,7 +12,9 @@ React 19's server renderer — `react` plus `react-dom/server` — `chalk` 4 wit
 10.28.4 with all its entry points is ported and verified; `micromark-util-symbol` 2.0.1 and
 `micromark-util-character` 2.1.1, with `micromark-util-types` 2.0.2's `Code`, are ported and verified; `dequal` 2.0.3 (both
 entry points), `devlop` 1.1.0 (both builds), `character-entities` 2.0.2 and `decode-named-character-reference` 1.3.0 are
-ported and verified; see `PROGRESS.md`).
+ported and verified; the micromark-util 2.x string packages (`encode`, `html-tag-name`, `normalize-identifier`,
+`decode-numeric-character-reference`, `decode-string`, `sanitize-uri`, `classify-character`) are ported and verified;
+see `PROGRESS.md`).
 
 ---
 
@@ -64,8 +66,10 @@ development build, for every port at once, as the condition does for every packa
 default build has it compiled out (`if devlop.Development { devlop.Ok(...) }`). The tag carries the module's name so
 that it switches nothing in other Go modules (`development` is a common tag). Plain `go test ./...` checks both builds
 against their recordings; the verification before a push also runs `go vet -tags npmgo_development ./...` and
-`go test -tags npmgo_development ./...`, which check the tagged build. First used by `devlop` (2026-11-25);
-micromark-util-character, ported before, answers as its development build does, with no tag.
+`go test -tags npmgo_development ./...`, which check the tagged build. First used by `devlop` (2026-11-25). The
+micromark ports read micromark-util-symbol's tables when they run, as the development builds do, with and without
+the tag: the builds differ there only for a program that assigns to those tables, which micromark never does (the
+default builds have the values inlined; the parity tests record both builds' answers).
 
 ### Licence gate (required before anything goes public)
 | Licence | Action |

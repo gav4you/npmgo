@@ -63,6 +63,13 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | devlop (`pkgs/devlop`) | 1.1.0 | MIT | ✅ match (reviewed) | both builds, chosen by the build tag `npmgo_development` as by Node's `development` export condition: 1,033 assertions each (`ok` on 26 values with 35 messages, `equal` on 14 pairs with 8, `unreachable` with 11) and 9 `deprecate` programs (59 checks each: whether each wrapper is the function, what each call returns or throws, and what standard error shows, stack frames collapsed) |
 | character-entities (`pkgs/character-entities`) | 2.0.2 | MIT | ✅ match (reviewed) | 4,250 checks: the 2,125 names in key order, with their characters |
 | decode-named-character-reference (`pkgs/decode-named-character-reference`) | 1.3.0 | MIT | ✅ match (reviewed; the Node build; the browser build is not ported) | 2,190 checks: every name, 54 other strings (Object.prototype's members, case and semicolon variants, numeric references, ""), and 11 decodes after a program that changes `characterEntities` |
+| micromark-util-encode (`pkgs/micromark-util-encode`) | 2.0.1 | MIT | ✅ match | 3,014 checks: the cases' strings and 3,000 seeded pseudo-random ones; 74/74 mutations caught (with the six packages below) |
+| micromark-util-html-tag-name (`pkgs/micromark-util-html-tag-name`) | 2.0.1 | MIT | ✅ match | 66 checks: the 62 block names and the 4 raw names, in order |
+| micromark-util-normalize-identifier (`pkgs/micromark-util-normalize-identifier`) | 2.0.1 | MIT | ✅ match | 1,115,147 checks: every code point but the surrogates (1,112,064), the cases' strings and 3,000 random ones (3,079), and 2 programs that assign to micromark-util-symbol's `values` (4 calls, recorded under both export conditions) |
+| micromark-util-decode-numeric-character-reference (`pkgs/micromark-util-decode-numeric-character-reference`) | 2.0.2 | MIT | ✅ match | 2,228,376 checks: every integer from 0 to 0x10FFFF + 16 written in base 10 and in base 16 (2,228,256), 98 values and bases (white space, signs, prefixes, every conversion of the radix, the NaN that reaches `String.fromCodePoint`), and 8 programs that assign to `codes` and `values` (22 calls) |
+| micromark-util-decode-string (`pkgs/micromark-util-decode-string`) | 2.0.1 | MIT | ✅ match | 5,357 checks: the cases' strings and 3,000 random ones (3,072), `&name;` for every name of character-entities (2,125), a backslash before each ASCII character (128), 7 programs that change character-entities' table (16 calls), and 8 that assign to micromark-util-symbol's tables (16 calls) |
+| micromark-util-sanitize-uri (`pkgs/micromark-util-sanitize-uri`) | 2.0.1 | MIT | ✅ match | 12,365 checks: `normalizeUri`, and `sanitizeUri` without a protocol and with one that answers true, then false (with the arguments it is called with), of the cases' strings and 3,000 random ones (3,089 × 4); `null` and `undefined`; 3 programs that assign to `codes` (6 calls) |
+| micromark-util-classify-character (`pkgs/micromark-util-classify-character`) | 2.0.1 | MIT | ✅ match | 1,310,754 checks: every integer from -131,072 to 0x11FFFF (1,310,720), 25 special values (null, NaN, ±Infinity, -0, fractions, numbers past 2^16, 2^32 and 2^53), and 3 programs that assign to `codes` and `constants` (9 calls) |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -1475,3 +1482,87 @@ machine can tell apart.
 - Judged unavoidable: the limits above. `gofmt`, `go vet` and the whole suite pass with and without the
   `npmgo_development` tag; the batch's packages also pass under `-race`, with the classic encoding/json
   (`GOEXPERIMENT=nojsonv2`) and as 32-bit binaries.
+
+## micromark-util strings (`pkgs/micromark-util-encode`, `-html-tag-name`, `-normalize-identifier`, `-decode-numeric-character-reference`, `-decode-string`, `-sanitize-uri`, `-classify-character`)
+Seven micromark-util 2.x packages that take and give strings and character codes, for micromark-core-commonmark and
+micromark: none of them needs the types of micromark's tokenizer (events, tokens, constructs). They are ES modules only;
+the oracle loads them by name from a node_modules layout, so their `exports` maps apply as they would in an
+application, and checks the versions and the files that loaded.
+
+- **micromark-util-encode 2.0.1**: `Encode` is `value.replace(/["&<>]/g, …)`. The four characters are ASCII, which no
+  byte of a multi-byte UTF-8 sequence is, so the port reads bytes, and keeps a byte that is not valid UTF-8.
+- **micromark-util-html-tag-name 2.0.1**: `HtmlBlockNames` and `HtmlRawNames` are slices, which a program can change as
+  it can change the JavaScript arrays (micromark only reads them).
+- **micromark-util-normalize-identifier 2.0.1**: `NormalizeIdentifier` collapses each run of `[\t\n\r ]` into
+  `values.space`, removes a space at each end (the original's `/^ | $/g`, whose two matches never overlap), and maps
+  the case with `jsvalue.ToLowerCase` and `jsvalue.ToUpperCase`, JavaScript's full mappings as Node's ICU computes them
+  (ß becomes SS, İ becomes I and U+0307). Every code point is checked. The final-sigma limit of `jsvalue.ToLowerCase`
+  does not reach the result: σ and ς both uppercase to Σ.
+- **micromark-util-decode-numeric-character-reference 2.0.2**: `DecodeNumericCharacterReference(value string, base
+  float64) string` reads value with `jsnum.ParseIntRadix`, the radix converted as parseInt converts it (ToInt32, 0
+  meaning 10), and replaces as the original does (C0 and C1 controls but tab, line feed, form feed and carriage return;
+  surrogates; noncharacters; negative numbers and numbers above U+10FFFF). NaN, which parseInt gives for a value with no
+  digit of base, passes every test and reaches `String.fromCodePoint`, which throws `RangeError: Invalid code point
+  NaN`: the port panics with that `*RangeError`, which the package names (`RangeError`, an alias of jsvalue's).
+- **micromark-util-decode-string 2.0.1**: `DecodeString` runs the original's expression in Go's syntax, with the
+  letters written in both cases in place of the `i` flag: JavaScript's `i` without `u` matches ASCII letters only,
+  where Go's `(?i)` also folds U+017F with s and U+212A with k. Every atom is ASCII, so the UTF-8 bytes match where the
+  UTF-16 units do, and Go's leftmost-first matching picks the alternative JavaScript's backtracking picks. A named
+  reference falls back to its text when decode-named-character-reference has no such name or maps it to "" (the
+  original's `||`); what the numeric decoding panics with passes through (`RangeError` is named here too).
+- **micromark-util-sanitize-uri 2.0.1**: `NormalizeUri` walks the UTF-16 code units of the value as the original does
+  (a character above U+FFFF is a surrogate pair, encoded together) and maps the units back to the Go string's bytes; a
+  `%` followed by two ASCII letters or digits (not only hexadecimal ones) is kept. `SanitizeUri(url string, protocol
+  func(string) bool)`: url `""` stands for the original's `null` and `undefined` (it reads `url || ""`), and protocol
+  for its `RegExp`, of which it calls `test`: the func is called at most once, with the text before the first colon,
+  when no `/`, `?` or `#` comes before that colon; `nil` is `null` and `undefined`. A `*regexp.Regexp`'s `MatchString`
+  serves, and so does any func, which can keep state as a RegExp with the `g` or `y` flag keeps its `lastIndex` (an API
+  test does so).
+- **micromark-util-classify-character 2.0.1**: `ClassifyCharacter(code Code) (group float64, ok bool)` returns
+  `constants.characterGroupWhitespace` (1) or `constants.characterGroupPunctuation` (2) with ok true, and ok false
+  where the original returns undefined, as `ms.Parse` gives `number | undefined`.
+
+Builds: five of the seven (and micromark-util-character) have a `development` export condition, `dev/index.js`, which
+reads micromark-util-symbol's `codes`, `constants` and `values` when it runs; the default build, `index.js`, has the
+values inlined. As micromark-util-character's port does, these ports read the Go tables (`symbol.Codes`,
+`symbol.Constants`, `symbol.Values`) when they run, which is the development build's behaviour, with and without the
+`npmgo_development` tag. The builds differ only for a program that assigns to those tables, which micromark never does
+(its own build inlines the values); the recording holds both builds' answers to such programs.
+
+Verification: `parity/oracle_micromark_util.cjs` runs itself twice, under the default condition and under
+`--conditions=development`, in child processes started without `NODE_OPTIONS`; checks that each run loaded the eleven
+packages at their versions from the given root and the builds it should; fails unless both runs agree outside the
+assignments; and records once (`parity/micromark-util/`): the exports; the functions on the cases' strings and on
+seeded pseudo-random strings made of tokens chosen for each function; normalizeIdentifier of every code point;
+decodeNumericCharacterReference of every integer to 0x10FFFF + 16 in base 10 and in base 16; decodeString of every
+entity name and every ASCII escape; classifyCharacter of every integer from -131,072 to 0x11FFFF; the programs that
+change character-entities' table; and 24 programs that assign to micromark-util-symbol's tables (57 calls), with the
+default build's answers and the development build's (46 of the 57 differ), and what the same calls answer without the
+assignments. Each call is recorded with what it returns, or the name and message of what it throws. The Go side reads
+the recording through `internal/micromarkspec`, which also makes the programs' assignments to the Go tables (by the
+fields' `js` tags) and checks that the port answers as the development build. Go API tests pin what JavaScript cannot
+express: bytes that are not valid UTF-8 (kept by `Encode`, `NormalizeIdentifier` and `DecodeString`, each one
+`%EF%BF%BD` in `NormalizeUri`), the `RangeError` aliases with `errors.As`, a `*regexp.Regexp` and a stateful func as the
+protocol. `tools/mutate_micromark_util.cjs` applies 74 mutations to the seven ports, and all 74 are caught; it also
+applies the six changes its header calls equivalent (no input can tell them from the original) and requires that each
+survives.
+
+### Known limits
+- Go strings cannot hold a lone surrogate, which a JavaScript string can: such inputs cannot be passed (normalizeUri
+  turns one into `values.replacementCharacter`). A byte that is not valid UTF-8, which no JavaScript string holds, is
+  kept by `Encode`, `NormalizeIdentifier` and `DecodeString`, and is one unit, U+FFFD, for `NormalizeUri` (a surrogate
+  written in UTF-8, three such bytes, becomes three `%EF%BF%BD`).
+- The arguments have the declared types: strings, a float64 base, a `Code`, and a func for the protocol. A JavaScript
+  caller can pass other values, which the originals coerce or throw on (`decodeNumericCharacterReference(65, 10)`
+  converts 65 to "65"; `encode(5)` throws a TypeError); the Go API has no such inputs. A protocol that is a JavaScript
+  object without a callable `test` throws there; a Go func is always callable.
+- The protocol func is the caller's regular expression: in Go's syntax, a `*regexp.Regexp` differs from JavaScript's
+  where their semantics do (Go's `(?i)` folds ſ with s and K with k; JavaScript's `i` without `u` does not), which an
+  API test shows for `/^(https?|ircs?|mailto|xmpp)$/i` written with explicit cases.
+- micromark-util-symbol's tables hold Go types (a `Code`, a float64, a string): a program can assign only values of
+  those types, where JavaScript can assign anything (a string to a code, an object to a value).
+- The ports answer as the development builds when a program has assigned to micromark-util-symbol's tables; the
+  default builds have the values inlined and do not change (see Builds above).
+- `NormalizeIdentifier`'s case mappings and `ClassifyCharacter`'s whitespace and punctuation are those of Node v25.9.0
+  (ICU 78.2, Unicode 17.0); another Node version can map or classify the characters its Unicode version changed
+  differently.
