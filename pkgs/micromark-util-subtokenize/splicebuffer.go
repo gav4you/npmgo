@@ -7,8 +7,8 @@
 // notice and MIT license are preserved in LICENSE.
 //
 // The package exports subtokenize, which tokenizes the content of tokens with a real tokenizer, and SpliceBuffer, the
-// buffer it splices events in ("Hidden API exposed for testing"). SpliceBuffer is translated so far; subtokenize is
-// translated with micromark, whose tokenizer it needs.
+// buffer it splices events in ("Hidden API exposed for testing"). Subtokenize is tested through micromark, whose
+// tokenizer it needs.
 //
 // The package's "development" export condition (dev/) reads constants.v8MaxSafeChunkSize from micromark-util-symbol
 // when it pushes many items; the default one has 10000 inlined. Like dev/, the port reads

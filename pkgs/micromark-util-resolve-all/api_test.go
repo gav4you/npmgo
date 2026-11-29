@@ -30,7 +30,8 @@ func topLevel(events *[]*micromarkutiltypes.Event, _ *micromarkutiltypes.Tokeniz
 // x.m is one function; kept in a variable, it is one resolver.
 func TestResolverIdentity(t *testing.T) {
 	events := &[]*micromarkutiltypes.Event{}
-	ctx := &micromarkutiltypes.TokenizeContext{Events: events}
+	ctx := micromarkutiltypes.NewTokenizeContext()
+	ctx.Events = events
 	run := func(resolvers ...micromarkutiltypes.Resolver) {
 		var constructs []*micromarkutiltypes.Construct
 		for _, r := range resolvers {
@@ -109,5 +110,5 @@ func TestNilConstruct(t *testing.T) {
 		}
 	}()
 	ResolveAll([]*micromarkutiltypes.Construct{{ResolveAll: counter(&calls)}, nil, {ResolveAll: counter(&calls)}},
-		&[]*micromarkutiltypes.Event{}, &micromarkutiltypes.TokenizeContext{})
+		&[]*micromarkutiltypes.Event{}, micromarkutiltypes.NewTokenizeContext())
 }

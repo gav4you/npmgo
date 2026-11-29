@@ -49,7 +49,8 @@ go test ./...
 | [`micromark-util-chunked`](pkgs/micromark-util-chunked) | 2.0.1 | 36,474: splice and push over a grid of lists, items, starts and removes, aliased items, 25,000-item inserts, four chunk sizes |
 | [`micromark-util-resolve-all`](pkgs/micromark-util-resolve-all) | 2.0.1 | 9 cases, every resolver call recorded |
 | [`micromark-util-combine-extensions`](pkgs/micromark-util-combine-extensions) | 2.0.1 | 39 cases: key order, add before and after, `__proto__` keys and the prototypes they install, null elements |
-| [`micromark-util-subtokenize`](pkgs/micromark-util-subtokenize) (`SpliceBuffer`; `subtokenize` comes with micromark) | 2.1.0 | 4,480 calls of seeded programs of every method |
+| [`micromark-util-subtokenize`](pkgs/micromark-util-subtokenize) (`SpliceBuffer`; `subtokenize` with micromark, below) | 2.1.0 | 4,480 calls of seeded programs of every method |
+| [`micromark`](pkgs/micromark) (`parse`, `preprocess`, `postprocess`, `compile`, `micromark`), with [`micromark-core-commonmark`](pkgs/micromark-core-commonmark), the five [`micromark-factory-*`](pkgs/micromark-factory-space) packages and `subtokenize` | 4.0.2, 2.0.3, 2.0.1 | under both export conditions: every event (with its token's fields, text and chunks) of 786 documents, before and after postprocess, and of 2,000 random ones; 9 configurations of turned-off constructs over all of them; 11 test extensions; every document written in parts, as strings and as bytes; preprocess (66 calls, 600 random byte strings); 56 misuses; the development build's debug lines (966,222 in 2,786 traces); the HTML of the 786 documents under 7 option sets and of the 2,000 random ones under 2; 43 test HTML extensions over 85 documents; 37 misuses of the compiler |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -62,10 +63,11 @@ ported in order of how many other packages depend on each one.
 | `pkgs/<name>/` | Go port + the original package's `LICENSE` (a scoped package `@scope/name` is in `pkgs/scope/name/`: Go import paths cannot contain `@`) |
 | `internal/nodeutil/` | Node `util.inspect` / `util.format` port + Node.js `LICENSE` |
 | `internal/jsvalue/`, `internal/jsloop/`, `internal/jspromise/` | JavaScript value semantics, a Node-like event loop (used by the React port), a virtual-clock loop with a microtask queue (used by the graceful-fs, OpenTelemetry and preact parity tests) and ECMAScript promises on a microtask queue |
-| `internal/js/`, `internal/modstate/` | JavaScript property access, equality and calls (with V8's TypeErrors) for the preact port; module-state resets between parity cases |
+| `internal/js/`, `internal/modstate/` | JavaScript property access, equality and calls (with V8's TypeErrors) for the preact and micromark ports; module-state resets between parity cases |
 | `internal/preactspec/` | the preact parity cases' interpreter and fake DOM (Go twins of `parity/oracle_preact.cjs` and `parity/preact_dom.cjs`), which the preact packages' Go API tests also run on |
+| `internal/micromarkspec/` | what the micromark ports' tests share: the recordings' readers, the description of events as the oracles write it, child processes for calls that never return |
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
-| `tools/` | generators that derive data tables from Node |
+| `tools/` | generators that derive data tables from Node, and the mutation checks of the parity tests (`mutate_*.cjs`) |
 
 ## Re-recording the originals' outputs
 

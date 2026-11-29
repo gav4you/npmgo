@@ -57,9 +57,17 @@ for the whole repository:
   copyright line and names the original files it translates.
 - `pkgs/micromark-util-chunked`, `pkgs/micromark-util-resolve-all`, `pkgs/micromark-util-combine-extensions` and
   `pkgs/micromark-util-subtokenize` translate micromark-util-chunked 2.0.1, micromark-util-resolve-all 2.0.1,
-  micromark-util-combine-extensions 2.0.1 and micromark-util-subtokenize 2.1.0 (its `SpliceBuffer` so far), which are
-  under the MIT licence (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every
-  translated Go file carries the copyright line and names the original files it translates.
+  micromark-util-combine-extensions 2.0.1 and micromark-util-subtokenize 2.1.0, which are under the MIT licence
+  (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every translated Go file carries the
+  copyright line and names the original files it translates.
+- `pkgs/micromark`, `pkgs/micromark-core-commonmark`, `pkgs/micromark-factory-space`,
+  `pkgs/micromark-factory-whitespace`, `pkgs/micromark-factory-label`, `pkgs/micromark-factory-title` and
+  `pkgs/micromark-factory-destination` translate micromark 4.0.2 (all but micromark/stream),
+  micromark-core-commonmark 2.0.3 and the micromark-factory packages 2.0.1, which are under the MIT licence
+  (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every translated Go file carries the
+  copyright line and names the original files it translates. The CommonMark specification's examples
+  (commonmark-spec, CC-BY-SA-4.0) were used only as an uncommitted check during development: nothing from them is in
+  this repository.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.

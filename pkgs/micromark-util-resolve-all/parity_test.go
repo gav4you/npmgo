@@ -32,7 +32,8 @@ func TestParity(t *testing.T) {
 	for i, cs := range c.ResolveAll {
 		labels := map[*[]*event]string{}
 		var log []any
-		ctx := &context{Events: &[]*event{}}
+		ctx := micromarkutiltypes.NewTokenizeContext()
+		ctx.Events = &[]*event{}
 		events := &[]*event{}
 		for n := 0; n < cs.Events; n++ {
 			*events = append(*events, &event{Kind: "enter", Token: &micromarkutiltypes.Token{Type: "e" + strconv.Itoa(n)}, Context: ctx})

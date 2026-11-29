@@ -1,0 +1,501 @@
+{
+ "comment": [
+  "Cases of parity/oracle_micromark_compile.cjs (micromark 4.0.2's HTML compiler and the micromark function).",
+  "corpus: the path, from this file's folder, of the cases whose corpus and random settings give the documents.",
+  "docs: documents for the compiler besides the corpus; parseExtensions: constructs turned off in micromark's options, over documents; optionSets: compile options besides the default; bytes: [hex, encoding (null for none)]; extensions: named test HTML extensions (with options) over documents; twice: a compiler used for two documents in turn; misuse: named misuses of the compiler's API."
+ ],
+ "corpus": "../micromark-parse/cases.json",
+ "docs": [
+  "![a](https://x.y/z.png)",
+  "![a](HTTP://x)",
+  "![a](javascript:alert(1))",
+  "![a](data:image/png;base64,x)",
+  "[a](ircs://x) [b](XMPP:y) [c](vbscript:z) [d](mailto:e@f.g)",
+  "<javascript:alert(1)> <HTTPS://x>",
+  "> ```\n> a",
+  "- ```\n  a",
+  "> ```js\n> a\n>\n> b",
+  "- a\n\n  ```\n  b",
+  "![a](mailto:x) ![b](irc://y)",
+  "[a](/u \"\") [b](/v \"t\")",
+  "[a]: /u \"\"\n\n[a]",
+  "\n> a\r\n\r\nb",
+  "- > [a]: b\n- c",
+  "> ```\n> a\n\n    b",
+  "> ```\n> a\n>\n",
+  "- ```\n  a\n\n",
+  "a\nb\n===",
+  "[x]: /y\na\nb\n===",
+  "# a\n## b",
+  "> a\n> ===",
+  "a\n===\n# b",
+  "- a\ud83d\ude00\n  - b",
+  "- a\u010a\n  - b",
+  "- a\ud800\udc0a\n  - b",
+  "- a\ud800\udc0d\n  - b"
+ ],
+ "parseExtensions": [
+  {
+   "disable": [
+    "codeIndented"
+   ],
+   "docs": [
+    "    a",
+    "a"
+   ]
+  }
+ ],
+ "optionSets": [
+  {
+   "allowDangerousHtml": true
+  },
+  {
+   "allowDangerousProtocol": true
+  },
+  {
+   "allowDangerousHtml": true,
+   "allowDangerousProtocol": true
+  },
+  {
+   "defaultLineEnding": "\r"
+  },
+  {
+   "defaultLineEnding": "\r\n"
+  },
+  {
+   "defaultLineEnding": "\n"
+  }
+ ],
+ "bytes": [
+  [
+   "2320610d0a62",
+   null
+  ],
+  [
+   "efbbbf2320610d0a",
+   null
+  ],
+  [
+   "efbbbfefbbbf61",
+   "utf8"
+  ],
+  [
+   "e282",
+   null
+  ],
+  [
+   "2ae28c2a",
+   null
+  ],
+  [
+   "3c6120687265663d22223e",
+   null
+  ],
+  [
+   "61",
+   "UTF-8"
+  ],
+  [
+   "61",
+   " utf-8 "
+  ],
+  [
+   "61",
+   "bogus"
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   "5b615d3a202f750a0a5b615d",
+   null
+  ],
+  [
+   "c0af",
+   null
+  ],
+  [
+   "f09f9880202a612a",
+   null
+  ]
+ ],
+ "extensions": [
+  {
+   "name": "documentHandles",
+   "docs": [
+    "a",
+    "a *b* c",
+    "",
+    "# x\n\ny"
+   ]
+  },
+  {
+   "name": "emphasisAsI",
+   "docs": [
+    "*a* _b_ **c**",
+    "*a **b** c*"
+   ]
+  },
+  {
+   "name": "paragraphLength",
+   "docs": [
+    "a",
+    "a\nb",
+    "> a\n\nb",
+    "- a\n\n- b",
+    "\ud83d\ude00 \u00e9 &amp;"
+   ]
+  },
+  {
+   "name": "headingSource",
+   "docs": [
+    "# a\tb #",
+    "##\t c  "
+   ]
+  },
+  {
+   "name": "nullData",
+   "docs": [
+    "a *b* c",
+    "# a"
+   ]
+  },
+  {
+   "name": "tightPeek",
+   "docs": [
+    "- a\n- b",
+    "- a\n\n- b",
+    "> - a\n>   - b"
+   ]
+  },
+  {
+   "name": "definitionKeys",
+   "docs": [
+    "[b]: /x\n[1]: /y 'z'\n[0]: <>\n[B]: /dup\n\n[1] [b] [0]",
+    "[a]: /u"
+   ]
+  },
+  {
+   "name": "strongRaw",
+   "docs": [
+    "**<b>&amp;</b>** <i>",
+    "**a**"
+   ]
+  },
+  {
+   "name": "optionsPeek",
+   "options": {
+    "allowDangerousHtml": true
+   },
+   "docs": [
+    "a"
+   ]
+  },
+  {
+   "name": "optionsPeek",
+   "options": {
+    "allowDangerousHtml": false
+   },
+   "docs": [
+    "a"
+   ]
+  },
+  {
+   "name": "emptyTag",
+   "docs": [
+    "***\n***",
+    "a\n***"
+   ]
+  },
+  {
+   "name": "fencesCountString",
+   "docs": [
+    "```\na\n```",
+    "```js\na"
+   ]
+  },
+  {
+   "name": "fencesCountArray",
+   "docs": [
+    "```\na\n```",
+    "```\na"
+   ]
+  },
+  {
+   "name": "fencesCountObject",
+   "docs": [
+    "```\na\n```",
+    "```\na"
+   ]
+  },
+  {
+   "name": "fencesCountBigInt",
+   "docs": [
+    "```\na"
+   ]
+  },
+  {
+   "name": "fencesCountUndefined",
+   "docs": [
+    "```\na\n```",
+    "```\na"
+   ]
+  },
+  {
+   "name": "fencesCountZeroBigInt",
+   "docs": [
+    "```\na\n```"
+   ]
+  },
+  {
+   "name": "fencesCountBigIntIndented",
+   "docs": [
+    "    a",
+    ">     a"
+   ]
+  },
+  {
+   "name": "fencesCountTwoBigIntIndented",
+   "docs": [
+    "    a"
+   ]
+  },
+  {
+   "name": "tightStackString",
+   "docs": [
+    "```\na\n",
+    "- a"
+   ]
+  },
+  {
+   "name": "tightStackArray",
+   "docs": [
+    "```\na\n",
+    "- a"
+   ]
+  },
+  {
+   "name": "tightStackNumber",
+   "docs": [
+    "```\na",
+    "> ```\n> a\n>\n"
+   ]
+  },
+  {
+   "name": "tightStackNull",
+   "docs": [
+    "```\na",
+    "a"
+   ]
+  },
+  {
+   "name": "tightStackObject",
+   "docs": [
+    "```\na\n"
+   ]
+  },
+  {
+   "name": "tightStackObjectBigInt",
+   "docs": [
+    "```\na\n"
+   ]
+  },
+  {
+   "name": "tightStackObjectZero",
+   "docs": [
+    "```\na\n"
+   ]
+  },
+  {
+   "name": "tightStackObjectZeroBigInt",
+   "docs": [
+    "```\na\n"
+   ]
+  },
+  {
+   "name": "fencesCountBytes",
+   "docs": [
+    "```\na\n```",
+    "```\na"
+   ]
+  },
+  {
+   "name": "fencesCountOneByteIndented",
+   "docs": [
+    "    a",
+    ">     a"
+   ]
+  },
+  {
+   "name": "fencesCountTwoBytesIndented",
+   "docs": [
+    "    a",
+    ">     a"
+   ]
+  },
+  {
+   "name": "fencesCountNoBytesIndented",
+   "docs": [
+    "    a",
+    ">     a"
+   ]
+  },
+  {
+   "name": "tightStackBytes",
+   "docs": [
+    "```\na\n"
+   ]
+  },
+  {
+   "name": "tightStackNoBytes",
+   "docs": [
+    "```\na\n",
+    "> ```\n> a\n>\n"
+   ]
+  },
+  {
+   "name": "tightStackEmptyArray",
+   "docs": [
+    "```\na\n",
+    "> ```\n> a\n>\n"
+   ]
+  },
+  {
+   "name": "tightStackObjectBytes",
+   "docs": [
+    "```\na\n"
+   ]
+  },
+  {
+   "name": "headingRankBytes",
+   "docs": [
+    "# a",
+    "## b #"
+   ]
+  },
+  {
+   "name": "tagDocument",
+   "docs": [
+    "*a*",
+    ""
+   ]
+  },
+  {
+   "name": "dataUndefined",
+   "docs": [
+    "a"
+   ]
+  },
+  {
+   "name": "thisPerEvent",
+   "docs": [
+    "*a* *b*"
+   ]
+  },
+  {
+   "name": "thisOfDocument",
+   "docs": [
+    "*a*"
+   ]
+  },
+  {
+   "name": "sliceSerializeOfDocument",
+   "docs": [
+    "a *b*",
+    "2. c",
+    "## h",
+    "a\n=",
+    "[x]: /u\n\n[x]",
+    "`a`\n\n    b"
+   ]
+  },
+  {
+   "name": "noSliceSerializeOfDocument",
+   "docs": [
+    "a",
+    ""
+   ]
+  },
+  {
+   "name": "noSliceSerializeAtTheEnd",
+   "docs": [
+    ""
+   ]
+  },
+  {
+   "name": "noImageExit",
+   "docs": [
+    "![a](b)\n\n- c\n\n- d\n",
+    "![a](b)\n\n1. c\n\n2. d\n",
+    "![a](b)\n\n- ```\n  a\n  ```",
+    "![a](b)\n\n1. ```\n   a\n   ```"
+   ]
+  }
+ ],
+ "twice": [
+  [
+   "# a",
+   "b"
+  ],
+  [
+   "[x]: /u",
+   "[x]"
+  ],
+  [
+   "a\r\nb",
+   "> c"
+  ],
+  [
+   "- a",
+   "- b"
+  ],
+  [
+   "![a](b)",
+   "c"
+  ],
+  [
+   "[x]: /y",
+   "[a]: /u \"\n\"\n\n[a]"
+  ]
+ ],
+ "misuse": [
+  "resumeTooMuch",
+  "documentSliceSerialize",
+  "numberHandle",
+  "numberDocumentHandle",
+  "tightStackUndefined",
+  "rawAfterResumeAll",
+  "lineEndingAfterResumeAll",
+  "resumeRoot",
+  "labelTextWithoutMedia",
+  "mediaWithoutMedia",
+  "definitionWithoutMedia",
+  "mediaWithoutId",
+  "definitionWithoutLabel",
+  "mediaWithoutDefinition",
+  "mediaWithNullDefinition",
+  "mediaWithStringDefinition",
+  "referenceWithoutMarker",
+  "referenceWithoutMarkerInDestination",
+  "lineEndingAfterFalse",
+  "exitDocumentSliceSerialize",
+  "bufferNotResumed",
+  "reuseAfterMediaError",
+  "listExitFirst",
+  "unknownEventKind",
+  "eventWithoutContext",
+  "lineEndingWithoutSliceSerialize",
+  "eventWithoutSliceSerialize",
+  "holeEvent",
+  "eventWithoutToken",
+  "listItemValueParseInt",
+  "emptyReferenceString",
+  "atxHeadingSequenceMadeByHand",
+  "lineEndingMadeByHand",
+  "listMadeByHand",
+  "firstAndLastMadeByHand",
+  "emptyAndAstralMadeByHand",
+  "mediaFieldsWithoutMedia"
+ ]
+}

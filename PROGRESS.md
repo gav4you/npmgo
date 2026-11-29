@@ -56,7 +56,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @babel/helper-validator-identifier (`pkgs/babel/helper-validator-identifier`) | 7.28.5 | MIT | ✅ match (reviewed) | 2,228,784 checks: isIdentifierStart / isIdentifierChar on every code point and 32 other numbers, isIdentifierName on 48 strings, the keyword predicates on 60 words |
 | @babel/helper-string-parser (`pkgs/babel/helper-string-parser`) | 7.27.1 | MIT | ✅ match (reviewed) | 3,606 cases: readStringContents (1,751: template, double and single quotes, 1,500 of them fuzzed), readInt (1,827), readCodePoint (28), with every call to the errors object |
 | preact (`pkgs/preact` with `hooks`, `compat`, `compat/scheduler`, `jsx-runtime`, `test-utils`, `debug`, `devtools`) | 10.28.4 | MIT | ✅ match (reviewed) | 455 cases, 12,215 trace lines in 8 configurations (core 233, hooks 67, compat 81, jsx-runtime 12, test-utils 15, debug 35, debug with compat 7, devtools 5), 54 of them seeded: every DOM mutation, `in` check, listener call, option call, console call, timer exception and unhandled rejection over a fake DOM on a virtual clock; 187/187 mutations caught. Plus Go API tests with plain Go funcs (`api_test.go`, clean under `-race`) |
-| micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports, and the kinds of `Event`, `Token`, `TokenizeContext`, `Construct`, `Resolver` and the extension records with the fields the ports so far read (see the micromark-util lists section) | export list (empty), plus Go API tests of `Code` |
+| micromark-util-types (`pkgs/micromark-util-types`) | 2.0.2 | MIT | ✅ types only (reviewed): nothing runs (`index.js` is `export {}`, recorded as no exports); its `Code` (number \| null) is declared in Go for the micromark ports, with what micromark's tokenizer and HTML compiler declare (`Event`, `Token`, `TokenizeContext`, `Construct`, `Resolver`, the extension records, `CompileContext`, `CompileOptions`, `Definition`, the handles; see the micromark section) | export list (empty), plus Go API tests of `Code` |
 | micromark-util-symbol (`pkgs/micromark-util-symbol`) | 2.0.1 | MIT | ✅ match (reviewed) | 376 checks: the 4 exports, and every key of `codes` (136), `constants` (34), `types` (103) and `values` (99) in key order, with its value and kind |
 | micromark-util-character (`pkgs/micromark-util-character`) | 2.1.1 | MIT | ✅ match (reviewed) | 15,729,516 checks, the same under both export conditions (`default` and `development`): the 12 exports, each check on every integer from -131,072 to 0x11FFFF (every code unit, the negative virtual codes, and the wrap of `String.fromCharCode` above 0xFFFF) and on 72 special values (null, NaN, ±Infinity, -0, fractions at every bound, numbers past 2^16, 2^32, 2^53 and 2^63); plus 5 assignments to `codes` with 60 calls, recorded under each condition (the port answers as the development build, which reads `codes` when a check runs); 40/40 mutations caught |
 | dequal (`pkgs/dequal`, with `dequal/lite` in `pkgs/dequal/lite`) | 2.0.3 | MIT | ✅ match (reviewed) | 197,192 checks: `dequal` and `dequal/lite` on every ordered pair of 314 values (98,596 each): primitives, symbols, functions, plain objects (own `constructor` properties, key order, `__proto__` as an own key), arrays, nested and cyclic values, Dates, RegExps, Maps and Sets (NaN and -0 keys, object keys found by deep equality, matches that hold one way only), ArrayBuffers, DataViews, the 12 typed-array kinds, errors; 125/125 mutations caught (with the three packages below and the jsvalue types, which are also diffed against a recording of Node's own built-ins) |
@@ -73,7 +73,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark-util-chunked (`pkgs/micromark-util-chunked`) | 2.0.1 | MIT | ✅ match (reviewed) | 36,474 checks: `splice` on every list of 0 to 5 items with 0 to 7 items, at 17 starts (±Infinity among them) and 8 removes, and with the list itself as its items; `push` and which array it returns; 9,999 to 25,000 items into lists of 0, 3 and 20,000; the same grid with chunk sizes 3, NaN, Infinity and 1 assigned to `constants.v8MaxSafeChunkSize`, as the development build answers (its 1,098 calls that never return, 1,094 insertions of a list into itself and 4 pushes of one onto itself, are listed, not run; `TestNeverReturns` runs five calls that never return, each in a child process that must not end by itself); 115/115 mutations caught (with the three packages below and `jsvalue.Array.Ref`) |
 | micromark-util-resolve-all (`pkgs/micromark-util-resolve-all`) | 2.0.1 | MIT | ✅ match (reviewed) | 9 cases: resolvers shared by constructs and distinct ones, resolvers that change, copy, replace or drop the events, constructs without one, a null construct; every call recorded (which resolver, the array it was given, its length, the context) |
 | micromark-util-combine-extensions (`pkgs/micromark-util-combine-extensions`) | 2.0.1 | MIT | ✅ match (reviewed) | 39 cases (16 of `combineExtensions`, 23 of `combineHtmlExtensions`): add before and after, single constructs, arrays, falsy values, codes as values (NaN among them), the key order of codes, hooks and token types, `__proto__` keys and what the prototypes they install do to the assignments after them, an extension combined twice, null and undefined elements; the result's keys in order and each value, or the TypeError |
-| micromark-util-subtokenize (`pkgs/micromark-util-subtokenize`) | 2.1.0 | MIT | ✅ match (reviewed; `SpliceBuffer` only; `subtokenize` comes with micromark, whose tokenizer it needs) | 4,480 calls: 160 seeded programs of every method of `SpliceBuffer` on buffers of numbers, and the first 40 again with each chunk size, each call with its result and the buffer's two halves after it |
+| micromark-util-subtokenize (`pkgs/micromark-util-subtokenize`) | 2.1.0 | MIT | ✅ match (reviewed; `subtokenize` is tested through micromark, below, whose tokenizer it needs) | 4,480 calls: 160 seeded programs of every method of `SpliceBuffer` on buffers of numbers, and the first 40 again with each chunk size, each call with its result and the buffer's two halves after it; `subtokenize` through micromark's checks |
+| micromark (`pkgs/micromark`) | 4.0.2 | MIT | ✅ match (reviewed; all but micromark/stream: the parser — `parse`, `preprocess`, `postprocess` — the HTML compiler `compile` and the `micromark` function) | under both export conditions: the events of 786 documents (14,838 events, each with its token's fields, text, text with tabs expanded and number of chunks), also as the document tokenizer gives them before postprocess, and of 2,000 seeded random ones; 9 configurations of turned-off constructs over all 786, 16 documents with the others (lineEnding, a nameless construct, an empty name); 11 test extensions over 68 documents; every document written in two to four parts, as strings and as UTF-8 bytes; 54 preprocess programs (66 calls: tabs, line endings across calls, NUL, byte order marks, invalid UTF-8, encoding labels) and 600 random byte strings; 56 misuses and uses of the tokenizer's API (the default build's TypeErrors and the development build's asserts; the parser's constructs changed by hand; attempts, tokens and codes made by hand); what a construct tried through `effects.interrupt` reads; 5 calls that never return, run in child processes; the development build's debug lines (966,222 lines in 2,786 traces); the HTML of the 786 documents under 7 option sets (5,502) and of the 2,000 random ones under 2, of 27 documents of its own under the 7, of 2 with a parse extension and of 13 byte strings; 43 test HTML extensions over 85 documents (3 also in other Go forms); 6 compilers used twice; 37 misuses of the compiler (handlers left out or replaced, a compiler used after a throw, events made by hand); see the micromark section |
+| micromark-core-commonmark (`pkgs/micromark-core-commonmark`) | 2.0.3 | MIT | ✅ match (reviewed; all 22 constructs) | through micromark's checks, above |
+| micromark-factory-space, -whitespace, -label, -title, -destination (`pkgs/micromark-factory-*`) | 2.0.1 | MIT | ✅ match (reviewed) | through micromark's checks, above |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -83,7 +86,9 @@ micromark-util versions in the ranking: micromark-util-types 1.1.0, micromark-ut
 1.2.0, micromark-util-encode 1.1.0, micromark-util-html-tag-name 1.2.0, micromark-util-normalize-identifier 1.1.0,
 micromark-util-decode-numeric-character-reference 1.1.0, micromark-util-decode-string 1.1.0, micromark-util-sanitize-uri
 1.2.0, micromark-util-classify-character 1.1.0, micromark-util-chunked 1.1.0, micromark-util-resolve-all 1.1.0,
-micromark-util-combine-extensions 1.1.0, micromark-util-subtokenize 1.1.0.
+micromark-util-combine-extensions 1.1.0, micromark-util-subtokenize 1.1.0. Nor are micromark 3.2.0,
+micromark-core-commonmark 1.1.0 and the micromark-factory packages 1.1.0 (`space`, `whitespace`, `label`, `title`,
+`destination`).
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -1938,3 +1943,416 @@ survives.
   `npmgo_development` tag; the four packages, micromark-util-types, `internal/jsvalue` and `internal/micromarkspec`
   also pass under `-race` and as 32-bit binaries, and the differential runs agree as 32-bit binaries too, on the
   cases whose indices an int32 holds (244,119 of chunked's calls and 284,376 of SpliceBuffer's, and all the others).
+
+## micromark (`pkgs/micromark`, `pkgs/micromark-core-commonmark`, `pkgs/micromark-factory-*`, `-subtokenize`'s `subtokenize`)
+micromark 4.0.2, from the development builds (dev/): the parser (the tokenizer and what it is made of), then the HTML
+compiler and the `micromark` function, which puts the two together. micromark/stream (Node streams) is not in scope.
+
+- **micromark 4.0.2** (`pkgs/micromark`): `Preprocess` (markdown to chunks), `Parse` (a parser whose `Document`,
+  `Flow`, `Content`, `String` and `Text` make tokenizers), `Postprocess` (subtokenize until nothing is left), and,
+  unexported, `createTokenizer`, the five initializers (`document`, `flow`, `content`, `string`, `text`, with text's
+  resolvers) and the default constructs (`constructs.js`, a module namespace: its hooks in sorted order). Each state
+  is a `micromarkutiltypes.State` that carries the name of the original's function, so the development build writes
+  the original's debug lines (`DEBUG=micromark`, through `pkgs/debug`). The tokenizer's point and its stack of open
+  tokens are held by pointer, as the original's objects are: a restore makes the stored point the current one, which
+  the tokenizer then moves on. `events.length = n` truncates, or adds holes (nil events) where n is past the end.
+  Attempts take a `*Construct`, a list (a `*jsvalue.Array`, read live, or a Go slice) or a record (`*jsvalue.Object`,
+  keyed by code, with its `null` key), and panic with V8's TypeErrors where the original's default build throws:
+  "state is not a function" for a write after the end, "Cannot set properties of undefined (setting 'end')" for an
+  exit with nothing open, the `in` operator's message for a missing record. A parser's constructs (the hooks, their
+  records and lists, `disable.null`, `attentionMarkers.null`, `insideSpan.null`) are read as JavaScript reads
+  properties, so a parser changed by hand to what `Parse` never makes does what the original does: a hook or a list
+  that is not there throws the TypeError (after the development build's assert, where there is one), a string in
+  place of a list has `String.prototype.includes` and a length, and a value in a list that is not a construct is an
+  object without a construct's fields.
+- **Preprocess** works on UTF-16 code units, as the original's strings: a Go string's runes are encoded as UTF-16 (an
+  invalid UTF-8 byte is U+FFFD). Bytes are decoded as the original decodes them, with a new TextDecoder for each value:
+  the Encoding Standard's UTF-8 decoder (each maximal subpart of an invalid sequence is one U+FFFD; a leading byte
+  order mark is removed, and preprocess removes one more at the start of the document), for the six UTF-8 labels,
+  lower-cased and trimmed as Node trims them. A value is a string, bytes or undefined (nil, or the model's
+  `jsvalue.Undefined{}`), which decodes to nothing.
+- **micromark-core-commonmark 2.0.3**: the 22 constructs, one file for each of the original's, each a `*Construct`
+  variable (`BlockQuote` and `List`, whose continuations refer to themselves, get them in `init`). JavaScript's tests
+  for truth (`if (open)`, `marker || code`, `index ? a : b`), its post-increments and `while (x--)` loops are written
+  out as they behave, and a serialized marker is read as `charCodeAt` reads it, by its UTF-16 code unit (an extension
+  can put attention at a code that is not ASCII). The doc comments' examples are the original's (a script compared
+  them).
+- **The micromark-factory packages 2.0.1**: `FactorySpace(effects, ok, type, max...)` (no max, or 0, is none),
+  `FactoryWhitespace`, `FactoryLabel`, `FactoryTitle`, `FactoryDestination`, each state with the original's
+  description and example.
+- **micromark-util-subtokenize 2.1.0**'s `Subtokenize(events *[]*Event) bool`, which needs the tokenizer and is tested
+  through it.
+- **micromark-util-types 2.0.2** gains the rest of what the tokenizer declares: `Point` (a value: offsets, columns
+  and buffer indices count UTF-16 code units), `Chunk` (a code, or UTF-16 code units), the whole of `Token`, `State`,
+  `Effects`, `ContainerState`, `ParseContext`, `TokenizeContext` and `Construct` (with `Initialize` for an initial
+  construct). A `TokenizeContext` is a pointer to shared state with its own `Interrupt`: the original runs a
+  construct tried through `effects.interrupt` with `Object.create(context)` and `interrupt: true`, which reads the
+  live context through its prototype and is written to only for `interrupt`.
+- **The HTML compiler** (`pkgs/micromark/compile.go`): `Compile(options)` makes the original's compile function, which
+  keeps its state from call to call (a second call returns the first's output with its own after it); `Micromark`
+  and `MicromarkBytes` are the original's `micromark` for a string and for bytes in an encoding, which make the
+  compiler first, as the original does. Handlers get a `CompileContext` (micromark-util-types), a struct of funcs with
+  the original's names: each token handler gets its own copy, with its event's `SliceSerialize` (what it changes there
+  is gone after it, as the original makes a new object for each), and the document handlers get the compiler's (what
+  they change there, later handlers get, `SliceSerialize` too: the original spreads the compiler's context over each
+  event's, so one that a document handle sets is every later handler's, in place of its event's; the compiler's has
+  none to start with, and calling it throws the original's TypeError). The data is a store of any values, undefined
+  being `jsvalue.Undefined{}`: "definitions" is an ordered `*Object` of `*Definition` (in JavaScript's key order) and
+  "tightStack" a `*[]bool`, and the compiler reads the data as the original does, so an extension that changes it
+  changes what the compiler does as it would in the original (fencesCount plus one is JavaScript's `+`, and
+  fencesCount, the heading's rank and tightStack's length are read as JavaScript reads them: a BigInt as an integer,
+  an object's `length`, bytes (`[]byte`) as the Uint8Array they are). An HTML extension is
+  an `*Object` of `enter` and `exit` records whose handlers are a `Handle`, a `DocumentHandle` (under `null`) or the
+  same funcs unnamed, each kind called as the original calls a function, wherever it is; another value throws
+  "handle.call is not a function". A buffer holds strings and the false that a character reference's name that does
+  not decode gives (it joins as "false"). Protocols are compared as the original's regular expressions compare them
+  (the `i` flag without `u`: ASCII letters only).
+
+Builds: every package of the batch has a development build, which asserts (devlop's `ok`) and, in micromark, writes
+debug lines; the default builds have both removed. The ports do both only when built with `npmgo_development`. Where
+an assert's own expression can throw (reading the last event of none), the port evaluates it in the development build
+only. Both builds read micromark-util-symbol's tables, as the other micromark ports do.
+
+Verification: `parity/oracle_micromark_parse.cjs` runs micromark under both conditions (child processes without
+`NODE_OPTIONS`, the development one with `DEBUG=micromark`, `DEBUG_HIDE_DATE=1` and `DEBUG_COLORS=0`), checks the
+versions and the files that loaded (25 packages: the 20 of micromark's tree that load under the default condition,
+and devlop, dequal, debug, ms and micromark-util-symbol, which the development builds bring in), and records
+(`parity/micromark-parse/`):
+- the events of npmgo's corpus (786 documents in 33 groups: one or more for each construct, edge cases, size limits at
+  and past each limit, and 73 for branches the others did not take): each event's kind, token (by identity), type,
+  start and end points (line, column, offset, `_index`, `_bufferIndex`), content type, the truth of each underscore
+  field and of `previous`, `next` and `_tokenizer`, the context (by identity), and each token's text, text with tabs
+  expanded and number of chunks; and a digest of the events the document tokenizer gives before postprocess;
+- digests of the same for 2,000 seeded random documents, for 9 configurations of turned-off constructs over the
+  whole corpus, for 16 documents with lineEnding, the nameless content and an empty name turned off, for 11 test
+  extensions over 68 documents (codes as numbers in `attentionMarkers`, `_hiddenFootnoteSupport`, constructs under a
+  record's `null` key in text and in flow, an attempt of an array, a failed attempt followed by a construct that reads
+  `previous`, tokens with `_contentTypeTextTrailing` and with the flow and document content types, what a construct
+  tried through `effects.check` reads of `interrupt`, the hook for the GFM task list extension), and for every
+  corpus document written in two to four parts at seeded places, as strings (never within a surrogate pair) and as
+  UTF-8 bytes (anywhere: each part is decoded on its own);
+- preprocess's chunks for 54 programs (66 calls) and 600 seeded random byte strings;
+- 56 misuses and uses of the tokenizer's API, under each build: a write after the end, an exit with nothing open, a
+  consume twice and one outside any token, empty tokens and token types, a mismatched exit, postprocess of no events,
+  a skip defined while an attempt at the line's start is pending; a construct that says nok, consumes and says nok
+  again; attention at codes that are not ASCII; content tokens whose line endings and linked tokens do not match
+  (a token across lines, a `resolveTo` that gives a new array); the parser's constructs changed by hand (hooks and
+  lists that are not there, null, strings and numbers in their place, values in a list that are not constructs or
+  not codes); attempts of a record made by hand, of nothing, of undefined and null in a list, of a construct without
+  `tokenize` and of one whose `tokenize` returns nothing; containers without an exit or a continuation; a content
+  type without a tokenizer; `sliceSerialize` of tokens made by hand; codes written by hand (past 0xFFFF, NaN, below
+  the line endings'); a construct that removes an event and says nok, which leaves a hole;
+- what a construct tried through `effects.interrupt` reads (`interrupt`, `previous`, the number of events, before and
+  after a consume), on 8 documents;
+- 5 calls that never return (below), each checked in a child process stopped after three seconds;
+- the development build's debug lines (966,222 lines in 2,786 traces, as counts and hashes).
+The builds give the same events everywhere. They serialize a few tokens differently, which the recording keeps for
+each: a container token can end at chunk index 0 with buffer index -1, which the development build's `sliceSerialize`
+asserts against and the default build slices as JavaScript does, counting from the end.
+
+The Go tests (`pkgs/micromark/parity_test.go`, with `internal/micromarkspec/parse.go`, which describes events as the
+oracle does) check all of it under each build; the never-returning calls run in child processes
+(`micromarkspec.NeverReturns`), and the debug lines are captured through the debug port. With the compiler's checks
+(below), the tests of `pkgs/micromark` reach 97.3% of the statements of the eight packages under the default build
+and 98.0% under the development one (the parser's checks reached 95.7% and 97.1% while the parser was the whole of
+the package). Neither build reaches 50 of the 3,650 statements: 31 in SpliceBuffer's own methods, which have their
+own tests, and 19 in guards of states that the tokenizer is not in unless an extension changes its events or its
+constructs while it runs (a character reference with no test, code without an event before it, a label end without
+its start, a lazy line without a flow chunk before it, a chunk that is not a string where a point says it is, a list
+of names or a record that is gone after the tokenizer read it, a tokenizer without an initial construct).
+`tools/mutate_micromark_parse.cjs` applies 266 mutations, and all are caught (each run under both builds); it also
+applies the 7 changes its header calls equivalent and requires that each survives. Outside the
+recording, the CommonMark specification's 652 examples (commonmark-spec 0.31.2, CC-BY-SA-4.0) gave the same events
+in Node and in the port under both builds; as the user decided, they were used only as that check, and nothing from
+them is in the repository.
+
+- **Found in the original**: with `lineEnding` turned off (`disable: {null: ['lineEnding']}`), micromark never returns
+  on text that goes on after a line ending. Text then takes the line ending as data, a data token spans the break
+  between two chunks of text, and subtokenize records a jump from the second chunk's position back to the one before
+  it, which its `while (index in jumps)` follows for ever. The port does the same; the oracle and the tests check
+  five such calls in child processes.
+- **Found and fixed while porting**: subtokenize (ported in the list batch, untested until the tokenizer existed)
+  copied the child tokenizer's array of events before writing to it, where the original holds the array, which the
+  writes add to: the port saw none of the child's events. It now holds the pointer and reads them once the writes are
+  done.
+
+The compiler: `parity/oracle_micromark_compile.cjs` runs it under both conditions (as the parse oracle does, with
+the same 25 packages checked) and records (`parity/micromark-compile/`):
+- the HTML of the parse corpus with the default options and 6 option sets (5,502 documents, of which 592 differ from
+  the default), and the hashes of the HTML of the 2,000 random documents with the default and the dangerous options;
+- 27 documents of its own (each protocol and its case in links, images and autolinks, fenced code in containers and
+  not closed in one, empty titles, a first line ending that is a blank line's, headings in turn and in a block quote,
+  a block quote of a definition only in a list item, indented code after fenced code that is not closed, a tight list
+  item's text that ends with a character that is not ASCII before a list of its own) under the 7; 2 with a parse
+  extension in micromark's options; 13 byte strings in encodings;
+- 43 test HTML extensions over 85 documents, built the same way in Go, three of them also in other Go forms (an
+  array as a Go slice; the handlers as each kind of Go func, and each kind in the other's place): document handlers
+  (one that sets `sliceSerialize`, or takes it away, for the handlers after it), the data (undefined and null,
+  strings, arrays, empty and not, objects, BigInts and bytes where the compiler keeps a number or its stack of
+  containers), the options, the context of each kind of handler, an image whose exit does nothing (tags stay off);
+- 6 compilers used for two documents in turn (the state a document leaves, which the next one's definitions see);
+- 37 misuses under each build: handlers of an extension in place of those that keep the stack of media, a character
+  reference's marker or a buffer; a compiler used again after a handler threw; events made by hand (a hole, events
+  without a token or a context, a kind of event without handlers, each handler that writes to the media with no media
+  there, texts the parser does not make: a setext sequence and a text whose first and last characters differ, an
+  empty sequence and one that starts past U+FFFF; a blank line right after a container's exit).
+The builds give the same HTML; misuses differ where the development build asserts. The Go tests
+(`pkgs/micromark/compile_parity_test.go`, with `internal/micromarkspec/compile.go`) check all of it under each build.
+They reach every statement of compile.go under each build but the other build's (the development build's assert,
+and the default build's TypeErrors where it asserts) and one guard (the last code unit of an empty string, which its
+caller tests for first): `Compile` is at 99.8% under the default build and 99.3% under the development one, the
+package at 97.4% and 98.4%. `tools/mutate_micromark_compile.cjs` applies 208 mutations, and all are caught (each run
+under both builds); it also applies 5 changes claimed equivalent and requires that each survives. Its runs while the
+batch was written had 11 survivors and 4 changes that did not build: the cases above that show them were added, and
+the changes were made to build. Outside the recording, the CommonMark specification's 652 examples gave the same
+HTML in Node and in the port under 4 option sets and both builds, and with the dangerous options on that HTML is the
+specification's own (used only as that check, as for the parser).
+
+- **Found and fixed while porting the compiler** (each with the recorded cases that show it):
+  - a reference to a definition that is not there threw before turning tags back on, where the original reads the
+    definition's destination after: a compiler used again after the TypeError wrote no tags;
+  - events made by hand: a hole, an event without a token or a context, and a context without `SliceSerialize`, were
+    Go's nil dereference, and a kind of event without handlers threw reading 'null', where the original throws its
+    TypeErrors (reading '1', 'type', 'sliceSerialize', "is not a function", and the token's type);
+  - a list item's value was read with strconv, which gives NaN where `Number.parseInt(value, 10)` reads " 12abc" as 12
+    and a number past int64 as a double;
+  - fencesCount plus one added an object, an array or a BigInt as a number, where JavaScript's `+` joins the first two
+    with "1" ([1.5] + 1 is "1.51") and throws for the last;
+  - `count < 2` and `tightStack.length > 0` took a BigInt as a number (a panic) and an object as having no length,
+    where JavaScript compares a BigInt as an integer (1n < 2) and reads an object's `length`;
+  - a character reference whose marker an extension left out decoded to "", where the original's name lookup gives
+    false, which encode throws for and which, with encoding off, joins as "false";
+  - the data's undefined was nil, which is null.
+
+### Known limits
+- A Go string cannot hold a lone surrogate. `Preprocess` takes a string's runes (an invalid UTF-8 byte is U+FFFD),
+  and a token whose text ends between the two halves of a surrogate pair (none of the core constructs makes one) is
+  serialized with U+FFFD where the original keeps the half.
+- Bytes are decoded as UTF-8 only: another encoding label panics with Node's RangeError ('The "x" encoding is not
+  supported'), which Node throws only for a label it does not know (it decodes UTF-16 and the legacy encodings too;
+  micromark-util-types' `Encoding` names utf-16le and utf-16be beside utf-8). A value other than a string, bytes or
+  undefined panics with the TypeError Node's TextDecoder throws, also for the typed arrays other than bytes, which
+  Node would decode. Undefined is nil or `jsvalue.Undefined{}`: JavaScript's null, which the TextDecoder throws for,
+  has no counterpart there.
+- `Write` takes a Go slice: the original pushes later writes onto the array of the first one, which its caller then
+  sees grow; a Go caller does not (it sees changes to the elements while the tokenizer keeps them).
+- A construct is a `*Construct`. Another value in a list or under a record's key is read as the original reads a
+  value with none of a construct's fields (a string, a number: the TypeError reading 'call'), also when it is an
+  `*Object` with keys named like them, which the original would run as a construct; and it does not become the
+  context's `CurrentConstruct` on the way to the TypeError. A `*Construct` has every field: one without `Tokenize`
+  is the original's `{tokenize: undefined}` (the TypeError reading 'call'), not an object without the key, which
+  the original takes for a record when it is attempted by itself. A Go slice given to an attempt is read when the
+  attempt starts; a `*jsvalue.Array` is read live, as the original reads its array.
+- A construct tried through `effects.interrupt` gets a context that shares every field but `Interrupt` with the
+  tokenizer's: what it assigns to another field there (the core constructs assign none), the tokenizer has, where
+  the original's assignment makes a property of the derived object alone.
+- A `Point` is a value: tokens that share one point object in the original (HTML after a line prefix and its first
+  data take their start from the prefix's) have copies, so code of an extension that changes a point in place
+  changes it for one token (the original's own code changes none in place).
+- Misuse beyond the recorded cases: where the original throws a TypeError in a place the port does not model, the
+  port panics with Go's runtime error. A resolver that reads an event that is not there is one (a hole, which a
+  construct leaves by removing events before it says nok: the tokenizer sets the events' length back, as recorded).
+- A token's end is unset when its `End.Line` is 0 (a real point is on line 1 or later): a point made by hand with
+  line 0 counts as no end where the original's `!token.end` sees an object.
+- Calls that never return are faithful: with lineEnding turned off (above); a construct that leaves an empty
+  token in the default build, which the original tries again at the same code for ever, growing the events until
+  memory runs out (the development build asserts; the tests run the default build's case in neither, and the review
+  ran it in both by hand); and postprocess of the events of a code below the line endings' (-7, which counts as a
+  line ending) written by hand as a chunk.
+- An option left out of `CompileOptions` is Go's zero value: an extension that reads the options sees false and ""
+  where the original sees undefined (the compiler itself treats the two the same).
+- The compiler's data and its handlers are records of their own keys. The original's are plain objects, which also
+  read Object.prototype's properties: `getData('constructor')` gives a function, setting `__proto__` sets the data's
+  prototype, and a kind of event or a token type named like one of them reads it from the handlers.
+- A handler is a Go func of the kinds above; the original also calls a value of another kind that has a `call`
+  method.
+- A definition is a `*Definition` (`Destination` and `Title`, as micromark-util-types declares it); the original's
+  definitions are its media objects, which also have `labelId`. A value of another type that an extension puts in the
+  record of definitions has no destination or title, as a string, number or boolean has none in the original, which
+  reads an object's.
+- A func set in the data where the compiler reads a number or a length: the original joins a function's source text
+  with "1" (fencesCount) and reads its number of parameters as its length (tightStack); the port adds 1 to NaN and
+  takes it as having no length.
+- The `TokenizeContext` of an event made by hand must come from `NewTokenizeContext`: a zero one panics with Go's
+  nil dereference.
+
+### Review notes
+- Pre-push review (Fable 5.2, 2026-11-28) of both batches, the parser and the compiler, against a fresh extraction of
+  27 tarballs (the 25 packages that load, micromark-util-types and commonmark-spec), each downloaded into its own
+  empty directory and extracted into another; their SHA-512 are the npm registry's integrity values, and the nine
+  LICENSE files are the tarballs' byte for byte. Read line by line against the development builds, and the default
+  ones where they differ: every Go file of the two batches (micromark's create-tokenizer, initializers, constructs,
+  parse, preprocess, postprocess, compile and index; the 22 constructs, state by state; the five factories;
+  subtokenize; the declarations that `tokenizer.go` and `compile.go` translate), both oracles,
+  `internal/micromarkspec`, both test files and both mutation tools. Scripts checked what a read lets through: the
+  token streams of the 42 files of dev/ against the default builds' (they differ by the assert and debug calls and
+  the inlined tables, and by nothing else); the 118 asserts of dev/ (106 are development checks of their own in the
+  port, 8 go through its helpers for `disable.null` and `insideSpan.null`, 4 test with `typeof` what Go's types
+  say); the 226 states (each Go variable holds the state of its name, and the names are the original's functions)
+  and their 180 doc examples; the 760 reads of micromark-util-symbol's tables. Before any change both generators
+  reproduced the cases, both oracles, re-run with Node v25.9.0 on that extraction, reproduced the recordings byte for
+  byte (also with `NODE_OPTIONS`, `FORCE_COLOR`, `TZ`, `DEBUG`, `DEBUG_COLORS`, `DEBUG_HIDE_DATE`, `NODE_ENV` and
+  `NO_COLOR` set, from another directory), and the mutation tools caught 192 of 192 and 180 of 180 with the 8 and 5
+  equivalent changes surviving; after the last change the oracles reproduce the recordings again, and the tools
+  catch 266 and 208 with 7 and 5 surviving.
+- Checked outside the recordings, against the originals in Node under both export conditions. Each job ran on four
+  sides (the original and the port, under each build), the port's through a test file given to `go test -overlay`
+  and kept outside the repository, in child processes with deadlines, so that a call that does not return in time is
+  told on each side:
+  - three seeded runs of 200,715 jobs: the events, before and after postprocess, of 18,000 random documents
+    (markers among other scripts and astral symbols, tabs, CR/LF mixes and NUL; nested containers with lazy lines;
+    corpus documents changed at random), 6,000 more written in parts as strings and 6,000 as bytes, and 4,139 debug
+    traces; every split position of short documents, as strings and as bytes (20,388 writes); random sets of
+    constructs turned off (the events of 7,500 documents and the HTML of 3,730); 12,000 preprocess programs
+    (strings, bytes split anywhere, encodings, the end flag midway); the HTML of 12,000 documents under the 7 option
+    sets and of 1,200 byte inputs; 9,724 documents with programs of HTML extensions (handlers at random token types
+    and for the document that write tags and raw text, buffer and resume in any order, read and set the keys of the
+    data to values of every type, change the stack of containers and the definitions, replace or remove
+    `sliceSerialize`, with compilers used for three documents in turn, after errors too); 27,000 jobs with programs
+    of parse extensions (spans in text and string with content types, `partial`, `previous`, the three resolvers
+    and `add`; lines in flow, flowInitial and contentInitial with tokens of each content type, linked and
+    `concrete`; containers in the document; attempts, checks and interrupts of constructs, lists and records, with
+    the order of the calls logged; lists of numbers, strings and other values; the core constructs at other codes),
+    as events, HTML and debug traces; and 1,034 documents with lineEnding turned off, 69 of which do not return, on
+    every side. The first run showed two of the differences below. The other two, after the fixes of the
+    constructs, show none, nor does the last one run again as 32-bit binaries after the change to `Preprocess`, and
+    once more on the final code (67,200 jobs each time);
+  - made by hand for what the read suspected: 454 programs of linked content tokens and of constructs that say nok
+    and consume in every order, 108 of attention at codes that are not ASCII, 18,340 that set each of the 11 keys of
+    the data that the compiler reads to 70 values of every type right before each read, 1,760 parsers whose
+    constructs are changed by hand (a hook, a record's key or a list deleted or replaced by a value of every type),
+    and the empty token of the default build, which nothing had run: it never returns in the original (out of
+    memory, after a minute with a small heap) or in the port, and asserts in both development builds;
+  - 342 deep and long documents, as events and as HTML: 10 to 30,000 nested block quotes, lists, emphasis, brackets,
+    links and images, lines of up to 900,000 characters, up to 90,000 lines. The original never throws for the depth
+    of its stack. On the 658 of the 684 jobs that it answers within two minutes the port gives the same (6 of them
+    compared under the default build only); 20 take it longer, 6 give more events than the harness could describe
+    in one string, and the port was not run on those 26;
+  - the CommonMark specification's 652 examples, from the tarball, as an uncommitted check: the events before and
+    after postprocess, the debug traces, and the HTML under 4 option sets, with no difference; and with the
+    dangerous options on, the HTML of the original and of the port, under each build, is the specification's own;
+  - whether the tests read what the recordings hold: 239 single values, the first, the middle, the last and five
+    seeded ones of each of the 34 sections of the two recordings, changed one at a time, with both builds' tests run
+    on each. 224 failed a test. Of the 15 that did not, 11 were versions of packages (below), and 4 were the places
+    where a document is split for a write, which are inputs: any split gives the same events;
+  - the statements no test reached, under either build (86 of 3,648 at the start), each read for whether a call can
+    reach it (below);
+  - mechanical mutations, each run against the tests of both builds in clones outside the repository: the
+    comparisons turned around or widened, the && and || swapped, ++ and --, +1 and -1, true and false, break and
+    continue that a search of the lines of the eight packages' Go files finds, SpliceBuffer's apart (1,194 changes,
+    as the files stood before the cases below). 1,060 failed a test, 4 did not build, and 130 passed. 35 of those
+    showed branches that no case took and fail a test now (below). Of the 95 left, 87 change nothing that a document
+    can tell (a bound that is never met, tabs expanded where there are none or where the identifier is normalized
+    after, a guard of Go's typed nils, an assert that valid input cannot fail, a construct marked partial whose
+    turn as the current construct nothing reads, a flag that is set again before it is read), and 8 could only be
+    told by an extension that writes the tokenizer's own fields, by a misuse that is not recorded, or where a NaN
+    converts to another integer than on this machine.
+- Eight differences in behaviour were found, and fixed in the port, each with cases that record it and with
+  mutations (the cases fail on the code before, but for the tables, which only a program that assigns to them
+  could tell):
+  - subtokenize pairs the line endings it finds in a child tokenizer's events with the linked tokens it wrote.
+    With fewer of them than tokens (a construct at the start of content whose `resolveTo` gives a new array), the
+    original's `index = jumps[index]` is undefined and its loop ends; the port read 0 from its map and went on from
+    the second event. With more (a flow construct that takes lines to the end as one token of text), the original
+    throws "Cannot set properties of undefined (setting '_tokenizer')" and the port dereferenced nil;
+  - a document handle that sets `this.sliceSerialize` sets it for every handler after it, as the compiler's own
+    keys come after the event's in the object each handler gets (`{sliceSerialize, ...context}`); the port always
+    gave the event's. 7 of the first run's 3,238 programs of HTML extensions showed it;
+  - attention matched an opening sequence with a closing one by the first byte of the Go string, where the
+    original compares `charCodeAt(0)`: with attention at two codes that are not ASCII and whose UTF-8 starts with
+    the same byte (U+2022 and U+2023), one closed the other. 30 of the 108 programs;
+  - seven reads of micromark-util-symbol's tables were literals in the port (the line feed, the carriage return
+    and the end, twice, that `lineEndingIfNeeded` compares with, the equals sign of a setext heading, the base of a
+    list item's value, the end that ends a write), and the null that the document writes to its flow, a literal in
+    the original, was a read: a program that assigns to the tables changed the original's development build there
+    and not the port, or the port and not the original;
+  - bytes (`[]byte`, the model's Uint8Array) set in the data where the compiler reads a number or a length were
+    read as an object without either: a Uint8Array is joined with commas by `+` and by a heading's tag, is a number
+    for `<` when it has one byte or none, and has a length. 98 of the 18,340 programs;
+  - a parser whose constructs are changed by hand: a hook or a list that is not there went on without it where the
+    original throws; a string in a list or in place of one threw another TypeError, was read as no list, or never
+    returned; null was reported as undefined; the development build's assert at a label end had attention's
+    message. 273 of the 1,760 programs under the default build and 204 under the development one. The hooks and
+    their lists are read with JavaScript's property access now;
+  - `Preprocess` took the model's own undefined (`jsvalue.Undefined{}`) for a value of another type and panicked
+    with the TextDecoder's TypeError, where the original decodes undefined to nothing;
+  - a nil `*jsvalue.Array` given to an attempt was null in the TypeError's message, where a nil `*Construct` and a
+    nil `*Object`, which a Go caller gives as well when it has none, are undefined.
+- Found and fixed in the tests and the tools:
+  - one of the 8 changes that the parse mutation tool called equivalent is not: a restore that copies the stored
+    point, in place of making it the current one, is told by a construct that says nok, consumes and says nok again
+    (24 of 212 programs made by hand). It is a mutation now, with a recorded misuse;
+  - the parse oracle named 21 packages and the compile oracle 14, where 25 load (20 under the default condition):
+    micromark-util-encode, micromark-util-sanitize-uri, dequal and ms loaded unchecked, and a root built from the
+    oracle's own list did not run. Both list and check the 25. The Go tests checked 12 and 3 of the recorded
+    versions, so that another package's version changed in a recording passed: both check the 25;
+  - the markdown of 17 of the specification's examples was among the recorded strings: seven corpus documents were
+    its own sentences and two more used its words, and of the ten that are single markers or the least a case can
+    be, three were longer than a marker (a named reference without its semicolon, indented code of a thematic
+    break's markers, an HTML doctype). All twelve are documents of npmgo's own now; what remains is `>`, `*`,
+    `- a`, `<>`, `===`, a fence and an empty fenced block. Every recorded HTML that is also an example's HTML was
+    traced to the document that gives it: none but those seven is an example's markdown. So that no version in the
+    repository's history holds the twelve, the two batches and this review were published as one commit;
+  - of the 86 statements that no test reached, 36 could be reached: most are the TypeErrors and the JavaScript
+    semantics that the port models for misuse, with no case that recorded them. 31 misuses of the parser, 4
+    documents and a misuse of the compiler and Go tests of a list set by hand as a Go slice and of typed
+    nils now do. The port did what the original does in every one of them. The rest are SpliceBuffer's and the
+    guards (above);
+  - the branches that the mechanical mutations showed no case took, in which the port does what the original does
+    (the differential runs agree, and so do the cases now recorded): a setext heading after another paragraph,
+    whose resolver looks back for the start of its content (every recorded heading was its document's first
+    block); HTML whose attribute's name starts with a colon or an underscore; a label with a caret at the start of
+    a later line, and labels and images that start with one, with and without the hidden footnote extension; a
+    label at the size limit with an escape in it; a list that ends after a line of its item's indent alone, and an
+    item whose prefix has a tab; what a construct tried through `effects.check` reads of `interrupt`, and the hook
+    for the GFM task list extension, neither of which a test read (two test extensions do); the media's fields set
+    with no media on the stack, and what a compiler used again then has; an empty array and a BigInt of zero where
+    the compiler reads a length; an encoding label of white space alone;
+  - a mutation of the parse tool whose text the change to `Preprocess` had rewritten was reported as not applied;
+  - the mutation tools gained 74 and 28 mutations (192 to 266, 180 to 208),
+    every one caught.
+- Found and fixed in the docs:
+  - the three factories that have states (label, title, destination) had no doc comments on them, where the
+    constructs' states have the original's descriptions and examples: 14 states; micromark-util-types'
+    package comment was from before the batches, and `Compile`'s said nothing of bytes in the data;
+  - this section's numbers: "22 packages" and "14 packages loaded" (the oracles named 21 and 14, and 25 load);
+    "95.7% and 97.1% of the statements of the eight packages", which was the parser batch's figure alone (96.3% and
+    97.4% with the compiler's tests at the batch's head, 97.3% and 98.0% now); the counts of documents, misuses, test
+    extensions, mutations and debug lines, which follow the cases added and the documents replaced; the same in the
+    ledger and the README, whose layout did not name what the micromark ports use;
+  - limits that were not stated: an `*Object` with a construct's keys is not a construct, and a `*Construct`
+    without `Tokenize` is not a record; what a construct tried through `effects.interrupt` assigns to its context;
+    points shared between tokens; Go's runtime error where a misuse that is not modelled throws a TypeError; the
+    code below the line endings' on which postprocess never returns; that the declaration of `Encoding` names
+    utf-16le and utf-16be; that null has no counterpart for `Preprocess`;
+  - ROADMAP's status line kept the date of the parser batch.
+- The design decisions were judged:
+  - `State` as a pointer to a func with the original's name: kept. The development build's debug lines print the
+    names, a nil state is the original's undefined ("state is not a function"), and a script and 966,222 recorded
+    lines hold the names to the original's.
+  - `TokenizeContext` as shared fields behind a pointer with its own `Interrupt`: kept. It is what the original's
+    `Object.create(context)` is for every read, and for the only write the core constructs make. A write to another
+    field through it is a limit (above).
+  - The point and the stack of open tokens by pointer: needed, as the restore that copies shows (above). `Point` by
+    value in tokens: kept; the original copies a point wherever it then changes one, and the tokens that share one
+    are a limit.
+  - Chunks of UTF-16 code units: kept. Indices and offsets are the original's, and a write split inside a
+    surrogate pair is the original's (every split position was compared); the price is the lone surrogate that a Go
+    string cannot hold.
+  - Records and lists as `*jsvalue.Object` and `*jsvalue.Array`, read with JavaScript's property access: kept, and
+    extended to the hooks and lists that were read as Go types (above). A construct stays a `*Construct`.
+  - `Preprocess`'s value as `any` (a string, bytes or undefined): kept, with the model's undefined accepted. UTF-8
+    only: an honest limit, stated with Node's own RangeError; the two UTF-16 encodings that the declaration names
+    are the first to add if bytes in another encoding are ever needed.
+  - `CompileContext` as a struct of funcs copied for each token handler: kept, with `SliceSerialize` told apart
+    (none, or set by a document handle). The data as a store of any values with the model's conversions where the
+    compiler reads them: kept; bytes were the one type it did not read as the original does. A buffer's pieces
+    (strings and the one false) and `Definition` as micromark-util-types declares it: kept, the second with its
+    limit.
+- Judged unavoidable: the limits above. `gofmt`, `go vet` and the whole suite pass with and without the
+  `npmgo_development` tag; the eight packages, micromark-util-types and `internal/micromarkspec` also pass under
+  `-race` and as 32-bit binaries.
+- Not checked: the oracles under another Node than v25.9.0 or on another system than win32-x64 (the recordings say
+  that nothing in them depends on the machine); the 20 deep documents that take the original more than two minutes
+  and the 6 whose events the harness could not describe; the development build of the original on 6 more of them,
+  which it did not answer; micromark/stream, which is not ported.

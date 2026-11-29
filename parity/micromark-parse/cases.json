@@ -1,0 +1,1868 @@
+{
+ "comment": [
+  "Cases of parity/oracle_micromark_parse.cjs (micromark 4.0.2's parse, preprocess and postprocess).",
+  "corpus is npmgo's own markdown corpus for the micromark port (not the CommonMark spec's examples).",
+  "preprocess: programs of calls [value, encoding (null for undefined), end]; a value is {s: string}, {b: hex bytes}, {u: true} (undefined) or {n: number}.",
+  "disableSome: configurations over chosen documents (lineEnding turned off never returns on text that goes on after a line ending: see neverReturns). neverReturns: calls that never return in the original, which the oracle checks in a child process with a timeout."
+ ],
+ "corpus": {
+  "attention": [
+   "*a*",
+   "**a**",
+   "***a***",
+   "*a**",
+   "**a*",
+   "_a_",
+   "__a__",
+   "___a___",
+   "a*b*c",
+   "a_b_c",
+   "*a _b* c_",
+   "**a *b* c**",
+   "*a* *b*",
+   "* a *",
+   "*\na*",
+   "a**b**c",
+   "_a__b_",
+   "*\ud83d\ude00*",
+   "_\ud83d\ude00_",
+   "*a*\ud83d\ude00",
+   "\ud83d\ude00*a*",
+   "*!*",
+   "!*a*!",
+   "*(a)*",
+   "xy*zw*",
+   "xy_zw_",
+   "**",
+   "****",
+   "*a\n*",
+   "*a **b** c*",
+   "*a**b*",
+   "***a* b**",
+   "_a* b*_",
+   "*a\u00a0*",
+   "\u00a0*a*",
+   "*a*.",
+   ".*a*",
+   "_a_.",
+   ".__a__",
+   "a__b__c",
+   "__a___",
+   "**a\n\nb**",
+   "*a\\*b*",
+   "**a**b",
+   "a**b**",
+   "*\u3000a*",
+   "*a*\u3000",
+   "***a**",
+   "*a***",
+   "_a__",
+   "__a_",
+   "*_a_*",
+   "_*a*_",
+   "**_a_**",
+   "*$*a.*",
+   "*a*$",
+   "x*Y*",
+   "\u2009*a*\u2009"
+  ],
+  "autolink": [
+   "<http://a.b>",
+   "<https://x.y/z?q=1#f>",
+   "<mailto:a@b.c>",
+   "<a@b.c>",
+   "<a+b@c.d>",
+   "<http://a b>",
+   "<://x>",
+   "<a:b>",
+   "<ab:>",
+   "<http://\ud83d\ude00>",
+   "<x@y>",
+   "<x@y.>",
+   "<x@-y.z>",
+   "<a.b.c@example.com>",
+   "<an-odd-scheme://p,q>",
+   "<myhost:8080/p>",
+   "<HTTP://A.B>",
+   "<a.b-c_d@e.f>",
+   "<a@b-.c>",
+   "<abcdefghijklmnopqrstuvwxyzabcdefgh:x>",
+   "<abcdefghijklmnopqrstuvwxyzabcdefg:x>",
+   "<a@bcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijkl.m>",
+   "<a@bcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklm.n>",
+   "<http://a\\b>",
+   "<http://a>b>",
+   "a<http://b>c",
+   "<http://a&amp;b>",
+   "<irc://x>",
+   "<javascript:alert(1)>",
+   "<\nhttp://a>",
+   "<http://a\n>"
+  ],
+  "blankLine": [
+   "\n\n",
+   "a\n\nb",
+   "a\n \nb",
+   "a\n\t\nb",
+   " \n",
+   "\n\n\n",
+   "  \n  \n",
+   "a\n\n\n\nb"
+  ],
+  "blockQuote": [
+   "> a",
+   ">a",
+   "> > a",
+   "> a\nb",
+   "> a\n> b",
+   ">\n> a",
+   "> # h",
+   "> - a",
+   ">     code",
+   "  > a",
+   "    > a",
+   "> a\n\n> b",
+   ">",
+   "> \n",
+   ">> a",
+   "> a\n>\n> b",
+   "> - a\n- b",
+   "> a\n---",
+   "> ```\na",
+   "> - a\n>\n>   b",
+   ">\ta",
+   ">  \ta",
+   "> > > a\nb",
+   "> a\n    b"
+  ],
+  "characterEscape": [
+   "\\*a\\*",
+   "\\\\",
+   "\\a",
+   "\\",
+   "\\\n",
+   "\\\ud83d\ude00",
+   "\\`",
+   "\\[x\\]",
+   "\\!\\\"\\#\\$\\%\\&\\'\\(\\)\\*\\+\\,\\-\\.\\/",
+   "\\:\\;\\<\\=\\>\\?\\@\\[\\\\\\]\\^\\_\\`\\{\\|\\}\\~",
+   "\\\u00e9",
+   "\\ ",
+   "\\\t",
+   "`\\*`",
+   "<a href=\"\\*\">"
+  ],
+  "characterReference": [
+   "&amp;",
+   "&AMP;",
+   "&#65;",
+   "&#x41;",
+   "&#X41;",
+   "&#0;",
+   "&#xD800;",
+   "&#1114112;",
+   "&nbsp;x",
+   "&noexist;",
+   "&amp",
+   "& amp;",
+   "&#;",
+   "&#x;",
+   "&#12345678;",
+   "&#1234567;",
+   "&#x1234567;",
+   "&#x123456;",
+   "&CounterClockwiseContourIntegral;",
+   "&aCounterClockwiseContourIntegral;",
+   "[&amp;](&amp;)",
+   "&quot;&lt;&gt;",
+   "`&amp;`",
+   "&#9;",
+   "&#13;",
+   "&#127;",
+   "&ngE;",
+   "&nbsp",
+   "&#000065;",
+   "&#x0000041;"
+  ],
+  "codeFenced": [
+   "```\na\n```",
+   "~~~\na\n~~~",
+   "```js\na\n```",
+   "```js x y\na\n```",
+   "````\n```\n````",
+   "```\na",
+   "``` ```\nb",
+   "~~~ ~\na\n~~~",
+   " ```\n a\n  b\n ```",
+   "```\n\n```",
+   "```\n```",
+   "``\na\n``",
+   "```\na\n  ```",
+   "```\na\n    ```",
+   "- ```\n  a\n  ```",
+   "> ```\n> a\n> ```",
+   "```a`b\nc\n```",
+   "~~~a`b\nc\n~~~",
+   "```&amp;\na\n```",
+   "```\\*\na\n```",
+   "```\na\n```b",
+   "~~~\na\n```\nb\n~~~",
+   "```\na\n~~~\nb\n```",
+   "   ```\n   a\n   ```",
+   "    ```\na\n```",
+   "```  js  \na\n```",
+   "```\n\ta\n```",
+   "```\r\na\r\n```",
+   "```\ra\r```",
+   "a\n```\nb\n```",
+   "```\na\n````"
+  ],
+  "codeIndented": [
+   "    a",
+   "\ta",
+   "    a\n    b",
+   "    a\n\n    b",
+   "    a\n  b",
+   "a\n    b",
+   "  \ta",
+   "    a\n\t\n    b",
+   "- a\n\n      b",
+   "    a\n      b",
+   "     a",
+   "    a  ",
+   "\t\ta",
+   " \t a",
+   "    a\n\n\n    b",
+   "    *a*",
+   "> \ta",
+   "    \n    a",
+   "\n    a\n"
+  ],
+  "codeText": [
+   "`a`",
+   "``a``",
+   "`` a ` b ``",
+   "` a `",
+   "`  a  `",
+   "``",
+   "`a``",
+   "`a\nb`",
+   "` `",
+   "`  `",
+   "``a`b``",
+   "`a\\`b`",
+   "*a`*`",
+   "[a`]`](b)",
+   "``` a ```",
+   "`a` `b`",
+   "a`b",
+   "`a\r\nb`",
+   "` a\n`",
+   "`\ta\t`",
+   "``\na\n``",
+   "`\ud83d\ude00`",
+   "`<a>`",
+   "``a```"
+  ],
+  "content": [
+   "a",
+   "a\nb",
+   "  a",
+   "a\n  b",
+   "a \n b",
+   "   a",
+   "a\nb\nc",
+   "a\n\tb",
+   "\u00a0a"
+  ],
+  "definition": [
+   "[a]: b",
+   "[a]: b\n[a]",
+   "[a]: <b c>\n[a]",
+   "[a]: b 'c'\n[a]",
+   "[a]: b \"c\"\n[a]",
+   "[a]: b (c)\n[a]",
+   "[a]:\nb\n[a]",
+   "[a]: b\n'c'\n[a]",
+   "[A]: b\n[a]",
+   "[a]: b\n\n[a][]",
+   "[a]: b\n[x][a]",
+   "[a]:",
+   "[]: b",
+   "[a]: <>\n[a]",
+   "[a]: b 'c\n\nd'\n[a]",
+   "[ a\n b ]: c\n[a b]",
+   "[\\]]: a\n[\\]]",
+   "[a]: b 'c' d\n[a]",
+   "> [a]: b\n[a]",
+   "[a]: b\n[a]: c\n[a]",
+   "[\u1e9e]: b\n[SS]",
+   "[a]: b(c)\n[a]",
+   "[a]: b(c\n[a]",
+   "[a]: <b\nc>\n[a]",
+   "[a]:\n\nb",
+   "  [a]: b\n[a]",
+   "    [a]: b",
+   "[a]: b \"c\nd\"\n[a]",
+   "[a]: \\b\n[a]",
+   "[a]: b\n\n[a]\n\n[b]: a",
+   "[a]: &amp;\n[a]",
+   "[a]: b\n- [a]",
+   "[a]: b\t'c'\n[a]",
+   "[a]:b'c'\n[a]",
+   "[a]: b\n===",
+   "[a]: b\n# h\n[a]"
+  ],
+  "hardBreak": [
+   "a  \nb",
+   "a\\\nb",
+   "a   \nb",
+   "a \nb",
+   "*a  \nb*",
+   "`a  \nb`",
+   "a  ",
+   "a\\",
+   "a\t\nb",
+   "a  \r\nb",
+   "a\\\r\nb",
+   "# a  \nb",
+   "a  \n  b"
+  ],
+  "headingAtx": [
+   "# a",
+   "## a",
+   "###### a",
+   "####### a",
+   "#a",
+   "# a #",
+   "# a ##   ",
+   "# a #b",
+   "#",
+   "# #",
+   "  # a",
+   "    # a",
+   "\\# a",
+   "# a\\#",
+   "#\ta",
+   "# *a*",
+   "#\n",
+   "# a\nb",
+   "## ",
+   "# a #\t",
+   "#\t#",
+   "# a ### b",
+   "# ###",
+   "### a ###x"
+  ],
+  "setextUnderline": [
+   "a\n=",
+   "a\n-",
+   "a\n===",
+   "a\n---",
+   "a\nb\n=",
+   "a\n  =",
+   "a\n    =",
+   "a\n= =",
+   "> a\n=",
+   "- a\n-",
+   "a\n\n=",
+   "[a]: b\n=",
+   "[a]: b\nc\n=",
+   "a\n=  ",
+   "*a\nb*\n=",
+   "a\n-\nb\n-",
+   "    a\n=",
+   "a\n\t=",
+   "a\n==\n=="
+  ],
+  "htmlFlow": [
+   "<div>\na\n</div>",
+   "<div>a",
+   "<DIV>",
+   "<pre>\na\n</pre>",
+   "<script>a</script>",
+   "<style>\na\n</style>",
+   "<textarea>\nx\n</textarea>",
+   "<!-- a -->",
+   "<!--\na\n-->",
+   "<?php a ?>",
+   "<!DOCTYPE math>",
+   "<![CDATA[\na\n]]>",
+   "<a href=\"b\">\nc",
+   "<a>",
+   "</a>\nb",
+   "<a/>",
+   "<a b='c' d=e>",
+   "<del>*a*</del>",
+   "<div\n>",
+   "  <div>",
+   "    <div>",
+   "<custom-element>\na",
+   "<x y=\"\n\">",
+   "<div>\n\na",
+   "<pre>\n\na\n</pre>",
+   "<!-- a\n\nb -->",
+   "<script>\n</script>a",
+   "a\n<div>",
+   "a\n<a>",
+   "> <div>\na",
+   "- <div>\na",
+   "<?\n\n?>",
+   "<!X\n\n>",
+   "<![CDATA[\n\n]]>",
+   "<Pre>a</PRE>b",
+   "<scripts>",
+   "<div/>",
+   "<div x>",
+   "</div x>",
+   "<a\nb>",
+   "<a b\n=c>",
+   "<a  b  =  'c'  >",
+   "<a b=\"c\"d>",
+   "<search>",
+   "<!---->",
+   "<!-->",
+   "<!--->",
+   "<style\ntype=\"x\">\n</style>"
+  ],
+  "htmlText": [
+   "a <b> c",
+   "a <b/> c",
+   "a </b> c",
+   "a <!-- b --> c",
+   "a <? b ?> c",
+   "a <!B c> d",
+   "a <![CDATA[ b ]]> c",
+   "a <b c=\"d\"> e",
+   "a <b c='d'> e",
+   "a <b c=d> e",
+   "a <b\nc> d",
+   "a <33> b",
+   "a <a b=\"c> d",
+   "a <!-- b\n--> c",
+   "a <!---> b",
+   "a <!--> b",
+   "a <b\tc> d",
+   "a <b c\n=\nd> e",
+   "a </b\n> c",
+   "a <!-- -- --> b",
+   "a <x:y> b",
+   "a <a_b> c",
+   "a <a b:c> d",
+   "a <a b='c\nd'> e",
+   "a <?\nb?> c",
+   "a <![CDATA[\n]]> b",
+   "a <!X\nb> c"
+  ],
+  "labelEnd": [
+   "[a](b)",
+   "[a](b 'c')",
+   "[a](<b c>)",
+   "[a]( b )",
+   "[a](b\nc)",
+   "[a](b(c))",
+   "[a](b(c)",
+   "[a](\\(b)",
+   "[a]()",
+   "[a](<>)",
+   "![a](b)",
+   "![a *b*](c)",
+   "[a [b] c](d)",
+   "[a](b) [c](d)",
+   "[a]",
+   "[a][b]",
+   "[a][]",
+   "[](b)",
+   "[a](b \"c\" d)",
+   "[*a*](b)",
+   "[`a`](b)",
+   "[a](https://\ud83d\ude00)",
+   "[a]\n\n[a]: b",
+   "[a](b)c",
+   "[a\nb](c)",
+   "[a [b [c]]](d)",
+   "[a](javascript:alert(1))",
+   "![a](b \"c\")",
+   "[![a](b)](c)",
+   "[a](b'c)",
+   "[a]( <b> )",
+   "[a](b\\)c)",
+   "**[a**](b)",
+   "*[a*](b)",
+   "[a *b](c)*",
+   "[p](<q)r>)",
+   "[a](<b\nc>)",
+   "[a](b (c\nd))",
+   "[a](b ((c)))",
+   "[a](b \"c\nd\")",
+   "[a](b\t\"c\")",
+   "[a] [b]",
+   "[a]\n[b]",
+   "[a][b]\n\n[b]: c",
+   "[a][B]\n\n[b]: c",
+   "[a][]\n\n[a]: b",
+   "[a]: b\n\n[a][x]",
+   "[[a]](b)",
+   "![[a]](b)",
+   "[a](b)(c)",
+   "[a]((b))",
+   "!",
+   "![]",
+   "![](b)",
+   "[a]]",
+   "[[a]",
+   "]a[",
+   "[a\\]](b)",
+   "[a](\\b)",
+   "[a](b&amp;c)",
+   "[a](%20)",
+   "[a](b c)",
+   "[a](  b  'c'  )"
+  ],
+  "lineEnding": [
+   "a\nb",
+   "a\r\nb",
+   "a\rb",
+   "a\n",
+   "a\r\n",
+   "\n",
+   "\r\n",
+   "\r",
+   "a\r\r\nb",
+   "a\n\rb",
+   "\r\r",
+   "\n\r"
+  ],
+  "list": [
+   "- a",
+   "+ a",
+   "* a",
+   "1. a",
+   "1) a",
+   "- a\n- b",
+   "- a\n\n- b",
+   "- a\n  b",
+   "- a\nb",
+   "1. a\n2. b",
+   "2. a",
+   "0. a",
+   "123456789. a",
+   "1234567890. a",
+   "-a",
+   "- ",
+   "-\n  a",
+   "- a\n - b\n  - c",
+   "- a\n    - b",
+   "* - a",
+   "1. - a",
+   "- # a",
+   "- > a",
+   "- ```\n  a\n  ```",
+   "- a\n\n  b",
+   "- a\n\n\n  b",
+   "a\n- b",
+   "a\n1. b",
+   "a\n2. b",
+   "- a\n* b",
+   "1. a\n1) b",
+   "-\ta",
+   "- \ta",
+   "-   a",
+   "-    a",
+   "-     a",
+   "- [ ] a",
+   "  - a",
+   "   - a",
+   "    - a",
+   "- a\n  - b\n\n  c",
+   "* p\n*\n\n* r",
+   "- a\n- \n- c",
+   "-\n\n  a",
+   "-\n-\n-",
+   "- a\n\n- b\n\n- c",
+   "1.\ta",
+   "10. a\n    b",
+   "- a\n -\tb",
+   "*\ta",
+   "- a\n\n\tb",
+   "- ***",
+   "- - -",
+   "a\n-",
+   "- a\n\n      b",
+   "1. a\n\n   2. b"
+  ],
+  "thematicBreak": [
+   "***",
+   "---",
+   "___",
+   "* * *",
+   "- - -",
+   "_ _ _",
+   "**",
+   "*-*",
+   "    ___",
+   "   ***",
+   "***a",
+   "*** ",
+   "--- ---",
+   "a\n***",
+   "- ***",
+   "*\t*\t*",
+   "* *  *   *",
+   "____________",
+   "---\na",
+   "a\n___",
+   "> ***",
+   "_\t_\t_"
+  ],
+  "tabs": [
+   "\ta",
+   "a\tb",
+   "- \ta",
+   ">\ta",
+   "\t\ta",
+   " \ta",
+   "  \t a",
+   "#\ta",
+   "\t\n\ta",
+   "a\t\tb",
+   "    \ta",
+   "-\t\ta"
+  ],
+  "unicode": [
+   "\ud83d\ude00",
+   "\ud83d\ude00 \ud83d\ude00",
+   "# \ud83d\ude00",
+   "a\ud83d\ude00b",
+   "\u0000",
+   "a\u0000b",
+   "\ufeffa",
+   "a\ufeffb",
+   "\u00e9",
+   "\u00a0",
+   "a\u2028b",
+   "\ud83d\ude00*",
+   "*\ud83d\ude00",
+   "_\ud83d\ude00_x",
+   "\ud83c\udff3\ufe0f\u200d\ud83c\udf08",
+   "e\u0301",
+   "\u202e",
+   "\u3000",
+   "\u1e9e",
+   "\ufb00"
+  ],
+  "documents": [
+   "# Title\n\nSome *text* with `code`.\n\n- one\n- two\n\n> quote\n",
+   "Setext\n======\n\n1. a\n2. b\n   - c\n\n```js\nlet x = 1\n```\n",
+   "[link][ref] and ![img](src \"title\")\n\n[ref]: http://example.com\n",
+   "<div>\nraw\n</div>\n\nPara with <span>html</span> & entities &copy;.\n",
+   "a\\\nb  \nc\n\n***\n\n    indented\n",
+   "- [x] task\n- [ ] other\n\n| not | a table |\n|---|---|\n",
+   "> a\n> - b\n>   c\n>\n> ```\n> d\n> ```\n",
+   "*emph **strong** emph*\n\n_a_b_\n\n**a*b**\n"
+  ],
+  "factories": [
+   "[a](<b\\>c>)",
+   "[a](<b\\\\c>)",
+   "[a](<b\\<c>)",
+   "[a](<b\\c>)",
+   "[a](b 'c\\'d')",
+   "[a](b \"c\\\"d\")",
+   "[a](b (c\\)d))",
+   "[a](b 'c\\\\')",
+   "[a\\]b](c)",
+   "[a\\[b](c)",
+   "[\\[](c)",
+   "[a](b\\ c)",
+   "[a](<b\\\nc>)"
+  ],
+  "linkEdges": [
+   "[a [b](c)](d)",
+   "![a [b](c)](d)",
+   "[a](b c d)",
+   "[a]( b c )",
+   "![[a](b)](c)",
+   "[a [b] [c](d)](e)",
+   "[a](b)[c](d)",
+   "[a][b][c]\n\n[b]: x\n[c]: y"
+  ],
+  "setextTrailing": [
+   "a  \n=",
+   "a \t \n===",
+   "a\\n=",
+   "a \n-",
+   "a\t\n=",
+   "*a*  \n="
+  ],
+  "codeFencedClose": [
+   "```\na\n``` ",
+   "~~~\na\n~~~\t",
+   "```\na\n```  \nb",
+   "```\na\n ```",
+   "```\na\n```\t\t"
+  ],
+  "htmlLazy": [
+   "> <!--\nb",
+   "> <div>\nb",
+   "- <!--\nb",
+   "> <?\nb",
+   "> <![CDATA[\nb",
+   "> <!x\nb",
+   "> <script>\nb",
+   "> <a>\nb",
+   "> <pre>\nb\n</pre>",
+   "- <script>\n  a\nb",
+   "> <style>\n> a\nb"
+  ],
+  "htmlTextEdges": [
+   "a <!-x> b",
+   "a <!--x-> b",
+   "a <?x? b",
+   "a <![CDATA[x]] b",
+   "a <a\n\n> b",
+   "> a <b\n> c> d",
+   "a <![CDATA[x]]",
+   "a <!",
+   "a <!-",
+   "a <?",
+   "a <!X",
+   "a <a b='c",
+   "a <a b=\"c",
+   "a <a b=c",
+   "a </a",
+   "a <a\n",
+   "a <!--\n",
+   "> a <!--\n> b -->",
+   "- a <b\n  c> d",
+   "a <![CDATA",
+   "a <![CDAT[x]]>",
+   "a <a b\n> c",
+   "a <a\tb> c",
+   "a <a b=\n'c'> d",
+   "a </a\n b> c"
+  ],
+  "htmlFlowEdges": [
+   "<a b='c'\nd>",
+   "<script\n>\n</script>",
+   "</script >",
+   "<SCRIPT>\n</Script>",
+   "<div\n\n>",
+   "<!--\n-->x",
+   "<?\n?>x",
+   "<!x\n>x",
+   "<![CDATA[\n]]>x",
+   "<a b=c\n>",
+   "<a b='\n'>",
+   "<a\n/>",
+   "<a/\n>",
+   "<x\n>a",
+   "<style >",
+   "<pre\n>a</pre>",
+   "<!-",
+   "<![",
+   "<![CDATA",
+   "</",
+   "<a b",
+   "<a b=",
+   "<a b='",
+   "</a b>"
+  ],
+  "autolinkEdges": [
+   "<a.b>",
+   "<1a:b>",
+   "<a1+-.:b>",
+   "<a-b:c>",
+   "<+a:b>",
+   "<a@b.c.>",
+   "<a@.b>"
+  ],
+  "codeIndentedEdges": [
+   "    a\n \n    b",
+   "    a\n\t\n\tb",
+   "    a\n  \n b",
+   "    a\n\n\n",
+   "> a\n>     b"
+  ],
+  "coverage": [
+   "<@a.b>",
+   "<!-x>",
+   "a\n<div/>",
+   "<div/x>",
+   "a <![CDATA[x]]]> b",
+   "a <b c\nd>",
+   "a <b c=\nd>",
+   "a <b c=de> f",
+   "[a]: b\n\n[a](c",
+   "[a]: b \"c\\d\"",
+   "[a](b \"c\\d\")",
+   "[a]:\n  b",
+   "[a](\n  b)",
+   "- a\n  > b\n- c",
+   "1. a\n   - b\n2. c",
+   "> - a\n>   > b\n> - c",
+   "- p\n  - q\n\n    r\n- s",
+   "<!1>",
+   "<!>",
+   "a <!1> b",
+   "a <b c d> e",
+   "a <b c =d> e",
+   "a <b c= d> e",
+   "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]: b\n\n[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+   "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]: b\n\n[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+   "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\]]: b\n\n[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\]]",
+   "[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\]]: b\n\n[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\]]",
+   "[a](((((((((((((((((((((((((((((((((b)))))))))))))))))))))))))))))))))",
+   "[a]((((((((((((((((((((((((((((((((((b))))))))))))))))))))))))))))))))))",
+   "<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:b>",
+   "<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:b>",
+   "<a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.c>",
+   "<a@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.c>",
+   "&#9999999; &#12345678;",
+   "&#x10FFFF; &#x0000041;",
+   "###### a\n\n####### b",
+   "123456789. a\n\n1234567890. b",
+   "--\n\n**\n\n__",
+   "``\na\n``",
+   "<ab:c\td>",
+   "a\n    # b",
+   "a <b c=d\"e> f",
+   "[a]: b\nc\n===",
+   "\\`a`",
+   "a\n2. b\n\na\n1. b",
+   "a\n-\nb",
+   "- a\n+ b",
+   "    a\n\n- b\n\n\t- c",
+   "-\tp\n\n>\t\tq",
+   "> a\n> b\n2. c",
+   "> a\n> b\n-\n",
+   "a\u0000  \nb",
+   "a\u0000\t\nb",
+   "- a\n  \n  b",
+   "1. a\n   \n   b",
+   "[a]: b\n  c",
+   "[a]: b\n   [c]: d\n\n[c]",
+   "a\n\nb\n===",
+   "a\n\n[x]: y\nb\n---",
+   "a <b :c> d",
+   "a <b _c> d",
+   "<a :b>",
+   "<a _b>",
+   "[a\n^b]: c\n\n[a\n^b]",
+   "[^a]: b\n\n[^a]",
+   "[a ![b] [c](d)](e)",
+   "![^a](b)",
+   "- a\n  \n\nb",
+   "- a\n  \n",
+   "- a\n- b\n\n  c",
+   "a\n\n2. b",
+   "a\n\n-\n  b",
+   "-\ta\n\n  b"
+  ]
+ },
+ "extensions": [
+  {
+   "name": "attentionMarkersNumber",
+   "docs": [
+    "a~*b*~c",
+    "*~a~*",
+    "~*a*~",
+    "a*~b~*c",
+    "_~a~_"
+   ]
+  },
+  {
+   "name": "hiddenFootnote",
+   "docs": [
+    "[^a]",
+    "![^a]",
+    "[^a]: b\n\n[^a]",
+    "[^]",
+    "a [^b] c",
+    "![^a](b)",
+    "[a]: b\n\n[a]",
+    "[a\n^b]: c\n\n[a\n^b]",
+    "![a](b)"
+   ]
+  },
+  {
+   "name": "textNull",
+   "docs": [
+    "`a",
+    "a `b",
+    "``",
+    "`a`",
+    "a ``b` c",
+    "*`a"
+   ]
+  },
+  {
+   "name": "flowNull",
+   "docs": [
+    "~a",
+    "~~a",
+    "~~~\na\n~~~",
+    "a\n~b",
+    "~"
+   ]
+  },
+  {
+   "name": "previousAfterRestore",
+   "docs": [
+    "x~y",
+    "~y",
+    "a\n~y",
+    "*~y",
+    "a ~"
+   ]
+  },
+  {
+   "name": "listAttempt",
+   "docs": [
+    "%%",
+    "%x",
+    "%%\n%y",
+    "a\n%%"
+   ]
+  },
+  {
+   "name": "trailing",
+   "docs": [
+    "$a  ",
+    "$a \t",
+    "$a",
+    "$a  \nb  "
+   ]
+  },
+  {
+   "name": "nestedFlow",
+   "docs": [
+    "^# a",
+    "^a",
+    "^    a",
+    "^"
+   ]
+  },
+  {
+   "name": "nestedDocument",
+   "docs": [
+    "!> a",
+    "!- a",
+    "!a"
+   ]
+  },
+  {
+   "name": "checkKeepsInterrupt",
+   "docs": [
+    "a~b",
+    "~"
+   ]
+  },
+  {
+   "name": "tasklistHook",
+   "docs": [
+    "~a",
+    "- ~a",
+    "- ~a\n  ~b",
+    "- ~a\n\n  ~b",
+    "- ~a\n- ~b",
+    "-\n  ~a",
+    "-\n\n  ~a",
+    "- > ~a",
+    "- # ~a",
+    "- ~a\n  # ~b",
+    "1. ~a\n2. ~b\n\n   ~c",
+    "- - ~a",
+    "> - ~a",
+    "- ```\n  ~a\n  ```\n  ~b",
+    "- [x]: y\n  ~a",
+    "-   ~a",
+    "-\t~a",
+    "- ~a\n~b",
+    "- \n  ~a\n\n  ~b",
+    "* ~a ~b",
+    "- a\n\n  ~b"
+   ]
+  }
+ ],
+ "random": {
+  "seed": 20261126,
+  "count": 2000,
+  "maxTokens": 24,
+  "alphabet": [
+   "a",
+   "b",
+   "1",
+   " ",
+   "  ",
+   "   ",
+   "\t",
+   "\n",
+   "\n",
+   "\r\n",
+   "\r",
+   "*",
+   "**",
+   "_",
+   "__",
+   "`",
+   "``",
+   "```",
+   "~~~",
+   "[",
+   "]",
+   "](",
+   "(",
+   ")",
+   "![",
+   "<",
+   ">",
+   "</",
+   "/>",
+   "<!--",
+   "-->",
+   "<?",
+   "?>",
+   "<![CDATA[",
+   "]]>",
+   "<!X",
+   "<div>",
+   "</div>",
+   "<pre>",
+   "</pre>",
+   "<x y=\"z\">",
+   "<a b='c'",
+   "#",
+   "# ",
+   "## ",
+   "-",
+   "- ",
+   "+ ",
+   "* ",
+   "1. ",
+   "2) ",
+   "10. ",
+   ">",
+   "> ",
+   "    ",
+   "=",
+   "===",
+   "---",
+   "***",
+   "___",
+   "\\",
+   "&",
+   "&amp;",
+   "&#123;",
+   "&#x1F600;",
+   "&bogus;",
+   "&#;",
+   "http://a.b",
+   "<http://a.b>",
+   "<a@b.c>",
+   "a@b.c",
+   "\"",
+   "'",
+   ":",
+   "[a]: b",
+   "[a]",
+   "[]",
+   "\ud83d\ude00",
+   "\u00e9",
+   "\u00a0",
+   "\u0000",
+   "!",
+   "|",
+   "{",
+   "}"
+  ]
+ },
+ "disable": [
+  [
+   "codeIndented"
+  ],
+  [
+   "attention"
+  ],
+  [
+   "labelStartLink",
+   "labelStartImage",
+   "labelEnd"
+  ],
+  [
+   "htmlFlow",
+   "htmlText"
+  ],
+  [
+   "list",
+   "blockQuote"
+  ],
+  [
+   "codeFenced",
+   "codeText"
+  ],
+  [
+   "characterReference",
+   "characterEscape",
+   "hardBreakEscape"
+  ],
+  [
+   "headingAtx",
+   "setextUnderline",
+   "thematicBreak",
+   "definition",
+   "autolink"
+  ],
+  [
+   "bogus"
+  ]
+ ],
+ "disableSome": [
+  {
+   "names": [
+    "lineEnding"
+   ],
+   "docs": [
+    "a",
+    "a b",
+    "a\n\nb",
+    "# a\n\n- b\n\n> c",
+    "    a\n    b",
+    "```\na\nb\n```",
+    "<div>\na\n</div>",
+    "a\n",
+    "***\n---",
+    "[a]: b\n\n[a]"
+   ]
+  },
+  {
+   "names": [
+    "content"
+   ],
+   "docs": [
+    "a",
+    "a\nb"
+   ]
+  },
+  {
+   "names": [
+    ""
+   ],
+   "docs": [
+    "a",
+    "a\n\nb",
+    "  a\n\n- b",
+    "[a]: b\n\n[a]"
+   ]
+  }
+ ],
+ "neverReturns": [
+  {
+   "names": [
+    "lineEnding"
+   ],
+   "doc": "a\nb"
+  },
+  {
+   "names": [
+    "lineEnding"
+   ],
+   "doc": "a\r\nb"
+  },
+  {
+   "names": [
+    "lineEnding"
+   ],
+   "doc": "a\rb"
+  },
+  {
+   "names": [
+    "lineEnding"
+   ],
+   "doc": "<\nhttp://a>"
+  },
+  {
+   "names": [
+    "lineEnding"
+   ],
+   "doc": "a\\\nb"
+  }
+ ],
+ "streams": {
+  "seed": 7,
+  "maxSplits": 3
+ },
+ "preprocess": [
+  [
+   [
+    {
+     "s": "a\tb"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\ta"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "ab\tc"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "abc\td"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "abcd\te"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\t\t"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": " \t"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "ab"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "\tc"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a\r"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "\nb"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a\r"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "b"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\r\n\r\n"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\r"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a\r"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a\rb\r"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a\u0000b"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\u0000"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\ufeffa\ufeffb"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": ""
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "\ufeffa"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\ufeff"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "\ufeffa"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "ab"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "cd"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "e\nf"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "ab"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": ""
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": ""
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": ""
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a\n"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "s": "b"
+    },
+    null,
+    false
+   ]
+  ],
+  [
+   [
+    {
+     "s": "\ud83d\ude00\t\ud83d\ude00"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "efbbbf61"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "efbbbfefbbbf61"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "e282"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "f09f98"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "eda080"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "c080"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "ff61"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "e282ac"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "e282"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "b": "ac"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "efbbbf"
+    },
+    null,
+    false
+   ],
+   [
+    {
+     "b": "efbbbf61"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "6109620d0a63"
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "utf8",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "UTF-8",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    " utf-8 ",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "\tUTF8\n",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "Utf-8\f",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "unicode-1-1-utf-8",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "unicode11utf8",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "unicode20utf8",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "x-unicode20utf8",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "bogus",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "utf\u00a08",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    " ",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "b": "61"
+    },
+    "\t\n\f\r ",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "u": true
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "u": true
+    },
+    "bogus",
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "n": 5
+    },
+    null,
+    true
+   ]
+  ],
+  [
+   [
+    {
+     "s": "a"
+    },
+    "bogus",
+    true
+   ]
+  ]
+ ],
+ "decode": {
+  "seed": 11,
+  "count": 600,
+  "maxParts": 6,
+  "pool": [
+   "61",
+   "7f",
+   "80",
+   "bf",
+   "c2",
+   "c0",
+   "c1",
+   "df",
+   "e0",
+   "e1",
+   "ed",
+   "ef",
+   "f0",
+   "f4",
+   "f5",
+   "ff",
+   "a0",
+   "9f",
+   "8f",
+   "90",
+   "efbbbf",
+   "e282ac",
+   "f09f9880",
+   "0a",
+   "0d",
+   "09",
+   "00"
+  ]
+ },
+ "misuse": [
+  "writeAfterEof",
+  "exitWithoutOpen",
+  "consumeTwice",
+  "emptyToken",
+  "emptyType",
+  "exitMismatch",
+  "postprocessEmpty",
+  "consumeOutside",
+  "enterEmptyThenNok",
+  "skipMidLine",
+  "tokenAcrossLines",
+  "resolveToNewArray",
+  "nokConsumeNok",
+  "attentionAtOtherCodes",
+  "handNoDisable",
+  "handNoInsideSpan",
+  "handNoInsideSpanList",
+  "handNoInsideSpanListAtLabelEnd",
+  "handNoAttentionMarkersList",
+  "handNullAttentionMarkers",
+  "handNullFlow",
+  "handDisableString",
+  "handDisableNumber",
+  "handTextString",
+  "stringInAList",
+  "handAttentionMarkersString",
+  "handAttentionMarkersStringOfNull",
+  "handAttentionMarkersNumber",
+  "handAttentionMarkersOfOtherValues",
+  "handAttentionMarkersOfNoCodes",
+  "handDisableStringInConstructs",
+  "handNoDisableList",
+  "stringInInsideSpan",
+  "handNullInInsideSpan",
+  "handNullInATextList",
+  "handTextNumber",
+  "attemptOfARecordByHand",
+  "attemptOfNothing",
+  "undefinedInAnAttempt",
+  "nullInAnAttempt",
+  "constructWithoutTokenize",
+  "tokenizeReturnsNothing",
+  "consumeOutsideAtTheStart",
+  "containerWithoutExit",
+  "containerWithoutContinuation",
+  "bogusContentType",
+  "sliceSerializeOfNoChunk",
+  "sliceSerializeOfACode",
+  "sliceSerializeOfTheEnd",
+  "sliceSerializeFromACode",
+  "sliceSerializeToACode",
+  "sliceSerializeToTheEnd",
+  "otherCodesWritten",
+  "negativeCodeWritten",
+  "nanWritten",
+  "eventsShortenedThenNok"
+ ],
+ "interrupt": [
+  "a\n@b",
+  "@a",
+  "a\n@b\nc",
+  "> a\n@b",
+  "- a\n  @b",
+  "a\n\n@b",
+  "@\n@",
+  "a\n  @b"
+ ]
+}
