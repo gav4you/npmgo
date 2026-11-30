@@ -2670,20 +2670,22 @@ each survives.
     jsnum, jsloop, jspromise, modstate and nodeutil no other package-level state is written after the start without a
     lock, a `sync.Map` or a `sync.Pool`; nor in the ports, but for preact's packages, whose state is the original's
     module state and whose limit says so. A probe under `-race`, 16 goroutines on values of their own, 5 runs in each
-    build: micromark over 6 documents with 2 sets of options, five of the string packages, jsvalue's case mapping,
-    symbol registry and JSON, jsnum, nodeutil's inspect and format, jsop's and internal/js's operators and reads on 13
-    values, dequal and dequal/lite on 15, and the three unist ports with 8 kinds of test. No race, and every goroutine
-    has the same results; with the old internal/js the probe reports this race and no other.
+    build: micromark over 6 documents with 2 sets of options, decode-named-character-reference and four of
+    micromark-util's string packages (decode-string, encode, normalize-identifier, sanitize-uri), jsvalue's case
+    mapping, symbol registry and JSON, jsnum, nodeutil's inspect and format, jsop's and internal/js's operators and
+    reads on 13 values, dequal and dequal/lite on 15, and the three unist ports with 8 kinds of test. No race, and
+    every goroutine has the same results; with the old internal/js the probe reports this race and no other.
   - The numbers: Object.prototype has twelve own properties in Node v25.9.0, those of the table. The five files hold
     337 statements with one unreached (jsop.go 173, is.go 72, visitparents.go 72, visit.go 19, color.go 1), and 340 at
-    `f6f2a3b` (jsop.go 176), counted in a copy of that commit, since `go test -cover` counts the file on disk and not
-    the one `-overlay` puts in its place. The mutation tool has 143 entries and 10 equivalent changes: it catches 143
-    of 143 and the 10 survive. preact's tool, which has five entries on internal/js, catches 187 of 187.
-  - Found and fixed (`802f44e`; comments and a test's messages, nothing that a caller can observe): the comment of
-    `ObjectPrototypeNames` says that nothing may change it after the start; those of `builtins` and `errorProp` say
-    what the model gives where JavaScript differs (below); and `TestBuiltinsInParallel` reported a second function for
-    a name as `read toString as &js.Builtin{Name:"toString"}`, which reads as the right answer: it now says that the
-    function is another one than goroutine 0 read, and reports a nil `*Builtin` where it dereferenced it.
+    `f6f2a3b` (jsop.go 176), counted in a copy of that commit: with Go 1.27.4, `go test -cover` counted jsop.go as it
+    is on disk, not the file that `-overlay` put in its place. The mutation tool has 143 entries and 10 equivalent
+    changes: it catches 143 of 143 and the 10 survive.
+  - Found and fixed (`802f44e` and `c698947`; comments and a test's messages, nothing that a caller can observe): the
+    comment of `ObjectPrototypeNames` says that nothing may change it after the start; those of `builtins` and
+    `errorProp` say what the model gives where JavaScript differs (below); and `TestBuiltinsInParallel` reported a
+    second function for a name as `read toString as &js.Builtin{Name:"toString"}`, which reads as the right answer:
+    it now says that the function is another one than goroutine 0 read, and reports a nil `*Builtin` where it
+    dereferenced it.
   - Judged. The values made by a package-level initializer, not behind a lock or a `sync.Once`: kept. A read takes no
     lock, an importer cannot see the map half made, and `TestBuiltinsMadeAtStart` holds the code to it without
     `-race`. jsop's `init` removed: right, it did nothing else. The two mutation entries, and the fifth element that
@@ -2692,13 +2694,18 @@ each survives.
     it and none writes it.
   - For HANDOFF.md: its item on this race is done, and its list of the readers is to be corrected (above). Seen and
     left, as limits of the model and not of this fix: an error reads an object's values, where JavaScript gives it
-    Error.prototype's `toString` and its own `constructor`; and `__proto__` reads as a function, where JavaScript's is
-    Object.prototype itself (`typeof` gives "object"). The model has had both since the preact port;
-    `TestBuiltinsInParallel` (one function for objects and errors) and jsop's `TestParallelReads` (`typeof` gives
-    "function" for all twelve) hold it to them.
-  - Verified on `802f44e`: `gofmt`; `go vet` and the whole suite with and without the tag (57 packages with tests, 22
-    without); `-race -p 1` in both builds on the 42 packages (30 with tests), and the same 42 as 32-bit binaries
-    without `-race`. Not checked: another system than win32-x64 and another Go than 1.27.4; the mutation tools of the
-    other batches but preact's (none of them changes internal/js); oracles, fuzzing and mechanical mutation scans
-    (nothing under `parity/` changes, and nothing that one goroutine can observe); preact from several goroutines,
-    which its limits exclude.
+    Error.prototype's `toString`, its own `constructor` and, as `__proto__`, its own prototype; and an object's
+    `__proto__` reads as a function, where JavaScript's is Object.prototype (`typeof` gives "object"). The model has
+    had both since the preact port; `TestBuiltinsInParallel` (one function for objects and errors) and jsop's
+    `TestParallelReads` (`typeof` gives "function" for all twelve) hold it to them.
+  - Verified on `c698947`: `gofmt`; `go vet` and the whole suite with and without the tag (57 packages with tests, 22
+    without); the whole suite under `-race -p 1` in both builds, the 37 packages that do not reach internal/js
+    included (jsvalue, jsnum, jsloop, jspromise and nodeutil, with their own tests, are among them); the 42 packages
+    as 32-bit binaries in both builds; and the mutation tool. preact's tool, which has five entries on internal/js,
+    caught 187 of 187 on `802f44e`, and those five again here.
+  - Not checked: another system than win32-x64 and another Go than 1.27.4; what the scan cannot see (a write through
+    a local copy of a pointer or through a pointer that a function returns, and the state of single objects, which
+    the probe and the tests under `-race` cover only as far as they go); the mutation tools of the other batches but
+    preact's (none of them changes internal/js); oracles, fuzzing and mechanical mutation scans (nothing under
+    `parity/` changes, and nothing that one goroutine can observe); preact from several goroutines, which its limits
+    exclude.
