@@ -2434,12 +2434,12 @@ calls equivalent and requires that each survives.
   and a worker thread, whose stack is four times as large by default, goes deeper. The bound is just above the main
   thread's, and not above a worker's as dequal's is, because the walk's memory grows with the square of the depth: each
   node's ancestors are an array of their own (the original's `parents.concat(node)`), and all of them are held until
-  the walk comes back up (0.32 GB at 6,300, measured; 25,000 would take about 5 GB). `Convert` panics when array tests are
-  nested in 25,000 (unist-util-is's `MaxDepth`, as dequal's: its memory grows with the depth only): Node converts tests
-  nested in 4,700 to 17,300 arrays, by how V8 has compiled `convert` by then. Between those depths Go returns where Node
-  throws, and a tree that holds itself is walked further before the RangeError (the parity cases compare only the
-  error). A check used as the test of a check, nested many times, has no bound in Go, where V8 throws. The open
-  question of dequal's MaxDepth, in HANDOFF.md, covers these two bounds too.
+  the walk comes back up (0.32 GB at 6,300, measured; 25,000 would take about 5 GB). `Convert` panics when array
+  tests are nested in 25,000 (unist-util-is's `MaxDepth`, as dequal's: its memory grows with the depth only): Node
+  converts tests nested in 4,700 to 17,300 arrays, by how V8 has compiled `convert` by then. Between those depths Go
+  returns where Node throws, and a tree that holds itself is walked further before the RangeError (the parity cases
+  compare only the error). A check used as the test of a check, nested many times, has no bound in Go, where V8
+  throws. The open question of dequal's MaxDepth, in HANDOFF.md, covers these two bounds too.
 - The model has no prototypes: a node whose `type` is inherited is no node in Go, a for-in over a props test lists its
   own keys only (an object's inherited keys are those of Object.prototype, which internal/js gives as built-ins), and
   no property has a getter (the reads of `type`, `children` and `length` cannot be told apart in the model, though
