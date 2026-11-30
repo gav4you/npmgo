@@ -328,7 +328,7 @@ func (*Builtin) JSTypeOf() string { return "function" }
 // builtins holds the function value of each property in ObjectPrototypeNames. They are made when the package starts,
 // so every read of one gives the same function (as each read of Object.prototype.toString does), and nothing writes the
 // map afterwards: goroutines can read through it at once. The model has no prototypes, so __proto__ has a function
-// value like the other eleven, where JavaScript's is Object.prototype itself (an object to typeof).
+// value like the other eleven, where JavaScript gives an object its prototype (Object.prototype, an object to typeof).
 var builtins = func() map[string]*Builtin {
 	m := make(map[string]*Builtin, len(ObjectPrototypeNames))
 	for name := range ObjectPrototypeNames {
@@ -550,7 +550,8 @@ func Number(f float64) string { return jsnum.String(f) }
 
 // errorProp reads a property of an error object: its message and name (an error's stack, a V8 stack trace, is
 // not modelled and reads undefined). The properties every object inherits read as an object's, with the same function
-// values: JavaScript gives an error Error.prototype's toString and its own constructor, which are not modelled.
+// values: JavaScript gives an error Error.prototype's toString, its own constructor and, as __proto__, its own
+// prototype, none of which is modelled.
 func errorProp(v any, message, name, key string) any {
 	if jsvalue.IsNull(v) {
 		panic(ReadError(nil, key))
