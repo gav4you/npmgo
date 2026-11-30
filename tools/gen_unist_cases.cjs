@@ -714,6 +714,9 @@ const operands = [
   obj([]), arr([]), arr([2]), arr(['a', 'b']), arr([null, U]), ta('Uint8Array', [1, 2]), MAP, ERR,
   // arrays that hold themselves: join gives "" for an array it is joining already ("" and "1,,2")
   arr([ref('self')], 'self'), arr([1, ref('self1'), 2], 'self1'),
+  // an object on the right of a BigInt: V8 compares the number of the object's string, not its BigInt (0n < [1.5],
+  // 9007199254740993n > ["9007199254740993"]), though it compares a string itself as the specification says
+  big('9007199254740993'), '1.5', '9007199254740993', arr([1.5]), arr(['9007199254740993']), arr(['Infinity']), ta('Float64Array', [0.5]),
 ];
 const receivers = [
   arr([]), arr([1, '1', NaN_, null, U, 2, 1]), arr([NZ, false, '', big(1), 'abc']), 'abc', 'a\u{1F600}b2', '',

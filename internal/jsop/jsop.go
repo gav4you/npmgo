@@ -267,16 +267,30 @@ func Add(a, b any) any {
 	return lnum.(float64) + rnum.(float64)
 }
 
-// Less is a < b.
+// Less is a < b, as V8 answers it (see rightOfBigInt).
 func Less(a, b any) bool {
-	r, defined := lessThan(a, b, true)
+	r, defined := lessThan(a, rightOfBigInt(a, b), true)
 	return defined && r
 }
 
-// Greater is a > b.
+// Greater is a > b, as V8 answers it (see rightOfBigInt).
 func Greater(a, b any) bool {
-	r, defined := lessThan(b, a, false)
+	r, defined := lessThan(rightOfBigInt(a, b), a, false)
 	return defined && r
+}
+
+// rightOfBigInt is the right operand b of a < b or a > b, as V8 compares it. Where the left operand is a BigInt and the
+// right one an object, V8 leaves the specification: it converts the object to a number at once (its primitive value, a
+// string in this model, read as a number), where the specification compares the BigInt with that string as a BigInt
+// and has no answer when the string spells none. So 0n < [1.5] is true, though 0n < "1.5" is false, and
+// 9007199254740993n > ["9007199254740993"] is true, the string's number being 9007199254740992. An object on the left
+// of a BigInt is compared as the specification says: [1.5] > 0n is false. (Node v25.9.0, the same in its interpreter and
+// in optimised code.)
+func rightOfBigInt(a, b any) any {
+	if x, isBigInt := a.(*big.Int); isBigInt && x != nil && js.IsObject(b) {
+		return toNumeric(toPrimitive(b))
+	}
+	return b
 }
 
 // lessThan is IsLessThan(x, y, LeftFirst): whether x < y, and false for defined when the answer is undefined (a NaN, or a
