@@ -23,17 +23,6 @@ import (
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
 
-// init reads, once, each property that an object inherits from Object.prototype. internal/js makes the function value
-// it gives for one (a *Builtin) when the name is first read, in a map that it does not lock. With all of them made here,
-// before any goroutine can read one, js.Get only reads that map afterwards, and the ports can check and walk in
-// parallel: a props test whose key is such a name (toString, constructor) reads it of every node.
-func init() {
-	object := jsvalue.NewObject()
-	for name := range js.ObjectPrototypeNames {
-		js.Get(object, name)
-	}
-}
-
 // ThisCaller is a function value that receives this: a call f.call(this, ...args) gives it this. A Go func cannot
 // receive one; Call calls it without. A value of a Go type that is no func is a function to typeof, and so to the ports,
 // only when it has a JSTypeOf method that reports "function" (jsvalue's TypeOfer): CallThis alone does not make it one.

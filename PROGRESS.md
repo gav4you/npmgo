@@ -2411,10 +2411,9 @@ them.
   object on the right it compares the number of the object's string, not its BigInt, so `0n < [1.5]` is true though
   `0n < "1.5"` is false (no walk has a BigInt on the left). The string of an object is jsvalue's, but for a `[]byte`
   (its bytes joined with commas, as a Uint8Array's) and for an array, which jsop joins itself with JavaScript's check
-  for an array that holds itself (`""` where it meets itself; jsvalue's join never returns from one). Its `init` reads
-  the twelve properties that an object inherits, once: internal/js makes the value of each on first use, in a map
-  without a lock. jsop is new code beside internal/js and jsvalue, which it does not change; the three things it does
-  for them (the join, the `[]byte`, the map) are for HANDOFF.md's list of fixes of the shared code.
+  for an array that holds itself (`""` where it meets itself; jsvalue's join never returns from one). jsop is new code
+  beside internal/js and jsvalue, which it does not change; the two things it does for them (the join and the
+  `[]byte`) are for HANDOFF.md's list of fixes of the shared code.
 
 Verification: `parity/oracle_unist.cjs` checks that each package loaded from the root at its version, that each
 imports the others from it, and that `./do-not-use-color` is `lib/color.node.js`; runs itself under the default and
@@ -2494,9 +2493,9 @@ survives.
   U+FFFF gives two children that are lone surrogates. A Go string cannot hold one: the port gives U+FFFD for each (the
   visitor sees it when there is no test, and the walk then throws the TypeError of `'children' in` a string, with that
   character in its message).
-- The walk shares nothing between calls, so separate trees can be walked in parallel (internal/jsop reads the
-  inherited properties when the program starts, so that no goroutine writes internal/js's map of them later); a tree
-  that another goroutine changes during a walk is a data race, as in any Go program.
+- The walk shares nothing between calls, so separate trees can be walked in parallel (internal/js makes its values of
+  the inherited properties when it starts, so that no goroutine writes its map of them); a tree that another goroutine
+  changes during a walk is a data race, as in any Go program.
 
 ### Review notes
 - Pre-push review (Fable 5.2, 2026-11-30) against a fresh extraction of five tarballs (the three packages,
@@ -2629,3 +2628,10 @@ survives.
   that nothing in it depends on the machine); the depths a worker thread reaches; walks of thousands of levels beyond
   `TestMaxDepth`, the recorded chain of 2,001 nodes and the trees that hold themselves (for the machine's memory: the
   generated trees are 15 deep at most).
+- After the push (2026-11-30): internal/js makes the values of the twelve inherited properties when it starts
+  (`e0104ef`), the fix that the race above left for HANDOFF.md, so that every port that reads through it can read them
+  from several goroutines; its `TestBuiltinsMadeAtStart` fails on the old code every time, and its
+  `TestBuiltinsInParallel` under `-race`. jsop's `init`, which made them for these ports, is gone: jsop's
+  `TestParallelReads` and unist-util-is's `TestConcurrent` pass under `-race` without it, and fail with internal/js's
+  old code. The five files now hold 337 statements (the 340 above counted the `init`'s three); one is still unreached,
+  `typeFactory`'s.

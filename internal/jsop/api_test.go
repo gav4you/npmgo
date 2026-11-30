@@ -161,8 +161,7 @@ func TestIndexOfClosures(t *testing.T) {
 }
 
 // TestParallelReads reads the properties an object inherits from Object.prototype in parallel (run with -race):
-// internal/js makes the value of each when it is first read, in a map without a lock, and jsop reads them all when
-// the program starts so that no goroutine writes that map later.
+// internal/js makes the value of each when it starts, so that the reads share a map that nothing writes.
 func TestParallelReads(t *testing.T) {
 	var wg sync.WaitGroup
 	for g := 0; g < 8; g++ {

@@ -189,7 +189,7 @@ func TestValues(t *testing.T) {
 
 // TestConcurrent checks nodes in parallel (run with -race) against props tests whose keys are the properties every
 // object inherits, which each check reads of its node: nothing is shared between calls, and the function values that
-// internal/js gives for those properties are made before the first call (see internal/jsop's init).
+// internal/js gives for those properties are made when it starts.
 func TestConcurrent(t *testing.T) {
 	keys := []string{"constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString",
 		"toString", "valueOf", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__"}
