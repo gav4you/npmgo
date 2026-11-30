@@ -78,9 +78,11 @@ import (
 
 // File is parity/unist/cases.json.
 type File struct {
-	Comment string
-	Colors  []string
-	Cases   []Case
+	Comment   string
+	Colors    []string
+	Operands  []json.RawMessage
+	Receivers []json.RawMessage
+	Cases     []Case
 }
 
 // Case is one case of the file.
@@ -122,7 +124,45 @@ type Expected struct {
 	RecordedWith struct{ Node string }
 	Exports      map[string][]json.RawMessage
 	Colors       []string
+	Operators    []json.RawMessage
+	IndexOf      []json.RawMessage
 	Cases        []json.RawMessage
+}
+
+// Operators computes with internal/jsop what parity/oracle_unist.cjs records as operators (a + b, a < b and a > b for
+// each pair of the file's operands, in order) and indexOf (r.indexOf(b) for each receiver r and operand b), each
+// {"ret": value} or {"throw": value}.
+func Operators(f *File) (operators, indexOf []any) {
+	r := &run{c: &Case{Name: "operators"}, named: map[any]string{}, values: map[string]any{}, fns: map[string]any{},
+		seqs: map[any]int{}, counts: map[string]int{}}
+	attempt := func(op func() any) (out map[string]any) {
+		defer func() {
+			if p := recover(); p != nil {
+				out = map[string]any{"throw": r.thrownDesc(p)}
+			}
+		}()
+		return map[string]any{"ret": r.desc(op())}
+	}
+	operands := make([]any, len(f.Operands))
+	for i, s := range f.Operands {
+		operands[i] = r.build(s, nil)
+	}
+	for _, a := range operands {
+		for _, b := range operands {
+			operators = append(operators, []any{
+				attempt(func() any { return jsop.Add(a, b) }),
+				attempt(func() any { return jsop.Less(a, b) }),
+				attempt(func() any { return jsop.Greater(a, b) }),
+			})
+		}
+	}
+	for _, s := range f.Receivers {
+		recv := r.build(s, nil)
+		for _, b := range operands {
+			indexOf = append(indexOf, attempt(func() any { return jsop.IndexOf(recv, "r.indexOf", b) }))
+		}
+	}
+	return operators, indexOf
 }
 
 // dir is the module's parity/unist folder.

@@ -24,7 +24,9 @@
 //   - for each case, what the call returns or throws; the calls of the case's scripted functions, each with its this
 //     and arguments, in order, and the results of the calls of a check made by convert; how many times each counting
 //     function was called; and every named value of the case after the call. For a case marked overflow (a tree or a
-//     test that holds itself), only what the call throws.
+//     test that holds itself), only what the call throws;
+//   - a + b, a < b and a > b for each pair of the file's operands, and r.indexOf(b) for each of its receivers r and
+//     each operand b: the operators internal/jsop models, each with its result or what it throws.
 //
 // Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine.
 'use strict';
@@ -94,6 +96,8 @@ async function run() {
 
   const file = JSON.parse(fs.readFileSync(path.resolve(casesPath), 'utf8'));
   const results = file.cases.map(c => runCase(c, { is, convert, visitParents, visit }));
+  const ops = runCase({ name: 'operators', op: 'operators', fns: {}, vals: [], operands: file.operands,
+    receivers: file.receivers }, { is, convert, visitParents, visit });
   return {
     packages: info,
     recordedWith: { node: process.version },
@@ -104,6 +108,8 @@ async function run() {
       'unist-util-visit': exportsOf(vMod),
     },
     colors: file.colors.map(s => colorMod.color(s)),
+    operators: ops.operators,
+    indexOf: ops.indexOf,
     cases: results,
   };
 }
@@ -288,6 +294,27 @@ function runCase(c, api) {
   }
 
   const thrown = e => (e instanceof Error ? { $: 'err', type: e.constructor.name, msg: e.message } : desc(e));
+
+  if (c.op === 'operators') {
+    // The operators internal/jsop models, over the operands, as the language performs them.
+    const attempt = f => {
+      try {
+        return { ret: desc(f()) };
+      } catch (e) {
+        return { throw: thrown(e) };
+      }
+    };
+    const operands = c.operands.map(s => build(s, null));
+    const operators = [];
+    for (const a of operands) {
+      for (const b of operands) operators.push([attempt(() => a + b), attempt(() => a < b), attempt(() => a > b)]);
+    }
+    const indexOf = [];
+    for (const r of c.receivers.map(s => build(s, null))) {
+      for (const b of operands) indexOf.push(attempt(() => r.indexOf(b)));
+    }
+    return { operators, indexOf };
+  }
 
   let out;
   try {

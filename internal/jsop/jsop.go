@@ -143,9 +143,9 @@ func indexOf16(s, search string) int {
 	return jsvalue.Len16(s[:i])
 }
 
-// ToPrimitive is ToPrimitive(v) for the modelled values: a primitive (undefined, null, a boolean, a number, a string, a
+// toPrimitive is ToPrimitive(v) for the modelled values: a primitive (undefined, null, a boolean, a number, a string, a
 // symbol, a BigInt) as it is, any Go number type as a float64, and an object (a function too) as its string form.
-func ToPrimitive(v any) any {
+func toPrimitive(v any) any {
 	switch x := v.(type) {
 	case jsvalue.Undefined, bool, string, jsvalue.Symbol, float64:
 		return v
@@ -177,7 +177,7 @@ func toNumeric(p any) any {
 // Add is a + b: the concatenation of the operands' strings when either primitive is a string (a symbol then throws
 // V8's TypeError), otherwise their numeric sum (a BigInt and a number together throw V8's TypeError).
 func Add(a, b any) any {
-	lprim, rprim := ToPrimitive(a), ToPrimitive(b)
+	lprim, rprim := toPrimitive(a), toPrimitive(b)
 	_, ls := lprim.(string)
 	_, rs := rprim.(string)
 	if ls || rs {
@@ -213,11 +213,11 @@ func Greater(a, b any) bool {
 func lessThan(x, y any, leftFirst bool) (result, defined bool) {
 	var px, py any
 	if leftFirst {
-		px = ToPrimitive(x)
-		py = ToPrimitive(y)
+		px = toPrimitive(x)
+		py = toPrimitive(y)
 	} else {
-		py = ToPrimitive(y)
-		px = ToPrimitive(x)
+		py = toPrimitive(y)
+		px = toPrimitive(x)
 	}
 	sx, xs := px.(string)
 	sy, ys := py.(string)
@@ -287,8 +287,10 @@ func lessUTF16(a, b string) bool {
 	return len(ua) < len(ub)
 }
 
-// stringToBigInt is StringToBigInt(s): the BigInt a string spells (decimal with an optional sign, or 0x, 0o or 0b
-// without one, white space around it allowed; "" is 0n), and false when it spells none.
+// stringToBigInt is StringToBigInt(s): the BigInt a string spells (decimal digits with an optional sign, or 0x, 0o or
+// 0b digits without one, white space around them allowed; "" is 0n), and false when it spells none. big.Int's
+// SetString checks the digits of the base, and takes no underscores in a base it is given; it would take a sign after
+// the prefix, which JavaScript does not.
 func stringToBigInt(s string) (*big.Int, bool) {
 	t := jsvalue.Trim(s)
 	if t == "" {
@@ -306,32 +308,10 @@ func stringToBigInt(s string) (*big.Int, bool) {
 		}
 		if base != 10 {
 			t = t[2:]
+			if strings.ContainsAny(t, "+-") {
+				return nil, false
+			}
 		}
 	}
-	digits := t
-	if base == 10 && (strings.HasPrefix(t, "+") || strings.HasPrefix(t, "-")) {
-		digits = t[1:]
-	}
-	if digits == "" {
-		return nil, false
-	}
-	for _, c := range digits {
-		if !isDigit(c, base) {
-			return nil, false
-		}
-	}
-	n, ok := new(big.Int).SetString(t, base)
-	return n, ok
-}
-
-func isDigit(c rune, base int) bool {
-	switch base {
-	case 2:
-		return c == '0' || c == '1'
-	case 8:
-		return c >= '0' && c <= '7'
-	case 16:
-		return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
-	}
-	return c >= '0' && c <= '9'
+	return new(big.Int).SetString(t, base)
 }
