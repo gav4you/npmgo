@@ -22,9 +22,9 @@ func TestBuiltinsMadeAtStart(t *testing.T) {
 	}
 }
 
-// TestBuiltinsInParallel reads every inherited property of fresh objects and of an error from several goroutines at once
+// TestBuiltinsInParallel reads every inherited property of fresh objects and of errors from several goroutines at once
 // (run it with -race), and checks that each read gives that property's one function value, as each read of
-// Object.prototype.toString gives the same function.
+// Object.prototype.toString gives the same function. (An error reads an object's values in this model: see errorProp.)
 func TestBuiltinsInParallel(t *testing.T) {
 	names := make([]string, 0, len(ObjectPrototypeNames))
 	for name := range ObjectPrototypeNames {
@@ -54,8 +54,10 @@ func TestBuiltinsInParallel(t *testing.T) {
 	wg.Wait()
 	for g := range got {
 		for i, name := range names {
-			if b, ok := got[g][i].(*Builtin); !ok || b.Name != name || b != got[0][i] {
+			if b, ok := got[g][i].(*Builtin); !ok || b == nil || b.Name != name {
 				t.Errorf("goroutine %d read %s as %#v", g, name, got[g][i])
+			} else if b != got[0][i] {
+				t.Errorf("goroutine %d read %s as another function than goroutine 0 did", g, name)
 			}
 		}
 	}
