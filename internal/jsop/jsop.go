@@ -97,6 +97,10 @@ func Key(v any) string { return jsvalue.ToString(v) }
 // %TypedArray%.prototype.indexOf on a typed array (strict equality: NaN is never found), String.prototype.indexOf on a
 // string (search's string form, in UTF-16 code units), and an object's own indexOf function (called with recv as
 // this). Any other value has no indexOf. expr is the callee's source text ("parent.children.indexOf").
+//
+// Strict equality is internal/js's Same, in which a function is its function object: two Go closures of one func
+// literal are two functions, as two evaluations of a JavaScript function expression are (jsvalue.StrictEquals compares
+// the code they share, and would find the first of them for each).
 func IndexOf(recv any, expr string, search any) any {
 	if jsvalue.IsNullish(recv) {
 		panic(js.ReadError(recv, "indexOf"))
@@ -106,14 +110,14 @@ func IndexOf(recv any, expr string, search any) any {
 		return float64(indexOf16(x, jsvalue.ToString(search)))
 	case *jsvalue.TypedArray:
 		for i := 0; i < x.Length(); i++ {
-			if jsvalue.StrictEquals(x.At(i), search) {
+			if js.Same(x.At(i), search) {
 				return float64(i)
 			}
 		}
 		return float64(-1)
 	case []byte:
 		for i, b := range x {
-			if jsvalue.StrictEquals(float64(b), search) {
+			if js.Same(float64(b), search) {
 				return float64(i)
 			}
 		}
@@ -121,7 +125,7 @@ func IndexOf(recv any, expr string, search any) any {
 	}
 	if jsvalue.IsArray(recv) {
 		for i, it := range jsvalue.Items(recv) {
-			if jsvalue.StrictEquals(it, search) {
+			if js.Same(it, search) {
 				return float64(i)
 			}
 		}

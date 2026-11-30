@@ -33,6 +33,25 @@ func TestGoFuncs(t *testing.T) {
 	}
 }
 
+// TestClosures checks functions as children that are Go closures of one func literal: each is a function of its own,
+// as each evaluation of a JavaScript function expression is, so each is found at its own index. (reflect compares the
+// code the closures share; the parity cases' functions are values of their own and cannot tell.)
+func TestClosures(t *testing.T) {
+	children := jsvalue.NewArray()
+	for i := 0; i < 3; i++ {
+		children.Push(func() any { return i })
+	}
+	tree := jsvalue.NewObject("type", "root", "children", children)
+	var indexes []any
+	Visit(tree, func(node, index any) any {
+		indexes = append(indexes, index)
+		return nil
+	})
+	if len(indexes) != 4 || indexes[1] != 0.0 || indexes[2] != 1.0 || indexes[3] != 2.0 {
+		t.Errorf("the indexes of three closures: %v", indexes)
+	}
+}
+
 // TestBytes checks a []byte as children: a Uint8Array, so indexOf finds a number in it.
 func TestBytes(t *testing.T) {
 	tree := jsvalue.NewObject("type", "root", "children", []byte{4, 5, 4})
