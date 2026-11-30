@@ -2,7 +2,8 @@
 // unist-util-visit, and of internal/jsop, written for them: applies each deliberate change below, runs the tests of
 // the four packages and internal/jsop (with -failfast), and restores the file with `git checkout -- <file>`. Every
 // mutation should make a test fail ("caught"). The packages have one build each, so the tests run once, without the
-// npmgo_development tag.
+// npmgo_development tag. Two entries change internal/js's values of the inherited properties, on which this batch's
+// review found a data race, and run internal/js's own tests, which catch both without -race.
 //
 // Run from the repository root, on a clean tree (it refuses otherwise, since it restores files from git):
 //   node tools/mutate_unist.cjs [pattern]
@@ -47,7 +48,8 @@ const J = 'internal/jsop/jsop.go';
 const PACKAGES = ['./internal/jsop/', './pkgs/unist-util-is/', './pkgs/unist-util-visit-parents/...', './pkgs/unist-util-visit/'];
 
 // [description, file, text to replace (its first occurrence), replacement], or [description, file, [[text,
-// replacement]...]] for a change in several places, made in order.
+// replacement]...]] for a change in several places, made in order. A fifth element of the first form lists the
+// packages whose tests run, in place of PACKAGES.
 const M = [
   // unist-util-is: is
   ['is: index 0 rejected', I, 'jsvalue.Float(index) < 0 ||', 'jsvalue.Float(index) <= 0 ||'],
@@ -214,6 +216,10 @@ const M = [
   ['jsop: a Go slice told from the others by its address alone', J, '\tif rv.Kind() == reflect.Slice {\n\t\tid.length = rv.Len()\n\t}\n', ''],
   ['jsop: null and undefined joined by their names', J, '\t\tif !jsvalue.IsNullish(item) {\n\t\t\tout.WriteString(joined(item, joining))', '\t\tif true {\n\t\t\tout.WriteString(joined(item, joining))'],
   ['jsop: indexOf of a string searches for jsvalue\'s string of the value', J, 'return float64(indexOf16(x, toString(search)))', 'return float64(indexOf16(x, jsvalue.ToString(search)))'],
+  // internal/js's values of the inherited properties: made when first read, in a map that goroutines then write at
+  // once (the code before 2026-11-30), or a new function for each read. internal/js's own tests catch both.
+  ['js: the values of the inherited properties made when first read', 'internal/js/js.go', 'var builtins = func() map[string]*Builtin {\n\tm := make(map[string]*Builtin, len(ObjectPrototypeNames))\n\tfor name := range ObjectPrototypeNames {\n\t\tm[name] = &Builtin{Name: name}\n\t}\n\treturn m\n}()\n\n// builtin is the function value of name, one of ObjectPrototypeNames.\nfunc builtin(name string) *Builtin { return builtins[name] }', 'var builtins = map[string]*Builtin{}\n\nfunc builtin(name string) *Builtin {\n\tif b, ok := builtins[name]; ok {\n\t\treturn b\n\t}\n\tb := &Builtin{Name: name}\n\tbuiltins[name] = b\n\treturn b\n}', ['./internal/js/']],
+  ['js: each read of an inherited property makes a new function', 'internal/js/js.go', 'func builtin(name string) *Builtin { return builtins[name] }', 'func builtin(name string) *Builtin { return &Builtin{Name: name} }', ['./internal/js/']],
 ];
 
 const EQUIVALENT = [
@@ -233,7 +239,7 @@ const only = process.argv[2] && new RegExp(process.argv[2]);
 let failures = 0;
 let caught = 0;
 for (const [list, wantCaught] of [[M, true], [EQUIVALENT, false]]) {
-  for (const [name, file, from, to] of list) {
+  for (const [name, file, from, to, packages] of list) {
     if (only && !only.test(name)) continue;
     const full = path.join(root, file);
     const src = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
@@ -255,7 +261,7 @@ for (const [list, wantCaught] of [[M, true], [EQUIVALENT, false]]) {
       if (file === V && /math\./.test(to) && !/"math"/.test(mutated)) mutated = mutated.replace('import (\n', 'import (\n\t"math"\n');
       fs.writeFileSync(full, mutated);
       try {
-        const r = spawnSync('go', ['test', ...PACKAGES, '-count=1', '-failfast', '-timeout=300s'], { cwd: root, encoding: 'utf8' });
+        const r = spawnSync('go', ['test', ...(packages || PACKAGES), '-count=1', '-failfast', '-timeout=300s'], { cwd: root, encoding: 'utf8' });
         const out = r.stdout + r.stderr;
         if (/\[build failed\]|\[setup failed\]|build failed|vet:/.test(out)) verdict = 'BUILD ERROR';
         else if (r.status === 0) verdict = 'survived';

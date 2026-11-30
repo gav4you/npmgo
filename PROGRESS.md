@@ -2448,9 +2448,10 @@ function (its `JSTypeOf`; with `CallThis` alone it is an object), Go closures of
 found at its own index), a check's `this`, `length` and `name`, host objects (internal/js's Getter and Haser; a
 function with a `type` is no node), a `[]byte` as children, as a child, as a length and as a test, Go slices that hold
 themselves, the order in which the operators convert their operands (Node's, probed with objects that have a
-`toString`), a nil typed array, and parallel walks and checks (`-race`). `tools/mutate_unist.cjs` applies 141
-mutations, and all are caught; it also applies the 10 changes its header calls equivalent and requires that each
-survives.
+`toString`), a nil typed array, and parallel walks and checks (`-race`). `tools/mutate_unist.cjs` applies 143
+mutations, and all are caught (two of them, since 2026-11-30, change internal/js's values of the inherited properties,
+and internal/js's own tests catch them); it also applies the 10 changes its header calls equivalent and requires that
+each survives.
 
 ### Known limits
 - Depth. The walk panics with V8's RangeError when it reaches a node with `MaxDepth` ancestors, 6,300: on its main
@@ -2634,4 +2635,5 @@ survives.
   `TestBuiltinsInParallel` under `-race`. jsop's `init`, which made them for these ports, is gone: jsop's
   `TestParallelReads` and unist-util-is's `TestConcurrent` pass under `-race` without it, and fail with internal/js's
   old code. The five files now hold 337 statements (the 340 above counted the `init`'s three); one is still unreached,
-  `typeFactory`'s.
+  `typeFactory`'s. The mutation tool has two entries for the fix (143 now): the values made when first read, as before,
+  and a new function for each read; internal/js's own tests catch both without `-race`.
