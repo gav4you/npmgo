@@ -1,0 +1,337 @@
+// Package jsop holds JavaScript operators over npmgo's model of JavaScript values (internal/jsvalue, internal/js) that
+// the ports of the unist utilities need: the + operator, the relational comparisons < and >, property reads and for-in
+// that also know the typed arrays, a.indexOf(b), and calls of a function with a this.
+//
+// Values follow internal/jsvalue's model (see internal/js). An object converts to a primitive by its string form, as
+// internal/js converts objects: an object's own valueOf, and a Date's preference for its time value, are not modelled.
+//
+// Written for the unist-util-is, unist-util-visit-parents and unist-util-visit ports (MIT, Copyright (c) 2026 npmgo
+// contributors).
+package jsop
+
+import (
+	"math"
+	"math/big"
+	"strconv"
+	"strings"
+	"unicode/utf16"
+
+	"github.com/gav4you/npmgo/internal/js"
+	"github.com/gav4you/npmgo/internal/jsvalue"
+)
+
+// ThisCaller is a function value that receives this: a call f.call(this, ...args) gives it this. A Go func cannot
+// receive one; Call calls it without.
+type ThisCaller interface {
+	CallThis(this any, args ...any) any
+}
+
+// Call calls fn with this and args, as fn.call(this, ...args) does: a ThisCaller gets this, any other function (a Go
+// func, a jsvalue.Caller) is called without it, by jsvalue.Call (a missing argument is undefined). expr is the callee's
+// source text, for V8's TypeError when fn is not a function ("visitor is not a function").
+func Call(fn, this any, expr string, args ...any) any {
+	if !js.IsFunction(fn) {
+		panic(js.NotAFunction(expr))
+	}
+	if t, ok := fn.(ThisCaller); ok && !jsvalue.IsNull(fn) {
+		return t.CallThis(this, args...)
+	}
+	return js.Call(fn, expr, args...)
+}
+
+// Get is v[key]: internal/js's property read, with the typed arrays added (a []byte is a Uint8Array): their length and
+// their elements by index. Their other properties read as undefined.
+func Get(v any, key string) any {
+	switch x := v.(type) {
+	case *jsvalue.TypedArray:
+		if x == nil {
+			panic(js.ReadError(nil, key))
+		}
+		if key == "length" {
+			return float64(x.Length())
+		}
+		if n, ok := jsvalue.ArrayIndex(key); ok && n < uint64(x.Length()) {
+			return x.At(int(n))
+		}
+		return jsvalue.Undefined{}
+	case []byte:
+		if key == "length" {
+			return float64(len(x))
+		}
+		if n, ok := jsvalue.ArrayIndex(key); ok && n < uint64(len(x)) {
+			return float64(x[n])
+		}
+		return jsvalue.Undefined{}
+	}
+	return js.Get(v, key)
+}
+
+// ForIn lists the keys a for-in loop over v visits: internal/js's, with the indices of a typed array (a []byte is a
+// Uint8Array) added.
+func ForIn(v any) []string {
+	switch x := v.(type) {
+	case *jsvalue.TypedArray:
+		if x == nil {
+			return nil
+		}
+		return indices(x.Length())
+	case []byte:
+		return indices(len(x))
+	}
+	return js.ForIn(v)
+}
+
+func indices(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = strconv.Itoa(i)
+	}
+	return out
+}
+
+// Key is ToPropertyKey(v) for a number or a string: the number's string form ("1.5", "1e+21"; -0 is "0"), or the
+// string itself.
+func Key(v any) string { return jsvalue.ToString(v) }
+
+// IndexOf is the method call recv.indexOf(search), with V8's TypeErrors: Array.prototype.indexOf on an array and
+// %TypedArray%.prototype.indexOf on a typed array (strict equality: NaN is never found), String.prototype.indexOf on a
+// string (search's string form, in UTF-16 code units), and an object's own indexOf function (called with recv as
+// this). Any other value has no indexOf. expr is the callee's source text ("parent.children.indexOf").
+func IndexOf(recv any, expr string, search any) any {
+	if jsvalue.IsNullish(recv) {
+		panic(js.ReadError(recv, "indexOf"))
+	}
+	switch x := recv.(type) {
+	case string:
+		return float64(indexOf16(x, jsvalue.ToString(search)))
+	case *jsvalue.TypedArray:
+		for i := 0; i < x.Length(); i++ {
+			if jsvalue.StrictEquals(x.At(i), search) {
+				return float64(i)
+			}
+		}
+		return float64(-1)
+	case []byte:
+		for i, b := range x {
+			if jsvalue.StrictEquals(float64(b), search) {
+				return float64(i)
+			}
+		}
+		return float64(-1)
+	}
+	if jsvalue.IsArray(recv) {
+		for i, it := range jsvalue.Items(recv) {
+			if jsvalue.StrictEquals(it, search) {
+				return float64(i)
+			}
+		}
+		return float64(-1)
+	}
+	method := Get(recv, "indexOf")
+	if !js.IsFunction(method) {
+		panic(js.NotAFunction(expr))
+	}
+	return Call(method, recv, expr, search)
+}
+
+// indexOf16 is s.indexOf(search) in UTF-16 code units.
+func indexOf16(s, search string) int {
+	i := strings.Index(s, search)
+	if i < 0 {
+		return -1
+	}
+	return jsvalue.Len16(s[:i])
+}
+
+// ToPrimitive is ToPrimitive(v) for the modelled values: a primitive (undefined, null, a boolean, a number, a string, a
+// symbol, a BigInt) as it is, any Go number type as a float64, and an object (a function too) as its string form.
+func ToPrimitive(v any) any {
+	switch x := v.(type) {
+	case jsvalue.Undefined, bool, string, jsvalue.Symbol, float64:
+		return v
+	case *big.Int:
+		if x != nil {
+			return v
+		}
+	}
+	if jsvalue.IsNull(v) {
+		return nil
+	}
+	if jsvalue.IsNumber(v) {
+		return jsvalue.Float(v)
+	}
+	return jsvalue.ToString(v)
+}
+
+// toNumeric is ToNumeric of a primitive: a float64, or a *big.Int for a BigInt; a symbol throws V8's TypeError.
+func toNumeric(p any) any {
+	switch x := p.(type) {
+	case *big.Int:
+		return x
+	case jsvalue.Symbol:
+		panic(js.TypeError("Cannot convert a Symbol value to a number"))
+	}
+	return jsvalue.ToNumber(p)
+}
+
+// Add is a + b: the concatenation of the operands' strings when either primitive is a string (a symbol then throws
+// V8's TypeError), otherwise their numeric sum (a BigInt and a number together throw V8's TypeError).
+func Add(a, b any) any {
+	lprim, rprim := ToPrimitive(a), ToPrimitive(b)
+	_, ls := lprim.(string)
+	_, rs := rprim.(string)
+	if ls || rs {
+		lstr := jsvalue.ToString(lprim)
+		return lstr + jsvalue.ToString(rprim)
+	}
+	lnum, rnum := toNumeric(lprim), toNumeric(rprim)
+	lb, lbig := lnum.(*big.Int)
+	rb, rbig := rnum.(*big.Int)
+	if lbig != rbig {
+		panic(js.TypeError("Cannot mix BigInt and other types, use explicit conversions"))
+	}
+	if lbig {
+		return new(big.Int).Add(lb, rb)
+	}
+	return lnum.(float64) + rnum.(float64)
+}
+
+// Less is a < b.
+func Less(a, b any) bool {
+	r, defined := lessThan(a, b, true)
+	return defined && r
+}
+
+// Greater is a > b.
+func Greater(a, b any) bool {
+	r, defined := lessThan(b, a, false)
+	return defined && r
+}
+
+// lessThan is IsLessThan(x, y, LeftFirst): whether x < y, and false for defined when the answer is undefined (a NaN, or a
+// string that is no BigInt compared with a BigInt).
+func lessThan(x, y any, leftFirst bool) (result, defined bool) {
+	var px, py any
+	if leftFirst {
+		px = ToPrimitive(x)
+		py = ToPrimitive(y)
+	} else {
+		py = ToPrimitive(y)
+		px = ToPrimitive(x)
+	}
+	sx, xs := px.(string)
+	sy, ys := py.(string)
+	if xs && ys {
+		return lessUTF16(sx, sy), true
+	}
+	if bx, ok := px.(*big.Int); ok && ys {
+		by, ok := stringToBigInt(sy)
+		if !ok {
+			return false, false
+		}
+		return bx.Cmp(by) < 0, true
+	}
+	if by, ok := py.(*big.Int); ok && xs {
+		bx, ok := stringToBigInt(sx)
+		if !ok {
+			return false, false
+		}
+		return bx.Cmp(by) < 0, true
+	}
+	nx, ny := toNumeric(px), toNumeric(py)
+	bx, xbig := nx.(*big.Int)
+	by, ybig := ny.(*big.Int)
+	switch {
+	case xbig && ybig:
+		return bx.Cmp(by) < 0, true
+	case xbig:
+		f := ny.(float64)
+		if math.IsNaN(f) {
+			return false, false
+		}
+		return compareBigFloat(bx, f) < 0, true
+	case ybig:
+		f := nx.(float64)
+		if math.IsNaN(f) {
+			return false, false
+		}
+		return compareBigFloat(by, f) > 0, true
+	}
+	fx, fy := nx.(float64), ny.(float64)
+	if math.IsNaN(fx) || math.IsNaN(fy) {
+		return false, false
+	}
+	return fx < fy, true
+}
+
+// compareBigFloat compares a BigInt with a number that is not NaN: -1, 0 or 1 as b is less than, equal to or greater
+// than f.
+func compareBigFloat(b *big.Int, f float64) int {
+	if math.IsInf(f, 1) {
+		return -1
+	}
+	if math.IsInf(f, -1) {
+		return 1
+	}
+	return new(big.Float).SetInt(b).Cmp(big.NewFloat(f))
+}
+
+// lessUTF16 compares two strings as JavaScript does: by their UTF-16 code units.
+func lessUTF16(a, b string) bool {
+	ua, ub := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
+	for i := 0; i < len(ua) && i < len(ub); i++ {
+		if ua[i] != ub[i] {
+			return ua[i] < ub[i]
+		}
+	}
+	return len(ua) < len(ub)
+}
+
+// stringToBigInt is StringToBigInt(s): the BigInt a string spells (decimal with an optional sign, or 0x, 0o or 0b
+// without one, white space around it allowed; "" is 0n), and false when it spells none.
+func stringToBigInt(s string) (*big.Int, bool) {
+	t := jsvalue.Trim(s)
+	if t == "" {
+		return new(big.Int), true
+	}
+	base := 10
+	if len(t) > 2 && t[0] == '0' {
+		switch t[1] {
+		case 'x', 'X':
+			base = 16
+		case 'o', 'O':
+			base = 8
+		case 'b', 'B':
+			base = 2
+		}
+		if base != 10 {
+			t = t[2:]
+		}
+	}
+	digits := t
+	if base == 10 && (strings.HasPrefix(t, "+") || strings.HasPrefix(t, "-")) {
+		digits = t[1:]
+	}
+	if digits == "" {
+		return nil, false
+	}
+	for _, c := range digits {
+		if !isDigit(c, base) {
+			return nil, false
+		}
+	}
+	n, ok := new(big.Int).SetString(t, base)
+	return n, ok
+}
+
+func isDigit(c rune, base int) bool {
+	switch base {
+	case 2:
+		return c == '0' || c == '1'
+	case 8:
+		return c >= '0' && c <= '7'
+	case 16:
+		return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+	}
+	return c >= '0' && c <= '9'
+}
