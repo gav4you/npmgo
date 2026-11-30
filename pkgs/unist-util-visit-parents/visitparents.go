@@ -55,10 +55,12 @@ const (
 // MaxDepth is the depth of the tree at which VisitParents panics with a *RangeError, V8's "Maximum call stack size
 // exceeded": the walk visits a node by a call nested in the calls of its ancestors, and the visit of a node that has
 // MaxDepth ancestors panics before the visitor sees it. A tree that holds itself reaches it. The original's recursion
-// ends where V8's stack runs out: on Node's main thread, Node v25.9.0 walks a chain of about 6,260 nodes, and a worker
-// thread's stack is four times as large by default. MaxDepth is above the first and just below the second, as
-// dequal's is.
-const MaxDepth = 25000
+// ends where V8's stack runs out: on Node's main thread, Node v25.9.0 walks a chain of 6,270 nodes at most (6,269
+// with unist-util-visit), the same whether V8 has compiled the walk or not; a worker thread's stack is four times as
+// large by default. MaxDepth is just above the first, because the walk's memory grows with the square of the depth:
+// each node's ancestors are an array of their own (the original's parents.concat(node)), all of them held until the
+// walk comes back up: 0.32 GB at MaxDepth.
+const MaxDepth = 6300
 
 // empty is the original's const empty = []: the result of a visitor that returns null or undefined. Nothing outside
 // the walk sees it.
@@ -209,11 +211,16 @@ func orUndefined(v any) any {
 	return Undefined{}
 }
 
-// concat is parents.concat(node): a new array of the elements of parents, then node. node is never an array: an array
-// has no children ('children' in [] is false), so it is never a parent.
+// concat is parents.concat(node): a new array of the elements of parents, then node, made in one allocation of the
+// size it needs. node is never an array: an array has no children ('children' in [] is false), so it is never a
+// parent.
 func concat(parents *Array, node any) *Array {
-	items := append(append([]any(nil), parents.Items()...), node)
-	return jsvalue.NewArray(items...)
+	items := make([]any, parents.Len()+1)
+	copy(items, parents.Items())
+	items[len(items)-1] = node
+	out := jsvalue.NewArray()
+	*out.Ref() = items
+	return out
 }
 
 // arg is the i-th argument of a call, undefined when it is missing.

@@ -57,6 +57,8 @@
 // arrays and plain objects (or {"$": "cycle", "n"} inside themselves). n numbers the values that are not named, in the
 // order they are first described, so that the same array (the ancestors a walk passes) reads as the same. A thrown
 // value is described the same way.
+//
+// Written for the unist ports (MIT, Copyright (c) 2026 npmgo contributors).
 package unistspec
 
 import (

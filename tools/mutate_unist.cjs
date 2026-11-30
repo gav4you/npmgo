@@ -43,7 +43,7 @@ const PACKAGES = ['./internal/jsop/', './pkgs/unist-util-is/', './pkgs/unist-uti
 const M = [
   // unist-util-is: is
   ['is: index 0 rejected', I, 'jsvalue.Float(index) < 0 ||', 'jsvalue.Float(index) <= 0 ||'],
-  ['is: +Infinity accepted', I, '\t\t\tjsvalue.Float(index) == math.Inf(1)) {', '\t\t\tfalse) {'],
+  ['is: +Infinity accepted', I, '\t\t\tjsvalue.Float(index) == math.Inf(1)) {', '\t\t\tjsvalue.Float(index) == math.MaxFloat64) {'],
   ['is: an index of any type accepted', I, '\t\t(js.TypeOf(index) != "number" ||', '\t\t(false ||'],
   ['is: a parent that is not a node accepted', I, '(!Is(parent) || !js.Truthy(jsop.Get(parent, "children")))', '(!js.Truthy(jsop.Get(parent, "children")))'],
   ['is: a parent without children accepted', I, '(!Is(parent) || !js.Truthy(jsop.Get(parent, "children")))', '(!Is(parent))'],
@@ -52,9 +52,9 @@ const M = [
     ['\tcheck := Convert(test)\n\n\tif !jsvalue.IsNullish(index) &&', '\tif !jsvalue.IsNullish(index) &&'],
     ['\tif looksLikeANode(node) {\n\t\treturn check.call(', '\tcheck := Convert(test)\n\tif looksLikeANode(node) {\n\t\treturn check.call('],
   ]],
-  ['is: no context for the test', I, 'return check.call(context, node, index, parent)', 'return check.call(Undefined{}, node, index, parent)'],
+  ['is: no context for the test', I, 'return check.call(context, node, index, parent)', '_ = context\n\t\treturn check.call(Undefined{}, node, index, parent)'],
   ['is: non-nodes passed to the check', I, '\tif looksLikeANode(node) {\n\t\treturn check.call(context, node, index, parent)\n\t}\n\treturn false', '\treturn check.call(context, node, index, parent)'],
-  ['is: another message for an index', I, '"Expected positive finite index"', '"Expected a positive finite index"'],
+  ['is: another message for an index', I, 'panic(&Error{Message: "Expected positive finite index"})', 'panic(&Error{Message: "Expected a positive finite index"})'],
   // unist-util-is: convert
   ['convert: no test is the type ""', I, '\tif jsvalue.IsNullish(test) {\n\t\treturn ok\n\t}', '\tif jsvalue.IsNullish(test) {\n\t\treturn typeFactory("")\n\t}'],
   ['convert: no test makes a new check', I, '\tif jsvalue.IsNullish(test) {\n\t\treturn ok\n\t}', '\tif jsvalue.IsNullish(test) {\n\t\treturn &Check{call: ok.call}\n\t}'],
@@ -62,9 +62,9 @@ const M = [
   ['convert: a function test gets no this', I, 'return jsop.Call(test, this, "testFunction.call", node, index, parent)', 'return jsop.Call(test, Undefined{}, "testFunction.call", node, index, parent)'],
   ['convert: an array is an object test', I, '\t\tif jsvalue.IsArray(test) {\n\t\t\treturn anyFactory(test, depth)', '\t\tif false {\n\t\t\treturn anyFactory(test, depth)'],
   ['convert: a string is no test', I, 'if s, isString := test.(string); isString {', 'if s, isString := test.(string); isString && false {'],
-  ['convert: another message for no test', I, '"Expected function, string, or object as test"', '"Expected function, string or object as test"'],
+  ['convert: another message for no test', I, 'panic(&Error{Message: "Expected function, string, or object as test"})', 'panic(&Error{Message: "Expected function, string or object as test"})'],
   ['convert: past MaxDepth allowed', I, '\tif depth >= MaxDepth {\n\t\tpanic(stackOverflow())', '\tif depth > MaxDepth {\n\t\tpanic(stackOverflow())'],
-  ['convert: another RangeError message', I, '"Maximum call stack size exceeded"', '"Maximum call stack size exceeded."'],
+  ['convert: another RangeError message', I, '&RangeError{Message: "Maximum call stack size exceeded"}', '&RangeError{Message: "Maximum call stack size exceeded."}'],
   ['any: the first test skipped', I, '\tindex := -1\n\n\tfor index++;', '\tindex := 0\n\n\tfor index++;'],
   ['any: only the first test converted', I, 'jsop.Less(float64(index), jsop.Get(tests, "length"))', 'jsop.Less(float64(index), jsop.Get(tests, "length")) && index < 1'],
   ['any: no this for the tests', I, 'if checks[index2].call(this, node, index, parent) {', 'if checks[index2].call(Undefined{}, node, index, parent) {'],
@@ -109,6 +109,7 @@ const M = [
   ['result: a number as [number]', V, 'return jsvalue.NewArray(CONTINUE, value)', 'return jsvalue.NewArray(value)'],
   ['result: anything else not wrapped', V, '\treturn jsvalue.NewArray(value)\n}', '\treturn value\n}'],
   ['walk: past MaxDepth allowed', V, '\tif depth >= MaxDepth {', '\tif depth > MaxDepth {'],
+  ['walk: another RangeError message', V, 'panic(&RangeError{Message: "Maximum call stack size exceeded"})', 'panic(&RangeError{Message: "Maximum call stack size exceeded!"})'],
   ['walk: the node not added to the ancestors', V, 'items := append(append([]any(nil), parents.Items()...), node)', 'items := append([]any(nil), parents.Items()...)'],
   ['walk: the ancestors shared with the parent', V, '\titems := append(append([]any(nil), parents.Items()...), node)\n\treturn jsvalue.NewArray(items...)', '\tparents.Push(node)\n\treturn parents'],
   // unist-util-visit

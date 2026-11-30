@@ -77,6 +77,11 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark (`pkgs/micromark`) | 4.0.2 | MIT | ✅ match (reviewed; all but micromark/stream: the parser — `parse`, `preprocess`, `postprocess` — the HTML compiler `compile` and the `micromark` function) | under both export conditions: the events of 786 documents (14,838 events, each with its token's fields, text, text with tabs expanded and number of chunks), also as the document tokenizer gives them before postprocess, and of 2,000 seeded random ones; 9 configurations of turned-off constructs over all 786, 16 documents with the others (lineEnding, a nameless construct, an empty name); 11 test extensions over 68 documents; every document written in two to four parts, as strings and as UTF-8 bytes; 54 preprocess programs (66 calls: tabs, line endings across calls, NUL, byte order marks, invalid UTF-8, encoding labels) and 600 random byte strings; 56 misuses and uses of the tokenizer's API (the default build's TypeErrors and the development build's asserts; the parser's constructs changed by hand; attempts, tokens and codes made by hand); what a construct tried through `effects.interrupt` reads; 5 calls that never return, run in child processes; the development build's debug lines (966,222 lines in 2,786 traces); the HTML of the 786 documents under 7 option sets (5,502) and of the 2,000 random ones under 2, of 27 documents of its own under the 7, of 2 with a parse extension and of 13 byte strings; 43 test HTML extensions over 85 documents (3 also in other Go forms); 6 compilers used twice; 37 misuses of the compiler (handlers left out or replaced, a compiler used after a throw, events made by hand); see the micromark section |
 | micromark-core-commonmark (`pkgs/micromark-core-commonmark`) | 2.0.3 | MIT | ✅ match (reviewed; all 22 constructs) | through micromark's checks, above |
 | micromark-factory-space, -whitespace, -label, -title, -destination (`pkgs/micromark-factory-*`) | 2.0.1 | MIT | ✅ match (reviewed) | through micromark's checks, above |
+| unist-util-is (`pkgs/unist-util-is`) | 6.0.1 | MIT | ✅ match | 1,327 cases: `is` (1,301: 18 kinds of node against 49 kinds of test, functions returning every kind of value among them; 252 pairs of index and parent, which it validates; the context in every shape of test), `convert` (20, with 176 calls of the checks it makes, and changes to the tests between them) and the identity of its checks (6); see the unist section |
+| unist-util-visit-parents (`pkgs/unist-util-visit-parents`, with `do-not-use-color`) | 6.0.2 | MIT | ✅ match | 809 walks: every argument shape, 28 visitor results at five points in both directions, 44 changes to the tree and the ancestors during the walk, 41 shapes of children, roots that are not nodes, a chain of 2,001 nodes, trees that hold themselves, 220 seeded random walks; every call of the visitor and the tests with its `this` and arguments, and the tree after; `color` on 8 strings |
+| unist-util-visit (`pkgs/unist-util-visit`) | 5.1.0 | MIT | ✅ match | 802 walks, as visitParents's (37 changes to the tree), with the index the visitor gets (`indexOf`) |
+| unist-util-visit | 5.0.0 | MIT | ✅ as 5.1.0: its `lib/index.js` differs from 5.1.0's in JSDoc type comments only, and `index.js` is the same, so `pkgs/unist-util-visit` is its port | through 5.1.0's checks |
+| @types/unist | 3.0.3 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -88,7 +93,8 @@ micromark-util-decode-numeric-character-reference 1.1.0, micromark-util-decode-s
 1.2.0, micromark-util-classify-character 1.1.0, micromark-util-chunked 1.1.0, micromark-util-resolve-all 1.1.0,
 micromark-util-combine-extensions 1.1.0, micromark-util-subtokenize 1.1.0. Nor are micromark 3.2.0,
 micromark-core-commonmark 1.1.0 and the micromark-factory packages 1.1.0 (`space`, `whitespace`, `label`, `title`,
-`destination`).
+`destination`). Nor are the earlier majors of the unist utilities in the ranking: unist-util-visit 4.1.2,
+unist-util-visit-parents 5.1.3 and unist-util-is 5.2.1.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -2356,3 +2362,98 @@ specification's own (used only as that check, as for the parser).
   that nothing in them depends on the machine); the 20 deep documents that take the original more than two minutes
   and the 6 whose events the harness could not describe; the development build of the original on 6 more of them,
   which it did not answer; micromark/stream, which is not ported.
+
+## unist utilities (`pkgs/unist-util-is`, `pkgs/unist-util-visit-parents` with `do-not-use-color`, `pkgs/unist-util-visit`)
+The utilities that check and walk unist syntax trees (mdast, hast, xast), which the mdast utilities and micromark's
+extensions build on. They are ES modules only, loaded by name from a node_modules layout, and have one build each
+(the `development` export condition loads the same files). Their other dependency, @types/unist 3.0.3, is types only.
+
+They take any JavaScript value: a node is anything that is an object and has a `type`, and the walk reads `children`,
+their `length` and their elements from whatever it is given. The ports take the values of npmgo's model (`jsvalue`:
+`Undefined{}`, nil for null, float64 and the other Go number types, strings, `*Object`, `*Array` and Go slices, Go
+funcs, and the model's other objects), and do with each what the original does, with V8's TypeErrors where it throws
+them.
+
+- **unist-util-is 6.0.1**: `Is(node, args...)` (the original's `is(node, test, index, parent, context)`; a missing
+  argument is undefined) and `Convert(test) *Check`. A `*Check` is a function value of the model: `Call(node, index,
+  parent)`, `CallThis(this, args...)`, `CallJS(args...)` and `JSTypeOf`. `Convert(nil)` and `Convert(Undefined{})`
+  return one check, as the original returns its function `ok` for both. A function test is a Go func, which
+  `jsvalue.Call` calls with the arguments it declares and no `this`, or a value with a `CallThis` method (a
+  `ThisCaller`), which gets the context. An array test is converted when `Convert` runs; a props test is read when the
+  check runs (a for-in over it, each key compared with `===`). `MaxDepth` bounds the nesting of array tests (see the
+  limits).
+- **unist-util-visit-parents 6.0.2**: `VisitParents(tree, args...)` (`test`, `visitor` and `reverse`, the test
+  optional as in the original), `CONTINUE`, `EXIT`, `SKIP` and `MaxDepth`. The walk reads a node's `children` again
+  wherever the original does (before each child, with their `length`), so a visitor or a test that splices, replaces
+  or empties them changes what is visited next; the ancestors are an `*Array` shared by the children of one parent, as
+  the original's `parents.concat(node)` is. What a visitor returns is read as the original reads it (an array, a
+  number, null and undefined, anything else). A value the walk reaches that is not an object panics with V8's TypeError
+  (`'children' in node`), after the visitor has seen it when there is no test. The `+` of a length and the step, and
+  the `<` and `>` of the offset, are JavaScript's (`internal/jsop`): a string length makes the offset a string, a
+  BigInt length compares as a BigInt and throws when added to, a symbol throws. The original names the function that
+  visits a node for V8's stack traces (`node (` + the type in yellow + `)`); Go has no function names to set, and
+  nothing but a stack trace can see them, so the port does not.
+- **do-not-use-color** (the export `./do-not-use-color` of unist-util-visit-parents): `Color(d)`, of
+  `lib/color.node.js`, which Node's `node` condition always selects (the other build, for browsers, returns `d`).
+- **unist-util-visit 5.1.0**: `Visit(tree, args...)` (`testOrVisitor`, `visitorOrReverse` and `maybeReverse`) and the
+  three actions: visitParents's walk with a visitor that gets the node, `parent.children.indexOf(node)` (the first
+  index at which the node is there, or -1, as a float64; String.prototype's, a typed array's or an object's own
+  `indexOf` when the children are one of those) and the parent. unist-util-visit 5.0.0, also in the ranking, runs the
+  same code.
+- **internal/jsop** (new, for these ports): `Add`, `Less` and `Greater` (`+`, `<` and `>` with ToPrimitive, the
+  comparison of strings by UTF-16 code units, BigInts compared with numbers and strings, and V8's TypeErrors), `Get`
+  and `ForIn` (internal/js's, with the typed arrays' length, elements and indices; a `[]byte` is a Uint8Array),
+  `IndexOf`, `Key` and `Call` (a call with a `this` for a `ThisCaller`). It is new code beside internal/js, which it
+  does not change.
+
+Verification: `parity/oracle_unist.cjs` checks that each package loaded from the root at its version, that each
+imports the others from it, and that `./do-not-use-color` is `lib/color.node.js`; runs itself under the default and
+the development conditions (child processes without `NODE_OPTIONS`, stopped after five minutes), fails unless the two
+agree, and records `parity/unist/expected.json`. The 2,938 cases (`parity/unist/cases.json`, which
+`tools/gen_unist_cases.cjs` writes) are 1,301 of `is`, 20 of `convert` (with 176 calls of the checks and changes to
+the tests between them), 6 of the identity of checks, and 809 and 802 walks of `visitParents` and `visit`. They hold
+18 kinds of node against 49 kinds of test (functions returning every kind of value among them), 252 pairs of index and
+parent that `is` validates, the context in every shape of test (160), every argument shape of the walks, 28 visitor
+results at five points of a walk in both directions, 44 and 37 changes to the tree (and the ancestors) during a walk,
+by visitors and by tests, 41 shapes of children (values that are not objects, strings, array-likes with every kind of
+length, typed arrays, functions, duplicates), roots that are not nodes, a chain of 2,001 nodes, trees and tests that
+hold themselves, and 220 seeded random walks of each. A case records what the call returns or throws, every call of its
+scripted functions with its `this` and arguments, and its named values after the call; the 5 that end in V8's
+RangeError record only that. The oracle also records `a + b`, `a < b` and `a > b` for each pair of 51 operands (7,803
+results) and `r.indexOf(b)` for 10 receivers (510), which `internal/jsop`'s parity test compares. `internal/unistspec`
+runs the same cases in Go and describes values as the oracle does, and each package's parity test runs its own. Go API
+tests: `MaxDepth` exactly (a chain of MaxDepth nodes and one of one more; a test nested just within it), Go funcs of
+other signatures as tests and visitors, Go number types as indexes and results, host objects (internal/js's Getter and
+Haser; a function with a `type` is no node), a `[]byte` as children and as a test, and parallel walks (`-race`).
+`tools/mutate_unist.cjs` applies MUTATIONS mutations, and all are caught; it also applies the 6 changes its header
+calls equivalent and requires that each survives.
+
+### Known limits
+- Depth. The walk panics with V8's RangeError when it reaches a node with `MaxDepth` ancestors, 6,300: on its main
+  thread Node v25.9.0 walks a chain of 6,270 nodes at most (6,269 with visit), whether V8 has compiled the walk or not,
+  and a worker thread, whose stack is four times as large by default, goes deeper. The bound is just above the main
+  thread's, and not above a worker's as dequal's is, because the walk's memory grows with the square of the depth: each
+  node's ancestors are an array of their own (the original's `parents.concat(node)`), and all of them are held until
+  the walk comes back up (0.32 GB at 6,300, measured; 25,000 would take about 5 GB). `Convert` panics when array tests are
+  nested in 25,000 (unist-util-is's `MaxDepth`, as dequal's: its memory grows with the depth only): Node converts tests
+  nested in 4,700 to 17,300 arrays, by how V8 has compiled `convert` by then. Between those depths Go returns where Node
+  throws, and a tree that holds itself is walked further before the RangeError (the parity cases compare only the
+  error). A check used as the test of a check, nested many times, has no bound in Go, where V8 throws. The open
+  question of dequal's MaxDepth, in HANDOFF.md, covers these two bounds too.
+- The model has no prototypes: a node whose `type` is inherited is no node in Go, a for-in over a props test lists its
+  own keys only (an object's inherited keys are those of Object.prototype, which internal/js gives as built-ins), and
+  no property has a getter (the reads of `type`, `children` and `length` cannot be told apart in the model, though
+  the port makes them where the original does). Holes in arrays are not modelled.
+- Arrays have no named properties and functions no properties (an array with `children`, a function with `type`, a
+  function whose own `call` replaces Function.prototype's). A `*Check`'s `name` and `length` are not modelled (the
+  original's are `ok` and 0, and `check` and 3).
+- Objects convert to primitives by their string form, as internal/js converts them: an object's own `valueOf`, a
+  Date's time value and a function's source text (Go has none; jsvalue gives "function () { [native code] }") are not
+  modelled. They reach the ports only as a children's `length`.
+- A Go func gets no `this`: a test that needs the context must be a `ThisCaller`.
+- Typed arrays: `internal/jsop` knows their `length`, elements, indices (for-in) and `indexOf`; their other properties
+  read as undefined. A `[]byte` is a Uint8Array to these ports.
+- The walk shares nothing between calls, so separate trees can be walked in parallel; a tree that another goroutine
+  changes during a walk is a data race, as in any Go program.
+
+### Review notes

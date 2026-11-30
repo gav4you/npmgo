@@ -46,7 +46,7 @@ const (
 )
 
 // MaxDepth is unist-util-visit-parents's: the depth of the tree at which Visit panics with a *RangeError, V8's
-// "Maximum call stack size exceeded" (Node v25.9.0 walks a chain of about 6,260 nodes on its main thread).
+// "Maximum call stack size exceeded" (Node v25.9.0 walks a chain of 6,269 nodes at most on its main thread).
 const MaxDepth = unistutilvisitparents.MaxDepth
 
 // Visit visits nodes.
