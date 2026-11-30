@@ -81,8 +81,30 @@ func arg(args []any, i int) any {
 //
 // Unlike Is, a check does not validate index and parent. A check made from a function test passes on index only when
 // it is a number (undefined otherwise) and parent only when it is truthy (undefined otherwise).
+//
+// As a JavaScript value a check is a function with the length and the name of the original's (see Get).
 type Check struct {
 	call func(this, value, index, parent any) bool
+}
+
+// Get reads a property of the check as JavaScript reads a function's (internal/js's Getter): its length, 3 for
+// function check(value, index, parent) and 0 for function ok() (the check of no test), and its name, "check" or "ok".
+// Any other property reads as undefined. A check that is a node's children has a length, then: the original walks
+// three children that are not there, and so does the port.
+func (c *Check) Get(key string) any {
+	switch key {
+	case "length":
+		if c == ok {
+			return 0.0
+		}
+		return 3.0
+	case "name":
+		if c == ok {
+			return "ok"
+		}
+		return "check"
+	}
+	return Undefined{}
 }
 
 // Call is check(node, index, parent): the check called as a plain function (this is undefined).

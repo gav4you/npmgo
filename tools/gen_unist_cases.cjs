@@ -472,6 +472,10 @@ const oddChildren = [
   ['children a uint8array', ['root', [], ta('Uint8Array', [1, 2])]],
   ['children an empty uint8array', ['root', [], ta('Uint8Array', [])]],
   ['children a function', ['root', [], fn('fc')]],
+  // A check is a function of three parameters: its length is 3, and the walk reads three children that are not there.
+  // The check of no test, function ok(), has none.
+  ['children a check', ['root', [], check('a')]],
+  ['children the check of no test', ['root', [], check()]],
   ['children a map', ['root', [], MAP]],
   ['duplicate children', null],
   ['no type anywhere', [null, [], [[null], [null, [], [[null]]]]]],

@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
 
@@ -108,6 +109,11 @@ func TestCheck(t *testing.T) {
 	c := Convert("a")
 	if jsvalue.TypeOf(c) != "function" || c.JSTypeOf() != "function" {
 		t.Error("typeof a check")
+	}
+	// The length and the name of the original's functions: check(value, index, parent) and ok().
+	if c.Get("length") != 3.0 || c.Get("name") != "check" || Convert(nil).Get("length") != 0.0 ||
+		Convert(nil).Get("name") != "ok" || c.Get("type") != (Undefined{}) || js.Get(c, "length") != 3.0 {
+		t.Error("the properties of a check")
 	}
 	if r, ok := jsvalue.Call(c, node("a")); !ok || r != true {
 		t.Errorf("jsvalue.Call of a check: %v %v", r, ok)
