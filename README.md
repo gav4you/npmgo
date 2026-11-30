@@ -51,9 +51,9 @@ go test ./...
 | [`micromark-util-combine-extensions`](pkgs/micromark-util-combine-extensions) | 2.0.1 | 39 cases: key order, add before and after, `__proto__` keys and the prototypes they install, null elements |
 | [`micromark-util-subtokenize`](pkgs/micromark-util-subtokenize) (`SpliceBuffer`; `subtokenize` with micromark, below) | 2.1.0 | 4,480 calls of seeded programs of every method |
 | [`micromark`](pkgs/micromark) (`parse`, `preprocess`, `postprocess`, `compile`, `micromark`), with [`micromark-core-commonmark`](pkgs/micromark-core-commonmark), the five [`micromark-factory-*`](pkgs/micromark-factory-space) packages and `subtokenize` | 4.0.2, 2.0.3, 2.0.1 | under both export conditions: every event (with its token's fields, text and chunks) of 786 documents, before and after postprocess, and of 2,000 random ones; 9 configurations of turned-off constructs over all of them; 11 test extensions; every document written in parts, as strings and as bytes; preprocess (66 calls, 600 random byte strings); 56 misuses; the development build's debug lines (966,222 in 2,786 traces); the HTML of the 786 documents under 7 option sets and of the 2,000 random ones under 2; 43 test HTML extensions over 85 documents; 37 misuses of the compiler |
-| [`unist-util-is`](pkgs/unist-util-is) | 6.0.1 | 1,327 cases: 18 kinds of node against 49 kinds of test, the index and parent `is` validates, the context of every shape of test, `convert`'s checks and their identity |
-| [`unist-util-visit-parents`](pkgs/unist-util-visit-parents) (with [`do-not-use-color`](pkgs/unist-util-visit-parents/do-not-use-color)) | 6.0.2 | 809 walks: every argument shape and visitor result, changes to the tree during the walk, children of every kind of value, trees that hold themselves, 220 random walks, with every call of the visitor and the tests |
-| [`unist-util-visit`](pkgs/unist-util-visit) | 5.1.0 (and 5.0.0, the same code) | 802 walks, as above, with the index each visitor gets |
+| [`unist-util-is`](pkgs/unist-util-is) | 6.0.1 | 1,344 cases: 18 kinds of node against 49 kinds of test, the index and parent `is` validates, the context of every shape of test, `convert`'s checks and their identity, every read of logged objects; 18 calls on host objects |
+| [`unist-util-visit-parents`](pkgs/unist-util-visit-parents) (with [`do-not-use-color`](pkgs/unist-util-visit-parents/do-not-use-color)) | 6.0.2 | 983 walks: every argument shape and visitor result, changes to the tree during the walk, children of every kind of value, trees that hold themselves, 300 random walks, with every call of the visitor and the tests and every read of logged nodes; 16 walks over host objects, with every `in` check |
+| [`unist-util-visit`](pkgs/unist-util-visit) | 5.1.0 (and 5.0.0, the same code) | 976 walks, as above, with the index each visitor gets |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -69,8 +69,8 @@ ported in order of how many other packages depend on each one.
 | `internal/js/`, `internal/modstate/` | JavaScript property access, equality and calls (with V8's TypeErrors) for the preact and micromark ports; module-state resets between parity cases |
 | `internal/preactspec/` | the preact parity cases' interpreter and fake DOM (Go twins of `parity/oracle_preact.cjs` and `parity/preact_dom.cjs`), which the preact packages' Go API tests also run on |
 | `internal/micromarkspec/` | what the micromark ports' tests share: the recordings' readers, the description of events as the oracles write it, child processes for calls that never return |
-| `internal/jsop/` | JavaScript's `+`, `<` and `>`, property reads and for-in that know typed arrays, `indexOf` and calls with a `this`, for the unist ports |
-| `internal/unistspec/` | the unist ports' parity cases run in Go (the twin of `parity/oracle_unist.cjs`'s interpreter) |
+| `internal/jsop/` | JavaScript's `+`, `<` and `>` as V8 answers them, property reads and for-in that know typed arrays, `indexOf` and calls with a `this`, for the unist ports |
+| `internal/unistspec/` | the unist ports' parity cases and calls on host objects, run in Go (the twin of `parity/oracle_unist.cjs`'s interpreter) |
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
 | `tools/` | generators that derive data tables from Node, and the mutation checks of the parity tests (`mutate_*.cjs`) |
 

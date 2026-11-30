@@ -77,9 +77,9 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | micromark (`pkgs/micromark`) | 4.0.2 | MIT | ✅ match (reviewed; all but micromark/stream: the parser — `parse`, `preprocess`, `postprocess` — the HTML compiler `compile` and the `micromark` function) | under both export conditions: the events of 786 documents (14,838 events, each with its token's fields, text, text with tabs expanded and number of chunks), also as the document tokenizer gives them before postprocess, and of 2,000 seeded random ones; 9 configurations of turned-off constructs over all 786, 16 documents with the others (lineEnding, a nameless construct, an empty name); 11 test extensions over 68 documents; every document written in two to four parts, as strings and as UTF-8 bytes; 54 preprocess programs (66 calls: tabs, line endings across calls, NUL, byte order marks, invalid UTF-8, encoding labels) and 600 random byte strings; 56 misuses and uses of the tokenizer's API (the default build's TypeErrors and the development build's asserts; the parser's constructs changed by hand; attempts, tokens and codes made by hand); what a construct tried through `effects.interrupt` reads; 5 calls that never return, run in child processes; the development build's debug lines (966,222 lines in 2,786 traces); the HTML of the 786 documents under 7 option sets (5,502) and of the 2,000 random ones under 2, of 27 documents of its own under the 7, of 2 with a parse extension and of 13 byte strings; 43 test HTML extensions over 85 documents (3 also in other Go forms); 6 compilers used twice; 37 misuses of the compiler (handlers left out or replaced, a compiler used after a throw, events made by hand); see the micromark section |
 | micromark-core-commonmark (`pkgs/micromark-core-commonmark`) | 2.0.3 | MIT | ✅ match (reviewed; all 22 constructs) | through micromark's checks, above |
 | micromark-factory-space, -whitespace, -label, -title, -destination (`pkgs/micromark-factory-*`) | 2.0.1 | MIT | ✅ match (reviewed) | through micromark's checks, above |
-| unist-util-is (`pkgs/unist-util-is`) | 6.0.1 | MIT | ✅ match | 1,327 cases: `is` (1,301: 18 kinds of node against 49 kinds of test, functions returning every kind of value among them; 252 pairs of index and parent, which it validates; the context in every shape of test), `convert` (20, with 176 calls of the checks it makes, and changes to the tests between them) and the identity of its checks (6); see the unist section |
-| unist-util-visit-parents (`pkgs/unist-util-visit-parents`, with `do-not-use-color`) | 6.0.2 | MIT | ✅ match | 809 walks: every argument shape, 28 visitor results at five points in both directions, 44 changes to the tree and the ancestors during the walk, 41 shapes of children, roots that are not nodes, a chain of 2,001 nodes, trees that hold themselves, 220 seeded random walks; every call of the visitor and the tests with its `this` and arguments, and the tree after; `color` on 8 strings |
-| unist-util-visit (`pkgs/unist-util-visit`) | 5.1.0 | MIT | ✅ match | 802 walks, as visitParents's (37 changes to the tree), with the index the visitor gets (`indexOf`) |
+| unist-util-is (`pkgs/unist-util-is`) | 6.0.1 | MIT | ✅ match (reviewed) | 1,344 cases: `is` (1,316: 18 kinds of node against 49 kinds of test, functions returning every kind of value among them; 252 pairs of index and parent, which it validates; the context in every shape of test; the reads it makes of logged objects), `convert` (22, with 183 calls of the checks it makes, and changes to the tests between them) and the identity of its checks (6); 18 calls on host objects, with every `in` check and read; see the unist section |
+| unist-util-visit-parents (`pkgs/unist-util-visit-parents`, with `do-not-use-color`) | 6.0.2 | MIT | ✅ match (reviewed) | 983 walks: every argument shape, 28 visitor results at five points in both directions, 44 changes to the tree and the ancestors during the walk, 45 shapes of children, roots that are not nodes, a chain of 2,001 nodes, trees that hold themselves, trees of logged nodes, 300 seeded random walks; every call of the visitor and the tests with its `this` and arguments, every read of a logged node, and the tree after; 16 walks over host objects, with every `in` check and read; `color` on 8 strings |
+| unist-util-visit (`pkgs/unist-util-visit`) | 5.1.0 | MIT | ✅ match (reviewed) | 976 walks, as visitParents's (37 changes to the tree), with the index the visitor gets (`indexOf`); 16 walks over host objects |
 | unist-util-visit | 5.0.0 | MIT | ✅ as 5.1.0: its `lib/index.js` differs from 5.1.0's in JSDoc type comments only, and `index.js` is the same, so `pkgs/unist-util-visit` is its port | through 5.1.0's checks |
 | @types/unist | 3.0.3 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
 
@@ -2376,12 +2376,13 @@ them.
 
 - **unist-util-is 6.0.1**: `Is(node, args...)` (the original's `is(node, test, index, parent, context)`; a missing
   argument is undefined) and `Convert(test) *Check`. A `*Check` is a function value of the model: `Call(node, index,
-  parent)`, `CallThis(this, args...)`, `CallJS(args...)` and `JSTypeOf`. `Convert(nil)` and `Convert(Undefined{})`
-  return one check, as the original returns its function `ok` for both. A function test is a Go func, which
-  `jsvalue.Call` calls with the arguments it declares and no `this`, or a value with a `CallThis` method (a
-  `ThisCaller`), which gets the context. An array test is converted when `Convert` runs; a props test is read when the
-  check runs (a for-in over it, each key compared with `===`). `MaxDepth` bounds the nesting of array tests (see the
-  limits).
+  parent)`, `CallThis(this, args...)`, `CallJS(args...)` and `JSTypeOf`, with the `length` and the `name` of the
+  original's function (`Get`: 3 and `check`, or 0 and `ok` for the check of no test). `Convert(nil)` and
+  `Convert(Undefined{})` return one check, as the original returns its function `ok` for both. A function test is a Go
+  func, which `jsvalue.Call` calls with the arguments it declares and no `this`, or a value of another Go type whose
+  `JSTypeOf` method reports "function": with a `CallThis` method (a `ThisCaller`) it gets the context. An array test
+  is converted when `Convert` runs; a props test is read when the check runs (a for-in over it, each key compared with
+  `===`). `MaxDepth` bounds the nesting of array tests (see the limits).
 - **unist-util-visit-parents 6.0.2**: `VisitParents(tree, args...)` (`test`, `visitor` and `reverse`, the test
   optional as in the original), `CONTINUE`, `EXIT`, `SKIP` and `MaxDepth`. The walk reads a node's `children` again
   wherever the original does (before each child, with their `length`), so a visitor or a test that splices, replaces
@@ -2405,37 +2406,52 @@ them.
 - **internal/jsop** (new, for these ports): `Add`, `Less` and `Greater` (`+`, `<` and `>` with ToPrimitive, the
   comparison of strings by UTF-16 code units, BigInts compared with numbers and strings, and V8's TypeErrors), `Get`
   and `ForIn` (internal/js's, with the typed arrays' length, elements and indices; a `[]byte` is a Uint8Array),
-  `IndexOf`, `Key` and `Call` (a call with a `this` for a `ThisCaller`). It is new code beside internal/js, which it
-  does not change.
+  `IndexOf` (strict equality in which each Go closure is a function of its own), `Key` and `Call` (a call with a `this`
+  for a `ThisCaller`). Where V8 leaves the specification, the comparisons follow V8: with a BigInt on the left and an
+  object on the right it compares the number of the object's string, not its BigInt, so `0n < [1.5]` is true though
+  `0n < "1.5"` is false (no walk has a BigInt on the left). The string of an object is jsvalue's, but for a `[]byte`
+  (its bytes joined with commas, as a Uint8Array's) and for an array, which jsop joins itself with JavaScript's check
+  for an array that holds itself (`""` where it meets itself; jsvalue's join never returns from one). Its `init` reads
+  the twelve properties that an object inherits, once: internal/js makes the value of each on first use, in a map
+  without a lock. jsop is new code beside internal/js and jsvalue, which it does not change; the three things it does
+  for them (the join, the `[]byte`, the map) are for HANDOFF.md's list of fixes of the shared code.
 
 Verification: `parity/oracle_unist.cjs` checks that each package loaded from the root at its version, that each
 imports the others from it, and that `./do-not-use-color` is `lib/color.node.js`; runs itself under the default and
 the development conditions (child processes without `NODE_OPTIONS`, stopped after five minutes), fails unless the two
-agree, and records `parity/unist/expected.json`. The 3,260 cases (`parity/unist/cases.json`, which
-`tools/gen_unist_cases.cjs` writes) are 1,315 of `is`, 22 of `convert` (with 183 calls of the checks and changes to
-the tests between them), 6 of the identity of checks, and 962 and 955 walks of `visitParents` and `visit`. They hold
+agree, and records `parity/unist/expected.json`. The 3,303 cases (`parity/unist/cases.json`, which
+`tools/gen_unist_cases.cjs` writes) are 1,316 of `is`, 22 of `convert` (with 183 calls of the checks and changes to
+the tests between them), 6 of the identity of checks, and 983 and 976 walks of `visitParents` and `visit`. They hold
 18 kinds of node against 49 kinds of test (functions returning every kind of value among them), 252 pairs of index and
 parent that `is` validates, the context in every shape of test (160), every argument shape of the walks, 28 visitor
 results at five points of a walk in both directions, 44 and 37 changes to the tree (and the ancestors) during a walk,
-by visitors and by tests, 41 shapes of children (values that are not objects, strings, array-likes with every kind of
-length, typed arrays, functions, duplicates), roots that are not nodes, a chain of 2,001 nodes, trees and tests that
-hold themselves, and 220 seeded random walks of each. Logged objects, whose properties are getters in Node and a host
-object in Go, record every read of them in order, with values that may change from one read to the next: 292 cases
-record 4,402 reads (the type a test reads, the parent's children that `is` validates, props tests read when the check
-runs, the naming of each visit, the two reads of `children` before they are walked, their `length` and elements at
-each step, `parent.children` in `visit`, and 80 seeded random walks of each over trees with logged nodes). A case
-records what the call returns or throws, every call of its scripted functions with its `this` and arguments, every
-read of its logged objects, and its named values after the call; the 5 that end in V8's RangeError record only that.
-The oracle also records `a + b`, `a < b` and `a > b` for each pair of 51 operands (7,803 results) and `r.indexOf(b)`
-for 10 receivers (510), which `internal/jsop`'s parity test compares. `internal/unistspec` runs the same cases in Go
-and describes values as the oracle does, and each package's parity test runs its own. Go API tests: `MaxDepth`
-exactly (a chain of MaxDepth nodes and one of one more; a test nested just within it), Go funcs of other signatures as
-tests and visitors, Go number types as indexes and results, host objects (internal/js's Getter and Haser; a function
-with a `type` is no node), the `in` checks and reads the walk makes of a host object and of a host function, with and
-without a test (getters cannot see `in`, and the cases cannot build a function with properties: the sequences are
-Node's, probed with a Proxy; a function reads as `{}` to the naming of the visit and is no node to a test), a `[]byte`
-as children and as a test, and parallel walks (`-race`). `tools/mutate_unist.cjs` applies 118 mutations, and all are
-caught; it also applies the 6 changes its header calls equivalent and requires that each survives.
+by visitors and by tests, 45 shapes of children (values that are not objects, strings, array-likes with every kind of
+length, typed arrays, functions and checks, duplicates), roots that are not nodes, a chain of 2,001 nodes, trees and
+tests that hold themselves, and 220 seeded random walks of each. Logged objects, whose properties are getters in Node
+and a host object in Go, record every read of them in order, with values that may change from one read to the next:
+294 cases record 4,428 reads (the type a test reads, the parent's children that `is` validates, props tests read when
+the check runs, the naming of each visit, the two reads of `children` before they are walked, their `length` and
+elements at each step, `parent.children` in `visit`, and 80 seeded random walks of each over trees with logged nodes).
+A case records what the call returns or throws, every call of its scripted functions with its `this` and arguments,
+every read of its logged objects, and its named values after the call; the 5 that end in V8's RangeError record only
+that. A getter cannot see an `in` check, which a host object's `Has` sees in Go, so the oracle also makes 50 calls on
+Proxies that log every `in` check and every read, in order: both walks over a tree of three hosts with seven kinds of
+test (none, a string, an array, props, a function, a check, nested arrays) in both directions, and over a function
+with properties; `is` with each test, with and without a host parent, on a host without a type and on a function
+(which reads as `{}` to the naming of its visit and is no node to a test). The oracle also records `a + b`, `a < b`
+and `a > b` for each pair of 60 operands (10,800 results) and `r.indexOf(b)` for 10 receivers (600), which
+`internal/jsop`'s parity test compares. `internal/unistspec` runs the same cases and the same calls on host objects in
+Go and describes values as the oracle does (it stops a case that describes more than 250,000 values, as a walk
+without end would), and each package's parity test runs its own. Go API tests, for what the cases cannot build:
+`MaxDepth` exactly (a chain of MaxDepth nodes and one of one more; a test nested just within it), Go funcs of other
+signatures as tests and visitors, Go number types as indexes and results, what makes a value of another Go type a
+function (its `JSTypeOf`; with `CallThis` alone it is an object), Go closures of one func literal as children (each
+found at its own index), a check's `this`, `length` and `name`, host objects (internal/js's Getter and Haser; a
+function with a `type` is no node), a `[]byte` as children, as a child, as a length and as a test, Go slices that hold
+themselves, the order in which the operators convert their operands (Node's, probed with objects that have a
+`toString`), a nil typed array, and parallel walks and checks (`-race`). `tools/mutate_unist.cjs` applies 141
+mutations, and all are caught; it also applies the 10 changes its header calls equivalent and requires that each
+survives.
 
 ### Known limits
 - Depth. The walk panics with V8's RangeError when it reaches a node with `MaxDepth` ancestors, 6,300: on its main
@@ -2448,23 +2464,168 @@ caught; it also applies the 6 changes its header calls equivalent and requires t
   converts tests nested in 4,700 to 17,300 arrays, by how V8 has compiled `convert` by then. Between those depths Go
   returns where Node throws, and a tree that holds itself is walked further before the RangeError (the parity cases
   compare only the error). A check used as the test of a check, nested many times, has no bound in Go, where V8
-  throws. The open question of dequal's MaxDepth, in HANDOFF.md, covers these two bounds too.
+  throws; nor has the string of arrays nested many times (as a children's `length`). The open question of dequal's
+  MaxDepth, in HANDOFF.md, covers these two bounds too.
 - The model has no prototypes: a node whose `type` is inherited is no node in Go, and a for-in over a props test lists
   its own keys only (an object's inherited keys are those of Object.prototype, which internal/js gives as built-ins).
   Its plain objects have no getters; a host object's `Get` and `Has` see every read and `in` check, and the ports make
-  those the originals make, in their order (the logged cases check the reads, `TestReads` the `in` checks of a walk).
-  A for-in lists its keys before the loop, so a key that a host's `Get` deletes from a props test during the check is
-  still compared, where JavaScript skips it. Holes in arrays are not modelled.
-- Arrays have no named properties and functions no properties (an array with `children`, a function with `type`, a
-  function whose own `call` replaces Function.prototype's). A `*Check`'s `name` and `length` are not modelled (the
-  original's are `ok` and 0, and `check` and 3).
-- Objects convert to primitives by their string form, as internal/js converts them: an object's own `valueOf`, a
-  Date's time value and a function's source text (Go has none; jsvalue gives "function () { [native code] }") are not
-  modelled. They reach the ports only as a children's `length`.
-- A Go func gets no `this`: a test that needs the context must be a `ThisCaller`.
+  those the originals make, in their order (the logged cases check the reads, the calls on host objects the `in`
+  checks too). A for-in lists its keys before the loop, so a key that a host's `Get` deletes from a props test during
+  the check is still compared, where JavaScript skips it. Holes in arrays are not modelled.
+- Arrays have no named properties (an array with `children`), and a function has no properties but the `length` of a
+  Go func (its parameters) and the `length` and `name` of a `*Check`: a function with a `type`, or one whose own
+  `call` replaces Function.prototype's, is not modelled. A Map, a Set, a Date, an error and a typed array carry
+  nothing that a program could add to them, so none can be a node or have children.
+- Objects convert to primitives by their string form, as internal/js converts them. Not modelled: an object's own
+  `valueOf`, and a `toString` of its own that is not a Go `func() string` or `func() any` (which jsvalue calls); those
+  of a host object, which JavaScript reads and calls and the ports do not read; a Date's time value, which is what `<`
+  and `>` compare in JavaScript (a Date as a children's `length` walks as many children as its milliseconds there,
+  and none here), and its string, which depends on the time zone; and a function's source text (Go has none; jsvalue
+  gives "function () { [native code] }"). An object reaches such a conversion as a children's `length`, and as a
+  `type`, a `tagName` or a `name` that the naming of a visit reads again, where nothing is kept of the result.
+- A Go func gets no `this`: a test that needs the context must be a `ThisCaller`. A value of a Go type that is no func
+  is a function only if its `JSTypeOf` method says so; with a `CallThis` method alone it is an object (a props test,
+  or a visitor that is no function). A number that a visitor returns as an index reaches the test of the next child in
+  the Go type it was given (an `int8` stays one).
 - Typed arrays: `internal/jsop` knows their `length`, elements, indices (for-in) and `indexOf`; their other properties
-  read as undefined. A `[]byte` is a Uint8Array to these ports.
-- The walk shares nothing between calls, so separate trees can be walked in parallel; a tree that another goroutine
-  changes during a walk is a data race, as in any Go program.
+  read as undefined. A `[]byte` is a Uint8Array to these ports (a named type of byte slices, such as
+  `json.RawMessage`, is an array of numbers, as it is to jsvalue).
+- A string as a node's children is read one UTF-16 code unit at a time, as in JavaScript, where a character above
+  U+FFFF gives two children that are lone surrogates. A Go string cannot hold one: the port gives U+FFFD for each (the
+  visitor sees it when there is no test, and the walk then throws the TypeError of `'children' in` a string, with that
+  character in its message).
+- The walk shares nothing between calls, so separate trees can be walked in parallel (internal/jsop reads the
+  inherited properties when the program starts, so that no goroutine writes internal/js's map of them later); a tree
+  that another goroutine changes during a walk is a data race, as in any Go program.
 
 ### Review notes
+- Pre-push review (Fable 5.2, 2026-11-30) against a fresh extraction of five tarballs (the three packages,
+  unist-util-visit 5.0.0 and @types/unist 3.0.3), each downloaded into its own empty directory and extracted into
+  another; their SHA-512 are the npm registry's integrity values, and the four LICENSE files are the tarballs' byte for
+  byte. unist-util-visit 5.0.0's `index.js` is 5.1.0's and its `lib/index.js` differs in two JSDoc comments only;
+  @types/unist has `index.d.ts` and an empty `main`. Read line by line against the originals: the five Go files of the
+  batch (`is.go`, `visitparents.go`, `visit.go`, `color.go`, `jsop.go`), the oracle, `internal/unistspec`, the
+  generator, the tests and the mutation tool. Before any change the generator reproduced the cases and the oracle,
+  re-run with Node v25.9.0 on that extraction, reproduced the recording byte for byte (also with `NODE_OPTIONS`,
+  `FORCE_COLOR`, `TZ`, `NO_COLOR`, `NODE_ENV`, `DEBUG` and a Turkish locale set, from another directory, with a
+  relative root); the design's three probes gave their facts again (the messages, 6,270 and 6,269 nodes in a fresh
+  process, the reads a Proxy sees). After the last change both reproduce the new files, and the mutation tool catches
+  141 of 141 with the 10 equivalent changes surviving (118 and 6 before).
+- Checked outside the recordings, against the originals in Node. The port's side ran through a test file given to `go
+  test -overlay` and kept outside the repository; the oracle's heap was capped and the Go side had a watchdog, since a
+  walk that does not end takes memory fast (two generated cases did not end in the original: a test function taken
+  for the visitor, whose answers sent the walk back to one index for ever, and a visitor that put a node into its own
+  children; the generator makes neither since):
+  - seeded cases in the case language, 2,000 to a seed: walks over trees of plain and logged nodes whose values change
+    from one read to the next, array-likes with 36 kinds of length, children shared between nodes, every kind of
+    visitor result (the ancestors themselves, and an array that a later call changes, among them), changes to the
+    node, its parent, the ancestors and any named value at every call, by visitors, by tests and by `indexOf`
+    functions, tests of every kind nested four deep, checks of checks and logged props tests; `is` with every index,
+    parent and context; `convert` with calls and changes between them. 40,000 before any change, without Dates as
+    lengths and checks as children (two limits then stated), showed no difference, and 20,000 with them 126, all of
+    those two kinds. On the final code: 80,000 with checks as children and 40,000 of a deeper and wider kind (trees of
+    up to 199 nodes, 15 deep, scripts of up to 59 steps) show none; 60,000 with Dates as lengths too show 123, each in
+    a case with a Date as a length (the limit above); 38,000 of the first two kinds, run as 32-bit binaries, show
+    none;
+  - the operators on 47,305 pairs of operands (`+`, `<` and `>` of each) and 8,596 calls of `indexOf`: numbers at the
+    edges of precision, 113 strings (white space of every kind, signs, prefixes, exponents, digits of other scripts,
+    astral characters), BigInts of up to 401 digits, arrays and typed arrays. 16 pairs differed, all a BigInt on the
+    left of an object (below); none after the fix, as 32-bit binaries too;
+  - by hand, for what the read suspected: Go closures of one func literal as children, a `[]byte` wherever a
+    Uint8Array can stand, an array that holds itself as a length, checks from two goroutines under `-race`, the `in`
+    checks and reads that Proxies see over a tree with each kind of test (the oracle's own calls on host objects
+    now), the order in which the operators convert their operands, and V8's answers for a BigInt beside an object with
+    `--no-opt`, `--jitless` and `--always-sparkplug` and in loops hot enough to be optimised (the same everywhere);
+  - whether the tests read what the recording holds: 193 single values, the first, the middle, the last and five
+    seeded ones of each of its 30 sections, changed one at a time in a clone outside the repository. Every one failed a
+    test;
+  - mechanical mutations of the five Go files in such a clone (each comparison, `&&` and `||`, constant, negation and
+    condition changed alone, but for the lines whose change makes the tests run without end): 326 changes. 247 failed
+    a test, 5 were ended by the watchdog (a walk without end, below), 29 did not build, and 45 passed. 33 of those
+    change nothing that can be told (null where the original treats null and undefined alike, a check that internal/js
+    makes again, a NaN that Go's `<` answers as JavaScript's, an infinity that big.Float orders); 12 showed what no
+    test asked, and fail a test now (below). Run again on the final code, 331 changes: 269 fail a test, none
+    needs the watchdog, 29 do not build, and the 33 that pass are those;
+  - the statements no test reached: 6 of the 303 of the five files at the start. Five were jsop's and are reached
+    now; the sixth is the one of the 340 that is still not, `typeFactory`'s answer for a falsy node, which no call
+    can give it (the mutation tool checks that the change survives).
+- Six defects were found in the port and fixed, five differences in behaviour and a data race, each with cases or Go
+  tests that fail on the code before, and with mutations (but for the race, which only `-race` shows, and the
+  mutation tool runs without it):
+  - `visit`'s `parent.children.indexOf(node)` took the Go closures of one func literal for one function (jsvalue's
+    strict equality compares the code they share), so that functions made in a loop were all found at the index of the
+    first. In JavaScript each is a function of its own. `IndexOf` compares with internal/js's `Same` now (`5d3b9e0`);
+  - a `[]byte`, which is a Uint8Array to these ports, was "[object Object]" as an operand of `+`, `<` and `>`, where a
+    Uint8Array is its bytes joined with commas: as a children's `length`, `[]byte{2}` walked no child, where Node
+    walks two (`f03acf8`);
+  - an array that holds itself, as a children's `length`, ended the program: jsvalue's join has no check for it, and
+    Go does not survive the stack overflow. JavaScript's join gives "" for an array that it is joining already, so
+    that such a length compares as 0. jsop makes the string itself now, with that check (`f03acf8`); jsvalue's own fix
+    stays on HANDOFF.md's list;
+  - two goroutines that checked or walked at the same time raced when a props test had a key that every object
+    inherits (`toString`, `constructor`): internal/js makes the value of such a property on first use, in a map
+    without a lock, and this section said that trees can be walked in parallel. jsop reads the twelve of them when the
+    program starts (`2b33a12`); making them at its own start is internal/js's fix, for every port that reads through
+    it, and is for HANDOFF.md's list;
+  - `Less` and `Greater` followed the specification where V8 does not: with a BigInt on the left and an object on the
+    right, V8 compares the number of the object's string (`0n < [1.5]` is true, `0n < "1.5"` false). No walk can
+    tell, the left operand of its comparisons being an offset; another caller of internal/jsop could (`b8d8e2f`);
+  - a `*Check` as a node's children: the original's check is a function of three parameters, so the walk reads three
+    children that are not there (the visitor sees undefined, then the TypeError), and none for the check of no test.
+    The port walked none for either, which this section listed as a limit. A check has its `length` and its `name`
+    now (`4eb5415`, a commit of its own).
+- Found and fixed in the tests and the tools:
+  - the `in` checks, which a host object's `Has` sees, were tested by one Go test against sequences copied by hand
+    from a probe outside the repository (a root with empty children, with and without one test). The oracle records
+    them itself now, 50 calls on Proxies, and each package's `TestHostReads` runs them (`c5c46b1`). The ports ask what
+    the originals ask, in their order, in all 50;
+  - the oracle recorded a mistake in a case as an outcome when a scripted function made it inside a check call of a
+    `convert` case, where it fails for every other mistake (the Go twin panics there, so the two could not agree).
+    It fails now; the recording did not change (`a4fd8cb`);
+  - a mutation that drops the visitor's EXIT lets the tree that holds itself be walked down to `MaxDepth`, and each
+    recorded call describes all its ancestors: about twenty million values, several GB (two entries of the mutation
+    tool do that, and the scan's watchdog saw the machine's free memory fall under 6 GB). `internal/unistspec` stops
+    a case that describes more than 250,000 values (`0aae0a3`);
+  - what the mechanical mutations showed, with tests now: the `this` of a check called without one; any property of
+    a typed array that is no index read as its first element; the element after a `[]byte`'s last; a `[]byte` that
+    does not hold what `indexOf` looks for; a nil typed array; the order of the operands' conversions; and that a
+    value with `CallThis` but no `JSTypeOf` is no function (jsop.Call's own check, which looked redundant, is what
+    keeps the walk from calling it) (`4315b59`);
+  - the mutation tool's header said that the check of no test is never called. It is, when the visitor stands where
+    the test would; it takes no arguments, so the change it was said of is equivalent all the same. The tool gained 23
+    mutations and 4 equivalent changes, among them two that only the host objects' logs catch.
+- Found and fixed in the docs: README's rows and the ledger's still had the counts from before the logged objects
+  (1,327 cases, 809 and 802 walks, 20 cases of `convert` with 176 calls), where this section had the new ones; the
+  package comments said that a value with a `CallThis` method is a function, where it also needs a `JSTypeOf` that
+  says so; limits that were not stated (lone surrogates in a string of children; a host object's `valueOf` and
+  `toString`, which the ports do not read; that objects reach a conversion through the naming of a visit as well as
+  through a `length`, which the limit said was the only way; a number passed on in its Go type); ROADMAP's status
+  line kept the date of the batch's first day.
+- The design decisions were judged:
+  - the values of npmgo's model, not Go types for nodes: kept. The originals take any value, and what they do with
+    one that is no node is their behaviour (the TypeErrors, array-likes, strings as children, changes during the
+    walk); 220,000 generated cases live on that.
+  - optional arguments as Go variadics: kept. A missing argument is undefined in JavaScript, and the originals look at
+    the types of their arguments, never at how many there are.
+  - `ThisCaller` for a function that needs `this`: kept, as preact's. What makes such a value a function is its
+    `JSTypeOf`, now said.
+  - `Check` as a struct behind a pointer: kept. It gives a check an identity (`Convert(nil) == Convert(Undefined{})`),
+    typed calls for Go callers, and now the properties of the original's function.
+  - jsop as new code beside internal/js: kept for this batch, since a change to internal/js or jsvalue needs every
+    port's tests and mutation checks run again. Its price shows: jsop now carries three things that belong to the
+    shared code (the join that ends on an array that holds itself, the string of a `[]byte`, the map of inherited
+    properties made before goroutines read it), and jsvalue's strict equality still takes closures of one literal for
+    one function. They are listed for HANDOFF.md.
+  - `MaxDepth` 25,000 for `Convert` and 6,300 for the walk: kept. The walk's memory is the square of its depth (0.32
+    GB at 6,300, about 5 GB at 25,000), and 6,300 is just above what Node's main thread walks (6,270), so that Go
+    walks every tree that it walks.
+  - a `[]byte` as a Uint8Array: kept, as micromark's ports have it, and made true of its string.
+- Judged unavoidable: the limits above. A Date as a children's `length` is the one that generated cases still show
+  (123 of 60,000); modelling a Date's time value would narrow that limit without ending it, since an object's own
+  `valueOf` and a Date's string would stay out, so it is left as it is, for the owner to decide. `gofmt`, `go vet`
+  and the whole suite pass with and without the `npmgo_development` tag; the five packages of the batch also pass
+  under `-race` and as 32-bit binaries.
+- Not checked: the oracle under another Node than v25.9.0 or on another system than win32-x64 (the recording says
+  that nothing in it depends on the machine); the depths a worker thread reaches; walks of thousands of levels beyond
+  `TestMaxDepth`, the recorded chain of 2,001 nodes and the trees that hold themselves (for the machine's memory: the
+  generated trees are 15 deep at most).
