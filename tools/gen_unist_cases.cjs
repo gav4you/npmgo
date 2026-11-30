@@ -445,6 +445,7 @@ const oddChildren = [
   ['an array child', ['root', [], [arr([obj([['type', 'x']])])]]],
   ['a function child', ['root', [], [fn('fc')]]],
   ['a map child', ['root', [], [MAP]]],
+  ['a uint8array child', ['root', [], [ta('Uint8Array', [1]), ['x']]]],
   ['children a string', ['root', [], 'ab']],
   ['children an empty string', ['root', [], '']],
   ['children a long string', ['root', [], 'x'.repeat(120)]],

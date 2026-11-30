@@ -69,6 +69,27 @@ func TestGoFuncs(t *testing.T) {
 	}
 }
 
+// notAFunction has a CallThis method but no JSTypeOf that reports "function": an object, to typeof and so to Convert.
+type notAFunction struct{ called *bool }
+
+func (n notAFunction) CallThis(this any, args ...any) any {
+	*n.called = true
+	return false
+}
+
+// TestFunctionValues checks what makes a value of a Go type that is no func a function: its JSTypeOf. Without one, a
+// value with CallThis is an object, a props test without keys, which every node passes and which is never called.
+func TestFunctionValues(t *testing.T) {
+	called := false
+	if !Is(node("a"), notAFunction{&called}) || called {
+		t.Errorf("a CallThis without JSTypeOf: called %v", called)
+	}
+	var got []any
+	if !Is(node("a"), thisRecorder{&got}, Undefined{}, Undefined{}, "ctx") || len(got) != 1 || got[0] != "ctx" {
+		t.Errorf("a ThisCaller: this %v", got)
+	}
+}
+
 // thisRecorder is a ThisCaller that records the this of its calls and passes.
 type thisRecorder struct{ got *[]any }
 
@@ -93,6 +114,14 @@ func TestCheck(t *testing.T) {
 	}
 	if c.CallJS(node("b")) != false || c.CallThis(nil) != false || !Convert(nil).Call(5, nil, nil) {
 		t.Error("check calls")
+	}
+	// Called without a this (CallJS, as jsvalue.Call calls a function, and Call), a check passes undefined on.
+	var thises []any
+	withThis := Convert(thisRecorder{&thises})
+	withThis.CallJS(node("a"))
+	withThis.Call(node("a"), nil, nil)
+	if len(thises) != 2 || thises[0] != (Undefined{}) || thises[1] != (Undefined{}) {
+		t.Errorf("the this of a check called without one: %v", thises)
 	}
 	// Index and parent are not validated by a check, only passed on, normalized, to a function test.
 	var seen []any

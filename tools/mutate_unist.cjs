@@ -20,8 +20,15 @@
 //     both read as undefined or null: neither is EXIT nor SKIP nor a number, and the result goes nowhere else;
 //   - visit-parents: the parent given to the test as it is, not `|| undefined`. The test is a check that unist-util-is's
 //     convert made, which passes a falsy parent on as undefined itself (castFactory), and checks of strings and props
-//     do not read the parent; a check of no test is never called (the walk tests `!test` first);
-//   - jsop: a Go number given to Add as it is, not as a float64. toNumeric reads any Go number as its float64.
+//     do not read the parent; the check of no test, which the walk does call when the visitor stands where the test
+//     would (the walk tests `!test`, and that function is truthy), takes no arguments;
+//   - jsop: a Go number given to Add as it is, not as a float64. toNumeric reads any Go number as its float64;
+//   - visit-parents: null where the original has undefined, for the root's index and for an argument that is not
+//     given. The index goes to the test alone, through a check, which passes anything that is no number on as
+//     undefined; and a test, a visitor or a reverse that is null does what an undefined one does (no test, no
+//     function, not reverse);
+//   - jsop: a NaN compared by Go's <, which is false for one as JavaScript's is; and a BigInt compared with an
+//     infinity by big.Float, which orders the infinities as JavaScript does.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -82,6 +89,7 @@ const M = [
   ['cast: the result true only for true', I, 'return js.Truthy(testFunction(this, value, i, p))', 'return testFunction(this, value, i, p) == true'],
   ['cast: tests called for non-nodes', I, '\t\tif !looksLikeANode(value) {\n\t\t\treturn false\n\t\t}\n\t\tvar i', '\t\tvar i'],
   ['ok: false', I, 'parent any) bool { return true }}', 'parent any) bool { return false }}'],
+  ['check: called without a this, it passes null on', I, 'return c.CallThis(Undefined{}, args...)', 'return c.CallThis(nil, args...)'],
   ['node: functions are nodes', I, 'js.TypeOf(value) == "object" && js.Has(value, "type")', 'js.IsObject(value) && js.Has(value, "type")'],
   ['node: any object is a node', I, 'js.TypeOf(value) == "object" && js.Has(value, "type")', 'js.TypeOf(value) == "object"'],
   // unist-util-visit-parents
@@ -152,7 +160,15 @@ const M = [
   ['color: blue', C, '"\\u001B[33m"', '"\\u001B[34m"'],
   ['color: reset all', C, '"\\u001B[39m"', '"\\u001B[0m"'],
   // internal/jsop
+  ['jsop: an object with CallThis called as a function', J, '\tif !js.IsFunction(fn) {\n\t\tpanic(js.NotAFunction(expr))\n\t}\n\tif t, ok := fn.(ThisCaller)', '\tif t, ok := fn.(ThisCaller)'],
+  ['jsop: indexOf of a nil typed array read as one that is there', J, '\tif jsvalue.IsNullish(recv) {\n\t\tpanic(js.ReadError(recv, "indexOf"))\n\t}\n', ''],
   ['jsop: Call without this', J, '\t\treturn t.CallThis(this, args...)', '\t\treturn t.CallThis(jsvalue.Undefined{}, args...)'],
+  ['jsop: a nil typed array read as one that is there', J, '\t\tif x == nil {\n\t\t\tpanic(js.ReadError(nil, key))\n\t\t}\n', ''],
+  ['jsop: any other property of a typed array read as its first element', J, 'if n, ok := jsvalue.ArrayIndex(key); ok && n < uint64(x.Length()) {', 'if n, ok := jsvalue.ArrayIndex(key); ok || n < uint64(x.Length()) {'],
+  ['jsop: the element after the last of a []byte read', J, 'if n, ok := jsvalue.ArrayIndex(key); ok && n < uint64(len(x)) {', 'if n, ok := jsvalue.ArrayIndex(key); ok && n <= uint64(len(x)) {'],
+  ['jsop: a []byte that does not hold the value answers 1', J, '\t\treturn float64(-1)\n\t}\n\tif jsvalue.IsArray(recv) {', '\t\treturn float64(1)\n\t}\n\tif jsvalue.IsArray(recv) {'],
+  ['jsop: the right operand of < converted first', J, '\tr, defined := lessThan(a, rightOfBigInt(a, b), true)', '\tr, defined := lessThan(a, rightOfBigInt(a, b), false)'],
+  ['jsop: the right operand of > converted first', J, '\tr, defined := lessThan(rightOfBigInt(a, b), a, false)', '\tr, defined := lessThan(rightOfBigInt(a, b), a, true)'],
   ['jsop: Get without the length of a typed array', J, '\t\tif key == "length" {\n\t\t\treturn float64(x.Length())\n\t\t}', ''],
   ['jsop: Get without the length of a []byte', J, '\t\tif key == "length" {\n\t\t\treturn float64(len(x))\n\t\t}', ''],
   ['jsop: Get of a []byte element past the end', J, 'if n, ok := jsvalue.ArrayIndex(key); ok && n < uint64(len(x)) {', 'if n, ok := jsvalue.ArrayIndex(key); ok && n < uint64(len(x)) && n > 0 {'],
@@ -204,6 +220,10 @@ const EQUIVALENT = [
   ['visit-parents: null and undefined results wrapped', V, '\tif jsvalue.IsNullish(value) {\n\t\treturn empty\n\t}\n', ''],
   ['visit-parents: the parent given to the test as it is', V, 'w.is.Call(node, index, orUndefined(at(parents, jsop.Add(parents.Len(), -1))))', 'w.is.Call(node, index, at(parents, jsop.Add(parents.Len(), -1)))'],
   ['jsop: a Go number given to Add as it is', J, '\tif jsvalue.IsNumber(v) {\n\t\treturn jsvalue.Float(v)\n\t}\n\treturn toString(v)', '\tif jsvalue.IsNumber(v) {\n\t\treturn v\n\t}\n\treturn toString(v)'],
+  ['visit-parents: the root\'s index is null', V, 'w.factory(tree, Undefined{}, jsvalue.NewArray(), 0)', 'w.factory(tree, nil, jsvalue.NewArray(), 0)'],
+  ['visit-parents: a missing argument is null', V, '\t\treturn args[i]\n\t}\n\treturn Undefined{}\n}', '\t\treturn args[i]\n\t}\n\treturn nil\n}'],
+  ['jsop: a NaN compared by Go\'s <', J, '\tif math.IsNaN(fx) || math.IsNaN(fy) {\n\t\treturn false, false\n\t}\n', ''],
+  ['jsop: a BigInt compared with an infinity by big.Float', J, '\tif math.IsInf(f, 1) {\n\t\treturn -1\n\t}\n\tif math.IsInf(f, -1) {\n\t\treturn 1\n\t}\n', ''],
 ];
 
 const only = process.argv[2] && new RegExp(process.argv[2]);

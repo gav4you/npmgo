@@ -75,6 +75,24 @@ func TestGoFuncs(t *testing.T) {
 	}
 }
 
+// notAFunction has a CallThis method but no JSTypeOf that reports "function": an object, to typeof and so to the walk.
+type notAFunction struct{ called *bool }
+
+func (n notAFunction) CallThis(this any, args ...any) any {
+	*n.called = true
+	return nil
+}
+
+// TestFunctionValues checks that a visitor of a Go type that is no func must say that it is a function (JSTypeOf): a
+// value with CallThis alone is an object, and the walk throws the TypeError of a visitor that is no function.
+func TestFunctionValues(t *testing.T) {
+	called := false
+	p := panicOf(func() { VisitParents(jsvalue.NewObject("type", "a"), "a", notAFunction{&called}) })
+	if e, ok := p.(*TypeError); !ok || e.Message != "visitor is not a function" || called {
+		t.Errorf("a visitor with CallThis and no JSTypeOf: %v, called %v", p, called)
+	}
+}
+
 // TestBytes checks a []byte as children: a Uint8Array, whose elements are numbers, which the walk cannot look in.
 func TestBytes(t *testing.T) {
 	tree := jsvalue.NewObject("type", "root", "children", []byte{4, 5})
@@ -92,6 +110,15 @@ func TestBytes(t *testing.T) {
 	VisitParents(tree, func(node any) any { seen = append(seen, node); return nil })
 	if len(seen) != 3 || seen[1] != x || seen[2] != y {
 		t.Errorf("a []byte length: saw %v", seen)
+	}
+	// As a child, a []byte is an object without a type and without children (a recorded case has a Uint8Array there):
+	// the visitor sees it when there is no test, and the walk goes on.
+	tree = jsvalue.NewObject("type", "root", "children", jsvalue.NewArray([]byte{1}, x))
+	visits := 0
+	VisitParents(tree, func(node any) any { visits++; return nil })
+	VisitParents(tree, "x", func(node any) any { visits += 10; return nil })
+	if visits != 13 {
+		t.Errorf("a []byte child: %d", visits)
 	}
 }
 
