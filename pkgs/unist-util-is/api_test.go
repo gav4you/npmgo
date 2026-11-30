@@ -2,6 +2,7 @@ package unistutilis
 
 import (
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/gav4you/npmgo/internal/jsvalue"
@@ -149,4 +150,26 @@ func TestValues(t *testing.T) {
 	if Is(nilObject) || Convert(nilObject) != Convert(nil) {
 		t.Error("a nil *Object is null")
 	}
+}
+
+// TestConcurrent checks nodes in parallel (run with -race) against props tests whose keys are the properties every
+// object inherits, which each check reads of its node: nothing is shared between calls, and the function values that
+// internal/js gives for those properties are made before the first call (see internal/jsop's init).
+func TestConcurrent(t *testing.T) {
+	keys := []string{"constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString",
+		"toString", "valueOf", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__"}
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for _, key := range keys {
+				// The node inherits the property, a function; the test wants undefined, or the node's own value.
+				if Is(node("a"), jsvalue.NewObject(key, Undefined{})) || !Is(jsvalue.NewObject("type", "a", key, 1.0), jsvalue.NewObject(key, 1.0)) {
+					t.Errorf("a props test of %s", key)
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }

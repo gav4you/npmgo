@@ -1,8 +1,10 @@
 package jsop_test
 
 import (
+	"sync"
 	"testing"
 
+	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsop"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
@@ -71,4 +73,24 @@ func TestIndexOfClosures(t *testing.T) {
 			t.Errorf("the index of closure %d in a Go slice: %v", i, got)
 		}
 	}
+}
+
+// TestParallelReads reads the properties an object inherits from Object.prototype in parallel (run with -race):
+// internal/js makes the value of each when it is first read, in a map without a lock, and jsop reads them all when
+// the program starts so that no goroutine writes that map later.
+func TestParallelReads(t *testing.T) {
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			object := jsvalue.NewObject()
+			for name := range js.ObjectPrototypeNames {
+				if jsvalue.TypeOf(jsop.Get(object, name)) != "function" {
+					t.Errorf("%s of an object is no function", name)
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
