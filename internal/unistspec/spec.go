@@ -62,6 +62,12 @@
 // order they are first described, so that the same array (the ancestors a walk passes) reads as the same. A thrown
 // value is described the same way.
 //
+// # Host objects
+//
+// The recording's hosts are what is, visitParents and visit ask of host objects, which the oracle makes as Proxies:
+// every `in` check and every read, in order (the getters of a logged object cannot see `in`). RunHost does the same
+// with Go host objects (internal/js's Getter and Haser); see HostRun.
+//
 // Written for the unist ports (MIT, Copyright (c) 2026 npmgo contributors).
 package unistspec
 
@@ -76,6 +82,7 @@ import (
 	"reflect"
 	"runtime"
 	"strconv"
+	"strings"
 
 	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsop"
@@ -132,7 +139,131 @@ type Expected struct {
 	Colors       []string
 	Operators    []json.RawMessage
 	IndexOf      []json.RawMessage
+	Hosts        []HostRun
 	Cases        []json.RawMessage
+}
+
+// HostRun is one run over host objects of the recording (parity/oracle_unist.cjs's runHosts): a walk by Fn
+// ("visitParents" or "visit") of Node "tree" (R {type x, children [A {type y, tagName p, children []}, B {type x, name
+// n}]}) or "function" (F, a function with a type, a tagName and a name x and empty children), with Test and Reverse;
+// or a call of "is" on Node "node" (N {type x, value 1}), "no type" (N {value 1}) or "function", with Test and, with
+// Parent, at index 0 of P {type p, children []}, whose result is Ret. Log is every `in` check ("has:<id>.<key>") and
+// read ("get:<id>.<key>") of the hosts, in order, with "visit" for a call of the visitor and "test" for a call of a
+// function test, joined with spaces.
+//
+// Test is "none" (no test), "string x" ("x"), "array y x" (["y", "x"]), "props type x" ({type: "x"}), "function" (a
+// function that returns true), "check of x" (convert("x")) or "array of an array" ([["zzz"], "x"]).
+type HostRun struct {
+	Fn      string
+	Node    string
+	Test    string
+	Reverse bool
+	Parent  bool
+	Ret     bool
+	Log     string
+}
+
+// host is a host object that has the properties it is given and no others, and logs each `in` check and each read, as
+// the Proxies of the oracle do.
+type host struct {
+	id    string
+	props map[string]any
+	log   *[]string
+}
+
+// Get reads a property.
+func (h *host) Get(key string) any {
+	*h.log = append(*h.log, "get:"+h.id+"."+key)
+	if v, ok := h.props[key]; ok {
+		return v
+	}
+	return jsvalue.Undefined{}
+}
+
+// Has is the in operator.
+func (h *host) Has(key string) bool {
+	*h.log = append(*h.log, "has:"+h.id+"."+key)
+	_, ok := h.props[key]
+	return ok
+}
+
+// functionHost is a host that is a function.
+type functionHost struct{ *host }
+
+// JSTypeOf reports "function".
+func (functionHost) JSTypeOf() string { return "function" }
+
+// RunHost runs h over Go host objects and returns its log and, for is, its result. It panics for a run it does not
+// know, so that the recording cannot hold one that the Go tests leave out.
+func RunHost(h *HostRun, api API) (log string, ret bool) {
+	var events []string
+	fnHost := func() any {
+		return functionHost{&host{"F", map[string]any{"type": "x", "tagName": "x", "name": "x", "children": jsvalue.NewArray()}, &events}}
+	}
+	var test any
+	switch h.Test {
+	case "none":
+		test = jsvalue.Undefined{}
+	case "string x":
+		test = "x"
+	case "array y x":
+		test = jsvalue.NewArray("y", "x")
+	case "props type x":
+		test = jsvalue.NewObject("type", "x")
+	case "function":
+		test = func() any { events = append(events, "test"); return true }
+	case "check of x":
+		test = api.Convert("x")
+	case "array of an array":
+		test = jsvalue.NewArray(jsvalue.NewArray("zzz"), "x")
+	default:
+		panic(harnessError{"unknown host test " + h.Test})
+	}
+	if h.Fn == "is" {
+		var node any
+		switch h.Node {
+		case "node":
+			node = &host{"N", map[string]any{"type": "x", "value": 1.0}, &events}
+		case "no type":
+			node = &host{"N", map[string]any{"value": 1.0}, &events}
+		case "function":
+			node = fnHost()
+		default:
+			panic(harnessError{"unknown host node " + h.Node})
+		}
+		if h.Parent {
+			parent := &host{"P", map[string]any{"type": "p", "children": jsvalue.NewArray()}, &events}
+			ret = api.Is(node, test, 0.0, parent)
+		} else {
+			ret = api.Is(node, test)
+		}
+		return strings.Join(events, " "), ret
+	}
+	var node any
+	switch h.Node {
+	case "tree":
+		a := &host{"A", map[string]any{"type": "y", "tagName": "p", "children": jsvalue.NewArray()}, &events}
+		b := &host{"B", map[string]any{"type": "x", "name": "n"}, &events}
+		node = &host{"R", map[string]any{"type": "x", "children": jsvalue.NewArray(a, b)}, &events}
+	case "function":
+		node = fnHost()
+	default:
+		panic(harnessError{"unknown host node " + h.Node})
+	}
+	visitor := func() any { events = append(events, "visit"); return jsvalue.Undefined{} }
+	args := []any{node, test, visitor, h.Reverse}
+	if h.Test == "none" {
+		args = []any{node, visitor, h.Reverse}
+	}
+	switch h.Fn {
+	case "visitParents":
+		api.VisitParents(args...)
+	case "visit":
+		api.Visit(args...)
+	default:
+		panic(harnessError{"unknown host function " + h.Fn})
+	}
+	return strings.Join(events, " "), false
 }
 
 // Operators computes with internal/jsop what parity/oracle_unist.cjs records as operators (a + b, a < b and a > b for

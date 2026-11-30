@@ -26,7 +26,9 @@
 //     function was called; and every named value of the case after the call. For a case marked overflow (a tree or a
 //     test that holds itself), only what the call throws;
 //   - a + b, a < b and a > b for each pair of the file's operands, and r.indexOf(b) for each of its receivers r and
-//     each operand b: the operators internal/jsop models, each with its result or what it throws.
+//     each operand b: the operators internal/jsop models, each with its result or what it throws;
+//   - what is, visitParents and visit ask of host objects (Proxies, which see the `in` checks that the getters of the
+//     cases' logged objects cannot): every `in` check and read, in order (see runHosts).
 //
 // Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine.
 'use strict';
@@ -110,6 +112,7 @@ async function run() {
     colors: file.colors.map(s => colorMod.color(s)),
     operators: ops.operators,
     indexOf: ops.indexOf,
+    hosts: runHosts({ is, convert, visitParents, visit }),
     cases: results,
   };
 }
@@ -392,6 +395,87 @@ function runCase(c, api) {
   const record = { name: c.name, out, trace, after: order.map(id => [id, snapshot(named.get(id))]) };
   if (Object.keys(counts).length) record.counts = counts;
   return record;
+}
+
+// ---- host objects -----------------------------------------------------------------
+// What is, visitParents and visit ask of their nodes, seen by Proxies: every `in` check and every read of a string
+// key, as "has:<id>.<key>" and "get:<id>.<key>", in order, with each call of the visitor ("visit") and of a function
+// test ("test"). A host has the properties it is given and no others. The Go tests run the same over host objects
+// (internal/unistspec's RunHost; TestHostReads in the three packages).
+//
+// The walks are of the tree R {type x, children [A {type y, tagName p, children []}, B {type x, name n}]}, with each of
+// the tests below, in both directions, and of F, a function with a type, a tagName and a name x and empty children
+// (a function is no node, and reads as {} to the naming of its visit). is checks N {type x, value 1}, alone and at
+// index 0 of P {type p, children []}, with each test; a host without a type; and F.
+const HOST_TESTS = ['none', 'string x', 'array y x', 'props type x', 'function', 'check of x', 'array of an array'];
+
+function runHosts(api) {
+  const host = (id, props, log, target = {}) => new Proxy(target, {
+    has(t, k) {
+      if (typeof k !== 'string') return false;
+      log.push(`has:${id}.${k}`);
+      return Object.hasOwn(props, k);
+    },
+    get(t, k) {
+      if (typeof k !== 'string') return undefined;
+      log.push(`get:${id}.${k}`);
+      return Object.hasOwn(props, k) ? props[k] : undefined;
+    },
+  });
+  const makeTest = (name, log) => {
+    switch (name) {
+      case 'none': return undefined;
+      case 'string x': return 'x';
+      case 'array y x': return ['y', 'x'];
+      case 'props type x': return { type: 'x' };
+      case 'function': return function () { log.push('test'); return true; };
+      case 'check of x': return api.convert('x');
+      case 'array of an array': return [['zzz'], 'x'];
+    }
+    throw new Error('bad host test ' + name);
+  };
+  const tree = log => host('R', {
+    type: 'x',
+    children: [host('A', { type: 'y', tagName: 'p', children: [] }, log), host('B', { type: 'x', name: 'n' }, log)],
+  }, log);
+  const fnHost = log => host('F', { type: 'x', tagName: 'x', name: 'x', children: [] }, log, function () {});
+  const walk = (fn, node, test, reverse, log) => {
+    const visitor = () => { log.push('visit'); };
+    if (test === undefined) api[fn](node, visitor, reverse);
+    else api[fn](node, test, visitor, reverse);
+  };
+  const out = [];
+  for (const fn of ['visitParents', 'visit']) {
+    for (const test of HOST_TESTS) {
+      for (const reverse of [false, true]) {
+        const log = [];
+        walk(fn, tree(log), makeTest(test, log), reverse, log);
+        out.push({ fn, node: 'tree', test, reverse, log: log.join(' ') });
+      }
+    }
+    for (const test of ['none', 'string x']) {
+      const log = [];
+      walk(fn, fnHost(log), makeTest(test, log), false, log);
+      out.push({ fn, node: 'function', test, reverse: false, log: log.join(' ') });
+    }
+  }
+  for (const test of HOST_TESTS) {
+    for (const parent of [false, true]) {
+      const log = [];
+      const node = host('N', { type: 'x', value: 1 }, log);
+      const t = makeTest(test, log);
+      const ret = parent ? api.is(node, t, 0, host('P', { type: 'p', children: [] }, log)) : api.is(node, t);
+      out.push({ fn: 'is', node: 'node', test, parent, ret, log: log.join(' ') });
+    }
+  }
+  for (const [node, mk] of [['no type', log => host('N', { value: 1 }, log)], ['function', fnHost]]) {
+    for (const test of ['none', 'string x']) {
+      const log = [];
+      const ret = api.is(mk(log), makeTest(test, log));
+      out.push({ fn: 'is', node, test, parent: false, ret, log: log.join(' ') });
+    }
+  }
+  return out;
 }
 
 // ---- the two runs ---------------------------------------------------------------

@@ -85,3 +85,23 @@ func TestParityCases(t *testing.T) {
 		t.Errorf("only %d cases", n)
 	}
 }
+
+// TestHostReads runs the recording's walks by visit over host objects (internal/js's Getter and Haser) and compares
+// every `in` check and read they see, in order, with what Proxies see in Node.
+func TestHostReads(t *testing.T) {
+	_, expected := load(t)
+	n := 0
+	for i := range expected.Hosts {
+		h := &expected.Hosts[i]
+		if h.Fn != "visit" {
+			continue
+		}
+		n++
+		if log, _ := unistspec.RunHost(h, api); log != h.Log {
+			t.Errorf("visit of the %s, test %s, reverse %v: %q, want %q", h.Node, h.Test, h.Reverse, log, h.Log)
+		}
+	}
+	if n < 16 {
+		t.Errorf("only %d runs", n)
+	}
+}

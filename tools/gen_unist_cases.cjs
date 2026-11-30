@@ -237,6 +237,7 @@ for (const [n, args] of [
   ['a parent', [obj([['type', 'a']]), 'a', 0, log([['type', 'p'], ['children', arr([], 'pc')]], 'LPar')]],
   ['a parent whose children are null first', [obj([['type', 'a']]), 'a', 0, log([['type', 'p'], ['children', null, arr([])]], 'LPar')]],
   ['a parent without children', [obj([['type', 'a']]), 'a', 0, log([['type', 'p']], 'LPar')]],
+  ['a parent that is no node, whose children are not read', [obj([['type', 'a']]), 'a', 0, log([['children', arr([], 'pc')]], 'LPar')]],
   ['a parent and a function test', [obj([['type', 'a']]), fn('t'), 1, log([['type', 'p'], ['children', arr([], 'pc')]], 'LPar')]],
 ]) {
   add({ name: `is reads: ${n}`, op: 'is', fns: { t: F([], RET(true)) }, vals: [], args });

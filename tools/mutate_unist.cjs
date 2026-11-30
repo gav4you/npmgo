@@ -48,6 +48,7 @@ const M = [
   ['is: an index of any type accepted', I, '\t\t(js.TypeOf(index) != "number" ||', '\t\t(false ||'],
   ['is: a parent that is not a node accepted', I, '(!Is(parent) || !js.Truthy(jsop.Get(parent, "children")))', '(!js.Truthy(jsop.Get(parent, "children")))'],
   ['is: a parent without children accepted', I, '(!Is(parent) || !js.Truthy(jsop.Get(parent, "children")))', '(!Is(parent))'],
+  ['is: the parent\'s children read before it is known to be a node', I, '(!Is(parent) || !js.Truthy(jsop.Get(parent, "children")))', '(!js.Truthy(jsop.Get(parent, "children")) || !Is(parent))'],
   ['is: index without parent accepted', I, 'if jsvalue.IsNullish(parent) != jsvalue.IsNullish(index) {', 'if false {'],
   ['is: the test converted after the checks', I, [
     ['\tcheck := Convert(test)\n\n\tif !jsvalue.IsNullish(index) &&', '\tif !jsvalue.IsNullish(index) &&'],
@@ -100,6 +101,7 @@ const M = [
   ]],
   ['walk: the first read of children left out', V, 'if js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {', 'if js.Has(node, "children") {'],
   ['walk: the second read of children left out', V, 'if js.Truthy(jsop.Get(nodeAsParent, "children")) && !js.Same(jsop.Get(result, "0"), SKIP) {', 'if !js.Same(jsop.Get(result, "0"), SKIP) {'],
+  ['walk: the children of an object read without the in check', V, 'if js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {', 'if (js.IsObject(node) || js.Has(node, "children")) && js.Truthy(jsop.Get(node, "children")) {'],
   // the reads of the naming of the visit
   ['name: no reads', V, '\tnameReads(node)\n\treturn w.visit(', '\treturn w.visit('],
   ['name: functions read', V, 'if !js.Truthy(node) || js.TypeOf(node) != "object" {', 'if !js.Truthy(node) || !js.IsObject(node) {'],
