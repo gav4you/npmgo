@@ -2637,3 +2637,68 @@ each survives.
   old code. The five files now hold 337 statements (the 340 above counted the `init`'s three); one is still unreached,
   `typeFactory`'s. The mutation tool has two entries for the fix (143 now): the values made when first read, as before,
   and a new function for each read; internal/js's own tests catch both without `-race`.
+  - Pre-push review of this fix (Fable 5.2, 2026-11-30): `f6f2a3b..2474e7b` read whole, with internal/js,
+    internal/jsop and the callers of `js.Get`. It found no defect in the fix. A program of one goroutine sees what it
+    saw before, the same value at each read of a name, for objects and errors alike; the twelve values are now made
+    whether or not a program reads one.
+  - Who can reach the map: 42 of the module's 79 packages reach internal/js, through their build (31) or through
+    their tests alone (11), the same 42 with the `npmgo_development` tag; 30 of them have tests. 13 call `js.Get` or
+    what wraps it (`js.Assign`, `jsop.Get`, `jsop.IndexOf`) outside their tests. With internal/js instrumented
+    (`-coverpkg`), the tests of four packages read such a value, in both builds: internal/js's own (of objects and of
+    errors), and jsop's, unist-util-is's and preact/jsx-runtime's (of objects). micromark and dequal cannot reach the
+    map: micromark's four calls of `js.Get` read the key `null`, and dequal calls `js.Same` and reads the table of
+    names only. `e0104ef`'s message counts micromark among the readers, and HANDOFF.md micromark and dequal: the ports
+    that could race were preact's entry points and the unist ports.
+  - The tests against the code before, put back by `go test -overlay`, each run a new process of a test binary built
+    once: `TestBuiltinsMadeAtStart` fails 40 runs of 40, with `-race` and without. `TestBuiltinsInParallel` fails 60
+    of 60 under `-race` by itself and 40 of 40 among its package's tests (data races on the map's read and write in
+    `builtin()`, reached through objects and through errors; in 12 of the 60 one name also had two functions), and 73
+    of 200 without `-race` (the runtime's "concurrent map" fatal error), which is why the first test is there. jsop's
+    `TestParallelReads` and unist-util-is's `TestConcurrent` each fail 40 of 40 under `-race` with the old internal/js
+    and without jsop's `init` (86 and 53 of 100 without `-race`), and pass 30 of 30 with the `init`, as at `f6f2a3b`.
+    On the new code the four pass every run: 40, 40, 30 and 30 under `-race`, by themselves, among their packages'
+    tests, shuffled, and on 1, 2, 4 and 16 CPUs.
+  - The order in which packages start, probed with files added by `-overlay`: an initializer of internal/js that
+    calls `Get`, in a file that sorts before js.go, reads the one function, since Go orders it after the map; one that
+    reaches `Get` through an interface, which Go's ordering does not follow, reads undefined before the fix and after
+    it (the table of names is not made yet either). A package that imports internal/js starts after it. The exported
+    table of names, which nothing in the module changes: a name deleted at run time reads undefined as before; a name
+    added reads as null (a nil `*Builtin`), where the code before made a function for it.
+  - Other state of the shared code: a scan of the 569 package-level variables of the module's packages (their test
+    files left out), of the 928 places where one is written, has its address taken, has a method called on it or is
+    passed on, and of the 427 writes of a receiver's field, the same in both builds. In internal/js, jsop, jsvalue,
+    jsnum, jsloop, jspromise, modstate and nodeutil no other package-level state is written after the start without a
+    lock, a `sync.Map` or a `sync.Pool`; nor in the ports, but for preact's packages, whose state is the original's
+    module state and whose limit says so. A probe under `-race`, 16 goroutines on values of their own, 5 runs in each
+    build: micromark over 6 documents with 2 sets of options, five of the string packages, jsvalue's case mapping,
+    symbol registry and JSON, jsnum, nodeutil's inspect and format, jsop's and internal/js's operators and reads on 13
+    values, dequal and dequal/lite on 15, and the three unist ports with 8 kinds of test. No race, and every goroutine
+    has the same results; with the old internal/js the probe reports this race and no other.
+  - The numbers: Object.prototype has twelve own properties in Node v25.9.0, those of the table. The five files hold
+    337 statements with one unreached (jsop.go 173, is.go 72, visitparents.go 72, visit.go 19, color.go 1), and 340 at
+    `f6f2a3b` (jsop.go 176), counted in a copy of that commit, since `go test -cover` counts the file on disk and not
+    the one `-overlay` puts in its place. The mutation tool has 143 entries and 10 equivalent changes: it catches 143
+    of 143 and the 10 survive. preact's tool, which has five entries on internal/js, catches 187 of 187.
+  - Found and fixed (`802f44e`; comments and a test's messages, nothing that a caller can observe): the comment of
+    `ObjectPrototypeNames` says that nothing may change it after the start; those of `builtins` and `errorProp` say
+    what the model gives where JavaScript differs (below); and `TestBuiltinsInParallel` reported a second function for
+    a name as `read toString as &js.Builtin{Name:"toString"}`, which reads as the right answer: it now says that the
+    function is another one than goroutine 0 read, and reports a nil `*Builtin` where it dereferenced it.
+  - Judged. The values made by a package-level initializer, not behind a lock or a `sync.Once`: kept. A read takes no
+    lock, an importer cannot see the map half made, and `TestBuiltinsMadeAtStart` holds the code to it without
+    `-race`. jsop's `init` removed: right, it did nothing else. The two mutation entries, and the fifth element that
+    names their packages: kept; both fail internal/js's tests in every run (the count at the start, and the identity
+    of the values). The table of names left exported and without a lock: kept, with the comment; five packages read
+    it and none writes it.
+  - For HANDOFF.md: its item on this race is done, and its list of the readers is to be corrected (above). Seen and
+    left, as limits of the model and not of this fix: an error reads an object's values, where JavaScript gives it
+    Error.prototype's `toString` and its own `constructor`; and `__proto__` reads as a function, where JavaScript's is
+    Object.prototype itself (`typeof` gives "object"). The model has had both since the preact port;
+    `TestBuiltinsInParallel` (one function for objects and errors) and jsop's `TestParallelReads` (`typeof` gives
+    "function" for all twelve) hold it to them.
+  - Verified on `802f44e`: `gofmt`; `go vet` and the whole suite with and without the tag (57 packages with tests, 22
+    without); `-race -p 1` in both builds on the 42 packages (30 with tests), and the same 42 as 32-bit binaries
+    without `-race`. Not checked: another system than win32-x64 and another Go than 1.27.4; the mutation tools of the
+    other batches but preact's (none of them changes internal/js); oracles, fuzzing and mechanical mutation scans
+    (nothing under `parity/` changes, and nothing that one goroutine can observe); preact from several goroutines,
+    which its limits exclude.
