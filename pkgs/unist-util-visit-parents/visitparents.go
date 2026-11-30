@@ -8,8 +8,8 @@
 //
 // Values are JavaScript values in npmgo's model, as in unist-util-is (see that package): a tree is typically an
 // *Object whose "children" is an *Array of nodes, a test is anything unist-util-is's Convert takes, and a visitor is a
-// function: a Go func, which jsvalue.Call calls (missing arguments are undefined), or a value with a CallThis method,
-// which gets undefined as this.
+// function: a Go func, which jsvalue.Call calls (missing arguments are undefined), or a function value of another Go
+// type (one whose JSTypeOf method reports "function", see unist-util-is), whose CallThis method gets undefined as this.
 //
 // The visitor may change the tree, as the original's may: each read of a node's children is made again where the
 // original makes it, so a visitor that replaces, empties or splices a parent's children (an *Array, which is held by

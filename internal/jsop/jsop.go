@@ -35,7 +35,8 @@ func init() {
 }
 
 // ThisCaller is a function value that receives this: a call f.call(this, ...args) gives it this. A Go func cannot
-// receive one; Call calls it without.
+// receive one; Call calls it without. A value of a Go type that is no func is a function to typeof, and so to the ports,
+// only when it has a JSTypeOf method that reports "function" (jsvalue's TypeOfer): CallThis alone does not make it one.
 type ThisCaller interface {
 	CallThis(this any, args ...any) any
 }

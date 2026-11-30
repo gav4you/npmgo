@@ -17,8 +17,11 @@
 //     test lists, the node's property and the test's are strictly equal (===);
 //   - an array of tests: a node passes when it passes any of them, tried in order;
 //   - a function, called as test(node, index, parent) with this: a node passes when it returns a truthy value. A Go
-//     func is called by jsvalue.Call (missing arguments are undefined) and gets no this; a value with a CallThis method
-//     (a ThisCaller) gets it. A *Check, which Convert makes, is such a function too.
+//     func is called by jsvalue.Call (missing arguments are undefined) and gets no this. A value of another Go type is
+//     a function when its JSTypeOf method reports "function" (jsvalue's TypeOfer): it gets this if it has a CallThis
+//     method (a ThisCaller), and is called without it if it has CallJS alone (jsvalue's Caller). Without that JSTypeOf
+//     it is an object, and so a props test, whatever else it can do. A *Check, which Convert makes, is such a function
+//     too.
 //
 // Anything else (a number, a boolean, a symbol, a BigInt) is no test, and Is and Convert panic with an *Error. Every
 // error the original throws, the port panics with: an *Error with the original's message, or V8's TypeError or
@@ -48,7 +51,8 @@ type (
 	TypeError = jsvalue.TypeError
 	// RangeError is JavaScript's RangeError: V8's "Maximum call stack size exceeded" (see MaxDepth).
 	RangeError = jsvalue.RangeError
-	// ThisCaller is a function value that receives this: test.call(this, node, index, parent) gives it this.
+	// ThisCaller is a function value that receives this: test.call(this, node, index, parent) gives it this. It is a
+	// function only if it also has a JSTypeOf method that reports "function".
 	ThisCaller = jsop.ThisCaller
 )
 
