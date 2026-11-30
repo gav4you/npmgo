@@ -273,6 +273,7 @@ func Operators(f *File) (operators, indexOf []any) {
 	r := &run{c: &Case{Name: "operators"}, named: map[any]string{}, values: map[string]any{}, fns: map[string]any{},
 		seqs: map[any]int{}, counts: map[string]int{}}
 	attempt := func(op func() any) (out map[string]any) {
+		r.described = 0
 		defer func() {
 			if p := recover(); p != nil {
 				out = map[string]any{"throw": r.thrownDesc(p)}
@@ -345,16 +346,23 @@ func (e harnessError) Error() string { return e.msg }
 type thrown struct{ v any }
 
 type run struct {
-	c      *Case
-	api    API
-	named  map[any]string // identity -> id
-	values map[string]any // id -> value
-	order  []string
-	fns    map[string]any // fn id -> scripted function
-	seqs   map[any]int    // identity -> n
-	trace  []any
-	counts map[string]int
+	c         *Case
+	api       API
+	named     map[any]string // identity -> id
+	values    map[string]any // id -> value
+	order     []string
+	fns       map[string]any // fn id -> scripted function
+	seqs      map[any]int    // identity -> n
+	trace     []any
+	counts    map[string]int
+	described int // values described so far (see maxDescribed)
 }
+
+// maxDescribed is the most values a case may describe (the largest recorded case describes about 1,500). A walk that
+// does not end where it should (a tree that holds itself, walked by a port that misses the visitor's EXIT) is stopped
+// by the walk's own bound only after MaxDepth levels, and each call it records down there describes all the ancestors
+// of its node: tens of millions of values, several GB. Run panics instead, with a mistake of the case's.
+const maxDescribed = 250000
 
 func (r *run) fail(format string, args ...any) {
 	panic(harnessError{r.c.Name + ": " + fmt.Sprintf(format, args...)})
@@ -837,6 +845,9 @@ func (r *run) fnID(v any) string {
 func (r *run) desc(v any) any { return r.describe(v, map[any]bool{}) }
 
 func (r *run) describe(v any, stack map[any]bool) any {
+	if r.described++; r.described > maxDescribed {
+		r.fail("more than %d values described: a walk without end?", maxDescribed)
+	}
 	switch x := v.(type) {
 	case jsvalue.Undefined:
 		return map[string]any{"$": "undef"}
