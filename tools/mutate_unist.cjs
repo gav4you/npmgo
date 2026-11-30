@@ -182,7 +182,14 @@ const M = [
   ['jsop: an octal BigInt read as decimal', J, "\t\tcase 'o', 'O':\n\t\t\tbase = 8", "\t\tcase 'o', 'O':\n\t\t\tbase = 10"],
   ['jsop: a binary BigInt read as decimal', J, "\t\tcase 'b', 'B':\n\t\t\tbase = 2", "\t\tcase 'b', 'B':\n\t\t\tbase = 10"],
   ['jsop: a prefix needs two digits', J, "\tif len(t) > 2 && t[0] == '0' {", "\tif len(t) > 3 && t[0] == '0' {"],
-  ['jsop: toPrimitive of an object as NaN', J, '\treturn jsvalue.ToString(v)\n}\n\n// toNumeric', '\treturn math.NaN()\n}\n\n// toNumeric'],
+  ['jsop: toPrimitive of an object as NaN', J, '\treturn toString(v)\n}\n\n// toString is', '\treturn math.NaN()\n}\n\n// toString is'],
+  // the string of an object. (No entry takes the check for an array that holds itself away: the tests would then
+  // never return from it, and end only when Go's stack, of up to 1 GB, runs out.)
+  ['jsop: a []byte as a string is "[object Object]"', J, '\tif b, ok := v.([]byte); ok {\n\t\tparts := make([]string, len(b))\n\t\tfor i, x := range b {\n\t\t\tparts[i] = strconv.Itoa(int(x))\n\t\t}\n\t\treturn strings.Join(parts, ",")\n\t}\n', ''],
+  ['jsop: an array that holds itself joined as a word', J, '\t\tif other == id {\n\t\t\treturn ""\n\t\t}', '\t\tif other == id {\n\t\t\treturn "[Circular]"\n\t\t}'],
+  ['jsop: a Go slice told from the others by its address alone', J, '\tif rv.Kind() == reflect.Slice {\n\t\tid.length = rv.Len()\n\t}\n', ''],
+  ['jsop: null and undefined joined by their names', J, '\t\tif !jsvalue.IsNullish(item) {\n\t\t\tout.WriteString(joined(item, joining))', '\t\tif true {\n\t\t\tout.WriteString(joined(item, joining))'],
+  ['jsop: indexOf of a string searches for jsvalue\'s string of the value', J, 'return float64(indexOf16(x, toString(search)))', 'return float64(indexOf16(x, jsvalue.ToString(search)))'],
 ];
 
 const EQUIVALENT = [
@@ -191,7 +198,7 @@ const EQUIVALENT = [
   ['visit-parents: a forward walk from 0', V, '\t\t\t\toffset = jsop.Add(-1.0, w.step)', '\t\t\t\toffset = 0.0'],
   ['visit-parents: null and undefined results wrapped', V, '\tif jsvalue.IsNullish(value) {\n\t\treturn empty\n\t}\n', ''],
   ['visit-parents: the parent given to the test as it is', V, 'w.is.Call(node, index, orUndefined(at(parents, jsop.Add(parents.Len(), -1))))', 'w.is.Call(node, index, at(parents, jsop.Add(parents.Len(), -1)))'],
-  ['jsop: a Go number given to Add as it is', J, '\tif jsvalue.IsNumber(v) {\n\t\treturn jsvalue.Float(v)\n\t}\n\treturn jsvalue.ToString(v)', '\tif jsvalue.IsNumber(v) {\n\t\treturn v\n\t}\n\treturn jsvalue.ToString(v)'],
+  ['jsop: a Go number given to Add as it is', J, '\tif jsvalue.IsNumber(v) {\n\t\treturn jsvalue.Float(v)\n\t}\n\treturn toString(v)', '\tif jsvalue.IsNumber(v) {\n\t\treturn v\n\t}\n\treturn toString(v)'],
 ];
 
 const only = process.argv[2] && new RegExp(process.argv[2]);

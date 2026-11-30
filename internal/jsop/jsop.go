@@ -4,6 +4,8 @@
 //
 // Values follow internal/jsvalue's model (see internal/js). An object converts to a primitive by its string form, as
 // internal/js converts objects: an object's own valueOf, and a Date's preference for its time value, are not modelled.
+// The string form is jsvalue's, but for a []byte, which is a Uint8Array here (its bytes joined with commas), and for an
+// array that holds itself, which JavaScript joins to a string (see toString).
 //
 // Written for the unist-util-is, unist-util-visit-parents and unist-util-visit ports (MIT, Copyright (c) 2026 npmgo
 // contributors).
@@ -12,6 +14,7 @@ package jsop
 import (
 	"math"
 	"math/big"
+	"reflect"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -107,7 +110,7 @@ func IndexOf(recv any, expr string, search any) any {
 	}
 	switch x := recv.(type) {
 	case string:
-		return float64(indexOf16(x, jsvalue.ToString(search)))
+		return float64(indexOf16(x, toString(search)))
 	case *jsvalue.TypedArray:
 		for i := 0; i < x.Length(); i++ {
 			if js.Same(x.At(i), search) {
@@ -164,7 +167,60 @@ func toPrimitive(v any) any {
 	if jsvalue.IsNumber(v) {
 		return jsvalue.Float(v)
 	}
-	return jsvalue.ToString(v)
+	return toString(v)
+}
+
+// toString is ToString(v), "" + v: jsvalue.ToString, with what that leaves out for an object.
+//
+// A []byte is a Uint8Array, whose string is its bytes joined with commas (jsvalue, which knows a *TypedArray, gives
+// "[object Object]" for the Go slice), also as an element of an array.
+//
+// An array is joined here, as Array.prototype.join joins it (null and undefined as ""), with JavaScript's check for an
+// array that is being joined already: an array that holds itself gives "" where it meets itself ([1, itself, 2] is
+// "1,,2"). jsvalue's join has no such check, and such an array would never return from it (a stack overflow, which a
+// Go program does not survive).
+func toString(v any) string { return joined(v, nil) }
+
+// arrayID tells an array from the others while it is joined: an *Array by its address, a Go slice by its first
+// element's address and its length, as internal/js's Same tells arrays apart.
+type arrayID struct {
+	pointer uintptr
+	length  int
+}
+
+// joined is toString with the arrays that are being joined.
+func joined(v any, joining []arrayID) string {
+	if b, ok := v.([]byte); ok {
+		parts := make([]string, len(b))
+		for i, x := range b {
+			parts[i] = strconv.Itoa(int(x))
+		}
+		return strings.Join(parts, ",")
+	}
+	if !jsvalue.IsArray(v) {
+		return jsvalue.ToString(v)
+	}
+	rv := reflect.ValueOf(v)
+	id := arrayID{rv.Pointer(), -1}
+	if rv.Kind() == reflect.Slice {
+		id.length = rv.Len()
+	}
+	for _, other := range joining {
+		if other == id {
+			return ""
+		}
+	}
+	joining = append(joining, id)
+	var out strings.Builder
+	for i, item := range jsvalue.Items(v) {
+		if i > 0 {
+			out.WriteByte(',')
+		}
+		if !jsvalue.IsNullish(item) {
+			out.WriteString(joined(item, joining))
+		}
+	}
+	return out.String()
 }
 
 // toNumeric is ToNumeric of a primitive: a float64, or a *big.Int for a BigInt; a symbol throws V8's TypeError.

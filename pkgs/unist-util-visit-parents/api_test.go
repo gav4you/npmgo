@@ -84,6 +84,15 @@ func TestBytes(t *testing.T) {
 		len(seen) != 2 || seen[1] != 4.0 {
 		t.Errorf("[]byte children: %v, saw %v", p, seen)
 	}
+	// As a children's length, a []byte is what a Uint8Array is (a recorded case): its bytes joined, "2", which
+	// compares as the number 2.
+	x, y := jsvalue.NewObject("type", "x"), jsvalue.NewObject("type", "y")
+	tree = jsvalue.NewObject("type", "root", "children", jsvalue.NewObject("length", []byte{2}, "0", x, "1", y))
+	seen = nil
+	VisitParents(tree, func(node any) any { seen = append(seen, node); return nil })
+	if len(seen) != 3 || seen[1] != x || seen[2] != y {
+		t.Errorf("a []byte length: saw %v", seen)
+	}
 }
 
 // readHost is a host object (internal/js's Getter and Haser) whose type, tagName and name are "x" and whose children

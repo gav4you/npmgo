@@ -464,6 +464,7 @@ const oddChildren = [
   ['children array-like with a symbol length', ['root', [], obj([['length', sym('l')]])]],
   ['children array-like with an object length', ['root', [], obj([['length', obj([])]])]],
   ['children array-like with an array length', ['root', [], obj([['length', arr([2])], ['0', obj([['type', 'x']])]])]],
+  ['children array-like with a uint8array length', ['root', [], obj([['length', ta('Uint8Array', [2])], ['0', obj([['type', 'x']])], ['1', obj([['type', 'y']])]])]],
   ['children array-like with an Infinity length', ['root', [], obj([['length', INF], ['0', obj([['type', 'x']])], ['1', NaN_]])]],
   ['children array-like with a "1.5" key', ['root', [], obj([['length', 2], ['0', obj([['type', 'x']])], ['1', obj([['type', 'y']])], ['1.5', obj([['type', 'half']])]])]],
   ['children a uint8array', ['root', [], ta('Uint8Array', [1, 2])]],
@@ -584,6 +585,11 @@ for (const op of walkOps) {
   walk(op, 'reads: a tree of logged nodes, jumping back', [T, fn('v')], { v: F([{}, {}, {}, RET(0)]) });
   walk(op, 'reads: a tree of logged nodes, which a visitor changes', [T, fn('v')],
     { v: F([{}, { do: [['set', A(0), 'type', 'x'], ['splice', ID('L1c'), 1, 1], ['set', ID('P7'), 'children', arr([], 'P7c')]] }]) });
+  // A length that is an array holding itself: its string is "" (join gives "" for an array it is joining already), so
+  // it compares as 0, and the walk goes on from the -0.5 that the visitor returns, to a child that is not there.
+  walk(op, 'reads: logged children whose length becomes an array that holds itself',
+    [one([['type', 'root'], kids(log([['length', 1, arr([ref('selflen')], 'selflen')], ['0', obj([['type', 'a']], 'a1')], ['indexOf', fn('io')]], 'LC'))]), fn('v')],
+    { v: F([{}, RET(-0.5)]), io: F([], RET(0)) });
 }
 
 // ---- random walks ---------------------------------------------------------
@@ -706,6 +712,8 @@ const operands = [
   '', '0', '1', '-1', '2', 'abc', 'abd', 'ab', '1e', '1e-1', ' 2 ', '0x10', '-0x10', '0x-1', '0b11', '0o7', '+5', '-', ' 0x1F ', 'Infinity', '\uffff', '\u{1F600}',
   big(0), big(1), big(-1), big(2), big('18446744073709551616'), sym('s'),
   obj([]), arr([]), arr([2]), arr(['a', 'b']), arr([null, U]), ta('Uint8Array', [1, 2]), MAP, ERR,
+  // arrays that hold themselves: join gives "" for an array it is joining already ("" and "1,,2")
+  arr([ref('self')], 'self'), arr([1, ref('self1'), 2], 'self1'),
 ];
 const receivers = [
   arr([]), arr([1, '1', NaN_, null, U, 2, 1]), arr([NZ, false, '', big(1), 'abc']), 'abc', 'a\u{1F600}b2', '',
