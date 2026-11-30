@@ -122,6 +122,7 @@ function runCase(c, api) {
   const fnObjs = new Map(); // fn id -> function
   const fnIds = new Map(); // function -> fn id
   const seqs = new Map(); // unnamed object or function -> sequence number, by first description
+  const logged = new Set(); // the logged objects, which actions skip and records list as other values
   const trace = [];
   const counts = {};
   for (const [id, spec] of Object.entries(c.fns)) if (spec.count) counts[id] = 0;
@@ -177,6 +178,27 @@ function runCase(c, api) {
         for (const it of spec.items) a.push(build(it, ctx));
         return a;
       }
+      case 'log': {
+        // Getters on the object itself (not a Proxy, which would also see `in` and the reads of symbols).
+        if (!spec.id) throw new Error(`${c.name}: a logged object needs an id`);
+        const o = {};
+        name(spec.id, o);
+        logged.add(o);
+        for (const [k, ...specs] of spec.props) {
+          if (!specs.length || k === '__proto__') throw new Error(`${c.name}: bad logged property ${k}`);
+          const values = specs.map(s => build(s, ctx));
+          let reads = 0;
+          Object.defineProperty(o, k, {
+            get() {
+              trace.push(['get', spec.id, k]);
+              return values[Math.min(reads++, values.length - 1)];
+            },
+            enumerable: true,
+            configurable: true,
+          });
+        }
+        return o;
+      }
       case 'ref': return resolve({ id: spec.id }, ctx);
       case 'fn': return scripted(spec.id);
       case 'check': return api.convert(...spec.args.map(s => build(s, ctx)));
@@ -202,7 +224,8 @@ function runCase(c, api) {
     throw new Error(`${c.name}: bad spec ${JSON.stringify(spec)}`);
   }
 
-  const isPlain = v => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+  const isPlain = v => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype &&
+    !logged.has(v);
   const isIndex = k => typeof k === 'number' && Number.isInteger(k) && k >= 0;
 
   function act(a, ctx, fnId, i) {

@@ -10,6 +10,8 @@ const big = v => ({ $: 'big', v: String(v) });
 const sym = d => ({ $: 'sym', d });
 const obj = (props, id) => (id ? { $: 'obj', id, props } : { $: 'obj', props });
 const arr = (items, id) => (id ? { $: 'arr', id, items } : { $: 'arr', items });
+// A logged object: props are [key, spec, spec...], the values of a property's reads in turn.
+const log = (props, id) => ({ $: 'log', id, props });
 const ref = id => ({ $: 'ref', id });
 const fn = id => ({ $: 'fn', id });
 const check = (...args) => ({ $: 'check', args });
@@ -220,6 +222,26 @@ add({
   vals: [obj([['type', 'a']], 'node')], args: [ref('node'), arr([fn('t'), 'b'])],
 });
 
+// is: the reads it makes, seen by logged objects.
+for (const [n, args] of [
+  ['a node / type a', [log([['type', 'a', 'b']], 'L'), 'a']],
+  ['a node / type b', [log([['type', 'a', 'b']], 'L'), 'b']],
+  ['a node / props', [log([['type', 'a'], ['value', 1], ['other', 'x']], 'L'), obj([['value', 1], ['type', 'a']])]],
+  ['a node / props that differ', [log([['type', 'a'], ['value', 2]], 'L'), obj([['value', 1], ['type', 'a']])]],
+  ['a node / array', [log([['type', 'b', 'a']], 'L'), arr(['a', 'b'])]],
+  ['a node / function', [log([['type', 'a']], 'L'), fn('t')]],
+  ['a node without type / type a', [log([['value', 1]], 'L'), 'a']],
+  ['a props test', [obj([['type', 'a'], ['value', 1]]), log([['value', 1], ['type', 'a']], 'LP')]],
+  ['a props test with a numeric key', [obj([['type', 'a'], ['1', 'x']]), log([['type', 'a'], ['1', 'x']], 'LP')]],
+  ['a props test and a node', [log([['type', 'a'], ['value', 1]], 'L'), log([['value', 1], ['type', 'a']], 'LP')]],
+  ['a parent', [obj([['type', 'a']]), 'a', 0, log([['type', 'p'], ['children', arr([], 'pc')]], 'LPar')]],
+  ['a parent whose children are null first', [obj([['type', 'a']]), 'a', 0, log([['type', 'p'], ['children', null, arr([])]], 'LPar')]],
+  ['a parent without children', [obj([['type', 'a']]), 'a', 0, log([['type', 'p']], 'LPar')]],
+  ['a parent and a function test', [obj([['type', 'a']]), fn('t'), 1, log([['type', 'p'], ['children', arr([], 'pc')]], 'LPar')]],
+]) {
+  add({ name: `is reads: ${n}`, op: 'is', fns: { t: F([], RET(true)) }, vals: [], args });
+}
+
 // ---- unist-util-is: convert and checks -----------------------------------------
 const convertCalls = [
   { this: U, args: [obj([['type', 'a']])] },
@@ -264,6 +286,18 @@ add({
   name: 'convert a props test of its node', op: 'convert', fns: {},
   vals: [obj([['type', 'a'], ['k', 1]], 'self')], args: [ref('self')],
   calls: [{ this: U, args: [ref('self')] }, { do: [['set', ID('self'), 'k', 2]] }, { this: U, args: [ref('self')] }],
+});
+add({
+  name: 'convert reads: a logged props test, read at each call', op: 'convert', fns: {},
+  vals: [log([['type', 'a', 'b'], ['1', 'x']], 'LP')], args: [ref('LP')],
+  calls: [{ this: U, args: [obj([['type', 'a'], ['1', 'x']])] }, { this: U, args: [obj([['type', 'a'], ['1', 'x']])] },
+    { this: U, args: [log([['type', 'b'], ['1', 'x', 'y']], 'L')] }, { this: U, args: [ref('L')] },
+    { do: [['set', ID('LP'), 'type', 'c'], ['del', ID('LP'), '1']] }, { this: U, args: [5] }],
+});
+add({
+  name: 'convert reads: a check of a logged node, with an index and a logged parent', op: 'convert', fns: {},
+  vals: [log([['type', 'p'], ['children', null]], 'LPar')], args: ['a'],
+  calls: [{ this: U, args: [log([['type', 'a']], 'L'), 0, ref('LPar')] }, { this: U, args: [log([['tagName', 'a']], 'L2')] }],
 });
 for (const [sa, sb] of [[[null], [U]], [[], [null]], [[], []], [['a'], ['a']], [[fn('t')], [fn('t')]],
   [[U, 'ignored'], [null]]]) {
@@ -489,6 +523,69 @@ for (const op of walkOps) {
   }
 }
 
+// The reads the walks make, seen by logged objects: the naming of the function that visits a node (type, tagName,
+// name, type again), the two reads of children before its children are walked, their length and elements at each
+// step, and parent.children in visit. A property's values in turn show which read sees which value.
+const loggedTree = () =>
+  log([['type', 'root'], ['children', arr([
+    log([['type', 'element'], ['tagName', 'p'], ['children', arr([log([['type', 'leaf'], ['tagName', 5], ['name', 'n']], 'L5')], 'L2c')]], 'L2'),
+    log([['type', 'element'], ['name', 'x']], 'L3'),
+    log([['type', 'text'], ['value', 'v']], 'L4'),
+    log([['type', 5], ['tagName', 'q']], 'L6'),
+    obj([['type', 'plain'], ['tagName', 'div']], 'P7'),
+  ], 'L1c')]], 'L1');
+const one = (props, extra = []) => log([...props, ...extra], 'L');
+const kids = (...specs) => ['children', ...specs];
+const readCases = [
+  ['a tree of logged nodes', loggedTree()],
+  ['a type that becomes a symbol', one([['type', 'a', sym('s')]])],
+  ['a type that becomes a number', one([['type', 'a', 7]])],
+  ['a type that becomes an object', one([['type', 'a', obj([])]])],
+  ['a type that becomes a bigint', one([['type', 'a', big(1)]])],
+  ['a type that becomes a string', one([['type', 5, 'a']])],
+  ['a tagName that becomes a symbol', one([['type', 'a'], ['tagName', 'p', sym('t')]])],
+  ['a tagName that becomes ""', one([['type', 'a'], ['tagName', 'p', '']])],
+  ['a tagName that becomes a number', one([['type', 'a'], ['tagName', 'p', 3]])],
+  ['a name that becomes a symbol', one([['type', 'a'], ['tagName', 1], ['name', 'x', sym('n')]])],
+  ['a name that becomes an object', one([['type', 'a'], ['name', 'x', obj([])]])],
+  ['a tagName "" and a name', one([['type', 'a'], ['tagName', ''], ['name', 'x']])],
+  ['children that become null', one([['type', 'root'], kids(arr([obj([['type', 'a']], 'a1')], 'c1'), null)])],
+  ['children that become undefined', one([['type', 'root'], kids(arr([obj([['type', 'a']], 'a1')], 'c1'), U)])],
+  ['children that are null first', one([['type', 'root'], kids(null, arr([obj([['type', 'a']], 'a1')], 'c1'))])],
+  ['children that become another array', one([['type', 'root'],
+    kids(arr([obj([['type', 'a']], 'a1'), obj([['type', 'b']], 'b1')], 'c1'), ref('c1'), arr([obj([['type', 'c']], 'c2x')], 'c2'))])],
+  ['children that become a string', one([['type', 'root'], kids(arr([obj([['type', 'a']], 'a1')], 'c1'), 'xy')])],
+  ['logged children', one([['type', 'root'],
+    kids(log([['length', 2], ['0', obj([['type', 'a']], 'a1')], ['1', obj([['type', 'b']], 'b1')]], 'LC'))])],
+  ['logged children with an indexOf', one([['type', 'root'],
+    kids(log([['length', 2], ['0', obj([['type', 'a']], 'a1')], ['1', obj([['type', 'b']], 'b1')], ['indexOf', fn('io')]], 'LC'))])],
+  ['logged children whose length changes', one([['type', 'root'],
+    kids(log([['length', 2, 2, 1], ['0', obj([['type', 'a']], 'a1')], ['1', obj([['type', 'b']], 'b1')]], 'LC'))])],
+  ['logged children whose elements change', one([['type', 'root'],
+    kids(log([['length', 2], ['0', obj([['type', 'a']], 'a1'), obj([['type', 'z']], 'z1')], ['1', 5, obj([['type', 'b']], 'b1')]], 'LC'))])],
+  ['a parent whose children become null', obj([['type', 'root'], ['children', arr([
+    one([['type', 'mid'], kids(arr([obj([['type', 'a']], 'a1')], 'c1'), ref('c1'), ref('c1'), null)]),
+  ], 'rootc')]], 'root')],
+];
+for (const op of walkOps) {
+  for (const [rn, T] of readCases) {
+    const fns = { v: F(), t: F([], RET(true)), io: F([], RET(42)) };
+    walk(op, `reads: ${rn}`, [T, fn('v')], fns);
+    walk(op, `reads: ${rn}, reverse`, [T, fn('v'), true], fns);
+    walk(op, `reads: ${rn}, with no node passing`, [T, 'zzz'], fns);
+  }
+  const T = loggedTree();
+  const fns = { v: F(), t: F([], RET(true)) };
+  walk(op, 'reads: a tree of logged nodes, with a test', [T, 'element', fn('v')], fns);
+  walk(op, 'reads: a tree of logged nodes, with a props test', [T, obj([['type', 'text'], ['value', 'v']]), fn('v')], fns);
+  walk(op, 'reads: a tree of logged nodes, with a test function', [T, fn('t'), fn('v')], fns);
+  walk(op, 'reads: a tree of logged nodes, skipped', [T, fn('v')], { v: F([{}, RET('skip')]) });
+  walk(op, 'reads: a tree of logged nodes, exited', [T, fn('v')], { v: F([{}, {}, RET(false)]) });
+  walk(op, 'reads: a tree of logged nodes, jumping back', [T, fn('v')], { v: F([{}, {}, {}, RET(0)]) });
+  walk(op, 'reads: a tree of logged nodes, which a visitor changes', [T, fn('v')],
+    { v: F([{}, { do: [['set', A(0), 'type', 'x'], ['splice', ID('L1c'), 1, 1], ['set', ID('P7'), 'children', arr([], 'P7c')]] }]) });
+}
+
 // ---- random walks ---------------------------------------------------------
 function rng(seed) {
   let a = seed >>> 0;
@@ -504,7 +601,9 @@ const r = rng(20261129);
 const pick = list => list[Math.floor(r() * list.length)];
 const chance = p => r() < p;
 const types = ['root', 'a', 'b', 'c', 'text'];
-function randomTree() {
+// A random tree; with logP, each node is a logged object with that chance (and the random numbers drawn without it
+// are the same, so the trees of the first random walks do not depend on the later ones).
+function randomTree(logP = 0) {
   let k = 0;
   const node = depth => {
     const id = 'r' + ++k;
@@ -515,6 +614,18 @@ function randomTree() {
       const items = [];
       for (let i = 0; i < n; i++) items.push(chance(0.03) ? pick(['s', 3, null, U]) : node(depth + 1));
       props.push(['children', arr(items, id + 'c')]);
+    }
+    if (logP && chance(logP)) {
+      // A logged node: its type may change at the second read, its children (read twice before they are walked, then
+      // at every step) may become empty or null; it may have a tagName or a name.
+      const lp = props.map(([key, spec]) => {
+        if (key === 'type' && chance(0.15)) return [key, spec, pick([...types, 5])];
+        if (key === 'children' && chance(0.2)) return [key, spec, ref(id + 'c'), pick([null, arr([]), ref(id + 'c')])];
+        return [key, spec];
+      });
+      if (chance(0.3)) lp.push(['tagName', pick(['p', 'div', '', 5])]);
+      if (chance(0.3)) lp.push(['name', pick(['x', ''])]);
+      return log(lp, id);
     }
     return obj(props, id);
   };
@@ -564,6 +675,24 @@ for (const op of walkOps) {
     else args = [T, randomTests(), fn('v'), pick([true, false, 'r', U])];
     fns.t = F(Array.from({ length: 6 }, () => RET(pick([true, false, 1, 0, U, 'x']))), RET(true));
     walk(op, `random ${i}`, args, fns);
+  }
+}
+// Random walks over trees with logged nodes, after the others (so that adding them changed none of those).
+for (const op of walkOps) {
+  for (let i = 0; i < 80; i++) {
+    const [T] = randomTree(0.5);
+    const steps = [];
+    const n = Math.floor(r() * 10);
+    for (let k = 0; k < n; k++) steps.push(randomStep(op, k));
+    const fns = { v: F(steps) };
+    const shape = Math.floor(r() * 4);
+    let args;
+    if (shape === 0) args = [T, fn('v')];
+    else if (shape === 1) args = [T, fn('v'), pick([true, false, 1, null])];
+    else if (shape === 2) args = [T, randomTests(), fn('v')];
+    else args = [T, randomTests(), fn('v'), pick([true, false, 'r', U])];
+    fns.t = F(Array.from({ length: 6 }, () => RET(pick([true, false, 1, 0, U, 'x']))), RET(true));
+    walk(op, `random reads ${i}`, args, fns);
   }
 }
 

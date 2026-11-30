@@ -125,13 +125,49 @@ type walk struct {
 // factory visits node, at index of the last of parents; depth is the number of its ancestors.
 //
 // The original's factory names the function it returns for V8's stack traces, 'node (' + color(type<name>) + ')'
-// (see do-not-use-color), and returns it to be called: nothing else can see the name, and Go has no function names to
-// set, so the port visits the node at once.
+// (see do-not-use-color), and returns it to be called. Only a stack trace shows the name, and Go has no function names
+// to set, so the port keeps none and visits the node at once; but it first makes what the naming does to the node
+// (nameReads), which a getter sees.
 func (w *walk) factory(node, index any, parents *Array, depth int) any {
 	if depth >= MaxDepth {
 		panic(&RangeError{Message: "Maximum call stack size exceeded"})
 	}
+	nameReads(node)
 	return w.visit(node, index, parents, depth)
+}
+
+// nameReads makes the reads of node's properties that the original's factory makes to name the function that visits
+// node, in its order, and the + of them, which throws V8's TypeError for a symbol:
+//
+//	const value = node && typeof node === 'object' ? node : {}
+//	if (typeof value.type === 'string') {
+//	  const name = typeof value.tagName === 'string' ? value.tagName
+//	    : typeof value.name === 'string' ? value.name : undefined
+//	  ... color(node.type + (name ? '<' + name + '>' : '')) ...
+//	}
+//
+// The model's plain objects have no getters, so only a host object (internal/js's Getter) can tell; a getter may also
+// give another value at each read, which is why the second reads are made. A value that is not an object (or is a
+// function) reads as {}, whose type is undefined. color and the rest of the name only join strings.
+func nameReads(node any) {
+	if !js.Truthy(node) || js.TypeOf(node) != "object" {
+		return
+	}
+	if js.TypeOf(jsop.Get(node, "type")) != "string" {
+		return
+	}
+	var name any = Undefined{}
+	if js.TypeOf(jsop.Get(node, "tagName")) == "string" {
+		name = jsop.Get(node, "tagName")
+	} else if js.TypeOf(jsop.Get(node, "name")) == "string" {
+		name = jsop.Get(node, "name")
+	}
+	typ := jsop.Get(node, "type")
+	var suffix any = ""
+	if js.Truthy(name) {
+		suffix = jsop.Add(jsop.Add("<", name), ">")
+	}
+	_ = jsop.Add(typ, suffix)
 }
 
 // visit is the original's visit(): it calls the visitor with node if node passes the test, then walks node's children

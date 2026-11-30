@@ -9,11 +9,12 @@
 // With an argument, only the mutations whose description matches that regular expression run.
 // It exits with status 1 when a mutation survives, does not apply or does not build.
 //
-// The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
-// and requires that each survives (so that the claim is checked, not only made):
+// The changes in EQUIVALENT cannot be told from the original by any input of the Go API (host objects whose getters
+// see every read included), and the tool applies them too and requires that each survives (so that the claim is
+// checked, not only made):
 //   - is: typeFactory's `node &&`. castFactory calls type(node) only for a node, which is an object, never falsy;
-//   - visit-parents: the second read of node.children before the walk of the children (`nodeAsParent.children &&`).
-//     It repeats the read just before it, and nothing runs between the two;
+//   - visit-parents: the name of the visit joined (`'<' + name + '>'`) when the name is falsy. A falsy value (undefined,
+//     null, false, 0, NaN, "", 0n) joins to a string without throwing, and the name is not kept;
 //   - visit-parents: the offset of a forward walk as 0, not -1 + step. Without reverse, step is 1;
 //   - visit-parents: toResult of null and undefined as [value], not empty. The result is read at 0 and 1 only, where
 //     both read as undefined or null: neither is EXIT nor SKIP nor a number, and the result goes nowhere else;
@@ -93,7 +94,29 @@ const M = [
   ['walk: another message for the visitor', V, '"visitor", node, parents)', '"visit", node, parents)'],
   ['walk: EXIT of the node not returned', V, '\t\tif js.Same(jsop.Get(result, "0"), EXIT) {\n\t\t\treturn result\n\t\t}', ''],
   ['walk: values without children not looked in', V, 'if js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {', 'if js.IsObject(node) && js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {'],
-  ['walk: falsy children walked', V, 'if js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {', 'if js.Has(node, "children") {'],
+  ['walk: falsy children walked', V, [
+    ['if js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {', 'if js.Has(node, "children") {'],
+    ['if js.Truthy(jsop.Get(nodeAsParent, "children")) && !js.Same(jsop.Get(result, "0"), SKIP) {', 'if !js.Same(jsop.Get(result, "0"), SKIP) {'],
+  ]],
+  ['walk: the first read of children left out', V, 'if js.Has(node, "children") && js.Truthy(jsop.Get(node, "children")) {', 'if js.Has(node, "children") {'],
+  ['walk: the second read of children left out', V, 'if js.Truthy(jsop.Get(nodeAsParent, "children")) && !js.Same(jsop.Get(result, "0"), SKIP) {', 'if !js.Same(jsop.Get(result, "0"), SKIP) {'],
+  // the reads of the naming of the visit
+  ['name: no reads', V, '\tnameReads(node)\n\treturn w.visit(', '\treturn w.visit('],
+  ['name: functions read', V, 'if !js.Truthy(node) || js.TypeOf(node) != "object" {', 'if !js.Truthy(node) || !js.IsObject(node) {'],
+  ['name: a type that is no string read on', V, 'if js.TypeOf(jsop.Get(node, "type")) != "string" {', 'if js.TypeOf(jsop.Get(node, "type")) == "undefined" {'],
+  ['name: the tagName read once', V, '\tif js.TypeOf(jsop.Get(node, "tagName")) == "string" {\n\t\tname = jsop.Get(node, "tagName")', '\tif tn := jsop.Get(node, "tagName"); js.TypeOf(tn) == "string" {\n\t\tname = tn'],
+  ['name: the name read once', V, '} else if js.TypeOf(jsop.Get(node, "name")) == "string" {\n\t\tname = jsop.Get(node, "name")', '} else if nm := jsop.Get(node, "name"); js.TypeOf(nm) == "string" {\n\t\tname = nm'],
+  ['name: the name read after a tagName', V, '\t} else if js.TypeOf(jsop.Get(node, "name")) == "string" {', '\t}\n\tif js.TypeOf(jsop.Get(node, "name")) == "string" {'],
+  ['name: the type read once', V, [
+    ['\ttyp := jsop.Get(node, "type")\n\tvar suffix', '\tvar suffix'],
+    ['\tif js.TypeOf(jsop.Get(node, "type")) != "string" {', '\ttyp := jsop.Get(node, "type")\n\tif js.TypeOf(typ) != "string" {'],
+  ]],
+  ['name: the type read after the name is joined', V, [
+    ['\ttyp := jsop.Get(node, "type")\n', ''],
+    ['\t_ = jsop.Add(typ, suffix)', '\ttyp := jsop.Get(node, "type")\n\t_ = jsop.Add(typ, suffix)'],
+  ]],
+  ['name: the type not joined', V, '\t_ = jsop.Add(typ, suffix)', '\t_, _ = typ, suffix'],
+  ['name: the name not joined', V, 'suffix = jsop.Add(jsop.Add("<", name), ">")', 'suffix = "<>"'],
   ['walk: SKIP ignored', V, '&& !js.Same(jsop.Get(result, "0"), SKIP) {', '{'],
   ['walk: reverse from the last index', V, 'offset = jsop.Add(jsop.Get(jsop.Get(nodeAsParent, "children"), "length"), w.step)', 'offset = jsop.Add(jsop.Get(jsop.Get(nodeAsParent, "children"), "length"), -2.0)'],
   ['walk: reverse with the length as a number', V, 'offset = jsop.Add(jsop.Get(jsop.Get(nodeAsParent, "children"), "length"), w.step)', 'offset = jsvalue.ToNumber(jsop.Get(jsop.Get(nodeAsParent, "children"), "length")) + w.step'],
@@ -136,11 +159,11 @@ const M = [
   ['jsop: indexOf of a string in bytes', J, '\treturn jsvalue.Len16(s[:i])', '\treturn i'],
   ['jsop: indexOf of an array finds NaN', J, '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif jsvalue.StrictEquals(it, search) {', '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif jsvalue.SameValueZero(it, search) {'],
   ['jsop: indexOf of a typed array finds nothing', J, '\t\tfor i := 0; i < x.Length(); i++ {\n\t\t\tif jsvalue.StrictEquals(x.At(i), search) {', '\t\tfor i := 0; i < x.Length(); i++ {\n\t\t\tif false {'],
-  ['jsop: indexOf of a []byte finds nothing', J, '\t\t\tif jsvalue.StrictEquals(float64(b), search) {', '\t\t\tif false {'],
+  ['jsop: indexOf of a []byte finds nothing', J, '\t\t\tif jsvalue.StrictEquals(float64(b), search) {', '\t\t\tif false && jsvalue.StrictEquals(float64(b), search) {'],
   ['jsop: indexOf without an object\'s own function', J, '\tmethod := Get(recv, "indexOf")\n\tif !js.IsFunction(method) {', '\tmethod := Get(recv, "indexOf")\n\tif true {'],
   ['jsop: indexOf of an object with this undefined', J, '\treturn Call(method, recv, expr, search)', '\treturn Call(method, jsvalue.Undefined{}, expr, search)'],
   ['jsop: Add of strings swapped', J, '\t\treturn lstr + jsvalue.ToString(rprim)', '\t\treturn jsvalue.ToString(rprim) + lstr'],
-  ['jsop: Add of a BigInt and a number allowed', J, '\tif lbig != rbig {\n\t\tpanic(', '\tif false {\n\t\tpanic('],
+  ['jsop: Add of a BigInt and a number allowed', J, '\tif lbig != rbig {\n\t\tpanic(', '\tif lbig != rbig && false {\n\t\tpanic('],
   ['jsop: Add of a symbol as a string', J, '\tcase jsvalue.Symbol:\n\t\tpanic(js.TypeError("Cannot convert a Symbol value to a number"))', '\tcase jsvalue.Symbol:\n\t\treturn math.NaN()'],
   ['jsop: comparison of strings by byte', J, '\t\treturn lessUTF16(sx, sy), true', '\t\treturn sx < sy, true'],
   ['jsop: comparison of a BigInt with a string as numbers', J, '\tif bx, ok := px.(*big.Int); ok && ys {', '\tif bx, ok := px.(*big.Int); ok && ys && false {'],
@@ -163,7 +186,7 @@ const M = [
 
 const EQUIVALENT = [
   ['is: typeFactory without `node &&`', I, '\t\tif !js.Truthy(node) {\n\t\t\treturn node\n\t\t}\n\t\treturn js.Same(jsop.Get(node, "type"), check)', '\t\treturn js.Same(jsop.Get(node, "type"), check)'],
-  ['visit-parents: children read once before the walk of the children', V, 'if js.Truthy(jsop.Get(nodeAsParent, "children")) && !js.Same(jsop.Get(result, "0"), SKIP) {', 'if !js.Same(jsop.Get(result, "0"), SKIP) {'],
+  ['visit-parents: a falsy name joined too', V, '\tif js.Truthy(name) {\n\t\tsuffix =', '\tif true {\n\t\tsuffix ='],
   ['visit-parents: a forward walk from 0', V, '\t\t\t\toffset = jsop.Add(-1.0, w.step)', '\t\t\t\toffset = 0.0'],
   ['visit-parents: null and undefined results wrapped', V, '\tif jsvalue.IsNullish(value) {\n\t\treturn empty\n\t}\n', ''],
   ['visit-parents: the parent given to the test as it is', V, 'w.is.Call(node, index, orUndefined(at(parents, jsop.Add(parents.Len(), -1))))', 'w.is.Call(node, index, at(parents, jsop.Add(parents.Len(), -1)))'],

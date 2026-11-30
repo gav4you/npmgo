@@ -23,6 +23,10 @@
 //   - {"$": "obj", "id"?: id, "props": [[key, spec]...]}: a plain object (*jsvalue.Object), its properties assigned
 //     in order; {"$": "arr", "id"?: id, "items": [spec...]}: an array (*jsvalue.Array). With an id the value is named
 //     (before its contents are built, so that they can refer to it) and every case's record lists it after the call;
+//   - {"$": "log", "id": id, "props": [[key, spec, spec...]...]}: a logged object, named: a plain object whose
+//     properties are getters, defined in order, each with its values built in order. The k-th read of a property
+//     returns its k-th value (its last after them) and is recorded as ["get", id, key]. In Go it is a host object
+//     (internal/js's Getter, Haser and Keyser); actions skip it, and a record lists it as {"other": value};
 //   - {"$": "ref", "id": id}: a named value; {"$": "fn", "id": id}: the scripted function of that id (one per case);
 //     {"$": "check", "args": [spec...]}: what convert(...args) returns;
 //   - {"$": "ta", "kind": "Uint8Array" | "Float64Array" | "BigInt64Array", "items": [...]}; {"$": "map"} (an empty
@@ -39,12 +43,12 @@
 // is recorded. A plain function has no this (it is recorded as {"$": "na"}): in Go it is a jsvalue.Caller, which the
 // ports call without a this; the others are ThisCallers.
 //
-// An action is [kind, ref, ...]: ["set", ref, key, spec] assigns to a plain object's property, or to an array's index
-// up to its length; ["del", ref, key] deletes a plain object's property; ["splice", ref, start, deleteCount, spec...]
-// and ["push", ref, spec...] are Array.prototype's splice and push on an array. Where the ref does not read a value of
-// the right kind, the action is skipped and ["skip", function id, action index] recorded. A ref is {"arg": i} (an
-// argument of the call), {"this": true}, {"id": id} (a named value), {"get": [ref, key]} (a property, undefined of null
-// and undefined) or {"last": ref} (an array's last element).
+// An action is [kind, ref, ...]: ["set", ref, key, spec] assigns to a plain object's property (not a logged
+// object's), or to an array's index up to its length; ["del", ref, key] deletes a plain object's property; ["splice",
+// ref, start, deleteCount, spec...] and ["push", ref, spec...] are Array.prototype's splice and push on an array. Where
+// the ref does not read a value of the right kind, the action is skipped and ["skip", function id, action index]
+// recorded. A ref is {"arg": i} (an argument of the call), {"this": true}, {"id": id} (a named value), {"get": [ref,
+// key]} (a property, undefined of null and undefined) or {"last": ref} (an array's last element).
 //
 // # The record
 //
@@ -390,6 +394,27 @@ func (r *run) build(raw json.RawMessage, c *ctx) any {
 			a.Push(r.build(it, c))
 		}
 		return a
+	case "log":
+		if _, ok := spec["id"]; !ok {
+			r.fail("a logged object needs an id")
+		}
+		o := &logObject{r: r, id: str("id"), values: jsvalue.NewObject(), reads: map[string]int{}}
+		r.name(o.id, o)
+		var props [][]json.RawMessage
+		decode(spec["props"], &props)
+		for _, p := range props {
+			var k string
+			decode(p[0], &k)
+			if len(p) < 2 || k == "__proto__" {
+				r.fail("bad logged property %s", p[0])
+			}
+			vals := make([]any, 0, len(p)-1)
+			for _, s := range p[1:] {
+				vals = append(vals, r.build(s, c))
+			}
+			o.values.Put(k, vals)
+		}
+		return o
 	case "ref":
 		v, found := r.values[str("id")]
 		if !found {
@@ -554,6 +579,35 @@ func toIntegerOrInfinity(v any) float64 {
 	}
 	return math.Trunc(f)
 }
+
+// logObject is a logged object: a host object whose own properties are getters, which record each read in the
+// trace and return their values in turn (the last again after them). Its other properties are Object.prototype's, read
+// as a plain object reads them, without a record.
+type logObject struct {
+	r      *run
+	id     string
+	values *jsvalue.Object // key -> []any, the properties in a plain object's order
+	reads  map[string]int
+}
+
+// Get reads a property.
+func (o *logObject) Get(key string) any {
+	v, own := o.values.Lookup(key)
+	if !own {
+		return js.Get(jsvalue.NewObject(), key)
+	}
+	o.r.trace = append(o.r.trace, []any{"get", o.id, key})
+	vals := v.([]any)
+	k := min(o.reads[key], len(vals)-1)
+	o.reads[key]++
+	return vals[k]
+}
+
+// Has is the in operator.
+func (o *logObject) Has(key string) bool { return o.values.Has(key) || js.ObjectPrototypeNames[key] }
+
+// Keys lists the own properties, in for-in order.
+func (o *logObject) Keys() []string { return o.values.Keys() }
 
 // scriptFn is a scripted function that receives this; plainFn one that does not.
 type scriptFn struct {
