@@ -317,6 +317,9 @@ function runCase(c, api) {
   }
 
   const thrown = e => (e instanceof Error ? { $: 'err', type: e.constructor.name, msg: e.message } : desc(e));
+  // A mistake in the case (an Error this script throws, whose message starts with the case's name) is no outcome: it
+  // is thrown on wherever it is caught, so that the script fails.
+  const isMistake = e => e instanceof Error && e.message.startsWith(c.name + ': ');
 
   if (c.op === 'operators') {
     // The operators internal/jsop models, over the operands, as the language performs them.
@@ -366,6 +369,7 @@ function runCase(c, api) {
             const cargs = call.args.map(s => build(s, null));
             trace.push(['check', { ret: desc(check.call(self, ...cargs)) }]);
           } catch (e) {
+            if (isMistake(e)) throw e;
             trace.push(['check', { throw: thrown(e) }]);
           }
         }
@@ -381,7 +385,7 @@ function runCase(c, api) {
         throw new Error(`${c.name}: bad op ${c.op}`);
     }
   } catch (e) {
-    if (e instanceof Error && e.message.startsWith(c.name + ': ')) throw e; // a mistake in the case
+    if (isMistake(e)) throw e;
     out = { throw: thrown(e) };
   }
   if (c.overflow) return { name: c.name, out };
