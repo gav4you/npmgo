@@ -110,8 +110,12 @@ const M = [
   ['result: anything else not wrapped', V, '\treturn jsvalue.NewArray(value)\n}', '\treturn value\n}'],
   ['walk: past MaxDepth allowed', V, '\tif depth >= MaxDepth {', '\tif depth > MaxDepth {'],
   ['walk: another RangeError message', V, 'panic(&RangeError{Message: "Maximum call stack size exceeded"})', 'panic(&RangeError{Message: "Maximum call stack size exceeded!"})'],
-  ['walk: the node not added to the ancestors', V, 'items := append(append([]any(nil), parents.Items()...), node)', 'items := append([]any(nil), parents.Items()...)'],
-  ['walk: the ancestors shared with the parent', V, '\titems := append(append([]any(nil), parents.Items()...), node)\n\treturn jsvalue.NewArray(items...)', '\tparents.Push(node)\n\treturn parents'],
+  ['walk: the node not added to the ancestors', V, [
+    ['items := make([]any, parents.Len()+1)', 'items := make([]any, parents.Len())'],
+    ['\titems[len(items)-1] = node\n', ''],
+  ]],
+  ['walk: the ancestors not copied', V, '\tcopy(items, parents.Items())\n', ''],
+  ['walk: the ancestors shared with the parent', V, '\titems := make([]any, parents.Len()+1)\n\tcopy(items, parents.Items())\n\titems[len(items)-1] = node\n\tout := jsvalue.NewArray()\n\t*out.Ref() = items\n\treturn out', '\tparents.Push(node)\n\treturn parents'],
   // unist-util-visit
   ['visit: the visitor taken as the test when it is not a function', W, 'if js.IsFunction(testOrVisitor) && !js.IsFunction(visitorOrReverse) {', 'if js.IsFunction(testOrVisitor) && false {'],
   ['visit: reverse not taken from the second argument', W, '\t\treverse = visitorOrReverse\n', '\t\treverse = maybeReverse\n'],
