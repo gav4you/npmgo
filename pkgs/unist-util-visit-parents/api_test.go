@@ -1,7 +1,7 @@
 package unistutilvisitparents
 
 import (
-	"fmt"
+	"strings"
 	"sync"
 	"testing"
 
@@ -86,47 +86,59 @@ func TestBytes(t *testing.T) {
 	}
 }
 
-// readHost is a host object (internal/js's Getter and Haser) with a type, a tagName, a name and empty children, which
-// records each read of them; with typeOf "function" it is a function.
+// readHost is a host object (internal/js's Getter and Haser) whose type, tagName and name are "x" and whose children
+// are empty, and which records each `in` check (has:key) and each read (get:key); with typeOf "function" it is a
+// function.
 type readHost struct {
 	typeOf string
-	reads  []string
+	log    []string
 }
 
 func (h *readHost) Get(key string) any {
+	h.log = append(h.log, "get:"+key)
 	switch key {
 	case "type", "tagName", "name":
-		h.reads = append(h.reads, key)
 		return "x"
 	case "children":
-		h.reads = append(h.reads, key)
 		return jsvalue.NewArray()
 	}
 	return Undefined{}
 }
 
 func (h *readHost) Has(key string) bool {
+	h.log = append(h.log, "has:"+key)
 	return key == "type" || key == "tagName" || key == "name" || key == "children"
 }
 
 func (h *readHost) JSTypeOf() string { return h.typeOf }
 
-// TestReads checks the reads of a host node, which the parity cases check for objects (their logged objects) but
-// cannot for a function: the reads Node v25.9.0 makes of an object and of a function with getters for type, tagName,
-// name and children (probed). A function is no object to the naming of the visit, which reads it as {}.
+// TestReads checks the `in` checks and the reads the walk makes of a host node, which getters cannot see (`in`) and the
+// parity cases cannot build (a function with properties): what Node v25.9.0 does to a Proxy over an object and over a
+// function, each with a type, tagName and name "x" and empty children, walked with and without the test "x" (probed).
+// A function reads as {} to the naming of the visit, and is no node to a test, which checks typeof before `in`.
 func TestReads(t *testing.T) {
+	const walk = "has:children get:children get:children get:children"
 	for _, c := range []struct {
 		typeOf string
+		test   any
 		want   string
+		visits int
 	}{
-		{"object", "[type tagName tagName type children children children]"},
-		{"function", "[children children children]"},
+		{"object", Undefined{}, "get:type get:tagName get:tagName get:type " + walk, 1},
+		{"object", "x", "get:type get:tagName get:tagName get:type has:type get:type " + walk, 1},
+		{"function", Undefined{}, walk, 1},
+		{"function", "x", walk, 0},
 	} {
 		h := &readHost{typeOf: c.typeOf}
 		visits := 0
-		VisitParents(h, func(node any) any { visits++; return nil })
-		if got := fmt.Sprint(h.reads); got != c.want || visits != 1 {
-			t.Errorf("%s host: read %s, want %s; %d visits", c.typeOf, got, c.want, visits)
+		visitor := func(node any) any { visits++; return nil }
+		if jsvalue.IsUndefined(c.test) {
+			VisitParents(h, visitor)
+		} else {
+			VisitParents(h, c.test, visitor)
+		}
+		if got := strings.Join(h.log, " "); got != c.want || visits != c.visits {
+			t.Errorf("%s host, test %v: %s, want %s; %d visits", c.typeOf, c.test, got, c.want, visits)
 		}
 	}
 }

@@ -2391,8 +2391,10 @@ them.
   (`'children' in node`), after the visitor has seen it when there is no test. The `+` of a length and the step, and
   the `<` and `>` of the offset, are JavaScript's (`internal/jsop`): a string length makes the offset a string, a
   BigInt length compares as a BigInt and throws when added to, a symbol throws. The original names the function that
-  visits a node for V8's stack traces (`node (` + the type in yellow + `)`); Go has no function names to set, and
-  nothing but a stack trace can see them, so the port does not.
+  visits a node for V8's stack traces (`node (` + the type in yellow + `)`), from the node's `type`, its `tagName` or
+  `name`, and its `type` read again. Go has no function names to set, and the port keeps no name, but it makes those
+  reads and their `+` before each visit: a getter sees them (a host object's `Get`, in Go), and the `+` throws V8's
+  TypeError when a second read gives a symbol.
 - **do-not-use-color** (the export `./do-not-use-color` of unist-util-visit-parents): `Color(d)`, of
   `lib/color.node.js`, which Node's `node` condition always selects (the other build, for browsers, returns `d`).
 - **unist-util-visit 5.1.0**: `Visit(tree, args...)` (`testOrVisitor`, `visitorOrReverse` and `maybeReverse`) and the
@@ -2409,24 +2411,31 @@ them.
 Verification: `parity/oracle_unist.cjs` checks that each package loaded from the root at its version, that each
 imports the others from it, and that `./do-not-use-color` is `lib/color.node.js`; runs itself under the default and
 the development conditions (child processes without `NODE_OPTIONS`, stopped after five minutes), fails unless the two
-agree, and records `parity/unist/expected.json`. The 2,938 cases (`parity/unist/cases.json`, which
-`tools/gen_unist_cases.cjs` writes) are 1,301 of `is`, 20 of `convert` (with 176 calls of the checks and changes to
-the tests between them), 6 of the identity of checks, and 809 and 802 walks of `visitParents` and `visit`. They hold
+agree, and records `parity/unist/expected.json`. The 3,260 cases (`parity/unist/cases.json`, which
+`tools/gen_unist_cases.cjs` writes) are 1,315 of `is`, 22 of `convert` (with 183 calls of the checks and changes to
+the tests between them), 6 of the identity of checks, and 962 and 955 walks of `visitParents` and `visit`. They hold
 18 kinds of node against 49 kinds of test (functions returning every kind of value among them), 252 pairs of index and
 parent that `is` validates, the context in every shape of test (160), every argument shape of the walks, 28 visitor
 results at five points of a walk in both directions, 44 and 37 changes to the tree (and the ancestors) during a walk,
 by visitors and by tests, 41 shapes of children (values that are not objects, strings, array-likes with every kind of
 length, typed arrays, functions, duplicates), roots that are not nodes, a chain of 2,001 nodes, trees and tests that
-hold themselves, and 220 seeded random walks of each. A case records what the call returns or throws, every call of its
-scripted functions with its `this` and arguments, and its named values after the call; the 5 that end in V8's
-RangeError record only that. The oracle also records `a + b`, `a < b` and `a > b` for each pair of 51 operands (7,803
-results) and `r.indexOf(b)` for 10 receivers (510), which `internal/jsop`'s parity test compares. `internal/unistspec`
-runs the same cases in Go and describes values as the oracle does, and each package's parity test runs its own. Go API
-tests: `MaxDepth` exactly (a chain of MaxDepth nodes and one of one more; a test nested just within it), Go funcs of
-other signatures as tests and visitors, Go number types as indexes and results, host objects (internal/js's Getter and
-Haser; a function with a `type` is no node), a `[]byte` as children and as a test, and parallel walks (`-race`).
-`tools/mutate_unist.cjs` applies MUTATIONS mutations, and all are caught; it also applies the 6 changes its header
-calls equivalent and requires that each survives.
+hold themselves, and 220 seeded random walks of each. Logged objects, whose properties are getters in Node and a host
+object in Go, record every read of them in order, with values that may change from one read to the next: 292 cases
+record 4,402 reads (the type a test reads, the parent's children that `is` validates, props tests read when the check
+runs, the naming of each visit, the two reads of `children` before they are walked, their `length` and elements at
+each step, `parent.children` in `visit`, and 80 seeded random walks of each over trees with logged nodes). A case
+records what the call returns or throws, every call of its scripted functions with its `this` and arguments, every
+read of its logged objects, and its named values after the call; the 5 that end in V8's RangeError record only that.
+The oracle also records `a + b`, `a < b` and `a > b` for each pair of 51 operands (7,803 results) and `r.indexOf(b)`
+for 10 receivers (510), which `internal/jsop`'s parity test compares. `internal/unistspec` runs the same cases in Go
+and describes values as the oracle does, and each package's parity test runs its own. Go API tests: `MaxDepth`
+exactly (a chain of MaxDepth nodes and one of one more; a test nested just within it), Go funcs of other signatures as
+tests and visitors, Go number types as indexes and results, host objects (internal/js's Getter and Haser; a function
+with a `type` is no node), the `in` checks and reads the walk makes of a host object and of a host function, with and
+without a test (getters cannot see `in`, and the cases cannot build a function with properties: the sequences are
+Node's, probed with a Proxy; a function reads as `{}` to the naming of the visit and is no node to a test), a `[]byte`
+as children and as a test, and parallel walks (`-race`). `tools/mutate_unist.cjs` applies 118 mutations, and all are
+caught; it also applies the 6 changes its header calls equivalent and requires that each survives.
 
 ### Known limits
 - Depth. The walk panics with V8's RangeError when it reaches a node with `MaxDepth` ancestors, 6,300: on its main
@@ -2440,10 +2449,12 @@ calls equivalent and requires that each survives.
   returns where Node throws, and a tree that holds itself is walked further before the RangeError (the parity cases
   compare only the error). A check used as the test of a check, nested many times, has no bound in Go, where V8
   throws. The open question of dequal's MaxDepth, in HANDOFF.md, covers these two bounds too.
-- The model has no prototypes: a node whose `type` is inherited is no node in Go, a for-in over a props test lists its
-  own keys only (an object's inherited keys are those of Object.prototype, which internal/js gives as built-ins), and
-  no property has a getter (the reads of `type`, `children` and `length` cannot be told apart in the model, though
-  the port makes them where the original does). Holes in arrays are not modelled.
+- The model has no prototypes: a node whose `type` is inherited is no node in Go, and a for-in over a props test lists
+  its own keys only (an object's inherited keys are those of Object.prototype, which internal/js gives as built-ins).
+  Its plain objects have no getters; a host object's `Get` and `Has` see every read and `in` check, and the ports make
+  those the originals make, in their order (the logged cases check the reads, `TestReads` the `in` checks of a walk).
+  A for-in lists its keys before the loop, so a key that a host's `Get` deletes from a props test during the check is
+  still compared, where JavaScript skips it. Holes in arrays are not modelled.
 - Arrays have no named properties and functions no properties (an array with `children`, a function with `type`, a
   function whose own `call` replaces Function.prototype's). A `*Check`'s `name` and `length` are not modelled (the
   original's are `ok` and 0, and `check` and 3).
