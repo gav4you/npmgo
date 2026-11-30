@@ -323,16 +323,19 @@ type Builtin struct{ Name string }
 // JSTypeOf reports "function".
 func (*Builtin) JSTypeOf() string { return "function" }
 
-var builtins = map[string]*Builtin{}
-
-func builtin(name string) *Builtin {
-	if b, ok := builtins[name]; ok {
-		return b
+// builtins holds the function value of each property in ObjectPrototypeNames. They are made when the package starts,
+// so every read of one gives the same function (as each read of Object.prototype.toString does), and nothing writes the
+// map afterwards: goroutines can read through it at once.
+var builtins = func() map[string]*Builtin {
+	m := make(map[string]*Builtin, len(ObjectPrototypeNames))
+	for name := range ObjectPrototypeNames {
+		m[name] = &Builtin{Name: name}
 	}
-	b := &Builtin{Name: name}
-	builtins[name] = b
-	return b
-}
+	return m
+}()
+
+// builtin is the function value of name, one of ObjectPrototypeNames.
+func builtin(name string) *Builtin { return builtins[name] }
 
 // Get is v[key] for the modelled values; it panics with V8's TypeError for null and undefined.
 func Get(v any, key string) any {
