@@ -75,6 +75,14 @@ for the whole repository:
   unist-util-visit-parents'), and every translated Go file carries the copyright line and names the original files it
   translates. `internal/jsop`, the JavaScript operators they need, and `internal/unistspec`, their tests' case
   interpreter, are written for this project (the last item below).
+- `pkgs/mdast-util-from-markdown`, `pkgs/mdast-util-to-string` and `pkgs/unist-util-stringify-position` translate
+  mdast-util-from-markdown 2.0.3 (MIT, Copyright (c) Titus Wormer), mdast-util-to-string 4.0.0 (MIT, Copyright (c)
+  2015 Titus Wormer) and unist-util-stringify-position 4.0.0 (MIT, Copyright (c) 2016 Titus Wormer); each directory
+  has the package's `LICENSE`, and every translated Go file carries the copyright line and names the original files it
+  translates. `Token.Spread` in `pkgs/micromark-util-types` translates the field mdast-util-from-markdown's
+  `index.d.ts` declares on that package's Token. `internal/mdastspec`, their tests' case language, is written for this
+  project (the last item below). The CommonMark specification's examples (commonmark-spec, CC-BY-SA-4.0) were used
+  only as an uncommitted check during development: nothing from them is in this repository.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -93,7 +101,8 @@ for the whole repository:
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
-  `internal/unistspec/`, `pkgs/dequal/internal/jsops/`, docs) are released under the MIT licence:
+  `internal/unistspec/`, `internal/mdastspec/`, `pkgs/dequal/internal/jsops/`, docs) are released under the MIT
+  licence:
 
   > Copyright (c) 2026 npmgo contributors
   >

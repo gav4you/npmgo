@@ -54,6 +54,9 @@ go test ./...
 | [`unist-util-is`](pkgs/unist-util-is) | 6.0.1 | 1,344 cases: 18 kinds of node against 49 kinds of test, the index and parent `is` validates, the context of every shape of test, `convert`'s checks and their identity, every read of logged objects; 18 calls on host objects |
 | [`unist-util-visit-parents`](pkgs/unist-util-visit-parents) (with [`do-not-use-color`](pkgs/unist-util-visit-parents/do-not-use-color)) | 6.0.2 | 983 walks: every argument shape and visitor result, changes to the tree during the walk, children of every kind of value, trees that hold themselves, 300 random walks, with every call of the visitor and the tests and every read of logged nodes; 16 walks over host objects, with every `in` check |
 | [`unist-util-visit`](pkgs/unist-util-visit) | 5.1.0 (and 5.0.0, the same code) | 976 walks, as above, with the index each visitor gets |
+| [`mdast-util-from-markdown`](pkgs/mdast-util-from-markdown) | 2.0.3 | under both builds: the trees of micromark's 786 corpus documents and 2,000 random ones, 12 byte strings, 16 syntax configurations over 199 documents, 158 scripted mdast extensions with everything they see logged |
+| [`mdast-util-to-string`](pkgs/mdast-util-to-string) | 4.0.0 | 84 cases: nodes, lists and options of every kind, with every `in` check and read of host objects |
+| [`unist-util-stringify-position`](pkgs/unist-util-stringify-position) | 4.0.0 (and 3.0.3, the same code) | 73 cases: nodes, positions and points of every kind, with every `in` check and read of host objects |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -71,6 +74,7 @@ ported in order of how many other packages depend on each one.
 | `internal/micromarkspec/` | what the micromark ports' tests share: the recordings' readers, the description of events as the oracles write it, child processes for calls that never return |
 | `internal/jsop/` | JavaScript's `+`, `<` and `>` as V8 answers them, property reads and for-in that know typed arrays, `indexOf` and calls with a `this`, for the unist ports |
 | `internal/unistspec/` | the unist ports' parity cases and calls on host objects, run in Go (the twin of `parity/oracle_unist.cjs`'s interpreter) |
+| `internal/mdastspec/` | the mdast ports' parity cases: the value language of `parity/oracle_mdast.cjs` (values built and described, host objects that log every `in` check and read) and its syntax extensions, run in Go |
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
 | `tools/` | generators that derive data tables from Node, and the mutation checks of the parity tests (`mutate_*.cjs`) |
 

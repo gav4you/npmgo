@@ -18,7 +18,9 @@ the micromark-util 2.x list packages (`chunked`, `resolve-all`, `combine-extensi
 `SpliceBuffer`) are ported and verified; micromark 4.0.2 (its parser, `parse`, `preprocess` and `postprocess`, its
 HTML compiler and the `micromark` function), with micromark-core-commonmark 2.0.3, the micromark-factory 2.0.1
 packages and micromark-util-subtokenize's `subtokenize`, is ported and verified; `unist-util-is` 6.0.1,
-`unist-util-visit-parents` 6.0.2 and `unist-util-visit` 5.1.0 are ported and verified; see `PROGRESS.md`).
+`unist-util-visit-parents` 6.0.2 and `unist-util-visit` 5.1.0 are ported and verified; `mdast-util-from-markdown`
+2.0.3 (both builds), with `mdast-util-to-string` 4.0.0 and `unist-util-stringify-position` 4.0.0, is ported and
+verified; see `PROGRESS.md`).
 
 ---
 
@@ -71,8 +73,8 @@ default build has it compiled out (`if devlop.Development { devlop.Ok(...) }`). 
 that it switches nothing in other Go modules (`development` is a common tag). Plain `go test ./...` checks both builds
 against their recordings; the verification before a push also runs `go vet -tags npmgo_development ./...` and
 `go test -tags npmgo_development ./...`, which check the tagged build. First used by `devlop` (2026-11-25). The
-micromark ports read micromark-util-symbol's tables when they run, as the development builds do, with and without
-the tag: the builds differ there only for a program that assigns to those tables, which micromark never does (the
+micromark ports (and mdast-util-from-markdown) read micromark-util-symbol's tables when they run, as the development
+builds do, with and without the tag: the builds differ there only for a program that assigns to those tables, which micromark never does (the
 default builds have the values inlined; the parity tests record both builds' answers).
 
 ### Licence gate (required before anything goes public)
