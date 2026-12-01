@@ -8,9 +8,9 @@
 // The corpus and the random documents are those of parity/micromark-parse/cases.json (the cases' "corpus" is its path);
 // the random documents are micromarkspec's RandomDocs, whose hash the recording holds. bytes are byte strings ({"hex",
 // "encoding"}, null for undefined) and syntax are micromark syntax configurations ({"disable": [names], "percent":
-// true, "dollar": true, "docs": [document]}, none of them for no extension): disable turns constructs off (an
-// extension {disable: {null: names}}), percent adds the cases' text construct at % (Percent), dollar their flow
-// construct at $ (Dollar).
+// true, "dollar": true, "caret": true, "docs": [document]}, none of them for no extension): disable turns constructs
+// off (an extension {disable: {null: names}}), percent adds the cases' text construct at % (Percent), dollar and caret
+// their flow constructs at $ (Dollar) and ^ (Caret).
 //
 // # Values
 //
@@ -115,6 +115,7 @@ type Syntax struct {
 	Disable []string
 	Percent bool
 	Dollar  bool
+	Caret   bool
 	Docs    []string
 }
 
@@ -588,7 +589,46 @@ func SyntaxExtensions(s *Syntax) []*micromarkutiltypes.Extension {
 	if s.Dollar {
 		out = append(out, Dollar())
 	}
+	if s.Caret {
+		out = append(out, Caret())
+	}
 	return out
+}
+
+// Caret is the cases' flow construct at ^ (94): ^^ at the end of a line, which makes a token of a container's type,
+// blockQuote, of the first ^ and a token lineEndingBlank of the second, with nothing between them, which micromark's
+// own constructs never give.
+func Caret() *micromarkutiltypes.Extension {
+	type (
+		Code  = micromarkutiltypes.Code
+		State = micromarkutiltypes.State
+	)
+	caretCode := micromarkutiltypes.Num(94)
+	construct := &micromarkutiltypes.Construct{Name: "caret", Tokenize: func(_ *micromarkutiltypes.TokenizeContext,
+		effects *micromarkutiltypes.Effects, ok, nok State) State {
+		end := micromarkutiltypes.NewState("end", func(code Code) State {
+			if code.IsNull() || code.Value() < -2 {
+				return ok.Fn(code)
+			}
+			return nok.Fn(code)
+		})
+		second := micromarkutiltypes.NewState("second", func(code Code) State {
+			if code != caretCode {
+				return nok.Fn(code)
+			}
+			effects.Enter("lineEndingBlank", nil)
+			effects.Consume(code)
+			effects.Exit("lineEndingBlank")
+			return end
+		})
+		return micromarkutiltypes.NewState("start", func(code Code) State {
+			effects.Enter("blockQuote", nil)
+			effects.Consume(code)
+			effects.Exit("blockQuote")
+			return second
+		})
+	}}
+	return micromarkutiltypes.NewObject("flow", micromarkutiltypes.NewObject("94", construct))
 }
 
 // Dollar is the cases' flow construct at $ (36): a line that starts with $, which makes the token dollar, holding the

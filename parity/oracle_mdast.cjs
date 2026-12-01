@@ -26,9 +26,10 @@
 //   - random: for each random document, the hash of the JSON of its tree; randomDocs: the hash of the documents;
 //   - bytes: the tree of each of the cases' byte strings in the encodings given (or the error);
 //   - syntax: for each of the cases' syntax configurations (none, constructs turned off, "percent", a text construct of
-//     these cases at %, and "dollar", a flow construct at $ whose token ends after its last child), the tree of each
-//     of its documents (or the error) under the default build, and in syntaxDevelopment what the development build
-//     gives where it differs (micromark's development build rejects the dollar construct);
+//     these cases at %, "dollar", a flow construct at $ whose token ends after its last child, and "caret", a flow
+//     construct at ^ whose container token is followed by a blank line of its own), the tree of each of its documents
+//     (or the error) under the default build, and in syntaxDevelopment what the development build gives where it
+//     differs (micromark's development build rejects the dollar construct);
 //   - cases: for each scripted case, under each build: what fromMarkdown returns (the tree described as the value
 //     language describes values) or throws, and the log the case's scripted mdast extensions write as they run;
 //   - positions and toString: for each case, what stringifyPosition and toString return or throw, and every `in`
@@ -486,13 +487,44 @@ const dollar = {
   },
 };
 
+// caret is a flow construct at ^ (94): ^^ at the end of a line, which makes a token of a container's type, blockQuote,
+// of the first ^ and a token lineEndingBlank of the second, with nothing between them, which micromark's own constructs
+// never give (prepareList reads both types: a container resets its marker, a blank line can make an item spread).
+const caret = {
+  flow: {
+    94: {
+      name: 'caret',
+      tokenize(effects, ok, nok) {
+        return start;
+        function start(code) {
+          effects.enter('blockQuote');
+          effects.consume(code);
+          effects.exit('blockQuote');
+          return second;
+        }
+        function second(code) {
+          if (code !== 94) return nok(code);
+          effects.enter('lineEndingBlank');
+          effects.consume(code);
+          effects.exit('lineEndingBlank');
+          return end;
+        }
+        function end(code) {
+          return code === null || code < -2 ? ok(code) : nok(code);
+        }
+      },
+    },
+  },
+};
+
 // syntaxOf is micromark's extensions for a syntax configuration: {"disable": [names]}, {"percent": true}, {"dollar":
-// true}, or several of them (none: no extensions).
+// true}, {"caret": true}, or several of them (none: no extensions).
 function syntaxOf(s) {
   const extensions = [];
   if (s.disable) extensions.push({ disable: { null: s.disable } });
   if (s.percent) extensions.push(percent);
   if (s.dollar) extensions.push(dollar);
+  if (s.caret) extensions.push(caret);
   return extensions;
 }
 

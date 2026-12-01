@@ -69,6 +69,10 @@ const syntax = [
   },
   { percent: true, disable: ['attention'], docs: ['*%a%* %*b*%'] },
   { dollar: true, docs: ['$ab', 'a\n\n$b', '$a\nb', '$', '$a\n\n$b c', '> $a', '- $a', '$a\n', '$a\r\n\r\n'] },
+  // prepareList reads a container's type and a blank line's: here they come together, which micromark's own
+  // constructs never give (an item whose first blank line is the first line ending before the next item; a container
+  // right after an item's marker, followed by a blank line).
+  { caret: true, docs: ['- ^^\n- b', '- ^^\n  a\n- b', '^^', 'a\n\n^^', '> ^^', '1. ^^\n\n   c\n2. d', '- x\n  ^^\n- y', '^'] },
 ];
 
 // Lists, for what prepareList does: blank lines between, in and after items, at the start of an item, in nested
