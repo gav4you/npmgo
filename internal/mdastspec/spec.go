@@ -8,8 +8,9 @@
 // The corpus and the random documents are those of parity/micromark-parse/cases.json (the cases' "corpus" is its path);
 // the random documents are micromarkspec's RandomDocs, whose hash the recording holds. bytes are byte strings ({"hex",
 // "encoding"}, null for undefined) and syntax are micromark syntax configurations ({"disable": [names], "percent":
-// true, "docs": [document]}): disable turns constructs off (an extension {disable: {null: names}}), percent adds the
-// cases' text construct at % (Percent).
+// true, "dollar": true, "docs": [document]}, none of them for no extension): disable turns constructs off (an
+// extension {disable: {null: names}}), percent adds the cases' text construct at % (Percent), dollar their flow
+// construct at $ (Dollar).
 //
 // # Values
 //
@@ -113,6 +114,7 @@ type Bytes struct {
 type Syntax struct {
 	Disable []string
 	Percent bool
+	Dollar  bool
 	Docs    []string
 }
 
@@ -148,9 +150,12 @@ type Expected struct {
 	Random       []string
 	Bytes        []json.RawMessage
 	Syntax       [][]json.RawMessage
-	Cases        [][]json.RawMessage
-	Positions    [][]json.RawMessage
-	ToString     [][]json.RawMessage
+	// SyntaxDevelopment lists what the development build gives where it differs from Syntax: [configuration, document,
+	// value].
+	SyntaxDevelopment [][]json.RawMessage
+	Cases             [][]json.RawMessage
+	Positions         [][]json.RawMessage
+	ToString          [][]json.RawMessage
 }
 
 // dir is parity/mdast.
@@ -580,7 +585,40 @@ func SyntaxExtensions(s *Syntax) []*micromarkutiltypes.Extension {
 	if s.Percent {
 		out = append(out, Percent())
 	}
+	if s.Dollar {
+		out = append(out, Dollar())
+	}
 	return out
+}
+
+// Dollar is the cases' flow construct at $ (36): a line that starts with $, which makes the token dollar, holding the
+// token dollarMarker of the $ and then the rest of the line, which it takes without a token of its own: dollar ends
+// after its last child, which the root's position shows when the document ends there.
+func Dollar() *micromarkutiltypes.Extension {
+	type (
+		Code  = micromarkutiltypes.Code
+		State = micromarkutiltypes.State
+	)
+	construct := &micromarkutiltypes.Construct{Name: "dollar", Tokenize: func(_ *micromarkutiltypes.TokenizeContext,
+		effects *micromarkutiltypes.Effects, ok, _ State) State {
+		var rest State
+		rest = micromarkutiltypes.NewState("rest", func(code Code) State {
+			if code.IsNull() || code.Value() < -2 {
+				effects.Exit("dollar")
+				return ok.Fn(code)
+			}
+			effects.Consume(code)
+			return rest
+		})
+		return micromarkutiltypes.NewState("start", func(code Code) State {
+			effects.Enter("dollar", nil)
+			effects.Enter("dollarMarker", nil)
+			effects.Consume(code)
+			effects.Exit("dollarMarker")
+			return rest
+		})
+	}}
+	return micromarkutiltypes.NewObject("flow", micromarkutiltypes.NewObject("36", construct))
 }
 
 // Percent is the cases' text construct at % (37): % value %, where the value is one or more characters that are no %,

@@ -73,7 +73,8 @@ const M = [
   ['node: any truthy value', T, 'return js.Truthy(value) && js.TypeOf(value) == "object"', 'return js.Truthy(value) && js.TypeOf(value) != "undefined"'],
   ['all: the length read once', T, '\tresult := []any{}\n\tindex := -1\n\n\tfor {\n\t\tindex++\n\t\tif !jsop.Less(float64(index), jsop.Get(values, "length")) {',
     '\tresult := []any{}\n\tindex := -1\n\tlength := jsop.Get(values, "length")\n\n\tfor {\n\t\tindex++\n\t\tif !jsop.Less(float64(index), length) {'],
-  ['all: one more element', T, 'if !jsop.Less(float64(index), jsop.Get(values, "length")) {', 'if jsop.Less(jsop.Get(values, "length"), float64(index)) {'],
+  // (Not "one more element": with a NaN or negative length that loop never ends, and grows its result without bound.)
+  ['all: one element fewer', T, 'if !jsop.Less(float64(index), jsop.Get(values, "length")) {', 'if !jsop.Less(float64(index+1), jsop.Get(values, "length")) {'],
   ['join: null and undefined as strings', T, '\t\tif !jsvalue.IsNullish(v) {\n\t\t\tout.WriteString(jsop.Add("", v).(string))\n\t\t}', '\t\tout.WriteString(jsop.Add("", v).(string))'],
 
   // mdast-util-from-markdown: the API
@@ -125,7 +126,7 @@ const M = [
 
   // prepareList
   ['prepareList: the balance from 0', F, '\tcontainerBalance := -1\n', '\tcontainerBalance := 0\n'],
-  ['prepareList: a blank line after a marker counts', F, 'if listItem != nil && !atMarker && containerBalance == 0 && firstBlankLineIndex <= 0 {', 'if listItem != nil && containerBalance == 0 && firstBlankLineIndex <= 0 {'],
+  ['prepareList: a blank line after a marker counts', F, 'if listItem != nil && !atMarker && containerBalance == 0 && firstBlankLineIndex <= 0 {', 'if listItem != nil && (!atMarker || true) && containerBalance == 0 && firstBlankLineIndex <= 0 {'],
   ['prepareList: the last blank line counts', F, 'if listItem != nil && !atMarker && containerBalance == 0 && firstBlankLineIndex <= 0 {', 'if listItem != nil && !atMarker && containerBalance == 0 {'],
   ['prepareList: a blank line in a container counts', F, 'if listItem != nil && !atMarker && containerBalance == 0 && firstBlankLineIndex <= 0 {', 'if listItem != nil && !atMarker && firstBlankLineIndex <= 0 {'],
   ['prepareList: a list item value is no marker', F, '\t\tcase symbol.Types.LinePrefix, symbol.Types.ListItemValue, symbol.Types.ListItemMarker,', '\t\tcase symbol.Types.LinePrefix, symbol.Types.ListItemMarker,'],
@@ -147,7 +148,7 @@ const M = [
   ['opener: and not called', F, '\t\tself.Enter(create(token), token, nil)\n\t\tif and != nil {\n\t\t\tand(self, token)\n\t\t}', '\t\tself.Enter(create(token), token, nil)'],
   ['opener: and before the node', F, '\t\tself.Enter(create(token), token, nil)\n\t\tif and != nil {\n\t\t\tand(self, token)\n\t\t}', '\t\tif and != nil {\n\t\t\tand(self, token)\n\t\t}\n\t\tself.Enter(create(token), token, nil)'],
   ['closer: and after the exit', F, '\t\tif and != nil {\n\t\t\tand(self, token)\n\t\t}\n\t\tself.Exit(token, nil)', '\t\tself.Exit(token, nil)\n\t\tif and != nil {\n\t\t\tand(self, token)\n\t\t}'],
-  ['Enter: the node not given to its parent', F, '\tpush(siblings, "siblings.push", node)\n\tstack(c, "push").Push(node)', '\tstack(c, "push").Push(node)'],
+  ['Enter: the node not given to its parent', F, '\tpush(siblings, "siblings.push", node)\n\tstack(c, "push").Push(node)', '\t_ = siblings\n\tstack(c, "push").Push(node)'],
   ['Enter: the token not pushed', F, '\t*tokenStack = append(*tokenStack, TokenTuple{Token: token, OnError: errorHandler})', '\t_ = tokenStack'],
   ['Enter: the error handler not kept', F, 'TokenTuple{Token: token, OnError: errorHandler}', 'TokenTuple{Token: token}'],
   ['Enter: the end null', F, 'jsvalue.NewObject("start", point(tokenStart(token)), "end", Undefined{}))\n}', 'jsvalue.NewObject("start", point(tokenStart(token)), "end", nil))\n}'],
@@ -158,7 +159,7 @@ const M = [
   ['Exit: the open token\'s handler ignored', F, '\t\t\thandler := open.OnError\n', '\t\t\tvar handler OnEnterError\n'],
   ['Exit: the end where the token starts', F, '\tset(position, "end", point(tokenEnd(token)))\n}\n\n// Resume', '\tset(position, "end", point(tokenStart(token)))\n}\n\n// Resume'],
   ['Exit: no assertion of a position', F, '\t\tdevlop.Ok(get(node, "position"), "expected `position` to be defined")\n', ''],
-  ['Resume: the node, not its text', F, 'return mdastutiltostring.ToString(stack(c, "pop").Pop())', 'return stack(c, "pop").Pop()'],
+  ['Resume: the node, not its text', F, 'return mdastutiltostring.ToString(stack(c, "pop").Pop())', '_ = mdastutiltostring.ToString\n\treturn stack(c, "pop").Pop()'],
   ['Buffer: no children', F, 'Push(jsvalue.NewObject("type", "fragment", "children", jsvalue.NewArray()))', 'Push(jsvalue.NewObject("type", "fragment"))'],
 
   // the handles
@@ -177,7 +178,7 @@ const M = [
   ['definition: the title as the url', F, '\tset(node, "title", data)\n}\n\nfunc onexitdefinitiondestinationstring', '\tset(node, "url", data)\n}\n\nfunc onexitdefinitiondestinationstring'],
   ['atxHeading: the closing sequence sets the depth', F, '\tif !js.Truthy(get(node, "depth")) {', '\tif true {'],
   ['atxHeading: the depth in bytes', F, 'depth := jsvalue.Len16(sliceSerialize(self, token))', 'depth := len(sliceSerialize(self, token)) * 2'],
-  ['setextHeading: every underline of depth 1', F, '\t\tif micromarkutiltypes.Num(float64(r)) == symbol.Codes.EqualsTo {', '\t\tif true {'],
+  ['setextHeading: every underline of depth 1', F, '\t\tif micromarkutiltypes.Num(float64(r)) == symbol.Codes.EqualsTo {', '\t\tif true || micromarkutiltypes.Num(float64(r)) == symbol.Codes.EqualsTo {'],
   ['setextHeading: line endings never slurped', F, '\tsetData(self, "setextHeadingSlurpLineEnding", true)', '\tsetData(self, "setextHeadingSlurpLineEnding", Undefined{})'],
   ['data: a new text node each time', F, '\tif !js.Truthy(tail) || !js.Same(get(tail, "type"), "text") {', '\tif true {'],
   ['data: a value replaced, not added to', F, '\tset(tail, "value", jsop.Add(value, sliceSerialize(self, token)))', '\t_ = value\n\tset(tail, "value", sliceSerialize(self, token))'],
@@ -192,7 +193,7 @@ const M = [
   ['reference: the url kept', F, '\t\tdel(node, "url")\n', ''],
   ['reference: the identifier of a link kept', F, '\t\tdel(node, "identifier")\n', ''],
   ['reference: the type never reset', F, '\tsetData(self, "referenceType", Undefined{})\n}\n\nfunc onexitlabeltext', '}\n\nfunc onexitlabeltext'],
-  ['labelText: the label not decoded', F, 'set(ancestor, "label", micromarkutildecodestring.DecodeString(s))', 'set(ancestor, "label", s)'],
+  ['labelText: the label not decoded', F, 'set(ancestor, "label", micromarkutildecodestring.DecodeString(s))', 'set(ancestor, "label", s+micromarkutildecodestring.DecodeString(""))'],
   ['label: never a reference', F, '\tsetData(self, "inReference", true)\n', ''],
   ['label: a link gets alt', F, '\tif js.Same(get(node, "type"), "link") {', '\tif js.Same(get(node, "type"), "image") {'],
   ['resource: still a reference', F, 'func onexitresource(self *CompileContext, _ *Token) {\n\tsetData(self, "inReference", Undefined{})', 'func onexitresource(self *CompileContext, _ *Token) {\n\t_ = self'],
@@ -218,12 +219,12 @@ const M = [
   ['del: null has properties', F, '\tif jsvalue.IsNullish(v) {\n\t\tpanic(js.TypeError("Cannot convert undefined or null to object"))\n\t}\n\tswitch x := v.(type) {\n\tcase *Object:\n\t\tx.Delete(key)', '\tswitch x := v.(type) {\n\tcase *Object:\n\t\tx.Delete(key)'],
   ['push: anything pushes', F, '\tif !js.IsFunction(method) {\n\t\tpanic(js.NotAFunction(expr))\n\t}\n\tjsop.Call(method, v, expr, item)', '\t_ = method'],
   ['last: the first sibling', F, '\t\treturn a.At(a.Len() - 1)', '\t\treturn a.At(0)'],
-  ['minusOne: a BigInt read as a number', F, '\t\tif x != nil {\n\t\t\tpanic(js.TypeError("Cannot mix BigInt and other types, use explicit conversions"))\n\t\t}', ''],
+  ['minusOne: a BigInt read as a number', F, '\t\tif x != nil {\n\t\t\tpanic(js.TypeError("Cannot mix BigInt and other types, use explicit conversions"))\n\t\t}', '\t\t_ = x'],
   ['getData: undefined data read as empty', F, '\tif c.Data == nil {\n\t\tpanic(js.ReadError(Undefined{}, key))\n\t}\n\treturn c.Data.Get(key)', '\tif c.Data == nil {\n\t\treturn Undefined{}\n\t}\n\treturn c.Data.Get(key)'],
   ['setData: undefined data written to nothing', F, '\tif c.Data == nil {\n\t\tpanic(js.SetError(Undefined{}, key))\n\t}\n\tc.Data.Put(key, value)', '\tif c.Data == nil {\n\t\treturn\n\t}\n\tc.Data.Put(key, value)'],
   ['stack: undefined read as empty', F, '\tif c.Stack == nil {\n\t\tpanic(js.ReadError(Undefined{}, key))\n\t}\n\treturn c.Stack', '\tif c.Stack == nil {\n\t\treturn jsvalue.NewArray()\n\t}\n\treturn c.Stack'],
   ['top: from the bottom', F, '\treturn s.At(s.Len() - n)', '\treturn s.At(n - 1)'],
-  ['stringifyToken: the end as the start', F, '"end", jsvalue.NewObject("line", float64(end.Line), "column", float64(end.Column)),', '"end", jsvalue.NewObject("line", float64(start.Line), "column", float64(start.Column)),'],
+  ['stringifyToken: the end as the start', F, '"end", jsvalue.NewObject("line", float64(end.Line), "column", float64(end.Column)),', '"end", jsvalue.NewObject("line", float64(start.Line+0*end.Line), "column", float64(start.Column)),'],
   ['defaultOnError: left and right swapped', F, 'message := "Cannot close `" + left.Type + "` (" + stringifyToken(left) + "): a different token (`"', 'message := "Cannot close `" + right.Type + "` (" + stringifyToken(right) + "): a different token (`"'],
 ];
 

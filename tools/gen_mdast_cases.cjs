@@ -68,7 +68,54 @@ const syntax = [
     docs: [...syntaxDocs, '%%', '%a', 'a %b\nc% d', '*%a%*', '[%a%](b)', '`%a%`', '%a%%b%', '%a *b* c%', '\\%a%'],
   },
   { percent: true, disable: ['attention'], docs: ['*%a%* %*b*%'] },
+  { dollar: true, docs: ['$ab', 'a\n\n$b', '$a\nb', '$', '$a\n\n$b c', '> $a', '- $a', '$a\n', '$a\r\n\r\n'] },
 ];
+
+// Lists, for what prepareList does: blank lines between, in and after items, at the start of an item, in nested
+// lists and in block quotes, lazy and indented lines, and line endings of every kind. They are parsed without
+// extensions (a syntax configuration of none), and each again with handles that log every line ending's token (its
+// type is what prepareList retypes) and the stack when it comes (an item's exit is put before its trailing line
+// endings).
+const listDocs = [
+  '- a\n- b',
+  '- a\n\n- b',
+  '- a\n\n\n- b',
+  '- a\n\n  b\n\n- c',
+  '- a\n\n  b\n- c',
+  '- a\n  \n- b',
+  '- a\n  \n  b',
+  '-\n\n- b',
+  '-\n  a\n- b',
+  '1.\n   a\n2. b',
+  '1.\n\n   a',
+  '1. a\n\n2. b\n3. c',
+  '- a\n  - b\n\n  - c\n- d',
+  '- a\n  - b\n\n- c',
+  '> - a\n>\n> - b',
+  '- > a\n\n  > b\n- c',
+  '- > a\n>\n- b',
+  '- a\n\n      code\n- b',
+  '- ```\n  a\n  ```\n\n- b',
+  '- ab\n\n\n',
+  '- a\n\n- b\n\n',
+  '* x\n*\n\n* y',
+  '- a\n -  b\n  - c',
+  '1) a\n\n   b\n2) c\n\n\n3) d',
+  '- a\n\t\n- b',
+  '10. a\n\n    b\n11. c',
+  '- a\r\n\r\n- b\r\n',
+  '- a\r\r- b',
+  '- a\nlazy\n\n- b',
+  '> - a\n> \n> - b\n\nc',
+  '- - a\n\n  - b',
+  '- a\n\n  > b\n\n- c',
+  '1. a\n\n   1. b\n\n   2. c\n\n2. d',
+  '- a\n    \n- b',
+  '- a\n\n- b\n\n  c\n\n- d',
+  '- > a\n\n- b',
+  '- -\n\n  a\n- b',
+];
+syntax.push({ docs: listDocs });
 
 // ---- fromMarkdown: scripted mdast extensions --------------------------------------------------------------------
 const cases = [];
@@ -405,6 +452,21 @@ add('config.transforms undefined', {
   mdast: [{ enter: { content: 'c' } }],
   scripts: { c: [['configKill', 'transforms']] },
 });
+add('config.canContainEols undefined at a line ending without a node', {
+  doc: '`a`',
+  mdast: [{ exit: { codeTextData: 'd' } }],
+  scripts: { d: [['call', 'exit', 'data'], ['configKill', 'canContainEols'], ['setThis', 'stack', arr([])], ['call', 'exit', 'lineEnding']] },
+});
+add('an image whose label is not handled', {
+  doc: '![a](b) ![c]',
+  mdast: [{ exit: { label: 'l' } }],
+  scripts: { l: [['resume']] },
+});
+add('null on the stack at the exit of a link', {
+  doc: '[a](b)',
+  mdast: [{ exit: { resource: 'r' } }],
+  scripts: { r: [['push', null], ['setData', 'inReference', U]] },
+});
 add('a handle set by a handle', {
   doc: 'a *b* *c*',
   mdast: [{ exit: { emphasisSequence: 's' } }],
@@ -551,6 +613,15 @@ add('an error handler that throws', {
   doc: 'a',
   mdast: [{ exit: { paragraph: 'nothing' }, enter: { paragraph: 'p' } }],
   scripts: { p: [['enter', parent('paragraph'), 'err']], nothing: [], err: [['throw', 'handler failed']] },
+});
+
+// The line endings of lists, as prepareList leaves them (see listDocs).
+listDocs.forEach((doc, i) => {
+  add('list events ' + i, {
+    doc,
+    mdast: [{ enter: { lineEnding: 'l', lineEndingBlank: 'l' } }],
+    scripts: { l: [['token'], ['stack']] },
+  });
 });
 
 // Syntax extensions with mdast extensions.

@@ -117,21 +117,34 @@ func TestParityBytes(t *testing.T) {
 	}
 }
 
-// TestParitySyntax checks the trees of documents parsed with syntax extensions: constructs turned off, and the cases'
-// text construct at %.
+// TestParitySyntax checks the trees of documents parsed with syntax extensions (constructs turned off, the cases'
+// text construct at % and flow construct at $) and without, under the build the test runs in (micromark's development
+// build rejects the construct at $).
 func TestParitySyntax(t *testing.T) {
 	c, e := mdastspec.Load(t)
+	want := make([][]json.RawMessage, len(e.Syntax))
+	for i, list := range e.Syntax {
+		want[i] = append([]json.RawMessage(nil), list...)
+	}
+	if devlop.Development {
+		for _, d := range e.SyntaxDevelopment {
+			var i, j int
+			mdastspec.Decode(d[0], &i)
+			mdastspec.Decode(d[1], &j)
+			want[i][j] = d[2]
+		}
+	}
 	for i := range c.Syntax {
 		s := &c.Syntax[i]
-		if len(s.Docs) != len(e.Syntax[i]) {
-			t.Fatalf("syntax %d: %d documents, %d recorded", i, len(s.Docs), len(e.Syntax[i]))
+		if len(s.Docs) != len(want[i]) {
+			t.Fatalf("syntax %d: %d documents, %d recorded", i, len(s.Docs), len(want[i]))
 		}
 		for j, doc := range s.Docs {
 			got := treeJSON(func() *Object {
 				return FromMarkdown(doc, &Options{ParseOptions: ParseOptions{Extensions: mdastspec.SyntaxExtensions(s)}})
 			})
-			if !mdastspec.Same(got, e.Syntax[i][j]) {
-				t.Errorf("%v %v %q:\n got %s\nwant %s", s.Disable, s.Percent, doc, mdastspec.JSON(got), e.Syntax[i][j])
+			if !mdastspec.Same(got, want[i][j]) {
+				t.Errorf("syntax %d %q:\n got %s\nwant %s", i, doc, mdastspec.JSON(got), want[i][j])
 			}
 		}
 	}

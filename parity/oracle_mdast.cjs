@@ -16,7 +16,8 @@
 // default one. This script runs itself twice, once under each condition, in child processes started without
 // NODE_OPTIONS and DEBUG and stopped after five minutes; checks, for each run, that every package is at its version
 // and that <root> resolves it to the build it should; fails unless both runs give the same results where they should
-// (everything but the scripted cases, which may meet the development build's assertions); and prints them once.
+// (everything but the syntax configurations and the scripted cases, which may meet the development build's
+// assertions); and prints them once.
 //
 // The documents are the corpus of parity/micromark-parse/cases.json (its path is the cases' "corpus"), the random
 // documents its "random" settings make (made here as parity/oracle_micromark_parse.cjs makes them) and the cases' own.
@@ -24,8 +25,10 @@
 //   - corpus: the JSON of the tree of each corpus document (JSON.stringify), or the error's name and message;
 //   - random: for each random document, the hash of the JSON of its tree; randomDocs: the hash of the documents;
 //   - bytes: the tree of each of the cases' byte strings in the encodings given (or the error);
-//   - syntax: for each of the cases' syntax configurations (constructs turned off, and "percent", a text construct of
-//     these cases at % that micromark-util-types' tests do not have), the tree of each of its documents (or the error);
+//   - syntax: for each of the cases' syntax configurations (none, constructs turned off, "percent", a text construct of
+//     these cases at %, and "dollar", a flow construct at $ whose token ends after its last child), the tree of each
+//     of its documents (or the error) under the default build, and in syntaxDevelopment what the development build
+//     gives where it differs (micromark's development build rejects the dollar construct);
 //   - cases: for each scripted case, under each build: what fromMarkdown returns (the tree described as the value
 //     language describes values) or throws, and the log the case's scripted mdast extensions write as they run;
 //   - positions and toString: for each case, what stringifyPosition and toString return or throw, and every `in`
@@ -453,11 +456,43 @@ const percent = {
   },
 };
 
-// syntaxOf is micromark's extensions for a syntax configuration: {"disable": [names]}, {"percent": true}, or both.
+// dollar is a flow construct at $ (36): a line that starts with $, which makes the token dollar, holding the token
+// dollarMarker of the $ and then the rest of the line, which it takes without a token of its own: dollar ends after its
+// last child, which the root's position shows when the document ends there (the compiler takes the end of the
+// second-to-last event).
+const dollar = {
+  flow: {
+    36: {
+      name: 'dollar',
+      tokenize(effects, ok) {
+        return start;
+        function start(code) {
+          effects.enter('dollar');
+          effects.enter('dollarMarker');
+          effects.consume(code);
+          effects.exit('dollarMarker');
+          return rest;
+        }
+        function rest(code) {
+          if (code === null || code < -2) {
+            effects.exit('dollar');
+            return ok(code);
+          }
+          effects.consume(code);
+          return rest;
+        }
+      },
+    },
+  },
+};
+
+// syntaxOf is micromark's extensions for a syntax configuration: {"disable": [names]}, {"percent": true}, {"dollar":
+// true}, or several of them (none: no extensions).
 function syntaxOf(s) {
   const extensions = [];
   if (s.disable) extensions.push({ disable: { null: s.disable } });
   if (s.percent) extensions.push(percent);
+  if (s.dollar) extensions.push(dollar);
   return extensions;
 }
 
@@ -529,7 +564,8 @@ function run1() {
 
   return {
     entry,
-    same: { corpus, randomDocs: sha(JSON.stringify(docs)), random, bytes, syntax, positions, toString: strings },
+    same: { corpus, randomDocs: sha(JSON.stringify(docs)), random, bytes, positions, toString: strings },
+    syntax,
     scripted,
   };
 }
@@ -584,7 +620,12 @@ if (mode === '--child') {
     randomDocs: r.randomDocs,
     random: r.random,
     bytes: r.bytes,
-    syntax: r.syntax,
+    syntax: byDefault.syntax,
+    // Where the development build gives another tree or error for a document of the syntax configurations: [index of
+    // the configuration, index of the document, what it gives] (micromark's development build asserts what a
+    // construct must not do, such as consuming after a child token has closed, which the dollar construct does).
+    syntaxDevelopment: byDefault.syntax.flatMap((list, i) => list.flatMap((value, j) =>
+      JSON.stringify(value) === JSON.stringify(development.syntax[i][j]) ? [] : [[i, j, development.syntax[i][j]]])),
     cases: cases.cases.map((c, i) => [c.name, byDefault.scripted[i], development.scripted[i]]),
     positions: cases.positions.map((c, i) => [c.name, r.positions[i]]),
     toString: cases.toString.map((c, i) => [c.name, r.toString[i]]),
