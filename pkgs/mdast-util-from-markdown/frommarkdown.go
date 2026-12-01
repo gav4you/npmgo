@@ -27,6 +27,7 @@ package mdastutilfrommarkdown
 import (
 	"math/big"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/gav4you/npmgo/internal/js"
@@ -487,7 +488,7 @@ func (c *CompileContext) Enter(node any, token *Token, errorHandler OnEnterError
 	parent := top(c, 1)
 	if devlop.Development {
 		devlop.Ok(parent, "expected `parent`")
-		devlop.Ok(js.Has(parent, "children"), "expected `parent`")
+		devlop.Ok(has(parent, "children"), "expected `parent`")
 	}
 	siblings := get(parent, "children")
 	push(siblings, "siblings.push", node)
@@ -685,7 +686,7 @@ func onenterdata(self *CompileContext, token *Token) {
 	node := top(self, 1)
 	if devlop.Development {
 		devlop.Ok(node, "expected node on stack")
-		devlop.Ok(js.Has(node, "children"), "expected parent on stack")
+		devlop.Ok(has(node, "children"), "expected parent on stack")
 	}
 	siblings := get(node, "children")
 
@@ -705,7 +706,7 @@ func onexitdata(self *CompileContext, token *Token) {
 	tail := stack(self, "pop").Pop()
 	if devlop.Development {
 		devlop.Ok(tail, "expected a `node` to be on the stack")
-		devlop.Ok(js.Has(tail, "value"), "expected a `literal` to be on the stack")
+		devlop.Ok(has(tail, "value"), "expected a `literal` to be on the stack")
 		devlop.Ok(get(tail, "position"), "expected `node` to have an open position")
 	}
 	value := get(tail, "value")
@@ -725,7 +726,7 @@ func onexitlineending(config *Config) Handle {
 		// If we’re at a hard break, include the line ending in there.
 		if js.Truthy(getData(self, "atHardBreak")) {
 			if devlop.Development {
-				devlop.Ok(js.Has(context, "children"), "expected `parent`")
+				devlop.Ok(has(context, "children"), "expected `parent`")
 			}
 			children := get(context, "children")
 			tail := get(children, jsop.Key(minusOne(get(get(context, "children"), "length"))))
@@ -928,7 +929,7 @@ func onexitcharacterreferencevalue(self *CompileContext, token *Token) {
 	tail := top(self, 1)
 	if devlop.Development {
 		devlop.Ok(tail, "expected `node`")
-		devlop.Ok(js.Has(tail, "value"), "expected `node.value`")
+		devlop.Ok(has(tail, "value"), "expected `node.value`")
 	}
 	set(tail, "value", jsop.Add(get(tail, "value"), value))
 }
@@ -1167,7 +1168,29 @@ func set(v any, key string, value any) {
 
 // createError is V8's TypeError for creating a property on a primitive in strict mode.
 func createError(v any, key string) *TypeError {
-	return js.TypeError("Cannot create property '" + key + "' on " + js.TypeOf(v) + " '" + jsvalue.String(v) + "'")
+	return js.TypeError("Cannot create property '" + key + "' on " + js.TypeOf(v) + " '" + describe(v) + "'")
+}
+
+// describe is a primitive as V8 writes it in its TypeErrors: its string, but for a symbol whose description is longer
+// than 128 UTF-16 code units, of which V8 writes the first 56 and the last 56 with "...<omitted>..." between them
+// (Node v25.9.0; a string is written whole whatever its length). internal/js's Describe writes such a symbol whole.
+func describe(v any) string {
+	if symbol, ok := v.(jsvalue.Symbol); ok {
+		if units := utf16.Encode([]rune(symbol.Description())); len(units) > 128 {
+			return "Symbol(" + string(utf16.Decode(units[:56])) + "...<omitted>..." +
+				string(utf16.Decode(units[len(units)-56:])) + ")"
+		}
+	}
+	return jsvalue.String(v)
+}
+
+// has is `key in v` (internal/js's Has), with V8's TypeError for a value that is no object written as describe
+// writes it.
+func has(v any, key string) bool {
+	if !js.IsObject(v) {
+		panic(js.TypeError("Cannot use 'in' operator to search for '" + key + "' in " + describe(v)))
+	}
+	return js.Has(v, key)
 }
 
 // del is `delete v[key]` in strict mode: an object's own property is removed; for null and undefined, V8's TypeError;

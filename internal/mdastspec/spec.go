@@ -86,6 +86,7 @@ import (
 	"reflect"
 	"runtime"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsvalue"
@@ -546,13 +547,26 @@ func SetProperty(v any, key string, value any) {
 		x.Put(key, value)
 		return
 	case bool, string, jsvalue.Symbol, *big.Int:
-		panic(js.TypeError("Cannot create property '" + key + "' on " + js.TypeOf(v) + " '" + jsvalue.String(v) + "'"))
+		panic(js.TypeError("Cannot create property '" + key + "' on " + js.TypeOf(v) + " '" + messageString(v) + "'"))
 	case *Host:
 		Fail("an assignment to a host")
 	}
 	if jsvalue.IsNumber(v) {
 		panic(js.TypeError("Cannot create property '" + key + "' on number '" + jsvalue.String(v) + "'"))
 	}
+}
+
+// messageString is a primitive as V8 writes it in a TypeError: its string, but for a symbol whose description is
+// longer than 128 UTF-16 code units, of which V8 writes the first 56 and the last 56 with "...<omitted>..." between
+// them (as mdast-util-from-markdown's port writes it in the compiler's own messages).
+func messageString(v any) string {
+	if symbol, ok := v.(jsvalue.Symbol); ok {
+		if units := utf16.Encode([]rune(symbol.Description())); len(units) > 128 {
+			return "Symbol(" + string(utf16.Decode(units[:56])) + "...<omitted>..." +
+				string(utf16.Decode(units[len(units)-56:])) + ")"
+		}
+	}
+	return jsvalue.String(v)
 }
 
 // DeleteProperty is `delete v[key]` in strict mode: an object's own property is removed, null and undefined throw V8's

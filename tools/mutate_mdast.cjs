@@ -225,6 +225,13 @@ const M = [
   ['set: a primitive takes properties', F, '\tcase bool, string, jsvalue.Symbol:\n\t\tpanic(createError(v, key))', '\tcase bool, string, jsvalue.Symbol:\n\t\treturn'],
   ['set: a number takes properties', F, '\tif jsvalue.IsNumber(v) {\n\t\tpanic(createError(v, key))\n\t}', ''],
   ['createError: no type', F, 'on " + js.TypeOf(v) + " \'"', 'on \'"'],
+  ['createError: a symbol written whole', F, '" \'" + describe(v) + "\'")', '" \'" + jsvalue.String(v) + "\'")'],
+  ['describe: a long description written whole', F, 'len(units) > 128 {', 'len(units) > 1<<20 {'],
+  ['describe: a description of 128 shortened', F, 'len(units) > 128 {', 'len(units) >= 128 {'],
+  ['describe: 57 code units of the start', F, 'utf16.Decode(units[:56])', 'utf16.Decode(units[:57])'],
+  ['describe: 57 code units of the end', F, 'utf16.Decode(units[len(units)-56:])', 'utf16.Decode(units[len(units)-57:])'],
+  // (Only the development build asks `'children' in` a value that is no object.)
+  ['has: a symbol written whole', F, '" in " + describe(v)))', '" in " + jsvalue.String(v)))'],
   ['del: null has properties', F, '\tif jsvalue.IsNullish(v) {\n\t\tpanic(js.TypeError("Cannot convert undefined or null to object"))\n\t}\n\tswitch x := v.(type) {\n\tcase *Object:\n\t\tx.Delete(key)', '\tswitch x := v.(type) {\n\tcase *Object:\n\t\tx.Delete(key)'],
   ['push: anything pushes', F, '\tif !js.IsFunction(method) {\n\t\tpanic(js.NotAFunction(expr))\n\t}\n\tjsop.Call(method, v, expr, item)', '\t_ = method'],
   ['last: the first sibling', F, '\t\treturn a.At(a.Len() - 1)', '\t\treturn a.At(0)'],

@@ -537,6 +537,32 @@ for (const [label, value] of [['a string', 'abc'], ['a number', 5], ['null', nul
     scripts: { c: [['push', value], ['del', 1, 'url'], ['set', 1, 'x', 1], ['pop']] },
   });
 }
+// A symbol in V8's messages: its description is written whole up to 128 UTF-16 code units, and past that as its first
+// 56, "...<omitted>..." and its last 56. The messages are those of an assignment to a symbol (the compiler's, of a
+// node's position, and the cases' own set) and of the development build's `'children' in` a symbol.
+const described = n => sym(Array.from({ length: n }, (_, i) => String.fromCharCode(97 + (i % 26))).join(''));
+for (const n of [128, 129]) {
+  add('a symbol of a description of ' + n + ' entered', {
+    doc: 'a',
+    mdast: [{ enter: { paragraph: 'p' } }],
+    scripts: { p: [['enter', described(n)]] },
+  });
+  add('a symbol of a description of ' + n + ' as a parent', {
+    doc: 'a',
+    mdast: [{ enter: { paragraph: 'p' } }],
+    scripts: { p: [['push', described(n)], ['call', 'enter', 'blockQuote']] },
+  });
+  add('a property set on a symbol of a description of ' + n, {
+    doc: 'a',
+    mdast: [{ exit: { content: 'c' } }],
+    scripts: { c: [['push', described(n)], ['set', 1, 'x', 1]] },
+  });
+}
+add('a symbol of a description of 400 entered', {
+  doc: 'a',
+  mdast: [{ enter: { paragraph: 'p' } }],
+  scripts: { p: [['enter', described(400)]] },
+});
 add('sliced and resumed into nodes', {
   doc: 'a %b% c %d *e*%',
   syntax: { percent: true },
