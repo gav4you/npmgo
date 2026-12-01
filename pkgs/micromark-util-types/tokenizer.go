@@ -130,6 +130,12 @@ type Token struct {
 	Inactive bool
 	// Balanced is a field to help parse links (`_balanced`).
 	Balanced bool
+	// Spread is a field mdast-util-from-markdown sets on list and list item tokens: whether the list or item is spread
+	// out (`_spread`, which mdast-util-from-markdown's index.d.ts declares on micromark-util-types' Token; Go has no
+	// such augmentation, so the field is here). nil is the original's undefined: it is not a flag tested for truth but
+	// a value mdast-util-from-markdown copies into its tree, so a token it never set reads as undefined there.
+	// micromark does not use it.
+	Spread *bool
 }
 
 // State is the main unit in the state machine: a function that gets a character code and has certain effects
