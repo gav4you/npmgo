@@ -26,8 +26,9 @@
 //   - random: for each random document, the hash of the JSON of its tree; randomDocs: the hash of the documents;
 //   - bytes: the tree of each of the cases' byte strings in the encodings given (or the error);
 //   - syntax: for each of the cases' syntax configurations (none, constructs turned off, "percent", a text construct of
-//     these cases at %, "dollar", a flow construct at $ whose token ends after its last child, and "caret", a flow
-//     construct at ^ whose container token is followed by a blank line of its own), the tree of each of its documents
+//     these cases at %, "dollar", a flow construct at $ whose token ends after its last child, "caret", a flow
+//     construct at ^ whose container token is followed by a blank line of its own, and "blank", a flow construct at @
+//     that gives blank lines' tokens side by side), the tree of each of its documents
 //     (or the error) under the default build, and in syntaxDevelopment what the development build gives where it
 //     differs (micromark's development build rejects the dollar construct);
 //   - cases: for each scripted case, under each build: what fromMarkdown returns (the tree described as the value
@@ -522,14 +523,39 @@ const caret = {
   },
 };
 
+// blank is a flow construct at @ (64): a line of one or more @, each a token lineEndingBlank of its own with nothing
+// between them, which micromark's own constructs never give (prepareList forgets an item's marker at a blank line:
+// only a second blank line right after one at the marker shows that).
+const blank = {
+  flow: {
+    64: {
+      name: 'blank',
+      tokenize(effects, ok, nok) {
+        return start;
+        function start(code) {
+          effects.enter('lineEndingBlank');
+          effects.consume(code);
+          effects.exit('lineEndingBlank');
+          return more;
+        }
+        function more(code) {
+          if (code === 64) return start(code);
+          return code === null || code < -2 ? ok(code) : nok(code);
+        }
+      },
+    },
+  },
+};
+
 // syntaxOf is micromark's extensions for a syntax configuration: {"disable": [names]}, {"percent": true}, {"dollar":
-// true}, {"caret": true}, or several of them (none: no extensions).
+// true}, {"caret": true}, {"blank": true}, or several of them (none: no extensions).
 function syntaxOf(s) {
   const extensions = [];
   if (s.disable) extensions.push({ disable: { null: s.disable } });
   if (s.percent) extensions.push(percent);
   if (s.dollar) extensions.push(dollar);
   if (s.caret) extensions.push(caret);
+  if (s.blank) extensions.push(blank);
   return extensions;
 }
 

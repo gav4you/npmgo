@@ -145,6 +145,9 @@ const M = [
   // token, or a blank line, where these changes would show).
   ['prepareList: a container keeps the marker', F, '\t\t\t\tcontainerBalance--\n\t\t\t}\n\n\t\t\tatMarker = false\n', '\t\t\t\tcontainerBalance--\n\t\t\t}\n'],
   ['prepareList: a blank line at the line ending spreads', F, '(lineIndex <= 0 || firstBlankLineIndex < lineIndex)', '(lineIndex <= 0 || firstBlankLineIndex <= lineIndex)'],
+  // The next one is seen only with the cases' construct at @ (a second blank line's token right after one at an item's
+  // marker, which no other construct gives).
+  ['prepareList: a blank line keeps the marker', F, '\t\t\t\t}\n\n\t\t\t\tatMarker = false\n\t\t\t}\n', '\t\t\t\t}\n\t\t\t}\n'],
   ['prepareList: a blank line in a container counts', F, 'if listItem != nil && !atMarker && containerBalance == 0 && firstBlankLineIndex <= 0 {', 'if listItem != nil && !atMarker && firstBlankLineIndex <= 0 {'],
   ['prepareList: a list item value is no marker', F, '\t\tcase symbol.Types.LinePrefix, symbol.Types.ListItemValue, symbol.Types.ListItemMarker,', '\t\tcase symbol.Types.LinePrefix, symbol.Types.ListItemMarker,'],
   ['prepareList: other tokens keep the marker', F, '\t\tdefault:\n\t\t\tatMarker = false\n\t\t}\n\n\t\tif (containerBalance', '\t\tdefault:\n\t\t}\n\n\t\tif (containerBalance'],

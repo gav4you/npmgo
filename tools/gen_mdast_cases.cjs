@@ -73,6 +73,10 @@ const syntax = [
   // constructs never give (an item whose first blank line is the first line ending before the next item; a container
   // right after an item's marker, followed by a blank line).
   { caret: true, docs: ['- ^^\n- b', '- ^^\n  a\n- b', '^^', 'a\n\n^^', '> ^^', '1. ^^\n\n   c\n2. d', '- x\n  ^^\n- y', '^'] },
+  // prepareList forgets an item's marker at a blank line, so that a later one counts: a second blank line right after
+  // one at the marker, with nothing but prefixes between, is what shows it, and only the cases' construct at @ gives
+  // one (the item of the first document is spread by its second @; that of the second document is not spread).
+  { blank: true, docs: ['- @@\n  a\n- b', '- @\n  a\n- b', '@@@', '- a\n  @@\n- b', '> - @@\n>   a', '@a'] },
 ];
 
 // Lists, for what prepareList does: blank lines between, in and after items, at the start of an item, in nested

@@ -118,8 +118,8 @@ func TestParityBytes(t *testing.T) {
 }
 
 // TestParitySyntax checks the trees of documents parsed with syntax extensions (constructs turned off, the cases'
-// text construct at % and flow construct at $) and without, under the build the test runs in (micromark's development
-// build rejects the construct at $).
+// text construct at % and flow constructs at $, ^ and @) and without, under the build the test runs in (micromark's
+// development build rejects the construct at $).
 func TestParitySyntax(t *testing.T) {
 	c, e := mdastspec.Load(t)
 	want := make([][]json.RawMessage, len(e.Syntax))
