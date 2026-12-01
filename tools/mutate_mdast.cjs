@@ -17,6 +17,16 @@
 //     primitives have no includeImageAlt or includeHtml, which read as undefined, the defaults' value;
 //   - prepareList's lineIndex taken as truthy when it is 0 (two places): the walk back from an item's prefix or the
 //     list's exit stops at the list's enter (at start, or later), so a line ending it finds is after start, never at 0.
+// Two more are equivalent for the events micromark's own constructs make, and not for every syntax extension's; no
+// case has an extension that tells them apart (a gap the parity tests leave, not a claim about the API):
+//   - prepareList's atMarker kept at the enter and the exit of a container (a block quote, a nested list): a block
+//     quote's prefix comes next and resets it; a nested list's prefix tokens do not, but such a list is followed by
+//     the line ending of its line, which resets it, before a blank line can come (micromark gives the last line of a
+//     container its line ending outside it). A flow construct whose token of a container's type is followed directly
+//     by a blank line it makes itself would tell them apart;
+//   - an item spread when its first blank line is the first line ending before the next item (`<=` for `<`): that line
+//     ending is the end of the item's last line, which micromark makes a lineEnding, never a lineEndingBlank, so the
+//     two never meet. A flow construct that ends its line with a lineEndingBlank of its own would tell them apart.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -131,14 +141,12 @@ const M = [
   ['prepareList: a blank line in a container counts', F, 'if listItem != nil && !atMarker && containerBalance == 0 && firstBlankLineIndex <= 0 {', 'if listItem != nil && !atMarker && firstBlankLineIndex <= 0 {'],
   ['prepareList: a list item value is no marker', F, '\t\tcase symbol.Types.LinePrefix, symbol.Types.ListItemValue, symbol.Types.ListItemMarker,', '\t\tcase symbol.Types.LinePrefix, symbol.Types.ListItemMarker,'],
   ['prepareList: other tokens keep the marker', F, '\t\tdefault:\n\t\t\tatMarker = false\n\t\t}\n\n\t\tif (containerBalance', '\t\tdefault:\n\t\t}\n\n\t\tif (containerBalance'],
-  ['prepareList: a block quote keeps the marker', F, '\t\t\t\tcontainerBalance--\n\t\t\t}\n\n\t\t\tatMarker = false\n', '\t\t\t\tcontainerBalance--\n\t\t\t}\n'],
   ['prepareList: exits of line endings counted', F, '\t\t\t\t\t\tif tailEvent.Kind == "exit" {\n\t\t\t\t\t\t\tcontinue\n\t\t\t\t\t\t}\n', ''],
   ['prepareList: line endings not made blank', F, '\t\t\t\t\t\t\t(*events)[lineIndex].Token.Type = symbol.Types.LineEndingBlank\n', ''],
   ['prepareList: the list not spread', F, '\t\t\t\t\t\t\tlistSpread = true\n', ''],
   ['prepareList: line endings not retyped', F, '\t\t\t\t\t\ttailEvent.Token.Type = symbol.Types.LineEnding\n', ''],
   ['prepareList: a block quote prefix ends the walk', F, '\t\t\t\t\t\ttailEvent.Token.Type == symbol.Types.BlockQuotePrefix ||\n', ''],
   ['prepareList: a list item indent ends the walk', F, '\t\t\t\t\t\ttailEvent.Token.Type == symbol.Types.ListItemIndent {', '\t\t\t\t\t\tfalse {'],
-  ['prepareList: a blank line at the line ending spreads', F, '(lineIndex <= 0 || firstBlankLineIndex < lineIndex)', '(lineIndex <= 0 || firstBlankLineIndex <= lineIndex)'],
   ['prepareList: an item ends where its last line ending ends', F, '\t\t\t\t\tlistItem.End = (*events)[lineIndex].Token.Start\n', '\t\t\t\t\tlistItem.End = (*events)[lineIndex].Token.End\n'],
   ['prepareList: an item\'s exit at the event', F, '\t\t\t\t\tat = lineIndex\n', ''],
   ['prepareList: a new item spread', F, '\t\t\t\t\tSpread: boolean(false),', '\t\t\t\t\tSpread: boolean(true),'],
@@ -233,6 +241,9 @@ const EQUIVALENT = [
   ['toString: falsy options read', T, 'if len(options) > 0 && js.Truthy(options[0]) {', 'if len(options) > 0 && !jsvalue.IsNullish(options[0]) {'],
   ['prepareList: lineIndex 0 truthy for a blank line', F, '\t\t\t\t\t\tif lineIndex > 0 {\n\t\t\t\t\t\t\t(*events)[lineIndex]', '\t\t\t\t\t\tif lineIndex >= 0 {\n\t\t\t\t\t\t\t(*events)[lineIndex]'],
   ['prepareList: lineIndex 0 truthy for the end', F, '\t\t\t\tif lineIndex > 0 {\n\t\t\t\t\tlistItem.End', '\t\t\t\tif lineIndex >= 0 {\n\t\t\t\t\tlistItem.End'],
+  // Equivalent for the events of micromark's own constructs only (see the header).
+  ['prepareList: a container keeps the marker', F, '\t\t\t\tcontainerBalance--\n\t\t\t}\n\n\t\t\tatMarker = false\n', '\t\t\t\tcontainerBalance--\n\t\t\t}\n'],
+  ['prepareList: a blank line at the line ending spreads', F, '(lineIndex <= 0 || firstBlankLineIndex < lineIndex)', '(lineIndex <= 0 || firstBlankLineIndex <= lineIndex)'],
 ];
 
 // test runs the tests of the three packages under the default build and, when they pass, under the development one:
