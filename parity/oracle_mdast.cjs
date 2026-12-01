@@ -112,6 +112,11 @@ function randomDocuments() {
 
 const errorOf = e => [e.name, String(e.message)];
 
+// CaseError is a mistake in a case (a spec, an op, a script or a name that is not of the case language): not an
+// outcome of the packages. It is thrown again from where the outcomes are caught, so that it ends the recording, as
+// such a mistake fails the Go tests (internal/mdastspec's Fail).
+class CaseError extends Error {}
+
 // ---- the value language (see internal/mdastspec/spec.go) ---------------------------------------------------------
 
 // A state holds the named values of a case, its hosts and its log.
@@ -121,7 +126,7 @@ function newState() {
 
 function build(spec, st) {
   if (spec === null || typeof spec !== 'object') return spec;
-  if (Array.isArray(spec)) throw new Error('an array is no spec: ' + JSON.stringify(spec));
+  if (Array.isArray(spec)) throw new CaseError('an array is no spec: ' + JSON.stringify(spec));
   switch (spec.$) {
     case 'undef':
       return undefined;
@@ -148,16 +153,16 @@ function build(spec, st) {
       return a;
     }
     case 'ref':
-      if (!st.named.has(spec.id)) throw new Error('no value named ' + spec.id);
+      if (!st.named.has(spec.id)) throw new CaseError('no value named ' + spec.id);
       return st.named.get(spec.id);
     case 'host':
       return host(spec, st);
   }
-  throw new Error('unknown spec ' + JSON.stringify(spec));
+  throw new CaseError('unknown spec ' + JSON.stringify(spec));
 }
 
 function name(st, id, v) {
-  if (st.named.has(id)) throw new Error(id + ' named twice');
+  if (st.named.has(id)) throw new CaseError(id + ' named twice');
   st.named.set(id, v);
 }
 
@@ -252,14 +257,14 @@ function extensionOf(spec, c, st) {
         ext.transforms = value === null ? null : value.map(id => transform(id, c, st));
         break;
       default:
-        throw new Error('unknown extension key ' + key);
+        throw new CaseError('unknown extension key ' + key);
     }
   }
   return ext;
 }
 
 function script(c, id) {
-  if (!c.scripts || !Object.prototype.hasOwnProperty.call(c.scripts, id)) throw new Error(c.name + ': no script ' + id);
+  if (!c.scripts || !Object.prototype.hasOwnProperty.call(c.scripts, id)) throw new CaseError(c.name + ': no script ' + id);
   return c.scripts[id];
 }
 
@@ -304,7 +309,7 @@ function transform(id, c, st) {
       case 'new':
         return { type: 'root', children: [] };
     }
-    throw new Error('unknown ret ' + t.ret);
+    throw new CaseError('unknown ret ' + t.ret);
   };
 }
 
@@ -411,7 +416,7 @@ function run(ops, token, tree, c, st) {
         tree[op[1]] = build(op[2], st);
         break;
       default:
-        throw new Error('unknown op ' + op[0]);
+        throw new CaseError('unknown op ' + op[0]);
     }
   }
 }
@@ -573,6 +578,7 @@ function run1() {
       if (c.mdast !== undefined) options.mdastExtensions = c.mdast.map(s => extensionOf(s, c, st));
       out.tree = describe(fromMarkdown(c.doc, options), st);
     } catch (e) {
+      if (e instanceof CaseError) throw e;
       out.throw = errorOf(e);
     }
     return out;
@@ -586,6 +592,7 @@ function run1() {
       const args = c.args.map(a => build(a, st));
       out.ret = describe(f(...args), st);
     } catch (e) {
+      if (e instanceof CaseError) throw e;
       out.throw = errorOf(e);
     }
     if (!c.overflow) out.log = st.log;
