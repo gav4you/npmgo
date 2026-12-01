@@ -111,6 +111,11 @@ func TestMaxLength(t *testing.T) {
 	if got := one(nested, true, true, 1, bound); got != "abcdeabcdeabcdeabcdeabcde" {
 		t.Errorf("nested lists: %v", got)
 	}
+	// The bound holds for a list in a list too (it is passed down).
+	within := jsvalue.NewArray(jsvalue.NewObject("children", jsvalue.NewArray(inner(), text("f"), text("g"), text("h"), text("i"), text("j"))))
+	if _, ok := panicOf(func() { one(within, true, true, 1, bound) }).(*RangeError); !ok {
+		t.Error("a list past the bound in a list")
+	}
 	// Elements without text are counted too.
 	empty := jsvalue.NewArray(5, nil, text(""), Undefined{}, "x", text("z"))
 	if _, ok := panicOf(func() { one(empty, true, true, 1, bound) }).(*RangeError); !ok {
