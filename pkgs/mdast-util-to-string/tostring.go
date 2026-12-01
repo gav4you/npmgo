@@ -33,7 +33,8 @@ type (
 	Array = jsvalue.Array
 	// TypeError is JavaScript's TypeError, which ToString panics with where V8 throws one.
 	TypeError = jsvalue.TypeError
-	// RangeError is JavaScript's RangeError: V8's "Maximum call stack size exceeded" (see MaxDepth).
+	// RangeError is JavaScript's RangeError: V8's "Maximum call stack size exceeded" (see MaxDepth) and "Invalid array
+	// length" (see MaxLength).
 	RangeError = jsvalue.RangeError
 )
 
@@ -46,6 +47,14 @@ type (
 // 5,948 once the recursion is compiled; a worker thread's stack is four times as large by default. MaxDepth is above
 // these, as dequal's is.
 const MaxDepth = 25000
+
+// MaxLength is the greatest number of elements of a list that ToString serializes: for a list with one more it
+// panics with a *RangeError, V8's "Invalid array length", once it has read and serialized that element. The original
+// keeps what it serializes of a list in an array until it joins it, and V8 has no array of more elements: Node v25.9.0
+// returns for an array-like of 134,217,728 elements and throws for one of 134,217,729 (measured on win32-x64, for
+// elements without text). Without the bound a list whose length is beyond what it holds (an array-like object's, or a
+// host object's) would be read until memory ran out.
+const MaxLength = 1 << 27
 
 // ToString gets the text content of a node or a list of nodes (the original's toString(value, options)): it prefers
 // the node's plain-text fields, otherwise serializes its children, and if the given value is an array, serializes the
@@ -73,11 +82,12 @@ func ToString(value any, options ...any) any {
 		}
 	}
 
-	return one(value, includeImageAlt, includeHtml, 1)
+	return one(value, includeImageAlt, includeHtml, 1, MaxLength)
 }
 
-// one serializes one node or several nodes; depth is the number of calls of one on the stack, this one included.
-func one(value, includeImageAlt, includeHtml any, depth int) any {
+// one serializes one node or several nodes; depth is the number of calls of one on the stack, this one included, and
+// maxLength the bound of a list's elements (MaxLength).
+func one(value, includeImageAlt, includeHtml any, depth, maxLength int) any {
 	if depth > MaxDepth {
 		panic(&RangeError{Message: "Maximum call stack size exceeded"})
 	}
@@ -95,20 +105,22 @@ func one(value, includeImageAlt, includeHtml any, depth int) any {
 		}
 
 		if js.Has(value, "children") {
-			return all(jsop.Get(value, "children"), includeImageAlt, includeHtml, depth)
+			return all(jsop.Get(value, "children"), includeImageAlt, includeHtml, depth, maxLength)
 		}
 	}
 
 	if jsvalue.IsArray(value) {
-		return all(value, includeImageAlt, includeHtml, depth)
+		return all(value, includeImageAlt, includeHtml, depth, maxLength)
 	}
 
 	return ""
 }
 
 // all serializes a list of nodes: each element in turn, while its index is less than the list's length (read again
-// before each element), joined. depth is the depth of the call of one that serializes the list.
-func all(values, includeImageAlt, includeHtml any, depth int) string {
+// before each element), joined. depth is the depth of the call of one that serializes the list, and maxLength the
+// number of elements the original's array of results holds: the assignment of one more, `result[index] = one(...)`,
+// throws V8's RangeError, after its right side has read and serialized the element.
+func all(values, includeImageAlt, includeHtml any, depth, maxLength int) string {
 	result := []any{}
 	index := -1
 
@@ -117,7 +129,15 @@ func all(values, includeImageAlt, includeHtml any, depth int) string {
 		if !jsop.Less(float64(index), jsop.Get(values, "length")) {
 			break
 		}
-		result = append(result, one(jsop.Get(values, strconv.Itoa(index)), includeImageAlt, includeHtml, depth+1))
+		element := one(jsop.Get(values, strconv.Itoa(index)), includeImageAlt, includeHtml, depth+1, maxLength)
+		if index == maxLength {
+			panic(&RangeError{Message: "Invalid array length"})
+		}
+		// An empty string adds nothing to the join: it is counted (by its index), not kept, so that a list of a great
+		// length whose elements have no text takes time, not memory.
+		if s, isString := element.(string); !isString || s != "" {
+			result = append(result, element)
+		}
 	}
 
 	return join(result)

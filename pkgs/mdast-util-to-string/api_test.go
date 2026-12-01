@@ -59,6 +59,68 @@ func TestMaxDepth(t *testing.T) {
 	}
 }
 
+// texts is a host object that is a list of length text nodes, the i-th of the value i, and records the keys read from
+// it (internal/js's Getter and Haser).
+type texts struct {
+	length int
+	keys   []string
+}
+
+func (h *texts) Has(string) bool { return false }
+
+func (h *texts) Get(key string) any {
+	h.keys = append(h.keys, key)
+	if key == "length" {
+		return float64(h.length)
+	}
+	return text(key)
+}
+
+// TestMaxLength checks the bound of a list's elements. The loop of MaxLength elements takes too long for a test, so
+// the bound is checked through the serializer with a small one: a list of as many elements as the bound is
+// serialized; a list of one more panics with V8's RangeError, after the element past the bound has been read and
+// before the length is read again (the original's assignment throws once its right side is evaluated); and each list
+// has the bound to itself.
+func TestMaxLength(t *testing.T) {
+	if MaxLength != 134217728 {
+		t.Errorf("MaxLength is %d", MaxLength)
+	}
+	const bound = 5
+	full := &texts{length: bound}
+	if got := one(jsvalue.NewObject("children", full), true, true, 1, bound); got != "01234" {
+		t.Errorf("a list of %d elements: %v", bound, got)
+	}
+	over := &texts{length: bound + 1}
+	var r *RangeError
+	if err, _ := panicOf(func() { one(jsvalue.NewObject("children", over), true, true, 1, bound) }).(error); !errors.As(err, &r) ||
+		r.Message != "Invalid array length" {
+		t.Errorf("a list of %d elements: %v", bound+1, err)
+	}
+	want := []string{"length", "0", "length", "1", "length", "2", "length", "3", "length", "4", "length", "5"}
+	if len(over.keys) != len(want) {
+		t.Fatalf("read %v", over.keys)
+	}
+	for i, key := range want {
+		if over.keys[i] != key {
+			t.Fatalf("read %v, want %v", over.keys, want)
+		}
+	}
+	// A list in a list: each has its own array of results.
+	inner := func() any { return jsvalue.NewArray(text("a"), text("b"), text("c"), text("d"), text("e")) }
+	nested := jsvalue.NewArray(inner(), inner(), inner(), inner(), inner())
+	if got := one(nested, true, true, 1, bound); got != "abcdeabcdeabcdeabcdeabcde" {
+		t.Errorf("nested lists: %v", got)
+	}
+	// Elements without text are counted too.
+	empty := jsvalue.NewArray(5, nil, text(""), Undefined{}, "x", text("z"))
+	if _, ok := panicOf(func() { one(empty, true, true, 1, bound) }).(*RangeError); !ok {
+		t.Error("a list of elements without text past the bound")
+	}
+	if got := one(empty, true, true, 1, bound+1); got != "z" {
+		t.Errorf("a list of elements without text: %v", got)
+	}
+}
+
 // TestGoValues checks values of Go types the model accepts: a Go slice is an array (as a list and as children), a
 // value is returned as it is (a Go number type too), and a typed array is a list of numbers.
 func TestGoValues(t *testing.T) {

@@ -15,6 +15,8 @@
 //     either;
 //   - toString's options read for a falsy value that is not null or undefined (false, 0, -0, NaN, "", 0n): the
 //     primitives have no includeImageAlt or includeHtml, which read as undefined, the defaults' value;
+//   - toString's empty strings kept among a list's results: they add nothing to the join (the port counts them and
+//     does not keep them, so that a list of a great length whose elements have no text takes no memory);
 //   - prepareList's lineIndex taken as truthy when it is 0 (two places): the walk back from an item's prefix or the
 //     list's exit stops at the list's enter (at start, or later), so a line ending it finds is after start, never at 0.
 'use strict';
@@ -58,7 +60,7 @@ const M = [
   ['toString: includeHtml read once', T, '\t\t\tincludeHtml = jsop.Get(settings, "includeHtml")', '\t\t\tincludeHtml = false'],
   ['toString: includeImageAlt of any type', T, 'if js.TypeOf(jsop.Get(settings, "includeImageAlt")) == "boolean" {', 'if true {'],
   ['toString: includeHtml read as includeImageAlt', T, 'if js.TypeOf(jsop.Get(settings, "includeHtml")) == "boolean" {\n\t\t\tincludeHtml = jsop.Get(settings, "includeHtml")', 'if js.TypeOf(jsop.Get(settings, "includeImageAlt")) == "boolean" {\n\t\t\tincludeHtml = jsop.Get(settings, "includeImageAlt")'],
-  ['one: the depth not counted', T, 'includeImageAlt, includeHtml, depth+1))', 'includeImageAlt, includeHtml, depth))'],
+  ['one: the depth not counted', T, 'includeImageAlt, includeHtml, depth+1, maxLength)', 'includeImageAlt, includeHtml, depth, maxLength)'],
   ['one: MaxDepth one less', T, 'if depth > MaxDepth {', 'if depth >= MaxDepth {'],
   ['one: html never kept', T, 'if js.Same(jsop.Get(value, "type"), "html") && !js.Truthy(includeHtml) {', 'if js.Same(jsop.Get(value, "type"), "html") {'],
   ['one: any value dropped without html', T, 'if js.Same(jsop.Get(value, "type"), "html") && !js.Truthy(includeHtml) {', 'if !js.Truthy(includeHtml) {'],
@@ -66,15 +68,22 @@ const M = [
   ['one: alt read once', T, '\t\t\treturn jsop.Get(value, "alt")\n', '\t\t\treturn "alt"\n'],
   ['one: a falsy alt used', T, ' && js.Truthy(jsop.Get(value, "alt")) {', ' {'],
   ['one: children before alt', T,
-    '\t\tif js.Truthy(includeImageAlt) && js.Has(value, "alt") && js.Truthy(jsop.Get(value, "alt")) {\n\t\t\treturn jsop.Get(value, "alt")\n\t\t}\n\n\t\tif js.Has(value, "children") {\n\t\t\treturn all(jsop.Get(value, "children"), includeImageAlt, includeHtml, depth)\n\t\t}',
-    '\t\tif js.Has(value, "children") {\n\t\t\treturn all(jsop.Get(value, "children"), includeImageAlt, includeHtml, depth)\n\t\t}\n\n\t\tif js.Truthy(includeImageAlt) && js.Has(value, "alt") && js.Truthy(jsop.Get(value, "alt")) {\n\t\t\treturn jsop.Get(value, "alt")\n\t\t}'],
-  ['one: an array is no list', T, '\tif jsvalue.IsArray(value) {\n\t\treturn all(value, includeImageAlt, includeHtml, depth)\n\t}\n', ''],
+    '\t\tif js.Truthy(includeImageAlt) && js.Has(value, "alt") && js.Truthy(jsop.Get(value, "alt")) {\n\t\t\treturn jsop.Get(value, "alt")\n\t\t}\n\n\t\tif js.Has(value, "children") {\n\t\t\treturn all(jsop.Get(value, "children"), includeImageAlt, includeHtml, depth, maxLength)\n\t\t}',
+    '\t\tif js.Has(value, "children") {\n\t\t\treturn all(jsop.Get(value, "children"), includeImageAlt, includeHtml, depth, maxLength)\n\t\t}\n\n\t\tif js.Truthy(includeImageAlt) && js.Has(value, "alt") && js.Truthy(jsop.Get(value, "alt")) {\n\t\t\treturn jsop.Get(value, "alt")\n\t\t}'],
+  ['one: an array is no list', T, '\tif jsvalue.IsArray(value) {\n\t\treturn all(value, includeImageAlt, includeHtml, depth, maxLength)\n\t}\n', ''],
   ['one: a value as a string', T, '\t\t\treturn jsop.Get(value, "value")\n', '\t\t\treturn jsop.Add("", jsop.Get(value, "value"))\n'],
   ['node: any truthy value', T, 'return js.Truthy(value) && js.TypeOf(value) == "object"', 'return js.Truthy(value) && js.TypeOf(value) != "undefined"'],
   ['all: the length read once', T, '\tresult := []any{}\n\tindex := -1\n\n\tfor {\n\t\tindex++\n\t\tif !jsop.Less(float64(index), jsop.Get(values, "length")) {',
     '\tresult := []any{}\n\tindex := -1\n\tlength := jsop.Get(values, "length")\n\n\tfor {\n\t\tindex++\n\t\tif !jsop.Less(float64(index), length) {'],
   // (Not "one more element": with a NaN or negative length that loop never ends, and grows its result without bound.)
   ['all: one element fewer', T, 'if !jsop.Less(float64(index), jsop.Get(values, "length")) {', 'if !jsop.Less(float64(index+1), jsop.Get(values, "length")) {'],
+  ['all: no bound on the elements', T, '\t\tif index == maxLength {\n\t\t\tpanic(&RangeError{Message: "Invalid array length"})\n\t\t}\n', ''],
+  ['all: the bound one element sooner', T, 'if index == maxLength {', 'if index == maxLength-1 {'],
+  ['all: the bound one element later', T, 'if index == maxLength {', 'if index == maxLength+1 {'],
+  ['all: the bound before the element is read', T, '\t\telement := one(jsop.Get(values, strconv.Itoa(index)), includeImageAlt, includeHtml, depth+1, maxLength)\n\t\tif index == maxLength {\n\t\t\tpanic(&RangeError{Message: "Invalid array length"})\n\t\t}\n', '\t\tif index == maxLength {\n\t\t\tpanic(&RangeError{Message: "Invalid array length"})\n\t\t}\n\t\telement := one(jsop.Get(values, strconv.Itoa(index)), includeImageAlt, includeHtml, depth+1, maxLength)\n'],
+  ['all: another message for the bound', T, 'panic(&RangeError{Message: "Invalid array length"})', 'panic(&RangeError{Message: "Maximum call stack size exceeded"})'],
+  ['all: the bound not passed down', T, 'includeImageAlt, includeHtml, depth+1, maxLength)', 'includeImageAlt, includeHtml, depth+1, MaxLength)'],
+  ['MaxLength: one more', T, 'const MaxLength = 1 << 27', 'const MaxLength = 1<<27 + 1'],
   ['join: null and undefined as strings', T, '\t\tif !jsvalue.IsNullish(v) {\n\t\t\tout.WriteString(jsop.Add("", v).(string))\n\t\t}', '\t\tout.WriteString(jsop.Add("", v).(string))'],
 
   // mdast-util-from-markdown: the API
@@ -246,6 +255,7 @@ const M = [
 
 const EQUIVALENT = [
   ['and: undefined for a falsy value', S, '\tif !js.Truthy(v) {\n\t\treturn v\n\t}', '\tif !js.Truthy(v) {\n\t\treturn Undefined{}\n\t}'],
+  ['all: empty strings kept', T, '\t\tif s, isString := element.(string); !isString || s != "" {\n\t\t\tresult = append(result, element)\n\t\t}', '\t\tresult = append(result, element)'],
   ['toString: falsy options read', T, 'if len(options) > 0 && js.Truthy(options[0]) {', 'if len(options) > 0 && !jsvalue.IsNullish(options[0]) {'],
   ['prepareList: lineIndex 0 truthy for a blank line', F, '\t\t\t\t\t\tif lineIndex > 0 {\n\t\t\t\t\t\t\t(*events)[lineIndex]', '\t\t\t\t\t\tif lineIndex >= 0 {\n\t\t\t\t\t\t\t(*events)[lineIndex]'],
   ['prepareList: lineIndex 0 truthy for the end', F, '\t\t\t\tif lineIndex > 0 {\n\t\t\t\t\tlistItem.End', '\t\t\t\tif lineIndex >= 0 {\n\t\t\t\t\tlistItem.End'],

@@ -2735,7 +2735,8 @@ one build. Their other dependencies, @types/mdast 4.0.4 and @types/unist 3.0.3, 
   and whose results are joined as `Array.prototype.join` joins them (null and undefined as ""; an array that holds
   itself as "" where it meets itself, by internal/jsop's string of an array). The options count only as booleans,
   read twice when they are one (the original's `typeof settings.x === 'boolean' ? settings.x : true`), so a getter
-  can give a non-boolean the second time, and that value is used. `MaxDepth` (25,000) bounds the nesting.
+  can give a non-boolean the second time, and that value is used. `MaxDepth` (25,000) bounds the nesting, and
+  `MaxLength` (2^27, the most elements V8's array of the results holds) a list's elements.
 - **mdast-util-from-markdown 2.0.3**: `FromMarkdown(value, *Options)` and `FromMarkdownBytes(value, encoding,
   *Options)` return the tree, an `*Object` of the model whose nodes have the original's keys in its order, numbers as
   float64 and null as nil. `Options` is micromark's `ParseOptions` (syntax extensions) and `MdastExtensions`, each an
@@ -2803,6 +2804,14 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   notes), and a worker thread goes deeper. Between those depths Go returns where Node throws; a value that holds itself
   throws in both (the cases compare only the error). The same goes for a list of extensions nested in 25,000 lists.
   The open question of dequal's MaxDepth, in HANDOFF.md, covers these bounds too.
+- Length. `ToString` panics with V8's RangeError "Invalid array length" for a list of more than 134,217,728 elements
+  (`MaxLength`, 2^27): the original keeps what it serializes of a list in an array until it joins it, and Node v25.9.0
+  returns for an array-like of that length and throws for one of one more (found by bisection through the oracle, on
+  win32-x64, for elements without text; a list whose results are all numbers, which V8 keeps in an array of another
+  kind, was not measured). The port checks the bound once it has read and serialized the element past it, as the
+  original's assignment throws once its right side is evaluated, and keeps no empty string among its results, so that
+  such a list takes time (about eight seconds here, two in Node) and no memory. The joined string has no bound here,
+  where V8 throws "Invalid string length" past 2^29 - 24 code units.
 - The context's `Enter`, `Exit`, `Buffer` and `Resume` are methods: a handle that assigns its own function to its
   `this.enter` changes what the default handles it calls use, in JavaScript; in Go it cannot. Its other fields are the
   original's, copy and all.
