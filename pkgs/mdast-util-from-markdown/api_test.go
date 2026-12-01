@@ -1,0 +1,311 @@
+package mdastutilfrommarkdown
+
+import (
+	"errors"
+	"sync"
+	"testing"
+
+	"github.com/gav4you/npmgo/internal/js"
+	"github.com/gav4you/npmgo/internal/jsvalue"
+	"github.com/gav4you/npmgo/internal/mdastspec"
+	"github.com/gav4you/npmgo/pkgs/devlop"
+	micromarkutiltypes "github.com/gav4you/npmgo/pkgs/micromark-util-types"
+)
+
+// panicOf runs f and returns what it panicked with (nil when it returned).
+func panicOf(f func()) (p any) {
+	defer func() { p = recover() }()
+	f()
+	return nil
+}
+
+// jsonOf is the tree's JSON (JSON.stringify).
+func jsonOf(t *testing.T, tree *Object) string {
+	t.Helper()
+	s, ok := jsvalue.JSONStringify(tree)
+	if !ok {
+		t.Fatal("a tree without JSON")
+	}
+	return s
+}
+
+// TestExample checks the example of the package's doc.
+func TestExample(t *testing.T) {
+	got := jsonOf(t, FromMarkdown("## Hello, *World*!", nil))
+	want := `{"type":"root","children":[{"type":"heading","depth":2,"children":[{"type":"text","value":"Hello, ",` +
+		`"position":{"start":{"line":1,"column":4,"offset":3},"end":{"line":1,"column":11,"offset":10}}},` +
+		`{"type":"emphasis","children":[{"type":"text","value":"World","position":{"start":{"line":1,"column":12,` +
+		`"offset":11},"end":{"line":1,"column":17,"offset":16}}}],"position":{"start":{"line":1,"column":11,` +
+		`"offset":10},"end":{"line":1,"column":18,"offset":17}}},{"type":"text","value":"!","position":{"start":` +
+		`{"line":1,"column":18,"offset":17},"end":{"line":1,"column":19,"offset":18}}}],"position":{"start":{"line":1,` +
+		`"column":1,"offset":0},"end":{"line":1,"column":19,"offset":18}}}],"position":{"start":{"line":1,"column":1,` +
+		`"offset":0},"end":{"line":1,"column":19,"offset":18}}}`
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+// TestBytes checks markdown in bytes: the same tree as the string, in UTF-8 by default and by label, and Node's
+// RangeError for a label it does not know.
+func TestBytes(t *testing.T) {
+	want := jsonOf(t, FromMarkdown("a *é*", nil))
+	for _, encoding := range []string{"", "utf-8", "UTF8"} {
+		if got := jsonOf(t, FromMarkdownBytes([]byte("a *é*"), encoding, nil)); got != want {
+			t.Errorf("encoding %q: %s", encoding, got)
+		}
+	}
+	if _, ok := panicOf(func() { FromMarkdownBytes([]byte("a"), "nope", nil) }).(*RangeError); !ok {
+		t.Error("an unknown label")
+	}
+}
+
+// TestOptions checks that nil options, empty options and nil extensions are the same as none.
+func TestOptions(t *testing.T) {
+	want := jsonOf(t, FromMarkdown("# a\n\n- b", nil))
+	for name, options := range map[string]*Options{
+		"empty":            {},
+		"nil extensions":   {MdastExtensions: []MdastExtension{nil, (*Extension)(nil), Extensions{nil, Extensions{}}}},
+		"empty extensions": {MdastExtensions: []MdastExtension{&Extension{}, &Extension{Enter: Handles{}}}},
+	} {
+		if got := jsonOf(t, FromMarkdown("# a\n\n- b", options)); got != want {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+// TestMaxDepth checks the bound of nested lists of extensions: MaxDepth nested calls of configure (a list inside
+// MaxDepth-1 lists) is the deepest that returns, one more panics with V8's RangeError, as a list that holds itself does.
+func TestMaxDepth(t *testing.T) {
+	nest := func(n int) MdastExtension {
+		var e MdastExtension = &Extension{CanContainEols: []string{"blockquote"}}
+		for i := 0; i < n; i++ {
+			e = Extensions{e}
+		}
+		return e
+	}
+	tree := FromMarkdown("> a\nb", &Options{MdastExtensions: []MdastExtension{nest(MaxDepth - 1)}})
+	if got := jsonOf(t, tree); got != jsonOf(t, FromMarkdown("> a\nb", nil)) {
+		t.Errorf("extensions within MaxDepth: %s", got)
+	}
+	var r *RangeError
+	if err, _ := panicOf(func() {
+		FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{nest(MaxDepth)}})
+	}).(error); !errors.As(err, &r) || r.Message != "Maximum call stack size exceeded" {
+		t.Errorf("extensions past MaxDepth: %v", err)
+	}
+	self := Extensions{nil}
+	self[0] = self
+	if _, ok := panicOf(func() { FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{self}}) }).(*RangeError); !ok {
+		t.Error("a list of extensions that holds itself")
+	}
+}
+
+// TestGoExtension checks an extension written in Go: its handles build nodes with the context's methods, read the
+// tokens' text and the data, and a transform changes the tree.
+func TestGoExtension(t *testing.T) {
+	var seen []string
+	ext := &Extension{
+		CanContainEols: []string{"percent"},
+		Enter: Handles{
+			"percent": func(self *CompileContext, token *Token) {
+				self.Enter(jsvalue.NewObject("type", "percent", "value", ""), token, nil)
+			},
+			"percentValue": func(self *CompileContext, token *Token) { self.Buffer() },
+		},
+		Exit: Handles{
+			"percentValue": func(self *CompileContext, token *Token) {
+				value := self.Resume()
+				node := self.Stack.At(self.Stack.Len() - 1).(*Object)
+				node.Set("value", value)
+				node.Set("source", self.SliceSerialize(token, false))
+			},
+			"percent": func(self *CompileContext, token *Token) {
+				seen = append(seen, token.Type)
+				self.Exit(token, nil)
+			},
+		},
+		Transforms: []Transform{func(tree *Object) *Object {
+			tree.Set("transformed", true)
+			return nil
+		}},
+	}
+	tree := FromMarkdown("a %b% c", &Options{
+		ParseOptions:    ParseOptions{Extensions: mdastspec.SyntaxExtensions(&mdastspec.Syntax{Percent: true})},
+		MdastExtensions: []MdastExtension{ext},
+	})
+	paragraph := tree.Get("children").(*Array).At(0).(*Object)
+	percent := paragraph.Get("children").(*Array).At(1).(*Object)
+	if percent.Get("type") != "percent" || percent.Get("value") != "" || percent.Get("source") != "b" {
+		t.Errorf("the percent node: %s", js.Describe(jsonOf(t, percent)))
+	}
+	if tree.Get("transformed") != true || len(seen) != 1 {
+		t.Errorf("transformed %v, seen %v", tree.Get("transformed"), seen)
+	}
+}
+
+// TestContextCopies checks that each handle gets a copy of the context: what it assigns to its copy's fields is gone
+// after it, and what it changes behind them (the stack, the data) stays.
+func TestContextCopies(t *testing.T) {
+	var stacks []int
+	var data []any
+	ext := &Extension{Enter: Handles{
+		"emphasisSequence": func(self *CompileContext, token *Token) {
+			stacks = append(stacks, self.Stack.Len())
+			data = append(data, self.Data.Get("mine"))
+			self.Data.Set("mine", len(stacks))
+			self.Stack = nil
+			self.Data = nil
+			self.Config = nil
+			self.SliceSerialize = nil
+		},
+	}}
+	FromMarkdown("*a*", &Options{MdastExtensions: []MdastExtension{ext}})
+	if len(stacks) != 2 || stacks[0] != stacks[1] || data[0] != (Undefined{}) || data[1] != 1 {
+		t.Errorf("stacks %v, data %v", stacks, data)
+	}
+}
+
+// TestOnEnterErrorAtTheEnd checks that an error handler called at the end of the document gets the compiler's own
+// context, whose SliceSerialize panics with the original's TypeError, and nil for left.
+func TestOnEnterErrorAtTheEnd(t *testing.T) {
+	var left *Token
+	var right string
+	var sliced any
+	ext := &Extension{
+		Enter: Handles{"paragraph": func(self *CompileContext, token *Token) {
+			self.Enter(jsvalue.NewObject("type", "paragraph", "children", jsvalue.NewArray()), token,
+				func(self *CompileContext, l, r *Token) {
+					left, right = l, r.Type
+					sliced = panicOf(func() { self.SliceSerialize(r, false) })
+					*self.TokenStack = (*self.TokenStack)[:0]
+				})
+		}},
+		Exit: Handles{"paragraph": func(*CompileContext, *Token) {}},
+	}
+	FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{ext}})
+	e, ok := sliced.(*TypeError)
+	if left != nil || right != "paragraph" || !ok || e.Message != "this.sliceSerialize is not a function" {
+		t.Errorf("left %v, right %q, sliced %v", left, right, sliced)
+	}
+}
+
+// TestDefaultErrors checks the errors of tokens that are not closed properly, and that a panic of a handle passes
+// through as it is.
+func TestDefaultErrors(t *testing.T) {
+	noExit := &Extension{Exit: Handles{"paragraph": func(*CompileContext, *Token) {}}}
+	err, _ := panicOf(func() { FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{noExit}}) }).(*Error)
+	if err == nil || err.Message != "Cannot close document, a token (`paragraph`, 1:1-1:2) is still open" {
+		t.Errorf("a token open at the end: %v", err)
+	}
+	twice := &Extension{Exit: Handles{"thematicBreak": func(self *CompileContext, token *Token) {
+		self.Exit(token, nil)
+		self.Exit(token, nil)
+	}}}
+	err, _ = panicOf(func() { FromMarkdown("***", &Options{MdastExtensions: []MdastExtension{twice}}) }).(*Error)
+	if err == nil || err.Message != "Cannot close `thematicBreak` (1:1-1:4): it’s not open" {
+		t.Errorf("a token closed when none is open: %v", err)
+	}
+	mine := errors.New("mine")
+	failing := &Extension{Enter: Handles{"paragraph": func(*CompileContext, *Token) { panic(mine) }}}
+	if got := panicOf(func() { FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{failing}}) }); got != mine {
+		t.Errorf("a handle's panic: %v", got)
+	}
+}
+
+// TestSpread checks the Spread the compiler gives list and list item tokens, and that a token it never prepared
+// (nil) makes a node whose spread is undefined.
+func TestSpread(t *testing.T) {
+	var spreads []any
+	record := func(self *CompileContext, token *Token) {
+		if token.Spread == nil {
+			spreads = append(spreads, nil)
+		} else {
+			spreads = append(spreads, *token.Spread)
+		}
+	}
+	ext := &Extension{Exit: Handles{"listUnordered": func(self *CompileContext, token *Token) {
+		record(self, token)
+		self.Exit(token, nil)
+	}, "listItem": func(self *CompileContext, token *Token) {
+		record(self, token)
+		self.Exit(token, nil)
+	}, "blockQuote": func(self *CompileContext, token *Token) {
+		record(self, token)
+		self.Exit(token, nil)
+	}}}
+	FromMarkdown("- a\n\n- b\n\n> c", &Options{MdastExtensions: []MdastExtension{ext}})
+	if len(spreads) != 4 || spreads[0] != false || spreads[1] != false || spreads[2] != true || spreads[3] != nil {
+		t.Errorf("spreads %v", spreads)
+	}
+	asList := &Extension{Enter: Handles{"blockQuote": func(self *CompileContext, token *Token) {
+		self.Config.Enter["listUnordered"](self, token)
+	}}}
+	tree := FromMarkdown("> c", &Options{MdastExtensions: []MdastExtension{asList}})
+	node := tree.Get("children").(*Array).At(0).(*Object)
+	if node.Get("type") != "list" || node.Get("spread") != (Undefined{}) {
+		t.Errorf("a list of a blockquote token: %v %v", node.Get("type"), node.Get("spread"))
+	}
+}
+
+// TestEventsWithoutContext checks the TypeError for an event that has no context, which only a syntax extension's
+// resolver can make, when a handle reads its sliceSerialize.
+func TestEventsWithoutContext(t *testing.T) {
+	resolver := func(events *[]*Event, _ *micromarkutiltypes.TokenizeContext) *[]*Event {
+		for _, event := range *events {
+			if event.Token.Type == "percentValue" {
+				event.Context = nil
+			}
+		}
+		return events
+	}
+	syntax := mdastspec.Percent()
+	construct := syntax.Get("text").(*Object).Get("37").(*micromarkutiltypes.Construct)
+	construct.ResolveAll = resolver
+	ext := &Extension{Exit: Handles{"percentValue": func(*CompileContext, *Token) {}}}
+	got := panicOf(func() {
+		FromMarkdown("a %b% c", &Options{
+			ParseOptions:    ParseOptions{Extensions: []*Object{syntax}},
+			MdastExtensions: []MdastExtension{ext},
+		})
+	})
+	if e, ok := got.(*TypeError); !ok || e.Message != "Cannot read properties of undefined (reading 'sliceSerialize')" {
+		t.Errorf("an event without a context: %v", got)
+	}
+}
+
+// TestAssertions checks an assertion of the development build, which the default build does not make (it throws
+// V8's TypeError further on).
+func TestAssertions(t *testing.T) {
+	leaf := &Extension{Enter: Handles{"paragraph": func(self *CompileContext, token *Token) {
+		self.Enter(jsvalue.NewObject("type", "leaf"), token, nil)
+	}}}
+	got := panicOf(func() { FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{leaf}}) })
+	if devlop.Development {
+		if e, ok := got.(*AssertionError); !ok || e.Message != "expected parent on stack" {
+			t.Errorf("development build: %v", got)
+		}
+	} else if e, ok := got.(*TypeError); !ok || e.Message != "Cannot read properties of undefined (reading 'length')" {
+		t.Errorf("default build: %v", got)
+	}
+}
+
+// TestConcurrent runs FromMarkdown from several goroutines at once (run it with -race).
+func TestConcurrent(t *testing.T) {
+	doc := "# a\n\n- b *c*\n- [d](e)\n\n```f\ng\n```\n\n> h &amp; i"
+	want := jsonOf(t, FromMarkdown(doc, nil))
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 20; i++ {
+				got, _ := jsvalue.JSONStringify(FromMarkdown(doc, nil))
+				if got != want {
+					t.Errorf("got %s", got)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
