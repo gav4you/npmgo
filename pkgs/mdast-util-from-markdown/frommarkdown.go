@@ -1231,16 +1231,13 @@ func minusOne(n any) float64 {
 }
 
 // replace is `data.replace(regex, "")` for data that Resume returned, the regular expression having source and the flag
-// g: a string's replacement, which fn makes; null and undefined throw V8's TypeError. Any other value has its replace
-// property read, as the original reads it (a host object sees the read): a function there (an object's own, or what a
-// host object gives) is called with a new regular expression and "", data being its this, and what it returns is the
-// result; without one, V8's TypeError.
+// g: a string's replacement, which fn makes. Any other value has its replace property read, as the original reads it
+// (null and undefined throw V8's TypeError there; a host object sees the read): a function there (an object's own, or
+// what a host object gives) is called with a new regular expression and "", data being its this, and what it returns
+// is the result; without one, V8's TypeError.
 func replace(data any, source string, fn func(string) string) any {
 	if s, ok := data.(string); ok {
 		return fn(s)
-	}
-	if jsvalue.IsNullish(data) {
-		panic(js.ReadError(data, "replace"))
 	}
 	method := get(data, "replace")
 	if !js.IsFunction(method) {

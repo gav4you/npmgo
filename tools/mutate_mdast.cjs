@@ -177,7 +177,6 @@ const M = [
   ['trimLineEndings: CR not trimmed at the start', F, '\tcase strings.HasPrefix(s, "\\n"), strings.HasPrefix(s, "\\r"):', '\tcase strings.HasPrefix(s, "\\n"):'],
   ['trimFinalLineEnding: CR LF as one character', F, '\t\treturn s[:len(s)-2]', '\t\treturn s[:len(s)-1]'],
   ['trimFinalLineEnding: CR not trimmed', F, '\tcase strings.HasSuffix(s, "\\n"), strings.HasSuffix(s, "\\r"):', '\tcase strings.HasSuffix(s, "\\n"):'],
-  ['replace: null has no replace', F, '\tif jsvalue.IsNullish(data) {\n\t\tpanic(js.ReadError(data, "replace"))\n\t}\n', ''],
   ['replace: the property not read', F, '\tmethod := get(data, "replace")\n', '\tvar method any = Undefined{}\n'],
   ['replace: a function of the value not called', F, '\treturn jsop.Call(method, data, "data.replace", &jsvalue.RegExp{Source: source, Flags: "g"}, "")', '\tpanic(js.NotAFunction("data.replace"))'],
   ['replace: the function called without this', F, 'jsop.Call(method, data, "data.replace", &jsvalue.RegExp{Source: source, Flags: "g"}, "")', 'jsop.Call(method, nil, "data.replace", &jsvalue.RegExp{Source: source, Flags: "g"}, "")'],
