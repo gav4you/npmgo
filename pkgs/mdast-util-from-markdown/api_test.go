@@ -307,6 +307,70 @@ func TestNilFunctions(t *testing.T) {
 	}
 }
 
+// replacer is a function value that records its this and its arguments (internal/jsop's ThisCaller).
+type replacer struct {
+	this any
+	args []any
+}
+
+func (r *replacer) JSTypeOf() string { return "function" }
+
+func (r *replacer) CallThis(this any, args ...any) any {
+	r.this, r.args = this, args
+	return "replaced"
+}
+
+// firstOfType is the first node of the type in the tree, depth first.
+func firstOfType(node any, typ string) *Object {
+	o, ok := node.(*Object)
+	if !ok {
+		return nil
+	}
+	if o.Get("type") == typ {
+		return o
+	}
+	if children, ok := o.Get("children").(*Array); ok {
+		for _, child := range children.Items() {
+			if found := firstOfType(child, typ); found != nil {
+				return found
+			}
+		}
+	}
+	return nil
+}
+
+// TestReplaceOfAResumedValue checks the original's `data.replace(...)` for a resumed value that is an object with a
+// replace function of its own: the function is called on the value, with a regular expression (the original's for
+// fenced code, and for indented code) and "", and the code's value is what it returns. The parity cases show that the
+// function is called and its result used; a function of the oracle cannot show its arguments, so they are checked
+// here, against the original's source.
+func TestReplaceOfAResumedValue(t *testing.T) {
+	for _, c := range []struct{ doc, source string }{
+		{"```\nb\n```", `^(\r?\n|\r)|(\r?\n|\r)$`},
+		{"- a\n\n      code\n- b", `(\r?\n|\r)$`},
+	} {
+		r := &replacer{}
+		data := jsvalue.NewObject("replace", r)
+		ext := &Extension{Exit: Handles{"codeFlowValue": func(self *CompileContext, token *Token) {
+			self.Config.Exit["data"](self, token)
+			self.Stack.Pop()
+			self.Stack.Push(jsvalue.NewObject("value", data))
+		}}}
+		tree := FromMarkdown(c.doc, &Options{MdastExtensions: []MdastExtension{ext}})
+		code := firstOfType(tree, "code")
+		if code == nil || code.Get("value") != "replaced" {
+			t.Errorf("%q: the code node is %v", c.doc, code)
+		}
+		if len(r.args) != 2 || r.this != any(data) || r.args[1] != "" {
+			t.Errorf("%q: called on %v with %v", c.doc, r.this, r.args)
+			continue
+		}
+		if regex, ok := r.args[0].(*jsvalue.RegExp); !ok || regex.Source != c.source || regex.Flags != "g" {
+			t.Errorf("%q: the regular expression is %v", c.doc, r.args[0])
+		}
+	}
+}
+
 // TestListExitWithoutEnter checks the exit of a list whose enter a resolver took away: the development build's
 // assertion, and in the default one the TypeError of reading events[undefined][1].
 func TestListExitWithoutEnter(t *testing.T) {

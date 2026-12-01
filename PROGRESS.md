@@ -2808,9 +2808,8 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   original's, copy and all.
 - The model's limits (see the unist section): no prototypes, getters only on host objects, objects converted to
   primitives by their string form. An assignment to a property of an array, a function or bytes does nothing here,
-  where JavaScript creates the property; an object's own `replace` function, which V8 would call with the regular
-  expression where the original trims a code's value, is not modelled (the port throws "data.replace is not a
-  function"); a Go slice as a node's children cannot grow, so a node pushed onto it is lost (use an `*Array`).
+  where JavaScript creates the property; a Go slice as a node's children cannot grow, so a node pushed onto it is lost
+  (use an `*Array`).
 - micromark-util-symbol's tables are read at run time in both builds, as npmgo's micromark ports read them (the
   original's default build has the values inlined): a program that changes them changes both builds here.
 - Strings are Go strings: the text of a token is micromark's `SliceSerialize`, which gives U+FFFD for a lone surrogate.

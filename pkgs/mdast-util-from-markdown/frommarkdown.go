@@ -606,7 +606,7 @@ func onexitcodefenced(self *CompileContext, _ *Token) {
 	node := top(self, 1)
 	assertType(node, "code", "expected code on stack")
 
-	set(node, "value", replace(data, trimLineEndings))
+	set(node, "value", replace(data, `^(\r?\n|\r)|(\r?\n|\r)$`, trimLineEndings))
 	setData(self, "flowCodeInside", Undefined{})
 }
 
@@ -615,7 +615,7 @@ func onexitcodeindented(self *CompileContext, _ *Token) {
 	node := top(self, 1)
 	assertType(node, "code", "expected code on stack")
 
-	set(node, "value", replace(data, trimFinalLineEnding))
+	set(node, "value", replace(data, `(\r?\n|\r)$`, trimFinalLineEnding))
 }
 
 func onexitdefinitionlabelstring(self *CompileContext, token *Token) {
@@ -1230,19 +1230,23 @@ func minusOne(n any) float64 {
 	return jsvalue.ToNumber(n) - 1
 }
 
-// replace is `data.replace(regex, "")` for data that Resume returned: a string's replacement; null and undefined
-// throw V8's TypeError. Any other value has its replace property read, as the original reads it (a host object sees
-// the read), and then throws V8's TypeError: no value of the model has a replace method but a string, and an
-// object's own replace function, which V8 would call with the regular expression, is not modelled.
-func replace(data any, fn func(string) string) string {
+// replace is `data.replace(regex, "")` for data that Resume returned, the regular expression having source and the flag
+// g: a string's replacement, which fn makes; null and undefined throw V8's TypeError. Any other value has its replace
+// property read, as the original reads it (a host object sees the read): a function there (an object's own, or what a
+// host object gives) is called with a new regular expression and "", data being its this, and what it returns is the
+// result; without one, V8's TypeError.
+func replace(data any, source string, fn func(string) string) any {
 	if s, ok := data.(string); ok {
 		return fn(s)
 	}
 	if jsvalue.IsNullish(data) {
 		panic(js.ReadError(data, "replace"))
 	}
-	get(data, "replace")
-	panic(js.NotAFunction("data.replace"))
+	method := get(data, "replace")
+	if !js.IsFunction(method) {
+		panic(js.NotAFunction("data.replace"))
+	}
+	return jsop.Call(method, data, "data.replace", &jsvalue.RegExp{Source: source, Flags: "g"}, "")
 }
 
 // trimLineEndings is `data.replace(/^(\r?\n|\r)|(\r?\n|\r)$/g, "")`: a line ending at the start, and then one at the

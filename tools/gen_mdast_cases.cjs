@@ -391,6 +391,19 @@ for (const [label, doc] of [['fenced', '```\nb\n```'], ['indented', '- a\n\n    
     scripts: { v: [['call', 'exit', 'data'], ['pop'], ['push', obj([['value', host('h', [['value', 'x']])]])]] },
   });
 }
+// A replace function of the value's own (an object's, or what a host object gives) is called, and what it returns is
+// the code's value (undefined, for the function of these cases); a replace that is no function throws.
+for (const [label, doc, value] of [
+  ['an object with a replace function in fenced', '```\nb\n```', obj([['replace', FN]])],
+  ['a host object with a replace function in indented', '- a\n\n      code\n- b', host('h', [['replace', FN]])],
+  ['an object whose replace is no function in fenced', '```\nb\n```', obj([['replace', 5]])],
+]) {
+  add('a resumed value that is ' + label + ' code', {
+    doc,
+    mdast: [{ exit: { codeFlowValue: 'v' } }],
+    scripts: { v: [['call', 'exit', 'data'], ['pop'], ['push', obj([['value', value]])]] },
+  });
+}
 
 // The context: a copy for each handle, the defaults called with what a handle changed.
 add('this is a copy', {
