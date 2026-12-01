@@ -28,7 +28,8 @@ type (
 	Error = jsvalue.Error
 	// TypeError is JavaScript's TypeError, which the package panics with where V8 throws one.
 	TypeError = jsvalue.TypeError
-	// RangeError is JavaScript's RangeError: V8's "Maximum call stack size exceeded" (see MaxDepth).
+	// RangeError is JavaScript's RangeError: V8's "Maximum call stack size exceeded" (see MaxDepth), and the "Invalid
+	// array length" of mdast-util-to-string's MaxLength, which Resume can meet.
 	RangeError = jsvalue.RangeError
 	// AssertionError is devlop's AssertionError, which the development build panics with where an assertion of the
 	// original's development build fails.

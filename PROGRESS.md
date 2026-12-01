@@ -2836,9 +2836,10 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   grow, so a node pushed onto it is lost (use an `*Array`).
 - `Handles` is a Go map, and an entry for the type `__proto__` is a handle like any other. In JavaScript no assignment
   gives the configuration's handles a property of that name: `Object.assign` and `config.enter[type] = f` reach
-  Object.prototype's setter, which makes a function the prototype of the handles and adds no property, so a token of
-  that type (a syntax extension can make one) is never handled, and a later handle named `length` or `name` cannot be
-  assigned. From reading the original; the oracle's constructs make no such token.
+  Object.prototype's setter, which makes the function the prototype of the handles and adds no property, and a later
+  handle named `length`, `name`, `caller` or `arguments` cannot be assigned (`Object.assign` throws a TypeError;
+  probed in Node without the packages). So a token of that type, which a syntax extension can make, is never handled
+  there: that is from reading the original, since the oracle's constructs make no such token.
 - Events that only a resolver can make. For an event whose kind is neither `enter` nor `exit` the port throws the
   TypeError of a configuration without such handles, where JavaScript reads `config[kind]` (its `transforms` or
   `canContainEols`, or what every object inherits under that name). A token's start and end are structs: a list item

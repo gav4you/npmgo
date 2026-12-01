@@ -48,7 +48,8 @@ import (
 
 // MaxDepth is the depth of nested Extensions lists at which FromMarkdown panics with a *RangeError, V8's "Maximum call
 // stack size exceeded": the original configures a list in a list by a nested call, so a list that holds itself never
-// returns. The text of a node that Resume serializes has mdast-util-to-string's bound (its MaxDepth).
+// returns. The text of a node that Resume serializes has mdast-util-to-string's bounds (its MaxDepth, and its MaxLength
+// for a list's elements, with V8's "Invalid array length").
 const MaxDepth = 25000
 
 // FromMarkdown turns markdown into a syntax tree (the original's fromMarkdown(value, options)): micromark parses value
