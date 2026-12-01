@@ -17,8 +17,12 @@
 //     primitives have no includeImageAlt or includeHtml, which read as undefined, the defaults' value;
 //   - toString's empty strings kept among a list's results: they add nothing to the join (the port counts them and
 //     does not keep them, so that a list of a great length whose elements have no text takes no memory);
-//   - prepareList's lineIndex taken as truthy when it is 0 (two places): the walk back from an item's prefix or the
-//     list's exit stops at the list's enter (at start, or later), so a line ending it finds is after start, never at 0.
+//   - prepareList's lineIndex taken as truthy when it is 0 (three places): the walk back from an item's prefix or the
+//     list's exit stops at the list's enter (at start, or later), so a line ending it finds is after start, never at 0;
+//   - prepareList's firstBlankLineIndex taken as truthy when it is 0 (two places): a blank line counts only once an
+//     item is open, and its prefix, which opens it, comes after the list's enter;
+//   - prepareList's atMarker true at the start: the first event it reads is the list's enter, which resets it;
+//   - noSliceSerialize called with tabs expanded: it throws whatever it is given.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -251,6 +255,27 @@ const M = [
   ['top: from the bottom', F, '\treturn s.At(s.Len() - n)', '\treturn s.At(n - 1)'],
   ['stringifyToken: the end as the start', F, '"end", jsvalue.NewObject("line", float64(end.Line), "column", float64(end.Column)),', '"end", jsvalue.NewObject("line", float64(start.Line+0*end.Line), "column", float64(start.Column)),'],
   ['defaultOnError: left and right swapped', F, 'message := "Cannot close `" + left.Type + "` (" + stringifyToken(left) + "): a different token (`"', 'message := "Cannot close `" + right.Type + "` (" + stringifyToken(right) + "): a different token (`"'],
+
+  // what only Go values, and events that a resolver made, reach (the API tests)
+  ['set: a nil *Object takes a property', F, '\t\tif x == nil {\n\t\t\tpanic(js.SetError(nil, key))\n\t\t}\n\t\tx.Put(key, value)', '\t\tx.Put(key, value)'],
+  ['set: a nil *big.Int is a BigInt', F, '\t\tif x == nil {\n\t\t\tpanic(js.SetError(nil, key))\n\t\t}\n\t\tpanic(createError(v, key))', '\t\tpanic(createError(v, key))'],
+  ['set: a host object is not assigned to', F, '\t\tx.Set(key, value)\n\t\treturn\n', '\t\treturn\n'],
+  ['set: a nil host object is assigned to', F, '\t\tif jsvalue.IsNull(v) {\n\t\t\tpanic(js.SetError(nil, key))\n\t\t}\n\t\tx.Set(key, value)', '\t\tx.Set(key, value)'],
+  ['set: a nil pointer takes a property', F, '\tif jsvalue.IsNull(v) {\n\t\tpanic(js.SetError(nil, key))\n\t}\n}\n\n// createError', '}\n\n// createError'],
+  ['del: a host object keeps its property', F, '\tcase interface{ Delete(string) bool }:\n\t\tx.Delete(key)\n', '\tcase interface{ Delete(string) bool }:\n'],
+  ['push: a Go slice has no push', F, '\tif jsvalue.IsArray(v) {\n\t\treturn\n\t}\n\tmethod := jsop.Get(v, "push")', '\tmethod := jsop.Get(v, "push")'],
+  ['minusOne: an object as a number, not by its string', F, '\tif js.IsObject(n) {\n\t\treturn jsvalue.StringToNumber(jsop.Add("", n).(string)) - 1\n\t}\n', ''],
+  ['minusOne: two less of an object', F, 'return jsvalue.StringToNumber(jsop.Add("", n).(string)) - 1', 'return jsvalue.StringToNumber(jsop.Add("", n).(string)) - 2'],
+  ['Exit: an undefined token stack is empty', F, '\tif tokenStack == nil {\n\t\tpanic(js.ReadError(Undefined{}, "pop"))\n\t}\n', '\tif tokenStack == nil {\n\t\ttokenStack = &[]TokenTuple{}\n\t}\n'],
+  ['tokenType: an undefined token read', F, '\tif token == nil {\n\t\tpanic(js.ReadError(Undefined{}, "type"))\n\t}\n\treturn token.Type', '\treturn token.Type'],
+  ['tokenSpread: an undefined token read', F, '\tif token == nil {\n\t\tpanic(js.ReadError(Undefined{}, "_spread"))\n\t}\n', ''],
+  ['tokenStart: an undefined token read', F, '\tif token == nil {\n\t\tpanic(js.ReadError(Undefined{}, "start"))\n\t}\n', ''],
+  ['tokenEnd: an undefined token read', F, '\tif token == nil {\n\t\tpanic(js.ReadError(Undefined{}, "end"))\n\t}\n', ''],
+  ['eventToken: a hole read', F, '\tif event == nil {\n\t\tpanic(js.ReadError(Undefined{}, "1"))\n\t}\n\tif event.Token == nil {', '\tif event.Token == nil {'],
+  ['eventToken: an event without a token read', F, '\tif event.Token == nil {\n\t\tpanic(js.ReadError(Undefined{}, "type"))\n\t}\n', ''],
+  ['compile: a hole read in the second loop', F, '\t\tif event == nil {\n\t\t\tpanic(js.ReadError(Undefined{}, "0"))\n\t\t}\n', ''],
+  ['compile: a single event ends the root', F, '\t\tif len(*events) < 2 {\n\t\t\tpanic(js.ReadError(Undefined{}, "1"))\n\t\t}\n', '\t\tif len(*events) < 2 {\n\t\t\treturn tree\n\t\t}\n'],
+  ['atxHeading: a depth past 6 asserted', F, 'devlop.Ok(depth >= 1 && depth <= 6,', 'devlop.Ok(depth >= 1,'],
 ];
 
 const EQUIVALENT = [
@@ -259,6 +284,11 @@ const EQUIVALENT = [
   ['toString: falsy options read', T, 'if len(options) > 0 && js.Truthy(options[0]) {', 'if len(options) > 0 && !jsvalue.IsNullish(options[0]) {'],
   ['prepareList: lineIndex 0 truthy for a blank line', F, '\t\t\t\t\t\tif lineIndex > 0 {\n\t\t\t\t\t\t\t(*events)[lineIndex]', '\t\t\t\t\t\tif lineIndex >= 0 {\n\t\t\t\t\t\t\t(*events)[lineIndex]'],
   ['prepareList: lineIndex 0 truthy for the end', F, '\t\t\t\tif lineIndex > 0 {\n\t\t\t\t\tlistItem.End', '\t\t\t\tif lineIndex >= 0 {\n\t\t\t\t\tlistItem.End'],
+  ['prepareList: firstBlankLineIndex 0 falsy for a blank line', F, 'containerBalance == 0 && firstBlankLineIndex <= 0 {', 'containerBalance == 0 && firstBlankLineIndex < 0 {'],
+  ['prepareList: firstBlankLineIndex 0 truthy for the spread', F, 'if firstBlankLineIndex > 0 && (lineIndex <= 0 ||', 'if firstBlankLineIndex >= 0 && (lineIndex <= 0 ||'],
+  ['prepareList: lineIndex 0 truthy for the spread', F, 'if firstBlankLineIndex > 0 && (lineIndex <= 0 ||', 'if firstBlankLineIndex > 0 && (lineIndex < 0 ||'],
+  ['noSliceSerialize: tabs expanded', F, 'return noSliceSerialize(token, false)', 'return noSliceSerialize(token, true)'],
+  ['prepareList: atMarker true at the start', F, '\tatMarker := false\n', '\tatMarker := true\n'],
 ];
 
 // test runs the tests of the three packages under the default build and, when they pass, under the development one:

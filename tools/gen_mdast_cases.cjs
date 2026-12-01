@@ -324,6 +324,14 @@ for (const [label, children] of [
   ['an array of a string', arr(['s'])],
   ['an array of a text', arr([text('t')])],
   ['bytes', u8([1, 2])],
+  // lengths that are objects: `length - 1` converts them by their string
+  ['an array-like object of an array length', obj([['length', arr([1])], ['0', text('x')]])],
+  ['an array-like object of a length of bytes', obj([['length', u8([1])], ['0', text('x')]])],
+  ['an array-like object of an object length', obj([['length', obj([])], ['push', FN]])],
+  ['an array-like object of a function length', obj([['length', FN], ['push', FN]])],
+  ['an array-like object of a length that holds a symbol', obj([['length', arr([sym('n')])]])],
+  ['an array-like object of a true length', obj([['length', true], ['0', text('x')]])],
+  ['an array-like object of a null length', obj([['length', null], ['push', FN]])],
 ]) {
   add('children that are ' + label, {
     doc: 'a',
@@ -331,6 +339,16 @@ for (const [label, children] of [
     scripts: { p: [['enter', obj([['type', 'paragraph'], ['children', children]])]], q: [['top', 1], ['exit']] },
   });
 }
+add('a node entered under one without children', {
+  doc: 'a',
+  mdast: [{ enter: { paragraph: 'p' } }],
+  scripts: { p: [['enter', node('leaf')], ['enter', parent('x')]] },
+});
+add('a node entered under one whose children are null', {
+  doc: 'a',
+  mdast: [{ enter: { paragraph: 'p' } }],
+  scripts: { p: [['enter', obj([['type', 'leaf'], ['children', null]])], ['enter', parent('x')]] },
+});
 add('the stack pushed and popped', {
   doc: 'a *b*',
   mdast: [{ enter: { emphasisSequence: 's' }, exit: { emphasisSequence: 'u' } }],
@@ -429,6 +447,11 @@ add('a default handle with no token stack', {
   doc: 'a',
   mdast: [{ enter: { paragraph: 'p' } }],
   scripts: { p: [['setThis', 'tokenStack', U], ['call', 'enter', 'blockQuote']] },
+});
+add('a default closer with no token stack', {
+  doc: '*a*',
+  mdast: [{ exit: { emphasisSequence: 's' } }],
+  scripts: { s: [['setThis', 'tokenStack', U], ['call', 'exit', 'strong']] },
 });
 add('a default handle with no data', {
   doc: 'a\\\nb',
@@ -647,6 +670,22 @@ add('fenced code without content', {
   doc: '```a\n```\n\n~~~',
   mdast: [{ exit: { codeFencedFenceSequence: 'c' } }],
   scripts: { c: [['data'], ['stack']] },
+});
+add('a heading depth from a longer token', {
+  doc: 'a *b* **c** _d_',
+  mdast: [{ exit: { paragraph: 'p' } }],
+  scripts: {
+    p: [['push', obj([['type', 'heading'], ['depth', 0]])], ['call', 'exit', 'atxHeadingSequence'], ['top', 1], ['pop'],
+      ['call', 'exit', 'blockQuote']],
+  },
+});
+add('a hard break expected under children of an array length', {
+  doc: 'a\nb',
+  mdast: [{ enter: { lineEnding: 'l' } }],
+  scripts: {
+    l: [['setData', 'atHardBreak', true],
+      ['set', 1, 'children', obj([['length', arr([1])], ['0', obj([['position', obj([])]])]])], ['top', 1]],
+  },
 });
 add('a heading depth set by hand', {
   doc: '## a\n\nb\n-',

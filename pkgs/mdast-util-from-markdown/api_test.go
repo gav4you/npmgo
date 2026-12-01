@@ -2,6 +2,8 @@ package mdastutilfrommarkdown
 
 import (
 	"errors"
+	"fmt"
+	"math/big"
 	"sync"
 	"testing"
 
@@ -392,6 +394,174 @@ func TestListExitWithoutEnter(t *testing.T) {
 		}
 	} else if e, ok := got.(*TypeError); !ok || e.Message != "Cannot read properties of undefined (reading '1')" {
 		t.Errorf("default build: %v", got)
+	}
+}
+
+// hostNode is a node that is a host object (internal/js's Getter and Haser) with an assignment and a delete of its
+// own: the compiler's `node[key] = value` and `delete node[key]` reach its Set and Delete.
+type hostNode struct {
+	props   *Object
+	sets    []string
+	deletes []string
+}
+
+func (h *hostNode) Get(key string) any  { return h.props.Get(key) }
+func (h *hostNode) Has(key string) bool { return h.props.Has(key) }
+func (h *hostNode) Set(key string, value any) {
+	h.sets = append(h.sets, key)
+	h.props.Set(key, value)
+}
+func (h *hostNode) Delete(key string) bool {
+	h.deletes = append(h.deletes, key)
+	return h.props.Delete(key)
+}
+
+// TestHostNode checks a host object as a node: the compiler assigns its position through its Set, reads it back
+// through its Get, gives it children, and deletes the fields of a link that is no reference through its Delete.
+func TestHostNode(t *testing.T) {
+	host := &hostNode{props: jsvalue.NewObject("type", "link", "children", jsvalue.NewArray(), "identifier", "i", "label", "l")}
+	ext := &Extension{
+		Enter: Handles{"emphasis": func(self *CompileContext, token *Token) { self.Enter(host, token, nil) }},
+		Exit:  Handles{"emphasis": func(self *CompileContext, token *Token) { self.Config.Exit["link"](self, token) }},
+	}
+	tree := FromMarkdown("*a*", &Options{MdastExtensions: []MdastExtension{ext}})
+	paragraph := tree.Get("children").(*Array).At(0).(*Object)
+	if paragraph.Get("children").(*Array).At(0) != any(host) {
+		t.Errorf("the paragraph's children: %v", paragraph.Get("children"))
+	}
+	if len(host.sets) != 1 || host.sets[0] != "position" || len(host.deletes) != 2 || host.deletes[0] != "identifier" ||
+		host.deletes[1] != "label" {
+		t.Errorf("sets %v, deletes %v", host.sets, host.deletes)
+	}
+	position, _ := host.props.Get("position").(*Object)
+	if position == nil || jsonOf(t, position) != `{"start":{"line":1,"column":1,"offset":0},"end":{"line":1,"column":4,"offset":3}}` ||
+		host.props.Has("identifier") || host.props.Get("children").(*Array).Len() != 1 {
+		t.Errorf("the host's properties: %v", host.props.Keys())
+	}
+}
+
+// TestTypedNils checks that a nil pointer of a Go type is null where the compiler meets it: as a node (an assignment
+// to null), and as a node's children (a read of null, and its push).
+func TestTypedNils(t *testing.T) {
+	run := func(handles Handles) any {
+		return panicOf(func() { FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{&Extension{Enter: handles}}}) })
+	}
+	message := func(p any) string {
+		if e, ok := p.(*TypeError); ok {
+			return e.Message
+		}
+		return fmt.Sprint(p)
+	}
+	for name, node := range map[string]any{
+		"*Object": (*Object)(nil), "*big.Int": (*big.Int)(nil), "*Array": (*Array)(nil), "host": (*hostNode)(nil),
+	} {
+		got := run(Handles{"paragraph": func(self *CompileContext, token *Token) { self.Enter(node, token, nil) }})
+		if message(got) != "Cannot set properties of null (setting 'position')" {
+			t.Errorf("a nil %s entered: %v", name, got)
+		}
+	}
+	nilChildren := func() *Object { return jsvalue.NewObject("type", "x", "children", (*Array)(nil)) }
+	got := run(Handles{"paragraph": func(self *CompileContext, token *Token) { self.Enter(nilChildren(), token, nil) }})
+	if message(got) != "Cannot read properties of null (reading 'length')" {
+		t.Errorf("data under a nil *Array: %v", got)
+	}
+	got = run(Handles{"paragraph": func(self *CompileContext, token *Token) {
+		self.Enter(nilChildren(), token, nil)
+		self.Enter(jsvalue.NewObject("type", "y"), token, nil)
+	}})
+	if message(got) != "Cannot read properties of null (reading 'push')" {
+		t.Errorf("a node entered under a nil *Array: %v", got)
+	}
+}
+
+// TestGoSliceChildren checks the limit of a Go slice as a node's children: it is an array that nothing else holds, so
+// what the compiler pushes onto it is lost (an *Array holds it).
+func TestGoSliceChildren(t *testing.T) {
+	node := jsvalue.NewObject("type", "x", "children", []any{})
+	ext := &Extension{Enter: Handles{"paragraph": func(self *CompileContext, token *Token) { self.Enter(node, token, nil) }}}
+	FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{ext}})
+	if children, ok := node.Get("children").([]any); !ok || len(children) != 0 {
+		t.Errorf("the children: %v", node.Get("children"))
+	}
+}
+
+// TestNilTokens checks a nil token, the original's undefined: V8's TypeError for the first property the compiler
+// reads of it.
+func TestNilTokens(t *testing.T) {
+	leaf := func() *Object { return jsvalue.NewObject("type", "x", "children", jsvalue.NewArray()) }
+	for name, c := range map[string]struct {
+		kind   string
+		handle Handle
+		want   string
+	}{
+		"Enter":                  {"enter", func(self *CompileContext, _ *Token) { self.Enter(leaf(), nil, nil) }, "start"},
+		"Exit with a token open": {"exit", func(self *CompileContext, _ *Token) { self.Exit(nil, nil) }, "type"},
+		"Exit with nothing open": {"exit", func(self *CompileContext, _ *Token) {
+			*self.TokenStack = (*self.TokenStack)[:0]
+			self.Exit(nil, nil)
+		}, "type"},
+		"Exit of a tuple without a token": {"exit", func(self *CompileContext, token *Token) {
+			*self.TokenStack = append(*self.TokenStack, TokenTuple{})
+			self.Exit(token, nil)
+		}, "type"},
+		"a list item's opener": {"enter", func(self *CompileContext, _ *Token) { self.Config.Enter["listItem"](self, nil) }, "_spread"},
+		"a list's opener":      {"enter", func(self *CompileContext, _ *Token) { self.Config.Enter["listUnordered"](self, nil) }, "type"},
+		"a handle that sets an end": {"exit", func(self *CompileContext, _ *Token) {
+			self.Config.Exit["characterReference"](self, nil)
+		}, "end"},
+		"the end of the document": {"exit", func(self *CompileContext, _ *Token) {
+			*self.TokenStack = append((*self.TokenStack)[:0], TokenTuple{})
+		}, "type"},
+	} {
+		ext := &Extension{}
+		if c.kind == "enter" {
+			ext.Enter = Handles{"paragraph": c.handle}
+		} else {
+			ext.Exit = Handles{"paragraph": c.handle}
+		}
+		got := panicOf(func() { FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{ext}}) })
+		if e, ok := got.(*TypeError); !ok || e.Message != "Cannot read properties of undefined (reading '"+c.want+"')" {
+			t.Errorf("%s: %v, want the read of %s", name, got, c.want)
+		}
+	}
+}
+
+// TestEventsMadeByHand checks the compiler on events that micromark does not give (a resolver could): a hole among
+// them, an event without a token, a single event (the root's end is the second-to-last event's), and a kind that is
+// neither enter nor exit, for which the configuration has no handles. The messages are those of the original's
+// expressions (`events[index][1].type`, `events[events.length - 2][1].end`, `own.call(handler, ...)`), by reading it:
+// the oracle cannot make such events.
+func TestEventsMadeByHand(t *testing.T) {
+	context := micromarkutiltypes.NewTokenizeContext()
+	event := func(kind, typ string) *Event { return &Event{Kind: kind, Token: &Token{Type: typ}, Context: context} }
+	for name, c := range map[string]struct {
+		events []*Event
+		want   string
+	}{
+		"a hole":       {[]*Event{event("enter", "nope"), nil, event("exit", "nope")}, "Cannot read properties of undefined (reading '1')"},
+		"no token":     {[]*Event{{Kind: "enter", Context: context}, event("exit", "nope")}, "Cannot read properties of undefined (reading 'type')"},
+		"one event":    {[]*Event{event("enter", "nope")}, "Cannot read properties of undefined (reading '1')"},
+		"another kind": {[]*Event{event("other", "nope"), event("exit", "nope")}, "Cannot convert undefined or null to object"},
+	} {
+		got := panicOf(func() { compiler(nil)(&c.events) })
+		if e, ok := got.(*TypeError); !ok || e.Message != c.want {
+			t.Errorf("%s: %v, want %s", name, got, c.want)
+		}
+	}
+	// An event that a handle takes away while the compiler runs (it holds the events): the second loop reads its kind.
+	var taken []*Event
+	take := &Extension{Enter: Handles{"nope": func(*CompileContext, *Token) { taken[1] = nil }}}
+	taken = []*Event{event("enter", "nope"), event("exit", "nope")}
+	got := panicOf(func() { compiler([]MdastExtension{take})(&taken) })
+	if e, ok := got.(*TypeError); !ok || e.Message != "Cannot read properties of undefined (reading '0')" {
+		t.Errorf("an event taken away: %v", got)
+	}
+	// Two events of a type without handles: an empty root, from the first one's start to the first one's end.
+	events := []*Event{event("enter", "nope"), event("exit", "nope")}
+	events[0].Token.Start = Point{Line: 2, Column: 3, Offset: 4}
+	events[0].Token.End = Point{Line: 5, Column: 6, Offset: 7}
+	if got := jsonOf(t, compiler(nil)(&events)); got != `{"type":"root","children":[],"position":{"start":{"line":2,"column":3,"offset":4},"end":{"line":5,"column":6,"offset":7}}}` {
+		t.Errorf("two events: %s", got)
 	}
 }
 
