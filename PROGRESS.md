@@ -2493,6 +2493,10 @@ each survives.
   is a function only if its `JSTypeOf` method says so; with a `CallThis` method alone it is an object (a props test,
   or a visitor that is no function). A number that a visitor returns as an index reaches the test of the next child in
   the Go type it was given (an `int8` stays one).
+- A node that is a Go struct value (not a pointer to one) with a slice in an interface field makes `Visit` panic with
+  Go's runtime error "comparing uncomparable type": the original's `parent.children.indexOf(node)` compares the
+  children through internal/js's `Same`, which leaves a value of a type that Go can compare to Go's `==`, and `==`
+  meets the slice. Found on 2026-11-30, after these ports were pushed; a fix of internal/js is pending.
 - Typed arrays: `internal/jsop` knows their `length`, elements, indices (for-in) and `indexOf`; their other properties
   read as undefined. A `[]byte` is a Uint8Array to these ports (a named type of byte slices, such as
   `json.RawMessage`, is an array of numbers, as it is to jsvalue).
@@ -2972,17 +2976,20 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   shows as a failing test, not as agreement: the oracle accepts ops that the Go twin fails on by design (an assignment
   to a host object, an op that needs `this` in a transform, `setThis` of another field, a symbol without description),
   and a `call` of a name that every object inherits finds Object.prototype's function in the oracle and nothing in
-  Go. Two numbers elsewhere are wrong and were not changed: the message of `94492fc` says that the re-run caught 27 of
-  the 29 mutations the first run left, which left 19 (12 that survived and 7 that did not build); and the design
-  notes, outside the repository, still have 16 configurations over 199 documents, 11 survivors and the 5,948 above.
+  Go. A number in a commit message is wrong and was not changed: the message of `94492fc` says that the re-run caught
+  27 of the 29 mutations the first run left, which left 19 (12 that survived and 7 that did not build). The design
+  notes, outside the repository, had 16 configurations over 199 documents, 11 survivors and the 5,948 above; they were
+  corrected before the push.
 - Verified on `075ffa0`, the last commit before these notes: `gofmt`; `go vet` and the whole suite with and without
   the `npmgo_development` tag (60 packages with tests, 23 without); `go test -race -p 1` under both builds on the 26
   packages that are the batch's or whose build or tests reach micromark-util-types under either tag (19 with tests);
   the batch's five packages (the three ports, internal/mdastspec and micromark-util-types) as 32-bit binaries under
   both builds; and the mutation tool on a clean tree.
+- Checked after the review, before the push: V8's greatest array, probed without the packages by filling an array
+  from index 0 as `all` fills its results, is 2^27 elements whether they are strings, small integers or doubles, so
+  `MaxLength` holds for a list whose results are numbers too.
 - Not checked: the oracle under another Node than v25.9.0 or on another system than win32-x64; the depths and the
-  greatest list on a worker thread; V8's bound for a list whose results are all numbers; a document of more than 2^29
-  code units; the mutation tools of the other batches (nothing they mutate changed). From reading the original, not
-  run: what the compiler does with events that only a resolver can make, and with a token of the type `__proto__`.
-  Nothing in the suite holds `ToString` to passing `MaxLength` itself to the serializer (a bound one less would pass):
-  that was checked once at full scale.
+  greatest list on a worker thread; a document of more than 2^29 code units; the mutation tools of the other batches
+  (nothing they mutate changed). From reading the original, not run: what the compiler does with events that only a
+  resolver can make, and with a token of the type `__proto__`. Nothing in the suite holds `ToString` to passing
+  `MaxLength` itself to the serializer (a bound one less would pass): that was checked once at full scale.
