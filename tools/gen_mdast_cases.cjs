@@ -383,6 +383,14 @@ for (const [label, value] of [['a number', 5], ['null', null], ['an array', arr(
     scripts: { v: [['call', 'exit', 'data'], ['pop'], ['push', obj([['value', value]])]] },
   });
 }
+// A resumed value that is no string has its `replace` read before the TypeError: a host object sees the read.
+for (const [label, doc] of [['fenced', '```\nb\n```'], ['indented', '- a\n\n      code\n- b']]) {
+  add('a resumed value that is a host object in ' + label + ' code', {
+    doc,
+    mdast: [{ exit: { codeFlowValue: 'v' } }],
+    scripts: { v: [['call', 'exit', 'data'], ['pop'], ['push', obj([['value', host('h', [['value', 'x']])]])]] },
+  });
+}
 
 // The context: a copy for each handle, the defaults called with what a handle changed.
 add('this is a copy', {

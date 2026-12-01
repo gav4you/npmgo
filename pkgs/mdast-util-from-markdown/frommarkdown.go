@@ -1231,8 +1231,9 @@ func minusOne(n any) float64 {
 }
 
 // replace is `data.replace(regex, "")` for data that Resume returned: a string's replacement; null and undefined
-// throw V8's TypeError, as does any other value (which has no replace method in the model: an object's own replace
-// function, which V8 would call with the regular expression, is not modelled).
+// throw V8's TypeError. Any other value has its replace property read, as the original reads it (a host object sees
+// the read), and then throws V8's TypeError: no value of the model has a replace method but a string, and an
+// object's own replace function, which V8 would call with the regular expression, is not modelled.
 func replace(data any, fn func(string) string) string {
 	if s, ok := data.(string); ok {
 		return fn(s)
@@ -1240,6 +1241,7 @@ func replace(data any, fn func(string) string) string {
 	if jsvalue.IsNullish(data) {
 		panic(js.ReadError(data, "replace"))
 	}
+	get(data, "replace")
 	panic(js.NotAFunction("data.replace"))
 }
 

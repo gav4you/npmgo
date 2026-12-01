@@ -176,6 +176,7 @@ const M = [
   ['trimFinalLineEnding: CR LF as one character', F, '\t\treturn s[:len(s)-2]', '\t\treturn s[:len(s)-1]'],
   ['trimFinalLineEnding: CR not trimmed', F, '\tcase strings.HasSuffix(s, "\\n"), strings.HasSuffix(s, "\\r"):', '\tcase strings.HasSuffix(s, "\\n"):'],
   ['replace: null has no replace', F, '\tif jsvalue.IsNullish(data) {\n\t\tpanic(js.ReadError(data, "replace"))\n\t}\n', ''],
+  ['replace: the property not read', F, '\tget(data, "replace")\n', ''],
   ['definition: the identifier not lower-cased', F, 'return jsvalue.ToLowerCase(micromarkutilnormalizeidentifier.NormalizeIdentifier(value))', 'return micromarkutilnormalizeidentifier.NormalizeIdentifier(value)'],
   ['definition: the title as the url', F, '\tset(node, "title", data)\n}\n\nfunc onexitdefinitiondestinationstring', '\tset(node, "url", data)\n}\n\nfunc onexitdefinitiondestinationstring'],
   ['atxHeading: the closing sequence sets the depth', F, '\tif !js.Truthy(get(node, "depth")) {', '\tif true {'],
