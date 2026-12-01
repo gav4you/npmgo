@@ -273,6 +273,64 @@ func TestEventsWithoutContext(t *testing.T) {
 	}
 }
 
+// TestNilFunctions checks what the original throws for a value that is no function where Go has a nil func: a nil
+// transform, and a tokenizer's context without SliceSerialize (which a resolver can give an event) when a handle calls
+// it.
+func TestNilFunctions(t *testing.T) {
+	got := panicOf(func() {
+		FromMarkdown("a", &Options{MdastExtensions: []MdastExtension{&Extension{Transforms: []Transform{nil}}}})
+	})
+	if e, ok := got.(*TypeError); !ok || e.Message != "config.transforms[index] is not a function" {
+		t.Errorf("a nil transform: %v", got)
+	}
+
+	syntax := mdastspec.Percent()
+	syntax.Get("text").(*Object).Get("37").(*micromarkutiltypes.Construct).ResolveAll = func(events *[]*Event,
+		_ *micromarkutiltypes.TokenizeContext) *[]*Event {
+		for _, event := range *events {
+			if event.Token.Type == "percentValue" {
+				event.Context = micromarkutiltypes.NewTokenizeContext()
+			}
+		}
+		return events
+	}
+	var sliced any
+	ext := &Extension{Exit: Handles{"percentValue": func(self *CompileContext, token *Token) {
+		sliced = panicOf(func() { self.SliceSerialize(token, false) })
+	}}}
+	FromMarkdown("a %b% c", &Options{
+		ParseOptions:    ParseOptions{Extensions: []*Object{syntax}},
+		MdastExtensions: []MdastExtension{ext},
+	})
+	if e, ok := sliced.(*TypeError); !ok || e.Message != "this.sliceSerialize is not a function" {
+		t.Errorf("a context without SliceSerialize: %v", sliced)
+	}
+}
+
+// TestListExitWithoutEnter checks the exit of a list whose enter a resolver took away: the development build's
+// assertion, and in the default one the TypeError of reading events[undefined][1].
+func TestListExitWithoutEnter(t *testing.T) {
+	syntax := mdastspec.Percent()
+	syntax.Get("text").(*Object).Get("37").(*micromarkutiltypes.Construct).ResolveAll = func(events *[]*Event,
+		_ *micromarkutiltypes.TokenizeContext) *[]*Event {
+		for _, event := range *events {
+			if event.Kind == "exit" && event.Token.Type == "percentValue" {
+				// A token of its own: an enter and its exit share theirs.
+				event.Token = &Token{Type: "listUnordered", Start: event.Token.Start, End: event.Token.End}
+			}
+		}
+		return events
+	}
+	got := panicOf(func() { FromMarkdown("a %b% c", &Options{ParseOptions: ParseOptions{Extensions: []*Object{syntax}}}) })
+	if devlop.Development {
+		if e, ok := got.(*AssertionError); !ok || e.Message != "expected list to be open" {
+			t.Errorf("development build: %v", got)
+		}
+	} else if e, ok := got.(*TypeError); !ok || e.Message != "Cannot read properties of undefined (reading '1')" {
+		t.Errorf("default build: %v", got)
+	}
+}
+
 // TestAssertions checks an assertion of the development build, which the default build does not make (it throws
 // V8's TypeError further on).
 func TestAssertions(t *testing.T) {

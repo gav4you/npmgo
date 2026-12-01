@@ -203,6 +203,17 @@ add('a token closed by another, an exit error handler', {
     never: [['throw', 'never']],
   },
 });
+add('a token closed by another of the same type', {
+  doc: 'a\nb',
+  mdast: [{ enter: { data: 'd1' }, exit: { data: 'x1' } }],
+  scripts: {
+    d1: [['token'], ['enter', parent('x')], ['configSet', 'enter', 'data', 'd2']],
+    d2: [['token']],
+    x1: [['configSet', 'exit', 'data', 'x2']],
+    x2: [['token'], ['tokens'], ['exit', 'never'], ['tokens'], ['stack']],
+    never: [['throw', 'never']],
+  },
+});
 add('a token closed when nothing is open', {
   doc: '***',
   mdast: [{ exit: { thematicBreak: 'tb' } }],
@@ -483,6 +494,11 @@ add('a character reference type set by hand', {
     m: [['setData', 'characterReferenceType', 'characterReferenceMarkerHexadecimal']],
     n: [['setData', 'characterReferenceType', 5]],
   },
+});
+add('a numeric reference decoded as a named one', {
+  doc: '&#65; &#x42; &amp;',
+  mdast: [{ exit: { characterReferenceMarkerNumeric: 'n', characterReferenceMarkerHexadecimal: 'n' } }],
+  scripts: { n: [['data']] },
 });
 add('a list item value expected again', {
   doc: '3. a\n4. b\n\n- c',
