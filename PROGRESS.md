@@ -82,7 +82,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | unist-util-visit (`pkgs/unist-util-visit`) | 5.1.0 | MIT | ✅ match (reviewed) | 976 walks, as visitParents's (37 changes to the tree), with the index the visitor gets (`indexOf`); 16 walks over host objects |
 | unist-util-visit | 5.0.0 | MIT | ✅ as 5.1.0: its `lib/index.js` differs from 5.1.0's in JSDoc type comments only, and `index.js` is the same, so `pkgs/unist-util-visit` is its port | through 5.1.0's checks |
 | @types/unist | 3.0.3 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
-| mdast-util-from-markdown (`pkgs/mdast-util-from-markdown`) | 2.0.3 | MIT | ✅ match | under both builds: the tree of each of micromark's 786 corpus documents and the hash of the tree of its 2,000 random ones, 12 byte strings in encodings, 16 syntax configurations over 199 documents (37 of them lists without extensions), 158 scripted mdast extensions (handles, error handlers and transforms acting on the context and the tree, with everything they see logged); see the mdast section |
+| mdast-util-from-markdown (`pkgs/mdast-util-from-markdown`) | 2.0.3 | MIT | ✅ match | under both builds: the tree of each of micromark's 786 corpus documents and the hash of the tree of its 2,000 random ones, 12 byte strings in encodings, 17 syntax configurations over 207 documents (37 of them lists without extensions), 158 scripted mdast extensions (handles, error handlers and transforms acting on the context and the tree, with everything they see logged); see the mdast section |
 | mdast-util-to-string (`pkgs/mdast-util-to-string`) | 4.0.0 | MIT | ✅ match | 84 cases: nodes, lists and options of every kind, values joined, host objects with every `in` check and read |
 | unist-util-stringify-position (`pkgs/unist-util-stringify-position`) | 4.0.0 | MIT | ✅ match | 73 cases: nodes, positions and points, lines and columns of every kind, host objects with every `in` check and read |
 | unist-util-stringify-position | 3.0.3 | MIT | ✅ as 4.0.0: its `lib/index.js` differs from 4.0.0's in JSDoc type comments only, and `index.js` is the same (its package.json has `main` where 4.0.0 has `exports`), so `pkgs/unist-util-stringify-position` is its port | through 4.0.0's checks |
@@ -2765,12 +2765,14 @@ syntax configurations and the scripted cases, and records `parity/mdast/expected
 (which `tools/gen_mdast_cases.cjs` writes). Recorded: the JSON of the tree of each of the 786 documents of micromark's
 corpus (npmgo's own, not the CommonMark spec's), the hash of the tree of each of its 2,000 random documents (and of the
 documents, which the Go test takes from micromark's recording), 12 byte strings in encodings (UTF-8 by default and by
-label, BOMs, invalid UTF-8, an unknown label), and 16 syntax configurations over 199 documents: constructs turned off,
+label, BOMs, invalid UTF-8, an unknown label), and 17 syntax configurations over 207 documents: constructs turned off,
 a text construct at % written for these cases (alone and with attention off), a flow construct at $ whose token ends
 after its last child (the root's end is the second-to-last event's; micromark's development build rejects the
 construct, "expected last token to be open", and the recording has both builds' results for its 9 documents, 8 of
-which differ), and 37 lists without extensions (blank lines between, in, after and at the start of items, nested
-lists, block quotes, lazy and indented lines, every kind of line ending). 158 scripted cases give mdast extensions
+which differ), a flow construct at ^ that gives a container's token and a blank line together (`^^`: what
+prepareList reads, which micromark's own constructs never put side by side), and 37 lists without extensions (blank
+lines between, in, after and at the start of items, nested lists, block quotes, lazy and indented lines, every kind of
+line ending). 158 scripted cases give mdast extensions
 whose handles, error handlers and transforms run ops on the context and the tree and log what they see (the token and
 its text, the stack, the token stack, the data, resumed values): handles replaced, added and undefined, line ending
 types, nested and null extensions, transforms returning every kind of value, tokens left open, closed by another (of
@@ -2779,9 +2781,10 @@ stack changed by hand, nodes and values of every kind (primitives entered, child
 are no string), the copy of the context and the defaults called with what a handle changed in it, the config changed
 during the compile, the data set by hand, syntax extensions with mdast handles, and the 37 lists again with every
 line ending's token and the stack logged (prepareList retypes line endings and puts an item's exit before its trailing
-ones, which the tree does not show); 15 of them differ between the builds, by the development build's assertions. 73 cases of `stringifyPosition` and 84 of `toString` give
-values of every kind, and host objects (Proxies in Node, internal/js's Haser and Getter in Go) that log every `in`
-check and read, 46 and 46 in all; the two that hold themselves record only V8's RangeError. Each package's parity test
+ones, which the tree does not show); 15 of them differ between the builds, by the development build's assertions.
+73 cases of `stringifyPosition` and 84 of `toString` give values of every kind, and host objects (Proxies in Node,
+internal/js's Haser and Getter in Go) that log every `in` check and read, 46 and 46 in all; the two that hold
+themselves record only V8's RangeError. Each package's parity test
 runs its cases, under both builds for from-markdown. Go API tests, for what the cases cannot build: the package
 doc's example, bytes, nil and empty options and extensions, `MaxDepth` exactly (and a list of extensions that holds
 itself), an extension written in Go, the context copies, the error handler at the end, the default errors and a
@@ -2789,8 +2792,10 @@ handle's panic passing through, `Spread`, nil functions (a transform, a tokenize
 `SliceSerialize`), resolvers that take an event's context or a list's enter away, an assertion of the development
 build, Go number types and slices, and parallel calls (`-race`). Outside the repository, the 652 examples of the
 CommonMark specification (CC-BY-SA-4.0, never committed) give the same trees in Go as in Node under both builds.
-`tools/mutate_mdast.cjs` applies MUTATIONS mutations under both builds, and all are caught; it also applies the 4
-changes its header calls equivalent and requires that each survives.
+`tools/mutate_mdast.cjs` applies 168 mutations under both builds, and all are caught; it also applies the 4 changes
+its header calls equivalent and requires that each survives. Its first run found the gaps the lists, the constructs
+at $ and ^ and three scripted cases close (12 mutations survived it), and one of its mutations made a loop of toString
+endless for a NaN length, which grew a test binary to 22 GB before it was killed (the mutation is another now).
 
 ### Known limits
 - Depth. `ToString` panics with V8's RangeError at 25,000 levels of nesting (`MaxDepth`, as dequal's): on Node's main
