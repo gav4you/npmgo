@@ -2854,3 +2854,135 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   goroutine changes is a data race, as in any Go program.
 
 ### Review notes
+- Pre-push review (Fable 5.2, 2026-11-30) against a fresh extraction of 33 tarballs (the 29 of the oracle's list,
+  unist-util-stringify-position 3.0.3, @types/mdast 4.0.4 and 3.0.15, @types/unist 3.0.3), each downloaded into its own
+  empty directory and extracted into another; their SHA-512 are the npm registry's integrity values, and the three
+  LICENSE files are the tarballs' byte for byte. unist-util-stringify-position 3.0.3's `index.js` is 4.0.0's and its
+  `lib/index.js` differs in JSDoc alone (the order of two typedefs and of a parameter's types); both versions of
+  @types/mdast have `index.d.ts` and an empty `main`. mdast-util-from-markdown's two builds were compared token by
+  token (comments, quotes and semicolons apart): 70 differences, which are the import of devlop with its 67
+  assertions, the import of micromark-util-symbol with the constants it names (inlined in the default build), and
+  parentheses. Read line by line against the originals: the four Go files of the ports, `Token.Spread`, the oracle,
+  `internal/mdastspec`, the generator, the tests and the mutation tool. Before any change the generator reproduced the
+  cases and the oracle, re-run with Node v25.9.0 on that extraction, reproduced the recording byte for byte (also with
+  `NODE_OPTIONS=--conditions=development`, `DEBUG`, `FORCE_COLOR`, `NO_COLOR`, `TZ`, `NODE_ENV`, `NODE_DEBUG` and a
+  Turkish locale set, from another directory, with a relative root), and the mutation tool caught 168 of 168 with its
+  4 equivalent changes surviving. Every number of README, of this section and of the oracle's header was derived again
+  from the cases and the recording, and was right; so were the 116 cases and the 12 survivors that the commit messages
+  give. After the last change the generator and the oracle reproduce the new files, and the mutation tool catches 208
+  of 208 with the 10 equivalent changes surviving.
+- Checked outside the recordings, against the originals in Node. The cases were made in the case language by a
+  generator kept outside the repository, recorded by the repository's oracle and replayed by a test file given to `go
+  test -overlay`, under both builds; no length was past a thousand, and no script could call itself (Go does not
+  survive the overflow that Node reports). Everything was run on the code as it was, and again with other seeds on the
+  final code (the figures below are the final run's, 326,052 comparisons in each build that the limits do not touch):
+  - every event the compiler sees, after prepareList: handles on all 109 token types that log each token's type,
+    points and spread, over 6,673 documents (21 of the review's, the 652 examples of the CommonMark specification,
+    6,000 random ones under random syntax configurations, the constructs at %, $, ^ and @ among them): 307,796 events
+    in the default build and 300,858 in the development one (micromark's rejects the construct at $ in 127 documents),
+    none different; and 1,521 documents with every token's text sliced, plain and with tabs expanded;
+  - trees: the 652 examples under 24 syntax configurations and 20,000 random documents under 40 (35,648 trees), and
+    30,000 documents built around labels, identifiers and titles in the characters whose case mapping is special,
+    code that is trimmed, list numbers, headings and hard breaks: none different. Of 476 byte strings, the 32 in the 16
+    encodings that Node decodes and the port does not differ (micromark's stated limit);
+  - `stringifyPosition` and `toString`: 20,000 generated values each, with 50,897 and 34,113 logged `in` checks and
+    reads of host objects whose values change from one read to the next: none different. With a host object or a
+    function where a value is converted to a string (20,000 more of each), 110 differ: 75 by the host object that
+    JavaScript reads and the port does not, 35 by a function's source text, the two stated limits;
+  - scripted extensions: 60,000 random cases (one to three scripted handles at token types with and without a default
+    handle, before or after the default where another type has the same one, with error handlers, transforms, nested
+    extensions; 46,040 throw in the default build, 46,758 in the development one), and a sweep of 150,711 cases, 634
+    op templates (every op, with values of every kind, and every default handle called with the token and with the
+    open one) at each of 174 points (a token type's enter or exit) in up to two documents: none different. With what
+    the limits exclude (arrays, functions and bytes as nodes, host objects in the tree), 30,000 random cases:
+    30 differ in the default build and 17 in the development one. Each such case was run again with the excluded
+    values replaced by plain ones, and then agreed, so the limits are what made them differ;
+  - by hand, through the oracle: which of the context's functions the default handles read from `this`; what the
+    oracle did with a mistake in a case; an array, a function and bytes entered and exited; and without it (no package
+    loaded): how V8 writes a symbol in its messages by the length of its description, V8's longest string, and the
+    design notes' probe of strict-mode messages, which gave its facts again. The probe of depths, which loads
+    mdast-util-to-string directly, gave 3,515, 3,126 and 10,411 again, and 4,687 where the notes have 5,948 (nine
+    runs);
+  - the greatest list: by bisection through the oracle, `toString` returns for an array-like of 134,217,728 elements
+    and throws for one of 134,217,729, in about two seconds; the port, checked once at full scale outside the suite,
+    returns and panics at the same two lengths (and at 1e21 and Infinity) in eight seconds and 19 MB;
+  - the claim that only the cases' constructs can tell some changes of prepareList: with each of the two mutations
+    that the construct at ^ catches applied (by `-overlay`), the events of 20,668 documents parsed with micromark's own
+    constructs were the same as Node's, in both builds, and those of documents with the construct were not;
+  - the statements no test reached, by a coverage profile of the three packages under both builds: 20 blocks (21
+    statements) at the start that neither build reached (an assignment to, and a delete on, a host object; nil
+    pointers; a Go slice as children; a children's length that is an object; a nil token; holes among the events; a
+    closer with no token stack). Each is reached now: 605 statements, of which the default build leaves 42 (the
+    assertions) and the development build 4 (which an assertion precedes there);
+  - mechanical mutations of the three Go files in a clone outside the repository (each comparison, `&&` and `||`,
+    boolean, small constant and negation changed alone, but for the loops' own lines): 191 changes at the start, of
+    which 175 failed a test, 1 did not build and 15 passed: 7 that no input can tell from the original, 1 that only
+    tokens nested improperly in a blank line's token could tell (the message of `560a909` counts it among the first),
+    1 that only a construct no case had could tell, and 6 that no test asked. On the final code, 195 changes: 186
+    fail a test, 1 does not build, and the 8 that pass are 7 of the equivalent changes that the mutation tool
+    applies and the one that only improperly nested tokens could tell.
+- Three defects were found in the ports and fixed, each with cases or Go tests that fail on the code before, and with
+  mutations:
+  - `toString` read a list for as long as its length said. An array-like or a host object whose length is Infinity,
+    or 1e21, was read until memory ran out, which Go does not survive, where V8 throws RangeError "Invalid array
+    length" once the array of the results is full. It has V8's bound now, `MaxLength`, and keeps no empty string
+    among the results (`5876ab4`, `8330d68`);
+  - the compiler's `data.replace(...)` of a resumed value that is no string was not read, so a host object did not
+    see the read that a Proxy sees (`44b1b51`); and a value with a replace function of its own, which JavaScript
+    calls, threw "data.replace is not a function", a limit this section stated: the function is called now, on the
+    value, with a regular expression of the original's source and "" (`c22736d`, `4d7b73f`);
+  - V8 shortens a symbol whose description is longer than 128 UTF-16 code units in its messages (the first 56,
+    "...<omitted>...", the last 56). The compiler's "Cannot create property" and the development build's "Cannot use
+    'in' operator" wrote it whole (`511c2ca`). internal/js's `Describe`, which the unist ports and preact read
+    through, still does: for HANDOFF.md's list.
+- Found and fixed in the oracle, the tests and the tools:
+  - the oracle recorded a mistake in a case (an unknown op, spec, script, extension key or name) as an outcome,
+    `["Error", "unknown op ..."]`, where the Go twin fails. It fails now; the recording did not change (`520ff45`);
+  - the gaps above: twelve scripted cases and five Go tests (`560a909`), and two checks of the port that changed
+    nothing, which the scan showed (`caeb3b8`);
+  - a third change of prepareList that only a construct can tell (the marker forgotten at a blank line): the cases
+    have a flow construct at @ for it, as they have the one at ^ for the other two (`c59bd4d`);
+  - the mutation tool: 40 more mutations and 6 more equivalent changes with their reasons; one of the new entries did
+    not apply when it was committed and was corrected (`8cde87f`).
+- Found and fixed in the docs (`30d1964`, `075ffa0`): the limit of the context's methods named `this.enter`, which no
+  default handle reads (only `this.resume()` and one `this.buffer()` are); the comment of `MaxDepth` in
+  mdast-util-to-string was off by one against its code and test, and its fourth figure was the 5,948 above; limits
+  that were not stated (what follows from an array, a function or bytes entered as a node; a handle keyed
+  `__proto__`; events that only a resolver can make; bytes in another encoding).
+- The design decisions were judged:
+  - the values of npmgo's model for the two small packages, and `any` as toString's result: kept. The originals take
+    any value, the compiler depends on a node's value coming back as it is, and 80,000 generated values live on it.
+  - the typed API of mdast-util-from-markdown over the model's nodes: kept. It was read against what the extensions
+    to be ported do (mdast-util-gfm's five, math, directive, frontmatter, mdx-jsx): `enter` and `exit` with error
+    handlers, `buffer` and `resume`, `data` of any values, the stack, `config.enter.x.call(this, token)`, transforms,
+    line ending types and `sliceSerialize` are all there. `Resume` returns `any`, which follows from toString; a
+    transform returns a tree or nil, where JavaScript takes any truthy value as the new tree.
+  - the context as a struct copied for each event, with nil fields as undefined and the four functions as methods:
+    kept; what a method cannot do is now said exactly.
+  - `Token.Spread` as a `*bool` in micromark-util-types: kept. nil is told from false by a list node made from a
+    token the compiler never prepared (a case and a mutation hold the port to it); the field is one pointer in a
+    struct micromark does not read it from, and only list and list item tokens point anywhere. The extensions to come
+    declare more such fields (gfm-table's `_align`): whether each becomes a field, as here, is the owner's call.
+  - `MaxDepth` 25,000 for toString and for nested lists of extensions: kept, as dequal's. `MaxLength` is V8's own
+    figure, so there Go and Node part at no length.
+  - the cases' syntax extensions that give what micromark's own constructs never give: right. They are the only way
+    to hold the port to lines of prepareList that the original has, and the review found that a third change needed
+    one too.
+- Judged unavoidable, or left: the limits above. Two asymmetries of the harness are left as they are, since each
+  shows as a failing test, not as agreement: the oracle accepts ops that the Go twin fails on by design (an assignment
+  to a host object, an op that needs `this` in a transform, `setThis` of another field, a symbol without description),
+  and a `call` of a name that every object inherits finds Object.prototype's function in the oracle and nothing in
+  Go. Two numbers elsewhere are wrong and were not changed: the message of `94492fc` says that the re-run caught 27 of
+  the 29 mutations the first run left, which left 19 (12 that survived and 7 that did not build); and the design
+  notes, outside the repository, still have 16 configurations over 199 documents, 11 survivors and the 5,948 above.
+- Verified on `075ffa0`, the last commit before these notes: `gofmt`; `go vet` and the whole suite with and without
+  the `npmgo_development` tag (60 packages with tests, 23 without); `go test -race -p 1` under both builds on the 26
+  packages that are the batch's or whose build or tests reach micromark-util-types under either tag (19 with tests);
+  the batch's five packages (the three ports, internal/mdastspec and micromark-util-types) as 32-bit binaries under
+  both builds; and the mutation tool on a clean tree.
+- Not checked: the oracle under another Node than v25.9.0 or on another system than win32-x64; the depths and the
+  greatest list on a worker thread; V8's bound for a list whose results are all numbers; a document of more than 2^29
+  code units; the mutation tools of the other batches (nothing they mutate changed). From reading the original, not
+  run: what the compiler does with events that only a resolver can make, and with a token of the type `__proto__`.
+  Nothing in the suite holds `ToString` to passing `MaxLength` itself to the serializer (a bound one less would pass):
+  that was checked once at full scale.
