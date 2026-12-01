@@ -38,13 +38,14 @@ type (
 	RangeError = jsvalue.RangeError
 )
 
-// MaxDepth is the depth of nesting at which ToString panics with a *RangeError, V8's "Maximum call stack size
-// exceeded": the original serializes a node's children, and a list's elements, by a call nested in the call for the
-// node or the list, so a value nested MaxDepth deep (a node in a node's children, or a list in a list, MaxDepth times
-// over) is the deepest that ToString returns from, and a value that holds itself never returns. The original's
-// recursion ends where V8's stack runs out, which on Node's main thread depends on how far V8 has compiled it: Node
-// v25.9.0 returns from a chain of 3,515 nested nodes, or 3,126 nested arrays, in a fresh process, and from 10,411 or
-// 5,948 once the recursion is compiled; a worker thread's stack is four times as large by default. MaxDepth is above
+// MaxDepth is the greatest number of nested calls from which ToString returns: with one more it panics with a
+// *RangeError, V8's "Maximum call stack size exceeded". The original serializes a node's children, and a list's
+// elements, by a call nested in the call for the node or the list, so a chain of MaxDepth nodes, each the only child of
+// the one before, is the deepest that is serialized (as is a node inside MaxDepth-1 arrays), and a value that holds
+// itself never returns. The original's recursion ends where V8's stack runs out, which on Node's main thread depends
+// on how far V8 has compiled it: Node v25.9.0 returns from a node inside 3,515 nodes, or from an array of one node
+// inside 3,126 arrays, in a fresh process, and from 10,411 nodes or 4,687 arrays once the probe of the design notes has
+// run the recursion some hundred times; a worker thread's stack is four times as large by default. MaxDepth is above
 // these, as dequal's is.
 const MaxDepth = 25000
 

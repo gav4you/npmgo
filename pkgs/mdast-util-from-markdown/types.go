@@ -122,8 +122,10 @@ type TokenTuple struct {
 // which the compiler throws V8's TypeError for when it reads it.
 //
 // The original's buffer, enter, exit and resume are the methods Buffer, Enter, Exit and Resume, which work on the
-// context they are called on (its Stack and TokenStack), as the original's work on their this: a handle cannot replace
-// them for the handles it calls, as it could in JavaScript by assigning to its this.
+// context they are called on (its Stack and TokenStack), as the original's work on their this. The original's default
+// handles call enter, exit and (but for one) buffer directly, whatever a handle has assigned to its this; they call
+// `this.resume()`, and the handle of a code fence `this.buffer()`: a handle that assigns another function to those two
+// before it calls a default handle changes what that handle does in JavaScript, and cannot here.
 type CompileContext struct {
 	// Config is the configuration.
 	Config *Config

@@ -82,9 +82,9 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | unist-util-visit (`pkgs/unist-util-visit`) | 5.1.0 | MIT | ✅ match (reviewed) | 976 walks, as visitParents's (37 changes to the tree), with the index the visitor gets (`indexOf`); 16 walks over host objects |
 | unist-util-visit | 5.0.0 | MIT | ✅ as 5.1.0: its `lib/index.js` differs from 5.1.0's in JSDoc type comments only, and `index.js` is the same, so `pkgs/unist-util-visit` is its port | through 5.1.0's checks |
 | @types/unist | 3.0.3 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
-| mdast-util-from-markdown (`pkgs/mdast-util-from-markdown`) | 2.0.3 | MIT | ✅ match | under both builds: the tree of each of micromark's 786 corpus documents and the hash of the tree of its 2,000 random ones, 12 byte strings in encodings, 17 syntax configurations over 207 documents (37 of them lists without extensions), 158 scripted mdast extensions (handles, error handlers and transforms acting on the context and the tree, with everything they see logged); see the mdast section |
-| mdast-util-to-string (`pkgs/mdast-util-to-string`) | 4.0.0 | MIT | ✅ match | 84 cases: nodes, lists and options of every kind, values joined, host objects with every `in` check and read |
-| unist-util-stringify-position (`pkgs/unist-util-stringify-position`) | 4.0.0 | MIT | ✅ match | 73 cases: nodes, positions and points, lines and columns of every kind, host objects with every `in` check and read |
+| mdast-util-from-markdown (`pkgs/mdast-util-from-markdown`) | 2.0.3 | MIT | ✅ match (reviewed) | under both builds: the tree of each of micromark's 786 corpus documents and the hash of the tree of its 2,000 random ones, 12 byte strings in encodings, 18 syntax configurations over 213 documents (37 of them lists without extensions), 182 scripted mdast extensions (handles, error handlers and transforms acting on the context and the tree, with everything they see logged); see the mdast section |
+| mdast-util-to-string (`pkgs/mdast-util-to-string`) | 4.0.0 | MIT | ✅ match (reviewed) | 84 cases: nodes, lists and options of every kind, values joined, host objects with every `in` check and read |
+| unist-util-stringify-position (`pkgs/unist-util-stringify-position`) | 4.0.0 | MIT | ✅ match (reviewed) | 73 cases: nodes, positions and points, lines and columns of every kind, host objects with every `in` check and read |
 | unist-util-stringify-position | 3.0.3 | MIT | ✅ as 4.0.0: its `lib/index.js` differs from 4.0.0's in JSDoc type comments only, and `index.js` is the same (its package.json has `main` where 4.0.0 has `exports`), so `pkgs/unist-util-stringify-position` is its port | through 4.0.0's checks |
 | @types/mdast | 4.0.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
 
@@ -2766,23 +2766,29 @@ syntax configurations and the scripted cases, and records `parity/mdast/expected
 (which `tools/gen_mdast_cases.cjs` writes). Recorded: the JSON of the tree of each of the 786 documents of micromark's
 corpus (npmgo's own, not the CommonMark spec's), the hash of the tree of each of its 2,000 random documents (and of the
 documents, which the Go test takes from micromark's recording), 12 byte strings in encodings (UTF-8 by default and by
-label, BOMs, invalid UTF-8, an unknown label), and 17 syntax configurations over 207 documents: constructs turned off,
+label, BOMs, invalid UTF-8, an unknown label), and 18 syntax configurations over 213 documents: constructs turned off,
 a text construct at % written for these cases (alone and with attention off), a flow construct at $ whose token ends
 after its last child (the root's end is the second-to-last event's; micromark's development build rejects the
 construct, "expected last token to be open", and the recording has both builds' results for its 9 documents, 8 of
 which differ), a flow construct at ^ that gives a container's token and a blank line together (`^^`: what
-prepareList reads, which micromark's own constructs never put side by side), and 37 lists without extensions (blank
+prepareList reads, which micromark's own constructs never put side by side), a flow construct at @ that gives blank
+lines' tokens side by side (`@@` after an item's marker: the second one shows that prepareList forgets the marker at a
+blank line, which no other construct shows), and 37 lists without extensions (blank
 lines between, in, after and at the start of items, nested lists, block quotes, lazy and indented lines, every kind of
-line ending). 158 scripted cases give mdast extensions
+line ending). 182 scripted cases give mdast extensions
 whose handles, error handlers and transforms run ops on the context and the tree and log what they see (the token and
 its text, the stack, the token stack, the data, resumed values): handles replaced, added and undefined, line ending
 types, nested and null extensions, transforms returning every kind of value, tokens left open, closed by another (of
 another type, and of the same type) or by nothing, error handlers at the end and on exit, the stack and the token
-stack changed by hand, nodes and values of every kind (primitives entered, children that are no array, values that
-are no string), the copy of the context and the defaults called with what a handle changed in it, the config changed
+stack changed by hand, nodes and values of every kind (primitives entered, children that are no array or whose
+length is an object, values that are no string, resumed values that are host objects or have a replace function,
+symbols of 128 and more code units in V8's messages), the copy of the context and the defaults called with what a
+handle changed in it (no stack, no token stack, no data), the config changed
 during the compile, the data set by hand, syntax extensions with mdast handles, and the 37 lists again with every
 line ending's token and the stack logged (prepareList retypes line endings and puts an item's exit before its trailing
-ones, which the tree does not show); 15 of them differ between the builds, by the development build's assertions.
+ones, which the tree does not show); 22 of them differ between the builds, by the development build's assertions.
+The oracle fails on a mistake in a case (a script, an op, a spec or a name that is not of the case language), as the
+Go twin does: it does not record one as an outcome.
 73 cases of `stringifyPosition` and 84 of `toString` give values of every kind, and host objects (Proxies in Node,
 internal/js's Haser and Getter in Go) that log every `in` check and read, 46 and 46 in all; the two that hold
 themselves record only V8's RangeError. Each package's parity test
@@ -2791,9 +2797,13 @@ doc's example, bytes, nil and empty options and extensions, `MaxDepth` exactly (
 itself), an extension written in Go, the context copies, the error handler at the end, the default errors and a
 handle's panic passing through, `Spread`, nil functions (a transform, a tokenizer's context without
 `SliceSerialize`), resolvers that take an event's context or a list's enter away, an assertion of the development
-build, Go number types and slices, and parallel calls (`-race`). Outside the repository, the 652 examples of the
+build, Go number types and slices, a host object with `Set` and `Delete` as a node, nil pointers as nodes and as
+children, a Go slice as children, a nil token wherever the compiler reads one, the compiler on events made by hand (a
+hole, an event without a token, a single event, an event taken away while it runs), the arguments a resumed value's
+replace function gets, `MaxLength` with a small bound passed to the serializer (the count, the message, the read of
+the element past it), and parallel calls (`-race`). Outside the repository, the 652 examples of the
 CommonMark specification (CC-BY-SA-4.0, never committed) give the same trees in Go as in Node under both builds.
-`tools/mutate_mdast.cjs` applies 168 mutations under both builds, and all are caught; it also applies the 4 changes
+`tools/mutate_mdast.cjs` applies 208 mutations under both builds, and all are caught; it also applies the 10 changes
 its header calls equivalent and requires that each survives. Its first run found the gaps the lists, the constructs
 at $ and ^ and three scripted cases close (12 mutations survived it), and one of its mutations made a loop of toString
 endless for a NaN length, which grew a test binary to 22 GB before it was killed (the mutation is another now).
@@ -2812,13 +2822,30 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   original's assignment throws once its right side is evaluated, and keeps no empty string among its results, so that
   such a list takes time (about eight seconds here, two in Node) and no memory. The joined string has no bound here,
   where V8 throws "Invalid string length" past 2^29 - 24 code units.
-- The context's `Enter`, `Exit`, `Buffer` and `Resume` are methods: a handle that assigns its own function to its
-  `this.enter` changes what the default handles it calls use, in JavaScript; in Go it cannot. Its other fields are the
-  original's, copy and all.
+- The context's `Enter`, `Exit`, `Buffer` and `Resume` are methods. The original's default handles call enter, exit
+  and buffer directly, whatever a handle has assigned to its `this` (probed through the oracle); they call
+  `this.resume()` (fourteen of them) and, the handle of a code fence, `this.buffer()`: a handle that assigns another
+  function to those two before it calls a default handle changes what that handle does in JavaScript, and cannot in
+  Go. The context's other fields are the original's, copy and all.
 - The model's limits (see the unist section): no prototypes, getters only on host objects, objects converted to
-  primitives by their string form. An assignment to a property of an array, a function or bytes does nothing here,
-  where JavaScript creates the property; a Go slice as a node's children cannot grow, so a node pushed onto it is lost
-  (use an `*Array`).
+  primitives by their string form (a host object that the compiler's `+=` or `length - 1`, or toString's join,
+  converts is not read, where JavaScript reads its `valueOf` and `toString` and throws; a function's source text is
+  Go's). An assignment to a property of an array, a function or bytes does nothing here, where JavaScript creates the
+  property: such a value entered as a node gets no position, so its exit throws V8's TypeError for the undefined
+  position (the development build's assertion), where JavaScript goes on. A Go slice as a node's children cannot
+  grow, so a node pushed onto it is lost (use an `*Array`).
+- `Handles` is a Go map, and an entry for the type `__proto__` is a handle like any other. In JavaScript no assignment
+  gives the configuration's handles a property of that name: `Object.assign` and `config.enter[type] = f` reach
+  Object.prototype's setter, which makes a function the prototype of the handles and adds no property, so a token of
+  that type (a syntax extension can make one) is never handled, and a later handle named `length` or `name` cannot be
+  assigned. From reading the original; the oracle's constructs make no such token.
+- Events that only a resolver can make. For an event whose kind is neither `enter` nor `exit` the port throws the
+  TypeError of a configuration without such handles, where JavaScript reads `config[kind]` (its `transforms` or
+  `canContainEols`, or what every object inherits under that name). A token's start and end are structs: a list item
+  whose exit the compiler never placed (a list whose events are unbalanced) keeps the zero point as its end, where the
+  original leaves it undefined (both are written 1:1 in an error). From reading the original.
+- Bytes are UTF-8 only, as micromark's port decodes them (see the micromark section): another label that Node knows
+  (UTF-16, the legacy encodings) panics with the RangeError that Node has for a label it does not know.
 - micromark-util-symbol's tables are read at run time in both builds, as npmgo's micromark ports read them (the
   original's default build has the values inlined): a program that changes them changes both builds here.
 - Strings are Go strings: the text of a token is micromark's `SliceSerialize`, which gives U+FFFD for a lone surrogate.
