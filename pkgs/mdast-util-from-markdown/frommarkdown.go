@@ -1208,15 +1208,13 @@ func del(v any, key string) {
 }
 
 // push is the method call v.push(item), expr being its source text: Array.prototype.push on an *Array, and an object's
-// own push function; null and undefined throw V8's TypeError, as does a value without a push function. A Go slice is
-// an array nothing else holds: what is pushed onto it is lost, as the model cannot grow it in place.
+// own push function; the read of push throws V8's TypeError for null and undefined, and a value without a push
+// function throws it too. A Go slice is an array nothing else holds: what is pushed onto it is lost, as the model
+// cannot grow it in place.
 func push(v any, expr string, item any) {
 	if a, ok := v.(*Array); ok && a != nil {
 		a.Push(item)
 		return
-	}
-	if jsvalue.IsNullish(v) {
-		panic(js.ReadError(v, "push"))
 	}
 	if jsvalue.IsArray(v) {
 		return
@@ -1236,8 +1234,8 @@ func last(v any) any {
 	return jsop.Get(v, jsop.Key(minusOne(jsop.Get(v, "length"))))
 }
 
-// minusOne is `n - 1`: an object is converted by its string form (internal/jsop's), a BigInt and a symbol throw V8's
-// TypeError.
+// minusOne is `n - 1`: an object (a function too) is converted by its string form (internal/jsop's), a BigInt and a
+// symbol throw V8's TypeError.
 func minusOne(n any) float64 {
 	switch x := n.(type) {
 	case *big.Int:
@@ -1247,7 +1245,7 @@ func minusOne(n any) float64 {
 	case jsvalue.Symbol:
 		panic(js.TypeError("Cannot convert a Symbol value to a number"))
 	}
-	if js.IsObject(n) || js.IsFunction(n) {
+	if js.IsObject(n) {
 		return jsvalue.StringToNumber(jsop.Add("", n).(string)) - 1
 	}
 	return jsvalue.ToNumber(n) - 1
