@@ -297,6 +297,7 @@ type script struct {
 	Ops    []json.RawMessage
 	Ret    json.RawMessage
 	Prefix string
+	Nested []json.RawMessage
 }
 
 func (r *runner) script(id string) *script {
@@ -343,11 +344,15 @@ func (r *runner) optionsOf(raw json.RawMessage) *Options {
 				o.Handlers[typ] = r.handlerOf(h)
 			}
 		case "join":
-			var ids []string
+			var ids []*string
 			tomarkdownspec.Decode(value, &ids)
 			o.Join = []Join{}
 			for _, id := range ids {
-				o.Join = append(o.Join, r.joinOf(id))
+				if id == nil {
+					o.Join = append(o.Join, nil)
+				} else {
+					o.Join = append(o.Join, r.joinOf(*id))
+				}
 			}
 		case "unsafe":
 			var list []json.RawMessage
@@ -382,6 +387,7 @@ func (r *runner) handlerOf(raw json.RawMessage) *Handler {
 		Peek     *string `json:"peek"`
 		Default  *string `json:"default"`
 		PeekOnly *string `json:"peekOnly"`
+		Object   bool    `json:"object"`
 	}
 	tomarkdownspec.Decode(raw, &spec)
 	switch {
@@ -393,6 +399,8 @@ func (r *runner) handlerOf(raw json.RawMessage) *Handler {
 		return h
 	case spec.PeekOnly != nil:
 		return &Handler{Peek: r.scripted(*spec.PeekOnly, "p")}
+	case spec.Object:
+		return &Handler{}
 	case spec.H == nil:
 		tomarkdownspec.Fail("bad handler " + string(raw))
 	}
@@ -428,11 +436,22 @@ func (r *runner) joinOf(id string) Join {
 	}
 }
 
-// mapOf is a map function that logs ["m", id, line, index, blank] and returns its prefix and the line.
-func (r *runner) mapOf(id string) Map {
+// mapOf is a map function that logs ["m", id, line, index, blank] and returns its prefix and the line; with nested, for
+// the line of its index it first calls state.IndentLines again and logs ["r", its result].
+func (r *runner) mapOf(id string, state *State) Map {
 	s := r.script(id)
 	return func(line any, index int, blank bool) string {
 		r.st.Log("m", id, r.st.Describe(line), float64(index), blank)
+		var at float64 = -1
+		if s.Nested != nil {
+			tomarkdownspec.Decode(s.Nested[2], &at)
+		}
+		if s.Nested != nil && float64(index) == at {
+			var nested string
+			tomarkdownspec.Decode(s.Nested[1], &nested)
+			value := r.st.Build(s.Nested[0])
+			r.st.Log("r", r.st.Describe(state.indentLines(value, r.mapOf(nested, state))))
+		}
 		return concat(s.Prefix, line)
 	}
 }
@@ -589,7 +608,7 @@ func (r *runner) run(s *script, ctx *context) any {
 			} else {
 				value = r.st.Build(op[1])
 			}
-			result(state.indentLines(value, r.mapOf(str(2))))
+			result(state.indentLines(value, r.mapOf(str(2), state)))
 		case "assoc":
 			result(state.associationId(ctx.node))
 		case "handle":

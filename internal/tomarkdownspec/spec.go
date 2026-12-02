@@ -39,15 +39,18 @@
 //
 // Options are an object of: the named options (value specs; a key the spec has is there, even when its value is
 // undefined or null), "extensions" (a list of options, or null), "handlers" ({type: handler}), "join" (a list of
-// script ids) and "unsafe" (a list of patterns, or null). A handler is null (undefined), {"h": id, "peek"?: id} (a
-// scripted function, with a scripted peek), {"default": name} (one of defaultHandlers) or {"peekOnly": id} (an object
-// that is no function, with a scripted peek). A pattern is an object of character, atBreak, inConstruct and
-// notInConstruct (JSON values), and before and after (value specs).
+// script ids, or null) and "unsafe" (a list of patterns, or null). A handler is null (undefined), {"h": id, "peek"?:
+// id} (a scripted function, with a scripted peek), {"default": name} (one of defaultHandlers), {"peekOnly": id} (an
+// object that is no function, with a scripted peek) or {"object": true} (an object that is no function and has no
+// peek). A pattern is an object of character, atBreak, inConstruct and notInConstruct (JSON values), and before and
+// after (value specs).
 //
 // A handler or peek logs ["h", id] or ["p", id], runs its script's ops with its node, parent, state and info, and
 // returns what the script's "ret" says: "last" (what the last op that gives a value gave) or {"value": spec}. A join
 // function logs ["j", id, left's type, right's type, parent's type] and runs its script the same way. A map function of
-// indentLines ({"prefix"}) logs ["m", id, line, index, blank] and returns the prefix and the line. The ops (as
+// indentLines ({"prefix", "nested"?: [spec, map id, line]}) logs ["m", id, line, index, blank], with nested, for the
+// line of that index, first calls state.indentLines(value, that map) again and logs ["r", its result], and returns the
+// prefix and the line. The ops (as
 // parity/oracle_mdast_to_markdown.cjs's run makes them):
 //
 //   - ["type"]: logs ["type", node.type]; ["info"]: logs ["info", before, after, line, column, lineShift] of the info;

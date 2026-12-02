@@ -575,6 +575,82 @@ add('state push join', {
 });
 add('handler throws', { tree: p(node('x')), options: { handlers: { x: { h: 'x' } } }, scripts: { x: { ops: [['throw', 'boom']], ret: 'last' } } });
 
+// Paths the cases above leave out.
+add('inline code crlf at the end', { tree: p(inline('a\r\n#')) });
+add('text around the surrogates', { tree: p(text('a퟿bc'), em(text('퟿')), text('')), options: { emphasis: '_' } });
+for (const [name, v] of [['bigint', big(2)], ['symbol', sym('l')], ['object', obj([])], ['string', '2']]) {
+  add('handler returns a length ' + name + ' at root', {
+    tree: node('x'),
+    options: { handlers: { x: { h: 'x' } } },
+    scripts: { x: { ops: [], ret: { value: obj([['length', v]]) } } },
+  });
+}
+add('state stack undefined then enter', {
+  tree: p(node('x'), em(text('a'))),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['setState', 'stack', null]), ret: { value: 'x' } } },
+});
+add('state exit with the stack undefined', {
+  tree: p(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['enter', 'label'], ['setState', 'stack', null], ['exit']), ret: { value: 'x' } } },
+});
+add('join null', { tree: root(p(text('a')), p(text('b'))), options: { join: [null] } });
+add('join null after one', {
+  tree: root(p(text('a')), p(text('b'))),
+  options: { join: [null, 'j'] },
+  scripts: { j: { ops: [], ret: { value: U } } },
+});
+add('handler object peeked', { tree: p(text('a'), node('x')), options: { handlers: { x: { object: true } } } });
+add('handler object handled', { tree: p(node('x')), options: { handlers: { x: { object: true } } } });
+for (const [name, v] of [['an array', arr(['b'])], ['an empty array', arr([])], ['bytes', u8([98])], ['empty bytes', u8([])],
+  ['a number', 5], ['null', null], ['a string', ' b'], ['another string', 'b']]) {
+  add('handler returns ' + name + ' where its start is encoded', {
+    tree: p(em(text(' a ')), node('x')),
+    options: { handlers: { x: { h: 'x', peek: 'k' } } },
+    scripts: { x: { ops: [], ret: { value: v } }, k: { ops: [], ret: { value: ' ' } } },
+  });
+}
+add('state safe after a backslash', {
+  tree: p(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: {
+    x: {
+      ops: ops(['safe', 'a', { before: '', after: '\\!' }], ['safe', 'a\\', { before: 'b', after: '\\\\' }],
+        ['safe', '\\', { before: '', after: '' }], ['safe', 'a', { before: '', after: '\\\\!' }]),
+      ret: 'last',
+    },
+  },
+});
+add('state indent nested', {
+  tree: root(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: {
+    x: { ops: ops(['indent', 'a\nb\nc', 'm'], ['indent', 'd\re', 'm']), ret: 'last' },
+    m: { prefix: '> ', nested: ['x', 'n', 0] },
+    n: { prefix: '- ' },
+  },
+});
+add('state indent nested longer', {
+  tree: root(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: {
+    x: { ops: ops(['indent', 'a\nb\nc\nd', 'm']), ret: 'last' },
+    m: { prefix: '> ', nested: ['x\ny\r\nz', 'n', 1] },
+    n: { prefix: '- ' },
+  },
+});
+add('list default in faked list items', {
+  tree: root(parent('x', [item([])])),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['setState', 'stack', ['listItem', 'list', 'listItem']], ['state'], ['default', 'list']), ret: 'last' } },
+});
+add('list default in faked first list items', {
+  tree: root(list([item([list([item([parent('x', [item([])])])])])])),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['state'], ['default', 'list']), ret: 'last' } },
+});
+
 // Join functions from callers.
 for (const [name, v] of [['undefined', U], ['null', null], ['true', true], ['one', 1], ['false', false], ['zero', 0],
   ['two', 2], ['minus one', -1], ['minus two', -2], ['half', 0.5], ['NaN', NaN_], ['Infinity', INF], ['huge', 1e10],

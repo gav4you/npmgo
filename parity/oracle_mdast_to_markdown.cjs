@@ -290,7 +290,7 @@ function optionsOf(spec, c, st, lib) {
         for (const type of Object.keys(v)) o.handlers[type] = handlerOf(v[type], c, st, lib);
         break;
       case 'join':
-        o.join = v.map(id => joinOf(id, c, st, lib));
+        o.join = v.map(id => (id === null ? null : joinOf(id, c, st, lib)));
         break;
       case 'unsafe':
         o.unsafe = v.map(p => patternOf(p, st));
@@ -304,8 +304,8 @@ function optionsOf(spec, c, st, lib) {
 }
 
 // handlerOf builds a handler from its spec: null (undefined), {"h": id, "peek": id?} (a scripted function, with a
-// scripted peek), {"default": name} (a default handler) or {"peekOnly": id} (an object that is no function, with a
-// scripted peek).
+// scripted peek), {"default": name} (a default handler), {"peekOnly": id} (an object that is no function, with a
+// scripted peek) or {"object": true} (an object that is no function and has no peek).
 function handlerOf(spec, c, st, lib) {
   if (spec === null) return undefined;
   if (spec.default !== undefined) {
@@ -313,6 +313,7 @@ function handlerOf(spec, c, st, lib) {
     return lib.defaultHandlers[spec.default];
   }
   if (spec.peekOnly !== undefined) return { peek: scripted(spec.peekOnly, 'p', c, st, lib) };
+  if (spec.object === true) return {};
   if (spec.h === undefined) throw new CaseError('bad handler ' + JSON.stringify(spec));
   const fn = scripted(spec.h, 'h', c, st, lib);
   if (spec.peek !== undefined) fn.peek = scripted(spec.peek, 'p', c, st, lib);
@@ -340,10 +341,15 @@ function joinOf(id, c, st, lib) {
 }
 
 // mapOf is a map function of indentLines that logs ["m", id, line, index, blank] and returns its prefix + the line.
-function mapOf(id, c, st) {
+// With "nested": [spec, map id, line], for the line of that index it first calls state.indentLines(value, that map)
+// again (the state of the op that called indentLines) and logs ["r", its result].
+function mapOf(id, c, st, state) {
   const s = script(c, id);
   return function (line, index, blank) {
     st.log.push(['m', id, describe(line, st), index, blank]);
+    if (s.nested && index === s.nested[2]) {
+      st.log.push(['r', describe(state.indentLines(build(s.nested[0], st), mapOf(s.nested[1], c, st, state)), st)]);
+    }
     return s.prefix + line;
   };
 }
@@ -427,7 +433,7 @@ function run(s, ctx, c, st, lib) {
         exits.pop()();
         break;
       case 'indent':
-        last = state.indentLines(op[1] === 'last' ? last : build(op[1], st), mapOf(op[2], c, st));
+        last = state.indentLines(op[1] === 'last' ? last : build(op[1], st), mapOf(op[2], c, st, state));
         st.log.push(['r', describe(last, st)]);
         break;
       case 'assoc':
