@@ -128,7 +128,8 @@ NPM Project/
 - Map `import x from 'pkg'` to the Phase 2 library (falling back to Phase 1 ports where Phase 2 has no equivalent yet).
 - Translate application code (Express/Fastify/Nest-style servers, workers, queues, DB access).
 - Differential verification at the HTTP/API level: replay recorded traffic against both versions.
-- **First target: Postiz's backend** (`apps/backend`, `apps/workers`, `apps/cron` in gitroomhq/postiz-app).
+- **First target: Postiz's backend** (`apps/backend`, and `apps/orchestrator`, the Temporal workers that replaced
+  `apps/workers` and `apps/cron`, in gitroomhq/postiz-app).
 
 ---
 
