@@ -448,9 +448,9 @@ func containerFlow(parent any, state *State, info *TrackFields) string {
 }
 
 // pushIndex, setLastIndex and popIndex are indexStack.push(index), indexStack[indexStack.length - 1] = index and
-// indexStack.pop() (V8's TypeError for a nil index stack, the original's undefined; an assignment to the element
-// before the first of an empty stack, which JavaScript makes a property "-1" of the array, is not modelled: nothing is
-// done).
+// indexStack.pop() of the index stack a container read when it started (V8's TypeError for a nil one, the original's
+// undefined, at the push; the other two come after it). An assignment to the element before the first of a stack that a
+// handler emptied, which JavaScript makes a property "-1" of the array, is not modelled: nothing is done.
 func pushIndex(indexStack *[]int, index int) {
 	if indexStack == nil {
 		panic(js.ReadError(Undefined{}, "push"))
@@ -459,18 +459,12 @@ func pushIndex(indexStack *[]int, index int) {
 }
 
 func setLastIndex(indexStack *[]int, index int) {
-	if indexStack == nil {
-		panic(js.ReadError(Undefined{}, "length"))
-	}
 	if n := len(*indexStack); n > 0 {
 		(*indexStack)[n-1] = index
 	}
 }
 
 func popIndex(indexStack *[]int) {
-	if indexStack == nil {
-		panic(js.ReadError(Undefined{}, "pop"))
-	}
 	if n := len(*indexStack); n > 0 {
 		*indexStack = (*indexStack)[:n-1]
 	}

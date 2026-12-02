@@ -79,17 +79,10 @@ func stringOf(v any) string {
 // units is the UTF-16 code units of s: a byte that is not part of valid UTF-8 is U+FFFD.
 func units(s string) []uint16 { return utf16.Encode([]rune(s)) }
 
-// indexOf is source.indexOf(search, position): the first index at or after position (clamped to the string) at which
-// search is, or -1.
+// indexOf is source.indexOf(search, position) for a position from 0 to the length of source (LongestStreak gives no
+// other: the end of a match is within the string): the first index at or after position at which search is, or -1.
 func indexOf(source, search []uint16, position int) int {
-	start := position
-	if start < 0 {
-		start = 0
-	}
-	if start > len(source) {
-		start = len(source)
-	}
-	for i := start; i+len(search) <= len(source); i++ {
+	for i := position; i+len(search) <= len(source); i++ {
 		found := true
 		for j := range search {
 			if source[i+j] != search[j] {

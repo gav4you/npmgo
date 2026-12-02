@@ -211,14 +211,10 @@ func sameString(a, b string) bool {
 	return true
 }
 
-// unitOffset is the number of UTF-16 units of s before byte offset i (a byte inside a sequence counts as the unit
-// of that sequence, as Go's regexp reads an invalid byte as one character).
-func unitOffset(s string, i int) int {
-	if i > len(s) {
-		i = len(s)
-	}
-	return length16(s[:i])
-}
+// unitOffset is the number of UTF-16 units of s before byte offset i, an offset Go's regexp gives (a byte inside a
+// sequence of bytes that Go's regexp reads one at a time, the generalized UTF-8 of a lone surrogate, is counted as
+// U+FFFD, as length16 reads an invalid byte).
+func unitOffset(s string, i int) int { return length16(s[:i]) }
 
 // byteOffset is the byte offset of unit index n of s (len(s) past the end).
 func byteOffset(s string, n int) int {
@@ -260,31 +256,17 @@ func toStr(v any) string {
 	return jsop.Add("", v).(string)
 }
 
-// stringOf is String(v): a symbol is Symbol(description), anything else is toStr's.
-func stringOf(v any) string {
-	if s, ok := v.(jsvalue.Symbol); ok {
-		return s.String()
-	}
-	return toStr(v)
-}
-
 // add is a + b, internal/jsop's.
 func add(a, b any) any { return jsop.Add(a, b) }
 
-// concat is the string a + b, for an operand that is a string: jsop's + of the two, which is then a string.
+// concat is the string parts[0] + parts[1] + ..., JavaScript's + from the left, for parts of which one is a string
+// (so that the sum is a string from it on: a number and a number before it are added as numbers).
 func concat(parts ...any) string {
-	var out any = ""
-	for i, p := range parts {
-		if i == 0 {
-			out = p
-			continue
-		}
+	out := parts[0]
+	for _, p := range parts[1:] {
 		out = jsop.Add(out, p)
 	}
-	if s, ok := out.(string); ok {
-		return s
-	}
-	return toStr(out)
+	return out.(string)
 }
 
 // toNumber is ToNumber(v) where the original makes a number of a value (Math.min and Math.max, String.prototype.repeat,
