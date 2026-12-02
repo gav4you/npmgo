@@ -219,6 +219,25 @@ func TestStateFunctionsNil(t *testing.T) {
 		})
 		check(t, c.name, got, typeError(c.want))
 	}
+	// The index stack is pushed onto before the tracker is made in containerPhrasing, and after it in containerFlow.
+	for _, c := range []struct {
+		name string
+		next *Object
+		want string
+	}{
+		{"phrasing", para(txt("a")), "Cannot read properties of undefined (reading 'push')"},
+		{"flow", o("type", "blockquote", "children", a()), "state.createTracker is not a function"},
+	} {
+		tree := rootOf(nodeOf("x"), c.next)
+		got := outcome(func() any {
+			return ToMarkdown(tree, withHandler(func(_, _ any, state *State, _ *Info) any {
+				state.IndexStack = nil
+				state.CreateTracker = nil
+				return "x"
+			}))
+		})
+		check(t, "the order in "+c.name, got, typeError(c.want))
+	}
 	// A list reads the index stack where it checks for the different marker.
 	listTree := rootOf(nodeOf("x"), o("type", "list", "children", a(o("type", "listItem", "children", a()))))
 	got := outcome(func() any {
@@ -300,6 +319,14 @@ func TestMaxDepth(t *testing.T) {
 	}
 	check(t, "MaxDepth containers", outcome(func() any { return ToMarkdown(chain(MaxDepth-1), nil) }), "a\n")
 	check(t, "one more", outcome(func() any { return ToMarkdown(chain(MaxDepth), nil) }), "RangeError: Maximum call stack size exceeded")
+	// The depth is that of the calls being made: more containers side by side than MaxDepth are no deeper.
+	flat := rootOf()
+	for i := 0; i < MaxDepth+10; i++ {
+		flat.Get("children").(*Array).Push(para(txt("a")))
+	}
+	if got := ToMarkdown(flat, &Options{TightDefinitions: true}).(string); len(got) != 3*(MaxDepth+10)-1 {
+		t.Errorf("flat: %d bytes", len(got))
+	}
 
 	nested := func(n int) *Options {
 		options := &Options{Bullet: "-"}

@@ -1483,6 +1483,8 @@
   ["state push join","{\"ret\":\"x\\na\\nb\\n\",\"log\":[[\"h\",\"x\"],[\"j\",\"j\",\"x\",\"paragraph\",\"root\"],[\"counts\",40,2],[\"j\",\"j\",\"paragraph\",\"paragraph\",\"root\"],[\"counts\",40,2]]}"],
   ["handler throws","{\"throw\":[\"Error\",\"boom\"],\"log\":[[\"h\",\"x\"]]}"],
   ["inline code crlf at the end","{\"ret\":\"`a #`\\n\",\"log\":[]}"],
+  ["inline code crlf then another break","{\"ret\":\"`a #\\n#`\\n\",\"log\":[]}"],
+  ["inline code crlf then another break at once","{\"ret\":\"`a #\\n# >b -\\n`\\n\",\"log\":[]}"],
   ["text around the surrogates","{\"ret\":\"a퟿b&#x63;_&#xD7FF;_&#xE000;\\n\",\"log\":[]}"],
   ["handler returns a length bigint at root","{\"throw\":[\"TypeError\",\"Cannot mix BigInt and other types, use explicit conversions\"],\"log\":[[\"h\",\"x\"]]}"],
   ["handler returns a length symbol at root","{\"throw\":[\"TypeError\",\"Cannot convert a Symbol value to a number\"],\"log\":[[\"h\",\"x\"]]}"],

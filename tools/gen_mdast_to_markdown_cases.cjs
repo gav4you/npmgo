@@ -577,6 +577,8 @@ add('handler throws', { tree: p(node('x')), options: { handlers: { x: { h: 'x' }
 
 // Paths the cases above leave out.
 add('inline code crlf at the end', { tree: p(inline('a\r\n#')) });
+add('inline code crlf then another break', { tree: p(inline('a\r\n#\n#')) });
+add('inline code crlf then another break at once', { tree: p(inline('a\r\n#\n#\r\n>b\n-\n')) });
 add('text around the surrogates', { tree: p(text('a퟿bc'), em(text('퟿')), text('')), options: { emphasis: '_' } });
 for (const [name, v] of [['bigint', big(2)], ['symbol', sym('l')], ['object', obj([])], ['string', '2']]) {
   add('handler returns a length ' + name + ' at root', {
