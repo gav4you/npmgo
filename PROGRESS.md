@@ -2497,7 +2497,7 @@ each survives.
 - A node that is a Go struct value (not a pointer to one) with a slice in an interface field makes `Visit` panic with
   Go's runtime error "comparing uncomparable type": the original's `parent.children.indexOf(node)` compares the
   children through internal/js's `Same`, which leaves a value of a type that Go can compare to Go's `==`, and `==`
-  meets the slice. Found on 2026-11-30, after these ports were pushed; a fix of internal/js is pending.
+  meets the slice. That `Visit` reaches it was found after this section was written; a fix of internal/js is pending.
 - Typed arrays: `internal/jsop` knows their `length`, elements, indices (for-in) and `indexOf`; their other properties
   read as undefined. A `[]byte` is a Uint8Array to these ports (a named type of byte slices, such as
   `json.RawMessage`, is an array of numbers, as it is to jsvalue).
