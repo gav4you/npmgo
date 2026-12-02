@@ -421,10 +421,11 @@ platform). The Go packages are `api`, `core`, `semanticconventions` and `incubat
 Versions: core 2.11.0 declares `@opentelemetry/api >=1.0.0 <1.10.0` (a peer dependency) and
 `@opentelemetry/semantic-conventions ^1.29.0`; the Postiz tree has api 1.9.0 and 1.9.1 and semantic-conventions 1.40.0
 only. api 1.9.0 is the one the ranking counts most dependents for (98, against 12) and the one `ai` pins exactly; 1.9.1
-is required (`^1.9.1`) only by the @sentry packages. There is no lockfile, so which copy each copy of core sees is not
-certain; but the oracle run with api 1.9.1 in place of 1.9.0 records core identically except for the api's own version
-number inside two of its debug messages ("Registered a global for context v1.9.1."), and semantic-conventions
-identically. api 1.9.1 differs from 1.9.0 (not ported): DiagConsoleLogger captures the console methods when the module
+is required (`^1.9.1`) only by the @sentry packages. Postiz's lockfile at commit `c0fee9e` (2026-10-13), whose
+packages are exactly this tree, resolves core 2.11.0 twice: once with api 1.9.0 and once with 1.9.1, so core meets
+both. The port and its parity tests pair core with api 1.9.0. The oracle run with api 1.9.1 in place of 1.9.0 records
+core identically except for the api's own version number inside two of its debug messages ("Registered a global for
+context v1.9.1."), and semantic-conventions identically. api 1.9.1 differs from 1.9.0 (not ported): DiagConsoleLogger captures the console methods when the module
 loads (1.9.0 reads them on every call), a global record must have exactly its version (1.9.0 accepts 1.9.0 itself, so
 the recorded registry case with a 1.9.0 record differs), NoopTracer's span-context check guards against null (1.9.0
 would throw reading a property of null, which getSpanContext never returns), isValidTraceId / isValidSpanId check with
