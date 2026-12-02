@@ -16,10 +16,8 @@
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
 //   - longestStreak: the greatest count kept when a streak is as long (the count is the same number);
-//   - mdast-util-to-markdown: the peek of the type toString, Object.prototype.toString's "[object Undefined]", whose
-//     first character "[" no case can see (a node of that type always throws "Cannot handle unknown node" right after
-//     its peek, and a handler of that type is an own property, which the peek finds first);
-//   - some over a []byte returning true: the root's callback, phrasing, is false for every number;
+//   - mdast-util-to-markdown: some over a []byte returning true: the root's callback, phrasing, is false for every
+//     number;
 //   - optionPointer's panic for a name that is no option: the package asks for its own names only;
 //   - state.handle's this: the zwitch passes it to a *Handler, whose CallThis does not take it (a Handle has no this);
 //   - checkBulletOther's message with bullet and bulletOther swapped: it is made only when the two are the same string;
@@ -281,17 +279,22 @@ const MUTATIONS = [
   ['peek: no zwitch read as no handlers', U, '\tif state.Handle == nil {\n\t\tpanic(js.ReadError(Undefined{}, "handlers"))\n\t}\n\thandlers := state.Handle.Handlers', '\tif state.Handle == nil {\n\t\treturn ""\n\t}\n\thandlers := state.Handle.Handlers'],
   ['peek: the handlers of the state', U, '\thandlers := state.Handle.Handlers', '\thandlers := state.Handlers'],
   ['peek: a symbol type as its string', U, '\tif _, isSymbol := key.(jsvalue.Symbol); isSymbol {\n\t\treturn ""\n\t}\n', ''],
-  ['peek: nil handlers as empty', U, '\tif handlers == nil {\n\t\tpanic(js.ReadError(Undefined{}, propertyKey(key)))\n\t}\n', ''],
+  ['peek: nil handlers as empty', U, '\tif handlers == nil {\n\t\tif name, ok := propertyKey(key); ok {\n\t\t\tpanic(js.ReadError(Undefined{}, name))\n\t\t}\n\t\tpanic(jsTypeError("Cannot read properties of undefined"))\n\t}\n', ''],
+  ['peek: a key named where V8 names none', U, '\t\tif name, ok := propertyKey(key); ok {\n\t\t\tpanic(js.ReadError(Undefined{}, name))\n\t\t}\n', '\t\tname, _ := propertyKey(key)\n\t\tpanic(js.ReadError(Undefined{}, name))\n'],
   ['peek: the handlers read after the child', U,
     '\tif state.Handle == nil {\n\t\tpanic(js.ReadError(Undefined{}, "handlers"))\n\t}\n\thandlers := state.Handle.Handlers\n\tkey := get(get(children, itoa(index)), "type")\n',
     '\tkey := get(get(children, itoa(index)), "type")\n\tif state.Handle == nil {\n\t\tpanic(js.ReadError(Undefined{}, "handlers"))\n\t}\n\thandlers := state.Handle.Handlers\n'],
   ['peek: nil handlers after the symbol check', U,
-    '\tif handlers == nil {\n\t\tpanic(js.ReadError(Undefined{}, propertyKey(key)))\n\t}\n\tif _, isSymbol := key.(jsvalue.Symbol); isSymbol {\n\t\treturn ""\n\t}\n',
-    '\tif _, isSymbol := key.(jsvalue.Symbol); isSymbol {\n\t\treturn ""\n\t}\n\tif handlers == nil {\n\t\tpanic(js.ReadError(Undefined{}, propertyKey(key)))\n\t}\n'],
+    '\tif handlers == nil {\n\t\tif name, ok := propertyKey(key); ok {\n\t\t\tpanic(js.ReadError(Undefined{}, name))\n\t\t}\n\t\tpanic(jsTypeError("Cannot read properties of undefined"))\n\t}\n\tif _, isSymbol := key.(jsvalue.Symbol); isSymbol {\n\t\treturn ""\n\t}\n',
+    '\tif _, isSymbol := key.(jsvalue.Symbol); isSymbol {\n\t\treturn ""\n\t}\n\tif handlers == nil {\n\t\tif name, ok := propertyKey(key); ok {\n\t\t\tpanic(js.ReadError(Undefined{}, name))\n\t\t}\n\t\tpanic(jsTypeError("Cannot read properties of undefined"))\n\t}\n'],
   ['peek: the child not read again before the TypeError', U,
     '\tchild := get(children, itoa(index))\n\tif fn == nil {\n\t\tpanic(jsTypeError("handle is not a function"))\n\t}\n',
     '\tif fn == nil {\n\t\tpanic(jsTypeError("handle is not a function"))\n\t}\n\tchild := get(children, itoa(index))\n'],
-  ['propertyKey: a symbol as other keys', U, '\tif s, ok := key.(jsvalue.Symbol); ok {\n\t\treturn s.String()\n\t}\n\treturn toStr(key)', '\treturn toStr(key)'],
+  ['propertyKey: a symbol as other keys', U, '\tcase jsvalue.Symbol:\n\t\treturn x.String(), true\n', ''],
+  ['propertyKey: a plain object by its string', U, '\tcase *jsvalue.Object:\n\t\tif x != nil {\n\t\t\treturn "#<Object>", !x.Has("toString") && !x.Has("constructor")\n\t\t}\n', ''],
+  ['propertyKey: a toString of its own not looked at', U, 'return "#<Object>", !x.Has("toString") && !x.Has("constructor")', 'return "#<Object>", !x.Has("constructor")'],
+  ['propertyKey: every object by its string', U, '\tif js.IsFunction(key) || !js.IsObject(key) {\n\t\treturn toStr(key), true\n\t}\n\treturn "", false', '\treturn toStr(key), true'],
+  ['peekInherited: toString gives nothing', U, '\tcase "toString":\n\t\treturn "["\n', '\tcase "toString":\n\t\treturn ""\n'],
   ['peek: inherited names are none', U, '\t\tif !js.ObjectPrototypeNames[name] {\n\t\t\treturn ""\n\t\t}\n\t\treturn peekInherited(name, get(children, itoa(index)))', '\t\treturn ""'],
   ['peek: the handler itself, not its peek', U, '\tif handler.Peek != nil {\n\t\tfn = handler.Peek\n\t}', '\tif false {\n\t\tfn = handler.Peek\n\t}'],
   ['peek: an object without a peek is none', U, '\tif fn == nil {\n\t\tpanic(jsTypeError("handle is not a function"))\n\t}', '\tif fn == nil {\n\t\treturn ""\n\t}'],
@@ -550,7 +553,6 @@ const MUTATIONS = [
 
 const EQUIVALENT = [
   ['LongestStreak: the greatest kept when as long', L, '\t\t\tif count > max {', '\t\t\tif count >= max {'],
-  ['peekInherited: toString gives nothing', U, '\tcase "toString":\n\t\treturn "["\n', '\tcase "toString":\n\t\treturn ""\n'],
   ['some: bytes never some', H, '\t\tfor _, x := range b {\n\t\t\tif truthy(callback(float64(x))) {\n\t\t\t\treturn true\n\t\t\t}\n\t\t}', '\t\tfor _, x := range b {\n\t\t\tcallback(float64(x))\n\t\t}'],
   ['optionPointer: no panic for another name', M, '\tpanic("mdast-util-to-markdown: no option " + key)', '\treturn new(any)'],
   ['handle: this is undefined', U, 'return s.Handle.CallThis(s, node, parent, s, info)', 'return s.Handle.CallThis(Undefined{}, node, parent, s, info)'],
@@ -611,7 +613,8 @@ for (const [list, wantCaught] of [[MUTATIONS, true], [EQUIVALENT, false]]) {
     if (good && wantCaught) caught++;
     if (!good) failures++;
     const label = wantCaught ? verdict : verdict === 'survived' ? 'survived (equivalent)' : verdict + ' (claimed equivalent!)';
-    console.log(`${(good ? label : label.toUpperCase()).padEnd(36)} ${name}`);
+    // The time a verdict was reached, so that a test binary the watchdog ended can be matched to its mutation.
+    console.log(`${(good ? label : label.toUpperCase()).padEnd(36)} ${name}  [${new Date().toTimeString().slice(0, 8)}]`);
   }
 }
 const after = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });
