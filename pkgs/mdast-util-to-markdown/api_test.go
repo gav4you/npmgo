@@ -2,6 +2,7 @@ package mdastutiltomarkdown
 
 import (
 	"errors"
+	"math/big"
 	"regexp"
 	"strings"
 	"sync"
@@ -136,8 +137,8 @@ func TestDefaultHandlers(t *testing.T) {
 func TestHandler(t *testing.T) {
 	peek := returns("p")
 	h := &Handler{Handle: returns("h"), Peek: peek}
-	if got := h.Get("peek"); got == nil {
-		t.Error("no peek")
+	if got, ok := h.Get("peek").(Handle); !ok || got(nil, nil, nil, nil) != "p" {
+		t.Errorf("peek: %#v", h.Get("peek"))
 	}
 	if got := h.Get("other"); got != (Undefined{}) {
 		t.Errorf("other: %#v", got)
@@ -178,6 +179,39 @@ func TestStateFunctionsReplaced(t *testing.T) {
 	check(t, "safe", got.(string), "x[a*b]\n")
 }
 
+// TestStateFunctionsReadFirst checks that a function of the state is read where the original reads it, before the
+// arguments of its call are evaluated: an associationId that replaces state.safe leaves the label to the safe read
+// before it (probe5 in the design notes), and the handler of a child that replaces state.indentLines leaves the block
+// quote or list item around it to the one read before (probe4); the next ones get the new function.
+func TestStateFunctionsReadFirst(t *testing.T) {
+	replacing := func(typ string) *Options {
+		return &Options{Handlers: Handlers{typ: {Handle: func(node, parent any, state *State, info *Info) any {
+			original := state.AssociationId
+			state.AssociationId = func(node any) any {
+				state.Safe = func(any, *SafeConfig) string { return "!" }
+				return original(node)
+			}
+			return DefaultHandlers[typ].Handle(node, parent, state, info)
+		}}}}
+	}
+	check(t, "definition", ToMarkdown(o("type", "definition", "identifier", "a", "label", "a", "url", "u", "title", "t"),
+		replacing("definition")).(string), "[a]: ! \"!\"\n")
+	check(t, "linkReference", ToMarkdown(para(o("type", "linkReference", "identifier", "a", "label", "a", "referenceType", "full",
+		"children", a(txt("x"))), txt("y")), replacing("linkReference")).(string), "[x][a]!\n")
+	check(t, "imageReference", ToMarkdown(para(o("type", "imageReference", "identifier", "a", "label", "a", "referenceType", "full",
+		"alt", "b"), txt("y")), replacing("imageReference")).(string), "![b][a]!\n")
+
+	replace := withHandler(func(_, _ any, state *State, _ *Info) any {
+		state.IndentLines = func(any, Map) string { return "replaced" }
+		return "x"
+	})
+	quote := func(children ...any) *Object { return o("type", "blockquote", "children", a(children...)) }
+	check(t, "blockquote", ToMarkdown(rootOf(quote(nodeOf("x")), quote(para(txt("a")))), replace).(string), "> x\n\nreplaced\n")
+	item := func(children ...any) *Object { return o("type", "listItem", "children", a(children...)) }
+	check(t, "listItem", ToMarkdown(o("type", "list", "children", a(item(nodeOf("x")), item(para(txt("a"))))), replace).(string),
+		"* x\n\nreplaced\n")
+}
+
 // TestStateFunctionsNil checks the TypeError of each function of the state that a handler set to nil (the original's
 // undefined), when a default handler calls it.
 func TestStateFunctionsNil(t *testing.T) {
@@ -193,6 +227,7 @@ func TestStateFunctionsNil(t *testing.T) {
 		{"ContainerPhrasing", func(s *State) { s.ContainerPhrasing = nil }, o("type", "emphasis", "children", a()), "state.containerPhrasing is not a function"},
 		{"Safe", func(s *State) { s.Safe = nil }, txt("a"), "state.safe is not a function"},
 		{"AssociationId", func(s *State) { s.AssociationId = nil }, o("type", "linkReference", "children", a()), "state.associationId is not a function"},
+		{"Safe of a reference", func(s *State) { s.Safe = nil }, o("type", "linkReference", "children", a()), "state.safe is not a function"},
 		{"CompilePattern", func(s *State) { s.CompilePattern = nil }, o("type", "inlineCode", "value", "a"), "state.compilePattern is not a function"},
 	} {
 		tree := para(nodeOf("x"), c.next)
@@ -219,6 +254,13 @@ func TestStateFunctionsNil(t *testing.T) {
 		})
 		check(t, c.name, got, typeError(c.want))
 	}
+	// Indented code calls state.indentLines itself.
+	got := outcome(func() any {
+		options := withHandler(func(_, _ any, state *State, _ *Info) any { state.IndentLines = nil; return "x" })
+		options.Fences = false
+		return ToMarkdown(rootOf(nodeOf("x"), o("type", "code", "value", "a")), options)
+	})
+	check(t, "IndentLines of indented code", got, typeError("state.indentLines is not a function"))
 	// The index stack is pushed onto before the tracker is made in containerPhrasing, and after it in containerFlow.
 	for _, c := range []struct {
 		name string
@@ -240,7 +282,7 @@ func TestStateFunctionsNil(t *testing.T) {
 	}
 	// A list reads the index stack where it checks for the different marker.
 	listTree := rootOf(nodeOf("x"), o("type", "list", "children", a(o("type", "listItem", "children", a()))))
-	got := outcome(func() any {
+	got = outcome(func() any {
 		return ToMarkdown(listTree, withHandler(func(_, _ any, state *State, _ *Info) any {
 			*state.Stack = append(*state.Stack, "listItem", "list", "listItem")
 			state.IndexStack = nil
@@ -327,6 +369,24 @@ func TestMaxDepth(t *testing.T) {
 	if got := ToMarkdown(flat, &Options{TightDefinitions: true}).(string); len(got) != 3*(MaxDepth+10)-1 {
 		t.Errorf("flat: %d bytes", len(got))
 	}
+	quotes := rootOf()
+	for i := 0; i < MaxDepth+10; i++ {
+		quotes.Get("children").(*Array).Push(o("type", "blockquote", "children", a()))
+	}
+	if got := ToMarkdown(quotes, nil).(string); len(got) != 3*(MaxDepth+10)-1 {
+		t.Errorf("flat block quotes: %d bytes", len(got))
+	}
+	// A chain of flow containers alone (empty roots): MaxDepth nested containerFlow calls, and one more.
+	flowChain := func(n int) *Object {
+		node := rootOf()
+		for i := 1; i < n; i++ {
+			node = rootOf(node)
+		}
+		return node
+	}
+	check(t, "MaxDepth flow containers", outcome(func() any { return ToMarkdown(flowChain(MaxDepth), nil) }), "")
+	check(t, "one more flow container", outcome(func() any { return ToMarkdown(flowChain(MaxDepth+1), nil) }),
+		"RangeError: Maximum call stack size exceeded")
 
 	nested := func(n int) *Options {
 		options := &Options{Bullet: "-"}
@@ -362,12 +422,50 @@ func TestUnsafePatterns(t *testing.T) {
 	check(t, "go slice", ToMarkdown(para(txt("a%")), &Options{Unsafe: []*Unsafe{{Character: "%", InConstruct: []ConstructName{"phrasing"}}}}).(string), "a\\%\n")
 	check(t, "any array", ToMarkdown(para(txt("a%")), &Options{Unsafe: []*Unsafe{{Character: "%", InConstruct: a("x", 5, "phrasing")}}}).(string), "a\\%\n")
 	check(t, "no array", ToMarkdown(para(txt("a%")), &Options{Unsafe: []*Unsafe{{Character: "%", InConstruct: a("x")}}}).(string), "a%\n")
+
+	// The expression is kept on the pattern (the original's _compiled); inline code compiles every pattern, also one
+	// that is not at a break, before it looks at it.
+	kept := &Unsafe{Character: "q"}
+	ToMarkdown(para(txt("a")), &Options{Unsafe: []*Unsafe{kept}})
+	if kept.Compiled == nil {
+		t.Error("the expression is not kept")
+	}
+	inline := &Unsafe{Character: "q"}
+	ToMarkdown(o("type", "inlineCode", "value", "a"), &Options{Unsafe: []*Unsafe{inline}})
+	if inline.Compiled == nil {
+		t.Error("inline code does not compile a pattern that is not at a break")
+	}
+	got = outcome(func() any {
+		return ToMarkdown(o("type", "inlineCode", "value", "a"), &Options{Unsafe: []*Unsafe{{Character: "q", Before: "["}}})
+	})
+	if !strings.HasPrefix(got, "SyntaxError: Invalid regular expression: /((?:[))q/g: ") {
+		t.Errorf("syntax error in inline code: %q", got)
+	}
+	// An expression of the caller's that matches the empty string at the end: inline code's search in a value that a
+	// CR LF made one shorter starts past its end, and finds nothing (probe5).
+	check(t, "past the end", ToMarkdown(para(o("type", "inlineCode", "value", "a\r\n%")), &Options{Unsafe: []*Unsafe{
+		{AtBreak: true, Character: "%", Compiled: regexp.MustCompile(`\n%|\z`)}}}).(string), "`a %`\n")
+
 	micromarkspec.NeverReturns(t, map[string]func(){
 		"empty character": func() { ToMarkdown(txt("a"), &Options{Unsafe: []*Unsafe{{Character: ""}}}) },
 	})
 }
 
-// TestDecodeReplacement checks the decode function that a replace of an identifier's own gets.
+// spy is a function value that records its this and its arguments, each call as [this, arguments...], and returns
+// result: a ThisCaller that typeof reports as a function.
+type spy struct {
+	calls  *[][]any
+	result any
+}
+
+func (s spy) CallThis(this any, args ...any) any {
+	*s.calls = append(*s.calls, append([]any{this}, args...))
+	return s.result
+}
+
+func (spy) JSTypeOf() string { return "function" }
+
+// TestDecodeReplacement checks the decode function that a replace of an identifier's own gets, and its this.
 func TestDecodeReplacement(t *testing.T) {
 	var seen []any
 	identifier := o("replace", func(expression, decode any) any {
@@ -389,6 +487,12 @@ func TestDecodeReplacement(t *testing.T) {
 			t.Errorf("seen %v, want %v", seen, want)
 			break
 		}
+	}
+	var calls [][]any
+	self := o("replace", spy{&calls, "id"})
+	check(t, "this", ToMarkdown(o("type", "definition", "identifier", self, "url", "u"), nil).(string), "[id]: u\n")
+	if len(calls) != 1 || calls[0][0] != any(self) {
+		t.Errorf("calls %#v", calls)
 	}
 	check(t, "no reference", outcome(func() any { return decodeReplacement("&x;", Undefined{}, 5) }), typeError("$2.charCodeAt is not a function"))
 	check(t, "undefined reference", outcome(func() any { return decodeReplacement() }), typeError("Cannot read properties of undefined (reading 'charCodeAt')"))
@@ -435,6 +539,63 @@ func TestStateCalls(t *testing.T) {
 	}), typeError("state.join[index] is not a function"))
 }
 
+// TestValueMethods checks values with methods of their own where the original calls them (probe6): the charCodeAt of
+// an inline code value that is an object, called where a pattern matches the value's string (and then its slice, which
+// is no function), and the charCodeAt of a handler's result at the root whose length is a typed nil, null (null - 1 is
+// -1).
+func TestValueMethods(t *testing.T) {
+	var calls [][]any
+	value := o("charCodeAt", spy{&calls, 10.0})
+	check(t, "inline code", outcome(func() any {
+		return ToMarkdown(o("type", "inlineCode", "value", value), &Options{Unsafe: []*Unsafe{
+			{AtBreak: true, Character: "o", Compiled: regexp.MustCompile("o")}}})
+	}), typeError("value.slice is not a function"))
+	if len(calls) != 2 || calls[0][0] != any(value) || calls[0][1] != 1.0 || calls[1][1] != 0.0 {
+		t.Errorf("inline code calls %#v", calls)
+	}
+	calls = nil
+	result := o("length", (*big.Int)(nil), "charCodeAt", spy{&calls, 10.0})
+	if got := ToMarkdown(nodeOf("x"), withHandler(returns(result))); got != any(result) {
+		t.Errorf("result %#v", got)
+	}
+	if len(calls) != 1 || calls[0][0] != any(result) || calls[0][1] != -1.0 {
+		t.Errorf("result calls %#v", calls)
+	}
+}
+
+// TestTracker checks the defaults of a tracker made from no tracking fields or from fields without a position (the
+// original's now.line || 1, now.column || 1, lineShift || 0), and its moves, counted in UTF-16 units.
+func TestTracker(t *testing.T) {
+	state := stateOf()
+	for _, fields := range []*TrackFields{nil, {}} {
+		if got := state.CreateTracker(fields).Current(); got.Now != (Point{Line: 1, Column: 1}) || got.LineShift != 0 {
+			t.Errorf("%v: %+v", fields, got)
+		}
+	}
+	tracker := state.CreateTracker(&TrackFields{LineShift: 3, Now: Point{Line: 2, Column: 5}})
+	tracker.Move("é")
+	if got := tracker.Current(); got.Now != (Point{Line: 2, Column: 6}) || got.LineShift != 3 {
+		t.Errorf("one line: %+v", got)
+	}
+	tracker.Move("ab\ncé")
+	if got := tracker.Current(); got.Now != (Point{Line: 3, Column: 6}) || got.LineShift != 3 {
+		t.Errorf("two lines: %+v", got)
+	}
+}
+
+// TestRepeat checks the bound of String.prototype.repeat in V8 (probe5): a result of at most 2^29 - 24 UTF-16 units,
+// counted in units of the string repeated. The count past it is written as a number, not from maxStringLength, so that
+// a change of the constant shows.
+func TestRepeat(t *testing.T) {
+	length := func(f func() string) string { return outcome(func() any { return float64(len(f())) }) }
+	check(t, "one more than the most", length(func() string { return repeat("a", float64(1<<29-23)) }),
+		"RangeError: Invalid string length")
+	check(t, "two units", length(func() string { return repeat("ab", float64(1<<28)) }), "RangeError: Invalid string length")
+	check(t, "thematic break", outcome(func() any {
+		return ToMarkdown(o("type", "thematicBreak"), &Options{RuleRepetition: float64(1 << 28), RuleSpaces: true})
+	}), "RangeError: Invalid string length")
+}
+
 // TestGoValues checks Go values in a tree: Go number types, Go slices as children, nil pointers.
 func TestGoValues(t *testing.T) {
 	check(t, "int depth", ToMarkdown(o("type", "heading", "depth", 2, "children", a(txt("a"))), nil).(string), "## a\n")
@@ -446,8 +607,23 @@ func TestGoValues(t *testing.T) {
 		"Error: Cannot handle value `65`, expected node")
 }
 
-// TestConcurrent serializes trees on several goroutines at once (the default handlers and unsafe patterns are shared).
+// compiledAtStart is whether every default pattern was compiled when the package started, before a test made a call
+// (a call compiles a pattern it uses that is not, and keeps the expression on it).
+var compiledAtStart = func() bool {
+	for _, pattern := range unsafePatterns {
+		if pattern.Compiled == nil {
+			return false
+		}
+	}
+	return true
+}()
+
+// TestConcurrent serializes trees on several goroutines at once (the default handlers and unsafe patterns are shared:
+// the patterns are compiled when the package starts, so that the calls only read them).
 func TestConcurrent(t *testing.T) {
+	if !compiledAtStart {
+		t.Error("the default patterns are not compiled when the package starts")
+	}
 	docs := []string{"# a *b*\n\n- c\n- d\n\n> e `f`\n", "1. a\n\n   ```js\n   b\n   ```\n", "[a]: b\n\n![c](d \"e\") [f][a]\n"}
 	want := make([]string, len(docs))
 	for i, doc := range docs {

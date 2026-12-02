@@ -80,12 +80,38 @@ func (s *State) indentLines(value any, mapFn Map) string {
 	return s.IndentLines(value, mapFn)
 }
 
+// readIndentLines is state.indentLines read where the original reads it in state.indentLines(state.containerFlow(...),
+// map): before the arguments are evaluated, so that a handler of a child that replaces it does not change this call.
+// The function it gives panics with V8's TypeError, after the arguments, when it was nil.
+func (s *State) readIndentLines() func(any, Map) string {
+	fn := s.IndentLines
+	return func(value any, mapFn Map) string {
+		if fn == nil {
+			panic(jsTypeError("state.indentLines is not a function"))
+		}
+		return fn(value, mapFn)
+	}
+}
+
 // safe is state.safe(input, config).
 func (s *State) safe(input any, config *SafeConfig) string {
 	if s.Safe == nil {
 		panic(jsTypeError("state.safe is not a function"))
 	}
 	return s.Safe(input, config)
+}
+
+// readSafe is state.safe read where the original reads it in state.safe(state.associationId(node), ...): before the
+// association is called, so that an associationId that replaces it does not change this call. The function it gives
+// panics with V8's TypeError, after the arguments, when it was nil.
+func (s *State) readSafe() func(any, *SafeConfig) string {
+	fn := s.Safe
+	return func(input any, config *SafeConfig) string {
+		if fn == nil {
+			panic(jsTypeError("state.safe is not a function"))
+		}
+		return fn(input, config)
+	}
 }
 
 // associationId is state.associationId(node).
@@ -529,7 +555,7 @@ func containerPhrasing(parent any, state *State, info *Info) string {
 		setLastIndex(indexStack, index)
 
 		if jsop.Less(float64(index+1), get(children, "length")) {
-			after = peek(state, get(children, itoa(index+1)), children, index+1, parent, tracker)
+			after = peek(state, children, index+1, parent, tracker)
 		} else {
 			after = info.After
 		}
@@ -598,24 +624,25 @@ func containerPhrasing(parent any, state *State, info *Info) string {
 // trailingEol is the original's /(\r?\n|\r)$/.
 var trailingEol = regexp.MustCompile(`(\r?\n|\r)$`)
 
-// peek is the first character of what the handler of the next child (next, at index in children) gives, as the
-// original's containerPhrasing gets it: the handler looked up by the child's type in the zwitch's handlers (as a
-// property of an object, so that a type that is a name every object inherits finds Object.prototype's function), its
-// peek when it has one, called with the child, the parent, the state and info of no characters around, and the first
-// UTF-16 unit of its result ("" when there is no handler).
-func peek(state *State, next any, children any, index int, parent any, tracker *Tracker) string {
+// peek is the first character of what the handler of the child at index in children gives, as the original's
+// containerPhrasing gets it, state.handle.handlers[children[index].type] read in that order: the handler looked up by
+// the child's type in the zwitch's handlers (as a property of an object, so that a type that is a name every object
+// inherits finds Object.prototype's function), its peek when it has one, called with the child (read again, as the
+// call's argument, before V8's TypeError for a handler that is no function), the parent, the state and info of no
+// characters around, and the first UTF-16 unit of its result ("" when there is no handler).
+func peek(state *State, children any, index int, parent any, tracker *Tracker) string {
 	if state.Handle == nil {
 		panic(js.ReadError(Undefined{}, "handlers"))
 	}
 	handlers := state.Handle.Handlers
-	key := get(next, "type")
+	key := get(get(children, itoa(index)), "type")
+	if handlers == nil {
+		panic(js.ReadError(Undefined{}, propertyKey(key)))
+	}
 	if _, isSymbol := key.(jsvalue.Symbol); isSymbol {
 		return ""
 	}
 	name := toStr(key)
-	if handlers == nil {
-		panic(js.ReadError(Undefined{}, name))
-	}
 	handler, found := handlers[name]
 	if !found {
 		if !js.ObjectPrototypeNames[name] {
@@ -630,15 +657,25 @@ func peek(state *State, next any, children any, index int, parent any, tracker *
 	if handler.Peek != nil {
 		fn = handler.Peek
 	}
+	child := get(children, itoa(index))
 	if fn == nil {
 		panic(jsTypeError("handle is not a function"))
 	}
 	current := tracker.Current()
-	result := fn(get(children, itoa(index)), parent, state, &Info{
+	result := fn(child, parent, state, &Info{
 		SafeFields:  SafeFields{Before: "", After: ""},
 		TrackFields: current,
 	})
 	return charAtOf(result)
+}
+
+// propertyKey is the name V8's message gives a property key: a symbol's String ("Symbol(description)"), the string of
+// anything else.
+func propertyKey(key any) string {
+	if s, ok := key.(jsvalue.Symbol); ok {
+		return s.String()
+	}
+	return toStr(key)
 }
 
 // peekInherited is peek of a type that is a name every object inherits, which the original finds on Object.prototype

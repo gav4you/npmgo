@@ -684,6 +684,13 @@ func (r *runner) run(s *script, ctx *context) any {
 				}
 			case "options":
 				state.Options = nil
+			case "indentLines":
+				result := str(2)
+				state.IndentLines = func(any, Map) string { return result }
+			case "handle":
+				state.Handle = nil
+			case "handlers":
+				state.Handle.Handlers = nil
 			default:
 				tomarkdownspec.Fail("setState " + field)
 			}

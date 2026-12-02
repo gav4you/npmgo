@@ -270,16 +270,12 @@ func concat(parts ...any) string {
 }
 
 // toNumber is ToNumber(v) where the original makes a number of a value (Math.min and Math.max, String.prototype.repeat,
-// the operands of - ): V8's TypeErrors for a symbol and a BigInt, an object by its string (jsop's, which joins an
-// array that holds itself as JavaScript does).
+// the operands of - ): a typed nil is null, 0; an object is made a number by its string (jsop's, which joins an array
+// that holds itself as JavaScript does); and anything else as jsvalue.ToNumber makes it, with V8's TypeErrors for a
+// symbol and a BigInt.
 func toNumber(v any) float64 {
-	switch x := v.(type) {
-	case jsvalue.Symbol:
-		panic(jsTypeError("Cannot convert a Symbol value to a number"))
-	case *big.Int:
-		if x != nil {
-			panic(jsTypeError("Cannot convert a BigInt value to a number"))
-		}
+	if jsvalue.IsNull(v) {
+		return 0
 	}
 	if js.IsObject(v) {
 		return jsvalue.StringToNumber(toStr(v))

@@ -669,6 +669,85 @@ add('list default in faked first list items', {
   scripts: { x: { ops: ops(['state'], ['default', 'list']), ret: 'last' } },
 });
 
+// Decisions that the mutation check found no case to tell apart.
+add('options unsafe keeps the defaults', { tree: p(text('a*bq')), options: { unsafe: [{ character: 'q' }] } });
+add('asterisk before a letter at a break outside phrasing', { tree: root(text('*axq')) });
+add('state safe in a reference in phrasing', {
+  tree: p(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: {
+    x: {
+      ops: ops(['enter', 'reference'], ['safe', 'a_b', { before: 'c', after: 'd' }], ['exit'],
+        ['enter', 'label'], ['safe', 'a_b', { before: 'c', after: 'd' }], ['exit']),
+      ret: 'last',
+    },
+  },
+});
+add('state association of falsy labels', {
+  tree: p(node('x', [['label', 0]]), node('x', [['label', null]]), node('x', [['label', false], ['identifier', '']]), node('x', [['label', NaN_]])),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['assoc']), ret: { value: 'x' } } },
+});
+add('html after an eol with a handler of its own', {
+  tree: p(text('a\n'), html('<b>')),
+  options: { handlers: { html: { h: 'h' } } },
+  scripts: { h: { ops: [['info']], ret: { value: '<b>' } } },
+});
+add('attention encoded after once', { tree: p(em(text('ax')), text('by'), text('bz')), options: { emphasis: '_' } });
+add('emphasis after a longer before', {
+  tree: p(parent('x', [em(text('b'))])),
+  options: { emphasis: '_', handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['phrasing', { before: 'a ', after: ' ' }]), ret: 'last' } },
+});
+add('peek of a symbol type with a handler of its name', {
+  tree: p(text('x&'), node(sym('q'))),
+  options: { handlers: { 'Symbol(q)': { h: 's' } } },
+  scripts: { s: { ops: [], ret: { value: 'qq' } } },
+});
+add('inline code of spaces around a tab', { tree: p(inline(' \t ')) });
+add('link one-letter protocol', { tree: p(link('a:b', [text('a:b')])) });
+add('link autolink with an angle bracket', { tree: p(link('ab:c>d', [text('ab:c>d')])) });
+add('link url with DEL', { tree: p(link('a\u007fb', [text('t')])) });
+add('host definition titled', { tree: host('d', [['type', 'definition'], ['identifier', 'a'], ['url', 'u'], ['title', 't']]) });
+add('state default peeks', {
+  tree: p(parent('x', [text('a')], [['alt', 'a'], ['identifier', 'i'], ['referenceType', 'full']])),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['defaultPeek', 'inlineCode'], ['defaultPeek', 'imageReference'], ['defaultPeek', 'linkReference']), ret: 'last' } },
+});
+add('list default without a parent after a list', {
+  tree: parent('x', [item([p(text('aqz'))])]),
+  options: { bullet: '-', handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['setState', 'bulletLastUsed', '-'], ['default', 'list']), ret: 'last' } },
+});
+add('unsafe after present empty', { tree: p(text('aq*b')), options: { unsafe: [{ character: 'q', after: '', inConstruct: 'phrasing' }] } });
+add('info in a block quote and a list item', {
+  tree: root(quote(p(text('aé'), node('x'), text('\nbé'), node('x'))), list([item([p(text('é'), node('x'))])])),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: [['info']], ret: { value: 'x' } } },
+});
+add('indentLines replaced inside a block quote', {
+  tree: root(quote(node('x')), quote(p(text('a')))),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['setState', 'indentLines', 'replaced']), ret: { value: 'x' } } },
+});
+add('indentLines replaced inside a list item', {
+  tree: list([item([node('x')]), item([p(text('a'))])]),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['setState', 'indentLines', 'replaced']), ret: { value: 'x' } } },
+});
+add('host children peeked by an object handler', {
+  tree: obj([['type', 'paragraph'], ['children', host('c', [['length', 2], ['0', text('a')], ['1', node('x')]])]]),
+  options: { handlers: { x: { object: true } } },
+});
+for (const [name, field, next] of [['handle removed', 'handle', text('b')], ['handlers removed', 'handlers', text('b')],
+  ['handlers removed before a symbol type', 'handlers', node(sym('q'))]]) {
+  add(name + ' before a peek', {
+    tree: obj([['type', 'paragraph'], ['children', host('c', [['length', 3], ['0', node('x')], ['1', text('a')], ['2', next]])]]),
+    options: { handlers: { x: { h: 'x' } } },
+    scripts: { x: { ops: ops(['setState', field, null]), ret: { value: 'x' } } },
+  });
+}
+
 // Join functions from callers.
 for (const [name, v] of [['undefined', U], ['null', null], ['true', true], ['one', 1], ['false', false], ['zero', 0],
   ['two', 2], ['minus one', -1], ['minus two', -2], ['half', 0.5], ['NaN', NaN_], ['Infinity', INF], ['huge', 1e10],
@@ -903,6 +982,18 @@ addZwitch('index keys past the end', {
   scripts: zfns,
   calls: [{ this: U, args: ['a'] }, { this: U, args: ['ab'] }, { this: U, args: [arr(['a'])] }, { this: U, args: [arr(['a', 'b'])] },
     { this: U, args: [u8([1])] }, { this: U, args: [u8([1, 98])] }, { this: U, args: ['\u{1F600}'] }],
+});
+addZwitch('index keys past the end of non-ASCII strings', {
+  key: '1',
+  options: { handlers: { b: { fn: 'b' } }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },
+  scripts: zfns,
+  calls: [{ this: U, args: ['é'] }, { this: U, args: ['éb'] }],
+});
+addZwitch('index keys past the end of an astral character', {
+  key: '2',
+  options: { handlers: { b: { fn: 'b' } }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },
+  scripts: zfns,
+  calls: [{ this: U, args: ['\u{1F600}'] }, { this: U, args: ['\u{1F600}b'] }],
 });
 addZwitch('symbol types', {
   key: 'type',

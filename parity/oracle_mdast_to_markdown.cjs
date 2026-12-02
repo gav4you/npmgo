@@ -491,6 +491,17 @@ function run(s, ctx, c, st, lib) {
           case 'options':
             state.options = undefined;
             break;
+          case 'indentLines': {
+            const result = op[2];
+            state.indentLines = () => result;
+            break;
+          }
+          case 'handle':
+            state.handle = undefined;
+            break;
+          case 'handlers':
+            state.handle.handlers = undefined;
+            break;
           default:
             throw new CaseError('setState ' + op[1]);
         }

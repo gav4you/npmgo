@@ -66,8 +66,9 @@
 //     step a number (shift) or a spec (move, logged ["move", result]), then logs ["current", line, column, lineShift];
 //     ["matches", i, string]: the indices of each match of state.compilePattern(state.unsafe[i]) in string, logged;
 //   - ["setOption", name, spec]; ["setState", field, value]: bulletCurrent, bulletLastUsed (a string or null for
-//     undefined), stack, indexStack (an array or null), attention ([before, after] or null), options (undefined);
-//     ["pushUnsafe", pattern]; ["pushJoin", id]; ["throw", message].
+//     undefined), stack, indexStack (an array or null), attention ([before, after] or null), options (undefined),
+//     indentLines (a function that returns the string value), handle (undefined) and handle.handlers (field "handlers":
+//     undefined); ["pushUnsafe", pattern]; ["pushJoin", id]; ["throw", message].
 //
 // # Cases of zwitch, longestStreak and phrasing
 //

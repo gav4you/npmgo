@@ -128,6 +128,7 @@ func TestOwn(t *testing.T) {
 		want  bool
 	}{
 		{"ab", "length", true}, {"ab", "1", true}, {"ab", "2", false}, {"ab", "01", false}, {"😀", "1", true},
+		{"😀", "2", false}, {"é", "1", false},
 		{jsvalue.NewArray("a"), "0", true}, {jsvalue.NewArray("a"), "length", true}, {jsvalue.NewArray("a"), "1", false},
 		{[]any{"a"}, "0", true}, {[]string{"a", "b"}, "1", true},
 		{[]byte{1}, "0", true}, {[]byte{1}, "length", false},
@@ -140,6 +141,30 @@ func TestOwn(t *testing.T) {
 		if got := own(c.value, c.key); got != c.want {
 			t.Errorf("own(%#v, %q) = %v", c.value, c.key, got)
 		}
+	}
+}
+
+// thisSpy is a handler that receives this: a ThisCaller that typeof reports as a function.
+type thisSpy struct{ seen *[]any }
+
+func (s thisSpy) CallThis(this any, _ ...any) any {
+	*s.seen = append(*s.seen, this)
+	return "S"
+}
+
+func (thisSpy) JSTypeOf() string { return "function" }
+
+// TestThis checks the this a handler gets: undefined from Call and CallJS (the switch called as a plain function, in
+// strict mode), the one given to CallThis.
+func TestThis(t *testing.T) {
+	var seen []any
+	one := Zwitch("type", &Options[any]{Handlers: map[string]any{"a": thisSpy{&seen}}})
+	value := jsvalue.NewObject("type", "a")
+	one.Call(value)
+	one.CallJS(value)
+	one.CallThis("t", value)
+	if len(seen) != 3 || seen[0] != (Undefined{}) || seen[1] != (Undefined{}) || seen[2] != "t" {
+		t.Errorf("this %#v", seen)
 	}
 }
 

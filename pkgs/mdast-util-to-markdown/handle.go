@@ -75,8 +75,9 @@ func blockquote(node, _ any, state *State, info *Info) any {
 	tracker := state.createTracker(trackFields(info))
 	tracker.Move("> ")
 	tracker.Shift(2)
+	indentLines := state.readIndentLines()
 	current := tracker.Current()
-	value := state.indentLines(state.containerFlow(node, &current), blockquoteMap)
+	value := indentLines(state.containerFlow(node, &current), blockquoteMap)
 	exit()
 	return value
 }
@@ -170,7 +171,8 @@ func definition(node, _ any, state *State, info *Info) any {
 	subexit := state.enter("label", "subexit")
 	tracker := state.createTracker(trackFields(info))
 	value := tracker.Move("[")
-	value += tracker.Move(state.safe(state.associationId(node), safeConfig(value, "]")))
+	safe := state.readSafe()
+	value += tracker.Move(safe(state.associationId(node), safeConfig(value, "]")))
 	value += tracker.Move("]: ")
 
 	subexit()
@@ -432,7 +434,8 @@ func imageReference(node, _ any, state *State, info *Info) any {
 	// up making a `shortcut` reference, because then there is no brace output.
 	// Practically, in that case, there is no content, so it doesn’t matter that
 	// we’ve tracked one too many characters.
-	reference := state.safe(state.associationId(node), safeConfig(value, "]"))
+	safe := state.readSafe()
+	reference := safe(state.associationId(node), safeConfig(value, "]"))
 	subexit()
 	state.Stack = stack
 	exit()
@@ -631,7 +634,8 @@ func linkReference(node, _ any, state *State, info *Info) any {
 	// up making a `shortcut` reference, because then there is no brace output.
 	// Practically, in that case, there is no content, so it doesn’t matter that
 	// we’ve tracked one too many characters.
-	reference := state.safe(state.associationId(node), safeConfig(value, "]"))
+	safe := state.readSafe()
+	reference := safe(state.associationId(node), safeConfig(value, "]"))
 	subexit()
 	state.Stack = stack
 	exit()
@@ -799,8 +803,9 @@ func listItem(node, parent any, state *State, info *Info) any {
 	tracker.Move(bullet + repeat(" ", float64(size-length16(bullet))))
 	tracker.Shift(size)
 	exit := state.enter("listItem", "exit")
+	indentLines := state.readIndentLines()
 	current := tracker.Current()
-	value := state.indentLines(state.containerFlow(node, &current), func(line any, index int, isBlank bool) string {
+	value := indentLines(state.containerFlow(node, &current), func(line any, index int, isBlank bool) string {
 		if index != 0 {
 			return concat(blank(isBlank, repeat(" ", float64(size))), line)
 		}
