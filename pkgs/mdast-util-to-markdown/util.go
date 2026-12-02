@@ -637,7 +637,10 @@ func peek(state *State, children any, index int, parent any, tracker *Tracker) s
 	handlers := state.Handle.Handlers
 	key := get(get(children, itoa(index)), "type")
 	if handlers == nil {
-		panic(js.ReadError(Undefined{}, propertyKey(key)))
+		if name, ok := propertyKey(key); ok {
+			panic(js.ReadError(Undefined{}, name))
+		}
+		panic(jsTypeError("Cannot read properties of undefined"))
 	}
 	if _, isSymbol := key.(jsvalue.Symbol); isSymbol {
 		return ""
@@ -669,13 +672,26 @@ func peek(state *State, children any, index int, parent any, tracker *Tracker) s
 	return charAtOf(result)
 }
 
-// propertyKey is the name V8's message gives a property key: a symbol's String ("Symbol(description)"), the string of
-// anything else.
-func propertyKey(key any) string {
-	if s, ok := key.(jsvalue.Symbol); ok {
-		return s.String()
+// propertyKey is the name V8's message gives a key it could not read a property by, its string made without side
+// effects (probe7 in the design notes): a string as it is, a symbol "Symbol(description)", another primitive its
+// string, a function its source text (the model's), and a plain object "#<Object>" (its toString is Object.prototype's
+// and its constructor Object). Another object (an array, a typed array, a plain object with a toString or a
+// constructor of its own, a host object) has no such string, and the message names no key: ok is false.
+func propertyKey(key any) (name string, ok bool) {
+	switch x := key.(type) {
+	case string:
+		return x, true
+	case jsvalue.Symbol:
+		return x.String(), true
+	case *jsvalue.Object:
+		if x != nil {
+			return "#<Object>", !x.Has("toString") && !x.Has("constructor")
+		}
 	}
-	return toStr(key)
+	if js.IsFunction(key) || !js.IsObject(key) {
+		return toStr(key), true
+	}
+	return "", false
 }
 
 // peekInherited is peek of a type that is a name every object inherits, which the original finds on Object.prototype

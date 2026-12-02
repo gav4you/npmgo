@@ -747,6 +747,20 @@ for (const [name, field, next] of [['handle removed', 'handle', text('b')], ['ha
     scripts: { x: { ops: ops(['setState', field, null]), ret: { value: 'x' } } },
   });
 }
+for (const [name, type] of [['an object', obj([])], ['an object with a toString of its own', obj([['toString', FN]])],
+  ['an array', arr([1])], ['bytes', u8([1])], ['a number', 5], ['null', null], ['true', true], ['undefined', U],
+  ['a BigInt', big(1)]]) {
+  add('handlers removed before a peek of a type that is ' + name, {
+    tree: p(node('x'), text('a'), node(type)),
+    options: { handlers: { x: { h: 'x' } } },
+    scripts: { x: { ops: ops(['setState', 'handlers', null]), ret: { value: 'x' } } },
+  });
+}
+add('peek of a type every object inherits as the after of the child before it', {
+  tree: p(node('x'), node('toString')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: [['info']], ret: { value: 'x' } } },
+});
 
 // Join functions from callers.
 for (const [name, v] of [['undefined', U], ['null', null], ['true', true], ['one', 1], ['false', false], ['zero', 0],
