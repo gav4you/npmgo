@@ -645,6 +645,22 @@ add('list default in faked list items', {
   options: { handlers: { x: { h: 'x' } } },
   scripts: { x: { ops: ops(['setState', 'stack', ['listItem', 'list', 'listItem']], ['state'], ['default', 'list']), ret: 'last' } },
 });
+add('handler returns a string with a carriage return', { tree: node('x'), options: { handlers: { x: { h: 'x' } } }, scripts: { x: { ops: [], ret: { value: 'a\r' } } } });
+add('join returns minus two and a half', {
+  tree: root(p(text('a')), p(text('b'))),
+  options: { join: ['j'] },
+  scripts: { j: { ops: [], ret: { value: -2.5 } } },
+});
+add('unsafe before non-ASCII', { tree: p(text('éb\u{1F600}bxb')), options: { unsafe: [{ character: 'b', before: 'é|\u{1F600}' }] } });
+add('unsafe after non-ASCII', { tree: p(text('béb\u{1F600}bx')), options: { unsafe: [{ character: 'b', after: 'é|\u{1F600}' }] } });
+add('tracker after html after eol', {
+  tree: p(text('ab\ncd\n'), html('<b>'), node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: [['info']], ret: { value: 'x' } } },
+});
+add('link autolink upper-case protocol', { tree: p(link('HTTP://A.B', [text('HTTP://A.B')])) });
+add('link autolink long s protocol', { tree: p(link('ſx:y', [text('ſx:y')])) });
+add('link autolink kelvin protocol', { tree: p(link('Kx:y', [text('Kx:y')])) });
 add('list default in faked first list items', {
   tree: root(list([item([list([item([parent('x', [item([])])])])])])),
   options: { handlers: { x: { h: 'x' } } },
@@ -876,7 +892,27 @@ addZwitch('other keys', {
   options: { handlers: { '1': { fn: 'a' }, '3': { fn: 'b' } }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },
   scripts: zfns,
   calls: [{ this: U, args: ['x'] }, { this: U, args: ['abc'] }, { this: U, args: [arr([1])] }, { this: U, args: [FN] },
-    { this: U, args: [obj([['length', 3]])] }, { this: U, args: [u8([1, 2, 3])] }, { this: U, args: [5] }],
+    { this: U, args: [obj([['length', 3]])] }, { this: U, args: [u8([1, 2, 3])] }, { this: U, args: [5] },
+    { this: U, args: [''] }, { this: U, args: [0] }, { this: U, args: [arr([])] }],
+});
+addZwitch('index keys past the end', {
+  key: '1',
+  options: { handlers: { b: { fn: 'b' } }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },
+  scripts: zfns,
+  calls: [{ this: U, args: ['a'] }, { this: U, args: ['ab'] }, { this: U, args: [arr(['a'])] }, { this: U, args: [arr(['a', 'b'])] },
+    { this: U, args: [u8([1])] }, { this: U, args: [u8([1, 98])] }, { this: U, args: ['\u{1F600}'] }],
+});
+addZwitch('symbol types', {
+  key: 'type',
+  options: { handlers: { 'Symbol(s)': { fn: 'a' }, s: { fn: 'b' } }, unknown: { fn: 'u' } },
+  scripts: zfns,
+  calls: [{ this: U, args: [obj([['type', sym('s')]])] }, { this: U, args: [obj([['type', 'Symbol(s)']])] }],
+});
+addZwitch('a handler undefined with unknown', {
+  key: 'type',
+  options: { handlers: { a: null }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },
+  scripts: zfns,
+  calls: [{ this: U, args: [obj([['type', 'a']])] }, { this: U, args: [obj([['type', 'b']])] }],
 });
 addZwitch('index keys', {
   key: '0',
