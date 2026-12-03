@@ -296,7 +296,7 @@ func minus(a any, b float64) float64 {
 }
 
 // repeat is s.repeat(count): count as an integer (ToIntegerOrInfinity of ToNumber), V8's RangeError for a negative or
-// infinite count ("Invalid count value: -1", the count as JavaScript writes the number) and for a string longer than
+// infinite count ("Invalid count value: -1", the count as V8 names it, see countName) and for a string longer than
 // V8's greatest ("Invalid string length", 2^29 - 24 UTF-16 code units).
 func repeat(s string, count any) string {
 	n := toNumber(count)
@@ -305,7 +305,7 @@ func repeat(s string, count any) string {
 	}
 	n = math.Trunc(n)
 	if n < 0 || math.IsInf(n, 0) {
-		panic(&RangeError{Message: "Invalid count value: " + jsnum.String(toNumber(count))})
+		panic(&RangeError{Message: "Invalid count value: " + countName(count)})
 	}
 	if n == 0 || s == "" {
 		return ""
@@ -318,6 +318,24 @@ func repeat(s string, count any) string {
 
 // maxStringLength is the length of V8's longest string (String::kMaxLength on 64-bit: 2^29 - 24 UTF-16 code units).
 const maxStringLength = 1<<29 - 24
+
+// countName is the count of a repeat as V8's RangeError names it: the argument as it was given, made a string without
+// side effects, not the number it was made. A number is written as JavaScript writes it and a string as it is
+// ("1e400", " Infinity "); an array is "[object Array]" and a typed array "[object Float64Array]" (the name of its
+// kind), which only their strings make a count that repeat rejects. Nothing else of the model is such a count: an
+// object or a function is made a number by its string, which is no number, and the bytes of a []byte are none.
+func countName(count any) string {
+	switch x := count.(type) {
+	case string:
+		return x
+	case *jsvalue.TypedArray:
+		return "[object " + x.Kind().String() + "]"
+	}
+	if jsvalue.IsArray(count) {
+		return "[object Array]"
+	}
+	return jsnum.String(toNumber(count))
+}
 
 // itoa is a property key of an index.
 func itoa(i int) string { return strconv.Itoa(i) }

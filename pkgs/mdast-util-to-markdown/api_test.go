@@ -630,6 +630,12 @@ func TestRepeat(t *testing.T) {
 	check(t, "thematic break", outcome(func() any {
 		return ToMarkdown(o("type", "thematicBreak"), &Options{RuleRepetition: float64(1 << 28), RuleSpaces: true})
 	}), "RangeError: Invalid string length")
+	// V8 names the count as it was given: a typed array, which only its string makes a number, by its kind (a
+	// Float64Array of Infinity; the cases have the strings and the arrays).
+	infinity := jsvalue.NewTypedArray(jsvalue.Float64Array, jsvalue.NewArrayBuffer([]byte{0, 0, 0, 0, 0, 0, 0xF0, 0x7F}), 0)
+	check(t, "typed array", outcome(func() any {
+		return ToMarkdown(o("type", "thematicBreak"), &Options{RuleRepetition: infinity})
+	}), "RangeError: Invalid count value: [object Float64Array]")
 }
 
 // TestGoValues checks Go values in a tree: Go number types, Go slices as children, nil pointers.

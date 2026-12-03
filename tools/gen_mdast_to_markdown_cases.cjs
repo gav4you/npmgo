@@ -337,8 +337,10 @@ const optionValues = {
   listItemIndent: ['tab', 'one', 'mixed', 'two', '', U, null, 1, sym('l')],
   quote: ['"', "'", '`', '', U, null, 5, sym('q')],
   resourceLink: [true, false, 1, U, null],
+  // The last five are counts that repeat rejects and that are no numbers: V8's RangeError names the value as it was
+  // given (a string as it is, an array "[object Array]").
   ruleRepetition: [3, 4, 2, 2.5, 3.5, 0, NZ, -1, NaN_, INF, 1e10, '4', 'x', '', true, obj([]), arr([5]), U, null,
-    big(2), big(3), sym('r')],
+    big(2), big(3), sym('r'), 'Infinity', ' Infinity ', '1e400', arr([INF]), arr(['Infinity'])],
   ruleSpaces: [true, false, 1, U, null],
   rule: ['-', '_', '+', '', U, null, 5, sym('r')],
   setext: [true, false, 1, U, null],
