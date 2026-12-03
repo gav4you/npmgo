@@ -6,12 +6,19 @@
 // Run from the repository root, on a clean tree (it refuses otherwise, since it restores files from git):
 //   node tools/mutate_mdast_to_markdown.cjs [pattern]
 // With an argument, only the mutations whose description matches that regular expression run. With the environment
-// variable MUTATE_CHECK=1, it only checks that each change applies (its text is found), without running tests.
-// It exits with status 1 when a mutation survives, does not apply or does not build.
+// variable MUTATE_CHECK=1, it only checks that each change applies (its text is found), without running tests, and
+// says so in its summary.
+// It exits with status 1 when a mutation survives, does not apply, does not build, or ends the tests otherwise than
+// by a test that fails.
 //
 // A mutation can make a loop of the ports endless (two calls never return in the originals: longestStreak with an
-// empty substring, and an unsafe pattern whose expression matches nothing): each test run has a timeout, and a
-// watchdog that ends a test binary whose memory grows past 4 GB should run beside the tool.
+// empty substring, and an unsafe pattern whose expression matches the empty string): each test run has a timeout, and
+// a watchdog that ends a test binary whose memory grows past 4 GB should run beside the tool. Neither counts as
+// caught: a run that the timeout ends is "TIMEOUT", and one that ends without a failing test (a binary that the
+// watchdog ended, or that ran out of memory) is "ENDED WITHOUT A FAILING TEST", both unexpected. The tests that check
+// the loops by themselves come first in the API tests (TestEolExec, TestInlineCodeLoop, TestExec) and the runs stop at
+// the first test that fails (-failfast), so a mutation of a loop fails one of them before a test whose values the
+// mutated loop would never leave is run.
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
@@ -590,16 +597,21 @@ const EQUIVALENT = [
 ];
 
 // test runs the tests of the four packages under the default build and, when they pass, under the development one:
-// the verdict is "caught" when either fails, "BUILD ERROR" when either does not build, and "survived" otherwise.
+// the verdict is "caught" when a test of either fails (go test prints "--- FAIL" for it, also when the test panics),
+// "BUILD ERROR" when either does not build, "TIMEOUT" when the tests' timeout ended a run, "ENDED WITHOUT A FAILING
+// TEST" when a run ended with an error and no test that failed (its binary was ended from outside, or printed more
+// than the buffer holds), and "survived" otherwise.
 function test() {
   for (const tags of [[], ['-tags', 'npmgo_development']]) {
-    const r = spawnSync('go', ['test', ...tags, ...PACKAGES, '-count=1', '-failfast', '-timeout=120s'], { cwd: root, encoding: 'utf8' });
-    const out = r.stdout + r.stderr;
+    const r = spawnSync('go', ['test', ...tags, ...PACKAGES, '-count=1', '-failfast', '-timeout=120s'],
+      { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
+    const out = (r.stdout || '') + (r.stderr || '');
     if (/\[build failed\]|\[setup failed\]/.test(out)) {
       console.log(out.split('\n').filter(line => /\.go:\d+:\d+: /.test(line)).slice(0, 6).join('\n'));
       return 'BUILD ERROR';
     }
-    if (r.status !== 0) return 'caught';
+    if (/^panic: test timed out/m.test(out)) return 'TIMEOUT';
+    if (r.error || r.status !== 0) return /^\s*--- FAIL/m.test(out) ? 'caught' : 'ENDED WITHOUT A FAILING TEST';
   }
   return 'survived';
 }
@@ -607,6 +619,7 @@ function test() {
 const only = process.argv[2] && new RegExp(process.argv[2]);
 let failures = 0;
 let caught = 0;
+let applied = 0;
 for (const [list, wantCaught] of [[MUTATIONS, true], [EQUIVALENT, false]]) {
   for (const [name, file, ...pairs] of list) {
     if (only && !only.test(name)) continue;
@@ -625,7 +638,7 @@ for (const [list, wantCaught] of [[MUTATIONS, true], [EQUIVALENT, false]]) {
     if (!applies) {
       verdict = 'NOT APPLIED (text not found)';
     } else if (process.env.MUTATE_CHECK === '1') {
-      verdict = wantCaught ? 'caught' : 'survived'; // applies; not run
+      verdict = 'applies';
     } else {
       fs.writeFileSync(full, changed);
       try {
@@ -634,15 +647,23 @@ for (const [list, wantCaught] of [[MUTATIONS, true], [EQUIVALENT, false]]) {
         spawnSync('git', ['checkout', '--', file], { cwd: root });
       }
     }
-    const good = wantCaught ? verdict === 'caught' : verdict === 'survived';
-    if (good && wantCaught) caught++;
+    const good = verdict === 'applies' || (wantCaught ? verdict === 'caught' : verdict === 'survived');
+    if (verdict === 'applies') applied++;
+    if (good && wantCaught && verdict === 'caught') caught++;
     if (!good) failures++;
-    const label = wantCaught ? verdict : verdict === 'survived' ? 'survived (equivalent)' : verdict + ' (claimed equivalent!)';
+    const label = wantCaught || verdict === 'applies' ? verdict
+      : verdict === 'survived' ? 'survived (equivalent)' : verdict + ' (claimed equivalent!)';
     // The time a verdict was reached, so that a test binary the watchdog ended can be matched to its mutation.
     console.log(`${(good ? label : label.toUpperCase()).padEnd(36)} ${name}  [${new Date().toTimeString().slice(0, 8)}]`);
   }
 }
 const after = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' });
 console.log('working tree after: ' + (after.stdout.trim() || 'clean'));
-console.log(`${caught} of ${MUTATIONS.filter(m => !only || only.test(m[0])).length} mutations caught; ${EQUIVALENT.filter(m => !only || only.test(m[0])).length} changes claimed equivalent; ${failures} unexpected`);
+const mutations = MUTATIONS.filter(m => !only || only.test(m[0])).length;
+const equivalent = EQUIVALENT.filter(m => !only || only.test(m[0])).length;
+if (process.env.MUTATE_CHECK === '1') {
+  console.log(`MUTATE_CHECK: no tests were run; ${applied} of ${mutations + equivalent} changes apply (${mutations} mutations, ${equivalent} claimed equivalent); ${failures} do not`);
+} else {
+  console.log(`${caught} of ${mutations} mutations caught; ${equivalent} changes claimed equivalent; ${failures} unexpected`);
+}
 process.exitCode = failures ? 1 : 0;

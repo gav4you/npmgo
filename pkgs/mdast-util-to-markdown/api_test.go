@@ -71,11 +71,62 @@ func TestExample(t *testing.T) {
 	check(t, "example", ToMarkdown(tree, nil).(string), "## Hello, *World*!\n")
 }
 
-// TestExec checks exec, the original's expression.exec(value) from a lastIndex, by itself: a search from past the end of
-// the value finds nothing (inline code's loop would find an expression that matches the empty string at the end there
-// for ever, so this test comes before the one that runs that loop); the half of an astral character is one character to
-// the expression and one unit of the indices; and a search from between the two halves of an astral character starts
-// after it.
+// The three tests below check the loops of the port by themselves, with values for which a wrong loop still ends, and
+// come before every test whose values a wrong loop would never leave (go test runs the tests in this order, and the
+// mutation check stops at the first that fails): a search of indentLines that did not keep its lastIndex would gather
+// the first line of a block quote for ever, and inline code's loop would find the expression of TestUnsafePatterns
+// that matches the empty string at the end of the value again and again.
+
+// TestEolExec checks eolExec, the original's module-level /\r?\n|\r/g of indentLines: each call finds the next line
+// ending of the value from the expression's lastIndex, which the state keeps; CR LF is one line ending; a search that
+// finds none, or that starts past the end of the value, sets lastIndex back to 0; and the index counts UTF-16 units.
+func TestEolExec(t *testing.T) {
+	type found struct {
+		index     int
+		text      string
+		ok        bool
+		lastIndex int
+	}
+	state := stateOf()
+	for i, want := range []found{{1, "\n", true, 2}, {3, "\r\n", true, 5}, {6, "\r", true, 7}, {0, "", false, 0}, {1, "\n", true, 2}} {
+		index, text, ok := eolExec(state, "a\nb\r\nc\rd")
+		if got := (found{index, text, ok, state.eolLastIndex}); got != want {
+			t.Errorf("call %d: %+v, want %+v", i, got, want)
+		}
+	}
+	state.eolLastIndex = 3
+	index, text, ok := eolExec(state, "a\n")
+	if got := (found{index, text, ok, state.eolLastIndex}); got != (found{0, "", false, 0}) {
+		t.Errorf("past the end: %+v", got)
+	}
+	index, text, ok = eolExec(state, "\U0001F600\n\U0001F600\r\n")
+	if got := (found{index, text, ok, state.eolLastIndex}); got != (found{2, "\n", true, 3}) {
+		t.Errorf("after an astral character: %+v", got)
+	}
+	index, text, ok = eolExec(state, "\U0001F600\n\U0001F600\r\n")
+	if got := (found{index, text, ok, state.eolLastIndex}); got != (found{5, "\r\n", true, 7}) {
+		t.Errorf("after two astral characters: %+v", got)
+	}
+}
+
+// TestInlineCodeLoop checks the loop of inline code that makes the line ending before a break a space: only patterns at
+// a break are looked for (an asterisk and an underscore stay); a CR LF before a break is one space; the line ending is
+// replaced, not kept; and the search goes on from the expression's lastIndex, so that a second break right after a
+// collapsed CR LF is missed, as the original misses it.
+func TestInlineCodeLoop(t *testing.T) {
+	for _, c := range [][2]string{
+		{"a*b_c", "`a*b_c`\n"},
+		{"a\r\n#b", "`a #b`\n"},
+		{"a\n#b", "`a #b`\n"},
+		{"a\r\n#\n#b", "`a #\n#b`\n"},
+	} {
+		check(t, c[0], ToMarkdown(para(o("type", "inlineCode", "value", c[0])), nil).(string), c[1])
+	}
+}
+
+// TestExec checks exec, the original's expression.exec(value) from a lastIndex: a search from past the end of the value
+// finds nothing; the half of an astral character is one character to the expression and one unit of the indices; and a
+// search from between the two halves of an astral character starts after it.
 func TestExec(t *testing.T) {
 	for _, c := range []struct {
 		name       string
@@ -667,13 +718,29 @@ func TestTracker(t *testing.T) {
 // counted in units of the string repeated. The count past it is written as a number, not from maxStringLength, so that
 // a change of the constant shows.
 func TestRepeat(t *testing.T) {
-	length := func(f func() string) string { return outcome(func() any { return float64(len(f())) }) }
-	check(t, "one more than the most", length(func() string { return repeat("a", float64(1<<29-23)) }),
-		"RangeError: Invalid string length")
-	check(t, "two units", length(func() string { return repeat("ab", float64(1<<28)) }), "RangeError: Invalid string length")
-	check(t, "thematic break", outcome(func() any {
-		return ToMarkdown(o("type", "thematicBreak"), &Options{RuleRepetition: float64(1 << 28), RuleSpaces: true})
-	}), "RangeError: Invalid string length")
+	// Each check ends the test when it fails, and gives the length of a string that was made, not the string: a
+	// repeat without its bound makes one string of half a gigabyte then, not three with the copies the serializer
+	// makes of the last (the mutation check's watchdog ended such a test above 4 GB).
+	for _, c := range []struct {
+		name string
+		f    func() any
+	}{
+		{"one more than the most", func() any { return repeat("a", float64(1<<29-23)) }},
+		{"two units", func() any { return repeat("ab", float64(1<<28)) }},
+		{"thematic break", func() any {
+			return ToMarkdown(o("type", "thematicBreak"), &Options{RuleRepetition: float64(1 << 28), RuleSpaces: true})
+		}},
+	} {
+		got := outcome(func() any {
+			if s, ok := c.f().(string); ok {
+				return float64(len(s))
+			}
+			return nil
+		})
+		if want := "RangeError: Invalid string length"; got != want {
+			t.Fatalf("%s:\n got %q\nwant %q", c.name, got, want)
+		}
+	}
 	// V8 names the count as it was given: a typed array, which only its string makes a number, by its kind (a
 	// Float64Array of Infinity; the cases have the strings and the arrays).
 	infinity := jsvalue.NewTypedArray(jsvalue.Float64Array, jsvalue.NewArrayBuffer([]byte{0, 0, 0, 0, 0, 0, 0xF0, 0x7F}), 0)
