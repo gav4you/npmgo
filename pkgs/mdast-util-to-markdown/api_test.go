@@ -587,6 +587,22 @@ func TestStateCalls(t *testing.T) {
 	check(t, "nil config", outcome(func() any { return state.Safe("a", nil) }), typeError("Cannot read properties of undefined (reading 'before')"))
 	check(t, "compile nil", outcome(func() any { return state.CompilePattern(nil) }), typeError("Cannot read properties of null (reading '_compiled')"))
 	check(t, "track nil", outcome(func() any { tr := state.CreateTracker(nil); return tr.Move("ab\nc") }), "ab\nc")
+	// A CompilePattern of a handler's that takes a nil pattern (the original's null), where the package's own throws:
+	// inline code, which compiles each pattern before it looks at it, then reads the pattern's atBreak.
+	check(t, "inline code with a nil pattern compiled", outcome(func() any {
+		options := withHandler(func(_, _ any, state *State, _ *Info) any {
+			compile := state.CompilePattern
+			state.CompilePattern = func(pattern *Unsafe) *regexp.Regexp {
+				if pattern == nil {
+					return regexp.MustCompile("q")
+				}
+				return compile(pattern)
+			}
+			return "x"
+		})
+		options.Unsafe = []*Unsafe{nil}
+		return ToMarkdown(para(nodeOf("x"), o("type", "inlineCode", "value", "a")), options)
+	}), typeError("Cannot read properties of null (reading 'atBreak')"))
 	// A handler that empties the index stack of a running container: the original assigns to its element -1, which is
 	// not modelled (nothing is done).
 	tree := rootOf(nodeOf("x"), para(txt("a")))

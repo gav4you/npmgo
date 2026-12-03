@@ -492,6 +492,10 @@ func inlineCode(node, _ any, state *State, _ *Info) any {
 		// Only look for `atBreak`s.
 		// Btw: note that `atBreak` patterns will always start the regex at LF or
 		// CR.
+		if pattern == nil {
+			// A CompilePattern of the caller's that takes a null pattern: the original reads its atBreak.
+			panic(readNull("atBreak"))
+		}
 		if !pattern.AtBreak {
 			continue
 		}
