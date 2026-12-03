@@ -287,6 +287,7 @@ const MUTATIONS = [
   ['containerPhrasing: encodeAfter never set', U, '\t\t\tif encodingInfo.After {\n\t\t\t\tencodeAfter = after\n\t\t\t}', '\t\t\tif false {\n\t\t\t\tencodeAfter = after\n\t\t\t}'],
   ['containerPhrasing: the tracker not moved', U, '\t\ttracker.Move(value)\n\t\t// results.push(value)', '\t\t// results.push(value)'],
   ['containerPhrasing: before the first unit', U, '\t\tlast := sliceOf(value, "value.slice", -1)', '\t\tlast := sliceOf(value, "value.slice", 0, 1)'],
+  ['containerPhrasing: lone surrogates given up when the children are joined', U, '\tpopIndex(indexStack)\n\n\treturn strings.Join(results, "")\n}\n\n// trailingEol', '\tpopIndex(indexStack)\n\n\treturn output(strings.Join(results, ""))\n}\n\n// trailingEol'],
   ['trailingEol: CR LF as one CR', U, 'var trailingEol = regexp.MustCompile(`(\\r?\\n|\\r)$`)', 'var trailingEol = regexp.MustCompile(`(\\n|\\r)$`)'],
   ['peek: no zwitch read as no handlers', U, '\tif state.Handle == nil {\n\t\tpanic(js.ReadError(Undefined{}, "handlers"))\n\t}\n\thandlers := state.Handle.Handlers', '\tif state.Handle == nil {\n\t\treturn ""\n\t}\n\thandlers := state.Handle.Handlers'],
   ['peek: the handlers of the state', U, '\thandlers := state.Handle.Handlers', '\thandlers := state.Handlers'],

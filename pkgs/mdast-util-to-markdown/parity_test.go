@@ -209,9 +209,33 @@ func TestParityCases(t *testing.T) {
 	for i := range c.Cases {
 		kase := &c.Cases[i]
 		got := runCase(kase)
-		if want := tomarkdownspec.Record(e.Cases[i][1]); !tomarkdownspec.Same(got, want) {
+		if want := recorded(tomarkdownspec.Record(e.Cases[i][1])); !tomarkdownspec.Same(got, want) {
 			t.Errorf("%s:\n got %s\nwant %s", kase.Name, tomarkdownspec.JSON(got), want)
 		}
+	}
+}
+
+// TestMarked checks the comparison itself: a lone surrogate of the port and the escape the oracle writes for it are the
+// same marker, another surrogate and U+FFFD are not, and the two halves of a pair are the character.
+func TestMarked(t *testing.T) {
+	high, low := "\xed\xa0\xbd", "\xed\xb8\x80"
+	record := func(s string) any {
+		var v any
+		tomarkdownspec.Decode(recorded(json.RawMessage(s)), &v)
+		return v
+	}
+	if got := marked("a" + high + "b"); got != record(`"a\ud83db"`) || got == record(`"a\ude00b"`) || got == record(`"a\ufffdb"`) || got == "a\uFFFDb" {
+		t.Errorf("a lone high surrogate: %q", got)
+	}
+	if got := marked(low); got != record(`"\uDE00"`) || got == record(`"\ud83d"`) {
+		t.Errorf("a lone low surrogate: %q", got)
+	}
+	if got := marked(high + low + low); got != record(`"\ud83d\ude00\ude00"`) || got != "\U0001F600"+marked(low) {
+		t.Errorf("a pair and a lone low surrogate: %q", got)
+	}
+	// An escaped backslash before "ud83d" is no escape of a surrogate.
+	if got := record(`"a\\ud83d"`); got != `a\ud83d` {
+		t.Errorf("an escaped backslash: %q", got)
 	}
 }
 
@@ -264,12 +288,82 @@ func runCase(kase *tomarkdownspec.Case) map[string]any {
 	return out
 }
 
-// normalized is a described value with its strings as ToMarkdown gives them (a lone surrogate as U+FFFD), as JSON
-// decodes the oracle's.
+// The markers around the four hexadecimal digits of a lone surrogate (U+E000 and U+E001, which no case holds).
+const (
+	markOpen  = "\xee\x80\x80"
+	markClose = "\xee\x80\x81"
+)
+
+// marked is a string of the port as it is compared with a record: each lone surrogate, which JSON cannot hold (Go's
+// decoder makes U+FFFD of any, so that the port's surrogate, another surrogate and a real U+FFFD would all compare as
+// the same), is written as a marker, its four hexadecimal digits in lower case and a marker; the two halves of a pair
+// side by side are the character, and everything else is kept.
+func marked(s string) string {
+	if !strings.Contains(s, "\xed") {
+		return s
+	}
+	var b strings.Builder
+	u := units(s)
+	for i := 0; i < len(u); i++ {
+		c := u[i]
+		switch {
+		case c >= 0xD800 && c <= 0xDBFF && i+1 < len(u) && u[i+1] >= 0xDC00 && u[i+1] <= 0xDFFF:
+			b.WriteString(fromUnits(u[i : i+2]))
+			i++
+		case c >= 0xD800 && c <= 0xDFFF:
+			fmt.Fprintf(&b, "%s%04x%s", markOpen, c, markClose)
+		default:
+			b.WriteString(fromUnits(u[i : i+1]))
+		}
+	}
+	return b.String()
+}
+
+// recorded is a record of the oracle with each lone surrogate rewritten as marked writes it. JSON.stringify writes a
+// lone surrogate as an escape (\ud83d) and a pair as its character; an escaped high surrogate right before an escaped
+// low one is a pair all the same, and is left to the decoder.
+func recorded(raw json.RawMessage) json.RawMessage {
+	surrogate := func(i int) (high, ok bool) {
+		if i+5 >= len(raw) || raw[i] != '\\' || raw[i+1] != 'u' || (raw[i+2] != 'd' && raw[i+2] != 'D') {
+			return false, false
+		}
+		switch raw[i+3] {
+		case '8', '9', 'a', 'b', 'A', 'B':
+			return true, true
+		case 'c', 'd', 'e', 'f', 'C', 'D', 'E', 'F':
+			return false, true
+		}
+		return false, false
+	}
+	var b strings.Builder
+	for i := 0; i < len(raw); i++ {
+		if raw[i] != '\\' || i+1 >= len(raw) {
+			b.WriteByte(raw[i])
+			continue
+		}
+		high, ok := surrogate(i)
+		if !ok {
+			// Another escape: its two characters, so that an escaped backslash does not start one.
+			b.Write(raw[i : i+2])
+			i++
+			continue
+		}
+		if low, ok := surrogate(i + 6); high && ok && !low {
+			b.Write(raw[i : i+12])
+			i += 11
+			continue
+		}
+		b.WriteString(markOpen + strings.ToLower(string(raw[i+2:i+6])) + markClose)
+		i += 5
+	}
+	return json.RawMessage(b.String())
+}
+
+// normalized is a described value with its strings as they are compared with a record (see marked).
 func normalized(v any) any {
 	switch x := v.(type) {
 	case string:
-		return output(x)
+		return marked(x)
 	case []any:
 		out := make([]any, len(x))
 		for i, item := range x {
