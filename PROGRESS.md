@@ -90,7 +90,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | zwitch (`pkgs/zwitch`) | 2.0.4 | MIT | ✅ match | 15 cases, 114 calls: values of every kind against the key `type`, index keys of strings, arrays and typed arrays (past the end, of non-ASCII strings), `length`, symbol types and inherited names; handlers that are no functions or null, no options, `this` and parameters, the switch's properties set between calls; every handler call with its `this` and arguments, every read and own-property check of host objects |
 | longest-streak (`pkgs/longest-streak`) | 3.1.0 | MIT | ✅ match | 47 cases: streaks of one and more units, astral characters, values and substrings of every kind (undefined, null, numbers, booleans, symbols, BigInts, objects, arrays, functions, bytes) and the errors, in the order of the conversions; the empty substring, which never returns, in a child process |
 | mdast-util-phrasing (`pkgs/mdast-util-phrasing`) | 4.1.0 | MIT | ✅ match | 45 cases: each of the 16 types and types near them (case, spaces, inherited names), values that are no node, host objects with every read |
-| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,207 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 188 scripted cases whose handlers call the state's functions, 31 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
+| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,210 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 191 scripted cases whose handlers call the state's functions, 31 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -3075,12 +3075,12 @@ from the root; runs itself under the default and the development conditions (chi
 from `parity/mdast-to-markdown/cases.json` (which `tools/gen_mdast_to_markdown_cases.cjs` writes). Recorded: the export
 names of the four modules; the markdown of micromark's 786 corpus documents (npmgo's own, not the CommonMark spec's;
 each tree made by the original mdast-util-from-markdown, and in Go by its port) under 5 option sets, one recorded as its
-JSON text and four as hashes, and the hash of the markdown of its 2,000 random documents under 2 option sets; 2,207
+JSON text and four as hashes, and the hash of the markdown of its 2,000 random documents under 2 option sets; 2,210
 cases of toMarkdown, 600 of them seeded random trees: every node type with typical values, what safe escapes where, the
 characters around and inside emphasis and strong (encodeInfo's grid), inline code, code, headings, lists (bullets,
 markers, nesting, rules, starts), joins, html after a line ending, breaks where line endings cannot be, odd values in
 every field the handlers read, every option with valid and invalid values, extensions, handlers from callers (replaced,
-added, undefined, peeks, objects that are no function, results of every kind), 188 scripted cases whose handlers, peeks,
+added, undefined, peeks, objects that are no function, results of every kind), 191 scripted cases whose handlers, peeks,
 join and map functions call the state's functions and log what they see (containerPhrasing, containerFlow, safe, enter,
 indentLines, associationId, handle, the default handlers and peeks, trackers, compiled patterns, options and state
 fields changed by hand, the state's functions and the zwitch's handlers taken away), join functions returning every kind
@@ -3103,7 +3103,7 @@ not modelled, Go values in trees, zwitch's `this` and own-property checks, and p
 never return (longestStreak with "", a pattern whose character is "") run in child processes. Outside the repository,
 the 652 examples of the CommonMark specification (CC-BY-SA-4.0, never committed) were round-tripped (fromMarkdown, then
 toMarkdown under the default options and under one set that changes every option) by the originals and by the ports,
-under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 425 mutations under
+under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 427 mutations under
 both builds, and all are caught; it also applies the 10 changes its header calls equivalent and requires that each
 survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent, now listed with their
 reasons; one showed a redundant check, toNumber's own for a BigInt, which jsvalue.ToNumber makes, now removed; 23 cases,
@@ -3113,9 +3113,12 @@ the claims found: the "[" of toString's peek is the after that the handler of th
 with a case). A run of the new and changed ones found two tests that could not see their mutation (fixed). That round
 also found that the port read two of the state's functions after the arguments of their call, a peek's reads in another
 order than the original's, and V8's message for a type it cannot look up naming an object otherwise than the port did
-(all fixed, with cases and tests). A watchdog that ends a test binary past 4 GB runs beside it: it ended two test
-binaries in the first run and one in each of the last two full runs, during "eolExec: lastIndex not kept" (a map that
-calls indentLines again then loops for ever), mutations that make a loop endless and are counted caught.
+(all fixed, with cases and tests). A watchdog that ends a test binary past 4 GB runs beside it. It ended two in the
+first run (not attributed: that log has no times) and, in each of the last two full runs, the one of "eolExec: lastIndex
+not kept" (indentLines then finds the first line ending of its value again and again): a mutation that makes a loop
+endless, counted caught. Five others are caught by the tests' timeout of 120 seconds, where the mutation keeps a loop
+going (exec's search past the end of a value, and four changes of inline code's loop); every other one makes a test
+fail.
 
 ### Known limits
 - Regular expressions of callers. An unsafe pattern's `Before` and `After` are Go regexp syntax (RE2), joined into one
@@ -3166,8 +3169,11 @@ calls indentLines again then loops for ever), mutations that make a loop endless
   The peek of a type that is a name every object inherits follows the original as probed (Object.prototype's function
   called with an undefined this: toString's "[" is the after the handler of the child before it gets, and the node
   then throws "Cannot handle unknown node"). V8's message for a type it cannot look up in undefined handlers names the
-  type as V8 does without side effects (probe7): "#<Object>" for a plain object, no name for an array or a typed array,
-  and a function's source text, which is the model's here.
+  type as V8 does without side effects (probe7, probe8): "#<Object>" for a plain object, "[object Object]" for a host
+  object (V8's name of a Proxy over an object without a prototype, which the cases' host objects are), no name for an
+  array, a typed array or a plain object with a toString or constructor of its own, and a function's source text,
+  which is the model's here; a constructor of its own that is a named function, which V8 writes "#<Name>", cannot be
+  made (the model's functions have no names).
 - Depth. ToMarkdown panics with V8's RangeError at `MaxDepth`, 25,000 nested containers (or extensions): Node v25.9.0
   runs out of stack at 781 to 2,712 levels, by the kind of node and what V8 has compiled (probe in the design notes).
   Between those depths Go returns where Node throws; a tree that holds itself throws in both (the cases compare only

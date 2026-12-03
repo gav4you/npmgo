@@ -60,7 +60,7 @@ go test ./...
 | [`zwitch`](pkgs/zwitch) | 2.0.4 | 15 cases, 114 calls: values of every kind against string and index keys, handlers that are no functions, `this` and parameters, every handler call and host-object read |
 | [`longest-streak`](pkgs/longest-streak) | 3.1.0 | 47 cases: streaks, astral characters, values and substrings of every kind, the errors |
 | [`mdast-util-phrasing`](pkgs/mdast-util-phrasing) | 4.1.0 | 45 cases: each of its types and types near them, values that are no node, host objects |
-| [`mdast-util-to-markdown`](pkgs/mdast-util-to-markdown) | 2.1.2 | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets and of 2,000 random ones under 2; 2,207 cases: every node type, escapes, attention, options, extensions, handlers, join functions and unsafe patterns from callers, 188 scripted handlers that call the state's functions, host objects with every read logged |
+| [`mdast-util-to-markdown`](pkgs/mdast-util-to-markdown) | 2.1.2 | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets and of 2,000 random ones under 2; 2,210 cases: every node type, escapes, attention, options, extensions, handlers, join functions and unsafe patterns from callers, 191 scripted handlers that call the state's functions, host objects with every read logged |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
