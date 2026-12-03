@@ -752,7 +752,10 @@ for (const [name, field, next] of [['handle removed', 'handle', text('b')], ['ha
 for (const [name, type] of [['an object', obj([])], ['an object with a toString of its own', obj([['toString', FN]])],
   ['an array', arr([1])], ['bytes', u8([1])], ['a number', 5], ['null', null], ['true', true], ['undefined', U],
   ['a BigInt', big(1)], ['an object with a constructor of its own', obj([['constructor', 5]])],
-  ['an object with a function as its constructor', obj([['constructor', FN]])], ['a host object', host('t', [['a', 1]])]]) {
+  ['an object with a function as its constructor', obj([['constructor', FN]])], ['a host object', host('t', [['a', 1]])],
+  // V8 writes a symbol whose description is longer than 128 units as its first 56 and its last 56.
+  ['a symbol of 128 units', sym('q'.repeat(72) + 'r'.repeat(56))], ['a symbol of 129 units', sym('q'.repeat(73) + 'r'.repeat(56))],
+  ['a symbol of 100 units that are no ASCII', sym('é'.repeat(100))]]) {
   add('handlers removed before a peek of a type that is ' + name, {
     tree: p(node('x'), text('a'), node(type)),
     options: { handlers: { x: { h: 'x' } } },
@@ -764,6 +767,11 @@ add('peek of a type every object inherits as the after of the child before it', 
   options: { handlers: { x: { h: 'x' } } },
   scripts: { x: { ops: [['info']], ret: { value: 'x' } } },
 });
+
+// The value that V8's TypeError of the in operator names: a child of a heading that is a symbol (a long description
+// is shortened as above).
+add('heading with a child that is a symbol', { tree: heading(1, sym('s')) });
+add('heading with a child that is a symbol of 129 units', { tree: heading(1, sym('q'.repeat(73) + 'r'.repeat(56))) });
 
 // Where an expression searches beside the half of an astral character, or from inside one (found by the review). A
 // pattern of a caller's with a negated class meets the half that containerPhrasing keeps as before, or peeks as after;

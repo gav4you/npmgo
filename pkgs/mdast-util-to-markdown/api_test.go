@@ -383,6 +383,34 @@ func TestPeekWithoutHandlers(t *testing.T) {
 	check(t, "Handlers", outcome(func() any {
 		return ToMarkdown(tree, withHandler(func(_, _ any, state *State, _ *Info) any { state.Handle.Handlers = nil; return "x" }))
 	}), typeError("Cannot read properties of undefined (reading 'text')"))
+	// The type V8 could not look up, as its message names it, for the values of the model that no case can build (a
+	// V8-only run of each is in the review's notes): a Map, a Set, an ArrayBuffer and a DataView by their constructors,
+	// an error by its string, and no name for a Date, a RegExp or a typed array.
+	buffer := jsvalue.NewArrayBuffer(make([]byte, 8))
+	for _, c := range []struct {
+		name string
+		typ  any
+		want string
+	}{
+		{"a Map", jsvalue.NewMap(), " (reading '#<Map>')"},
+		{"a Set", jsvalue.NewSet(), " (reading '#<Set>')"},
+		{"an ArrayBuffer", buffer, " (reading '#<ArrayBuffer>')"},
+		{"a DataView", jsvalue.NewDataView(buffer, 0), " (reading '#<DataView>')"},
+		{"an Error", &Error{Message: "boom"}, " (reading 'Error: boom')"},
+		{"an Error without a message", &Error{}, " (reading 'Error')"},
+		{"a TypeError", &TypeError{Message: "t"}, " (reading 'TypeError: t')"},
+		{"a RangeError", &RangeError{Message: "r"}, " (reading 'RangeError: r')"},
+		{"a Go error", errors.New("go"), " (reading 'Error: go')"},
+		{"a Date", jsvalue.NewDate(0), ""},
+		{"a RegExp", &jsvalue.RegExp{Source: "a", Flags: "g"}, ""},
+		{"a typed array", jsvalue.NewTypedArray(jsvalue.Float64Array, buffer, 0), ""},
+		{"a nil Map", (*jsvalue.Map)(nil), " (reading 'null')"},
+	} {
+		tree := para(nodeOf("x"), txt("a"), o("type", c.typ))
+		check(t, c.name, outcome(func() any {
+			return ToMarkdown(tree, withHandler(func(_, _ any, state *State, _ *Info) any { state.Handle.Handlers = nil; return "x" }))
+		}), typeError("Cannot read properties of undefined"+c.want))
+	}
 }
 
 // TestMaxDepth checks MaxDepth exactly: of nested containers (a chain of roots and a paragraph) and of nested

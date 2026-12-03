@@ -343,8 +343,27 @@ func itoa(i int) string { return strconv.Itoa(i) }
 // get is v[key], internal/jsop's read (V8's TypeError for null and undefined).
 func get(v any, key string) any { return jsop.Get(v, key) }
 
-// has is the in operator, key in v (V8's TypeError for a value that is no object).
-func has(v any, key string) bool { return js.Has(v, key) }
+// has is the in operator, key in v (internal/js's Has), with V8's TypeError for a value that is no object written as
+// describe writes it.
+func has(v any, key string) bool {
+	if !js.IsObject(v) {
+		panic(jsTypeError("Cannot use 'in' operator to search for '" + key + "' in " + describe(v)))
+	}
+	return js.Has(v, key)
+}
+
+// describe is a primitive as V8 writes it in its TypeErrors (the value of the in operator, the key of a property it
+// could not read): its string, but for a symbol whose description is longer than 128 UTF-16 code units, of which V8
+// writes the first 56 and the last 56 with "...<omitted>..." between them (Node v25.9.0; a string is written whole
+// whatever its length). internal/js's Describe writes such a symbol whole.
+func describe(v any) string {
+	if symbol, ok := v.(jsvalue.Symbol); ok {
+		if u := utf16.Encode([]rune(symbol.Description())); len(u) > 128 {
+			return "Symbol(" + string(utf16.Decode(u[:56])) + "...<omitted>..." + string(utf16.Decode(u[len(u)-56:])) + ")"
+		}
+	}
+	return jsvalue.String(v)
+}
 
 // truthy is ToBoolean.
 func truthy(v any) bool { return js.Truthy(v) }

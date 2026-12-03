@@ -705,24 +705,38 @@ func peek(state *State, children any, index int, parent any, tracker *Tracker) s
 }
 
 // propertyKey is the name V8's message gives a key it could not read a property by, its string made without side
-// effects (probe7 and probe8 in the design notes): a string as it is, a symbol "Symbol(description)", another
-// primitive its string, a function its source text (the model's), a plain object "#<Object>" (its toString is
-// Object.prototype's and its constructor Object), and a host object "[object Object]", as V8 names a Proxy over an
-// object without a prototype, which the cases' host objects are. Another object (an array, a typed array, a plain
-// object with a toString or a constructor of its own, which the model's functions, without names, cannot make
-// "#<Name>") has no such string, and the message names no key: ok is false.
+// effects (probe7 and probe8 in the design notes, and a run of each kind of value in the review's): a string as it is,
+// a symbol "Symbol(description)" (a long description shortened, see describe), another primitive its string, a
+// function its source text (the model's), a plain object "#<Object>" (its toString is Object.prototype's and its
+// constructor Object), a Map, a Set, an ArrayBuffer and a DataView "#<Map>" and the like (theirs are too), an error its
+// string ("Error: message", or the name alone without a message), and a host object "[object Object]", as V8 names a
+// Proxy over an object without a prototype, which the cases' host objects are. Another object (an array, a typed
+// array, a Date, a RegExp, a plain object with a toString or a constructor of its own, which the model's functions,
+// without names, cannot make "#<Name>") has no such string, and the message names no key: ok is false.
 func propertyKey(key any) (name string, ok bool) {
 	switch x := key.(type) {
 	case string:
 		return x, true
 	case jsvalue.Symbol:
-		return x.String(), true
+		return describe(x), true
 	case *jsvalue.Object:
 		if x != nil {
 			return "#<Object>", !x.Has("toString") && !x.Has("constructor")
 		}
 	}
 	if js.IsFunction(key) || !js.IsObject(key) {
+		return toStr(key), true
+	}
+	switch key.(type) {
+	case *jsvalue.Map:
+		return "#<Map>", true
+	case *jsvalue.Set:
+		return "#<Set>", true
+	case *jsvalue.ArrayBuffer:
+		return "#<ArrayBuffer>", true
+	case *jsvalue.DataView:
+		return "#<DataView>", true
+	case error:
 		return toStr(key), true
 	}
 	if _, isHost := key.(js.Getter); isHost {
