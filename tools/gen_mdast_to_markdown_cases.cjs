@@ -1016,6 +1016,12 @@ addZwitch('other keys', {
     { this: U, args: [obj([['length', 3]])] }, { this: U, args: [u8([1, 2, 3])] }, { this: U, args: [5] },
     { this: U, args: [''] }, { this: U, args: [0] }, { this: U, args: [arr([])] }],
 });
+addZwitch('the name of a function', {
+  key: 'name',
+  options: { handlers: { '': { fn: 'a' }, undefined: { fn: 'b' } }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },
+  scripts: zfns,
+  calls: [{ this: U, args: [FN] }, { this: U, args: [obj([['name', U]])] }, { this: U, args: [obj([['name', '']])] }, { this: U, args: ['x'] }],
+});
 addZwitch('index keys past the end', {
   key: '1',
   options: { handlers: { b: { fn: 'b' } }, unknown: { fn: 'u' }, invalid: { fn: 'i' } },

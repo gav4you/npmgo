@@ -151,7 +151,7 @@ func (one *Switch[H]) call(this, value any, parameters []any) any {
 	handlers := one.Handlers
 
 	if js.Truthy(value) && own(value, one.key) {
-		id := stringOf(jsop.Get(value, one.key))
+		id := stringOf(read(value, one.key))
 		if handlers == nil {
 			// own.call(handlers, id) of null or undefined.
 			panic(js.TypeError("Cannot convert undefined or null to object"))
@@ -169,6 +169,17 @@ func (one *Switch[H]) call(this, value any, parameters []any) any {
 	return Undefined{}
 }
 
+// read is value[key] for a key that value has of its own: internal/jsop's read, but for the name of a function for
+// which the model has none (a Go func), which is "", the name of a function expression that has none (the model's read
+// gives undefined, which no function's own name is).
+func read(value any, key string) any {
+	v := jsop.Get(value, key)
+	if key == "name" && js.IsUndefined(v) && js.IsFunction(value) {
+		return ""
+	}
+	return v
+}
+
 // stringOf is String(v): a symbol's description in Symbol(...), anything else as "" + v (internal/jsop's string of a
 // value, which joins an array that holds itself as JavaScript does).
 func stringOf(v any) string {
@@ -180,9 +191,12 @@ func stringOf(v any) string {
 
 // own is Object.prototype.hasOwnProperty.call(value, key) for a value that is not null or undefined: an object's own
 // keys; a string's indices and its length; an array's indices and its length; a typed array's indices (a []byte is a
-// Uint8Array); a function's length and name (the model holds no other property of a function); a host object's
-// HasOwnProperty, when it has one (see OwnPropertyHaser). A number, a boolean, a symbol and a BigInt have none, nor
-// has anything else the model holds (an error, a Map, a Set, a Date: they carry nothing that a program could add).
+// Uint8Array); a function's length and name (the model holds no other property of a function: a Go func has no
+// prototype of its own, which a JavaScript function declared with `function` has, as an arrow function has none); a
+// host object's HasOwnProperty, when it has one (see OwnPropertyHaser). A number, a boolean, a symbol and a BigInt have
+// none, nor has anything else the model holds (a Map, a Set, a Date: they carry nothing that a program could add; nor
+// an error or a RegExp, to which V8 gives an own stack, an own message when it was made with one, and an own lastIndex,
+// none of which the model holds as a property).
 func own(value any, key string) bool {
 	switch x := value.(type) {
 	case *jsvalue.Object:
