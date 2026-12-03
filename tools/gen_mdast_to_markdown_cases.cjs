@@ -749,7 +749,8 @@ for (const [name, field, next] of [['handle removed', 'handle', text('b')], ['ha
 }
 for (const [name, type] of [['an object', obj([])], ['an object with a toString of its own', obj([['toString', FN]])],
   ['an array', arr([1])], ['bytes', u8([1])], ['a number', 5], ['null', null], ['true', true], ['undefined', U],
-  ['a BigInt', big(1)]]) {
+  ['a BigInt', big(1)], ['an object with a constructor of its own', obj([['constructor', 5]])],
+  ['an object with a function as its constructor', obj([['constructor', FN]])], ['a host object', host('t', [['a', 1]])]]) {
   add('handlers removed before a peek of a type that is ' + name, {
     tree: p(node('x'), text('a'), node(type)),
     options: { handlers: { x: { h: 'x' } } },
