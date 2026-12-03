@@ -14,10 +14,11 @@
 // A mutation can make a loop of the ports endless (two calls never return in the originals: longestStreak with an
 // empty substring, and an unsafe pattern whose expression matches the empty string): each test run has a timeout, and
 // a watchdog that ends a test binary whose memory grows past 4 GB should run beside the tool. Neither counts as
-// caught: a run that the timeout ends is "TIMEOUT", and one that ends without a failing test (a binary that the
-// watchdog ended, or that ran out of memory) is "ENDED WITHOUT A FAILING TEST", both unexpected. The tests that check
-// the loops by themselves come first in the API tests (TestEolExec, TestInlineCodeLoop, TestExec) and the runs stop at
-// the first test that fails (-failfast), so a mutation of a loop fails one of them before a test whose values the
+// caught: a run that the timeout ends is "TIMEOUT", and one that ends without a failing test or a panic (a binary that
+// the watchdog ended, or that ran out of memory or of stack) is "ENDED WITHOUT A FAILING TEST", both unexpected. The
+// tests that check
+// the loops by themselves come first in the API tests (TestEolExec, TestInlineCodeLoop, TestExec) and the runs stop
+// at the first test that fails (-failfast), so a mutation of a loop fails one of them before a test whose values the
 // mutated loop would never leave is run.
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
@@ -234,14 +235,15 @@ const MUTATIONS = [
   ['oneOf: by the string of the value', U, '\t\tif same(value, m) {', '\t\tif toStr(value) == m {'],
 
   // compile-pattern.js and exec
-  ['compilePattern: a nil pattern compiled', U, '\tif pattern == nil {\n\t\tpanic(js.ReadError(nil, "_compiled"))\n\t}\n\tif pattern.Compiled == nil {', '\tif pattern.Compiled == nil {'],
+  ['compilePattern: a nil pattern compiled', U, '\tif pattern == nil {\n\t\tpanic(js.ReadError(nil, "_compiled"))\n\t}\n\tcompiled := kept(pattern)', '\tcompiled := kept(pattern)'],
   ['compilePattern: no spaces after the break', U, '\t\t\tbefore += "[\\\\r\\\\n][\\\\t ]*"', '\t\t\tbefore += "[\\\\r\\\\n]"'],
   ['compilePattern: a falsy before used', U, '\t\tif truthy(pattern.Before) {', '\t\tif pattern.Before != nil {'],
   ['compilePattern: before without a group', U, '\t\t\tsource += "(" + before + ")"', '\t\t\tsource += "(?:" + before + ")"'],
   ['compilePattern: the character not escaped', U, '\t\tif strings.ContainsAny(pattern.Character, regexSpecial) {\n\t\t\tsource += "\\\\"\n\t\t}\n', ''],
   ['compilePattern: after not grouped', U, '\t\t\tsource += concat("(?:", pattern.After, ")")', '\t\t\tsource += concat("", pattern.After, "")'],
   ['compilePattern: a falsy after used', U, '\t\tif truthy(pattern.After) {', '\t\tif pattern.After != nil {'],
-  ['compilePattern: not kept', U, '\t\tpattern.Compiled = compiled\n\t}\n\n\treturn pattern.Compiled', '\t\treturn compiled\n\t}\n\n\treturn pattern.Compiled'],
+  ['compilePattern: not kept', U, '\t\tcompiled = keep(pattern, expression)\n\t}\n\n\treturn compiled', '\t\tcompiled = expression\n\t}\n\n\treturn compiled'],
+  ['compilePattern: compiled again when it is kept', U, '\tcompiled := kept(pattern)\n\tif compiled == nil {', '\tcompiled := kept(pattern)\n\tif compiled == nil || compiled != nil {'],
   ['regexSpecial: no dot', U, 'const regexSpecial = "|\\\\{}()[]^$+*?.-"', 'const regexSpecial = "|\\\\{}()[]^$+*?-"'],
   ['exec: past the end searched', U, '\tif lastIndex > length16(value) {\n\t\treturn nil, 0\n\t}\n\tfrom :=', '\tif lastIndex > length16(value) {\n\t\tlastIndex = length16(value)\n\t}\n\tfrom :='],
   ['exec: the group\'s length in bytes', U, '\t\tresult.glen = length16(text[m[2]:m[3]])', '\t\tresult.glen = m[3] - m[2]'],
@@ -598,10 +600,11 @@ const EQUIVALENT = [
 ];
 
 // test runs the tests of the four packages under the default build and, when they pass, under the development one:
-// the verdict is "caught" when a test of either fails (go test prints "--- FAIL" for it, also when the test panics),
-// "BUILD ERROR" when either does not build, "TIMEOUT" when the tests' timeout ended a run, "ENDED WITHOUT A FAILING
-// TEST" when a run ended with an error and no test that failed (its binary was ended from outside, or printed more
-// than the buffer holds), and "survived" otherwise.
+// the verdict is "caught" when a test of either fails (go test prints "--- FAIL" for it, also when the test panics)
+// or the test binary panics before a test runs (a mutation of what the package does when it starts), "BUILD ERROR"
+// when either does not build, "TIMEOUT" when the tests' timeout ended a run, "ENDED WITHOUT A FAILING TEST" when a run
+// ended with an error and neither (its binary was ended from outside, died of a fatal error of the Go runtime, such as
+// a stack that grew past its limit, or printed more than the buffer holds), and "survived" otherwise.
 function test() {
   for (const tags of [[], ['-tags', 'npmgo_development']]) {
     const r = spawnSync('go', ['test', ...tags, ...PACKAGES, '-count=1', '-failfast', '-timeout=120s'],
@@ -612,7 +615,7 @@ function test() {
       return 'BUILD ERROR';
     }
     if (/^panic: test timed out/m.test(out)) return 'TIMEOUT';
-    if (r.error || r.status !== 0) return /^\s*--- FAIL/m.test(out) ? 'caught' : 'ENDED WITHOUT A FAILING TEST';
+    if (r.error || r.status !== 0) return /^\s*--- FAIL|^panic: /m.test(out) ? 'caught' : 'ENDED WITHOUT A FAILING TEST';
   }
   return 'survived';
 }

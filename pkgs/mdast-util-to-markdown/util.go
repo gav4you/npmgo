@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsop"
@@ -361,11 +362,16 @@ const regexSpecial = "|\\{}()[]^$+*?.-"
 // it, then `(?:after)` when it has a truthy after. The source is Go regexp syntax (RE2), which for the default
 // patterns means what the original's means in JavaScript; a source that RE2 rejects panics with a *SyntaxError, whose
 // message is not V8's (and V8 takes sources that RE2 rejects, such as lookarounds).
+//
+// Calls on several goroutines can share a pattern (an extension's options are made once): the expression that the
+// pattern keeps is read and written under a lock (see kept and keep), and a pattern that two calls compile at once
+// keeps the expression of the first.
 func compilePattern(pattern *Unsafe) *regexp.Regexp {
 	if pattern == nil {
 		panic(js.ReadError(nil, "_compiled"))
 	}
-	if pattern.Compiled == nil {
+	compiled := kept(pattern)
+	if compiled == nil {
 		before := ""
 		if pattern.AtBreak {
 			before += "[\\r\\n][\\t ]*"
@@ -386,13 +392,36 @@ func compilePattern(pattern *Unsafe) *regexp.Regexp {
 			source += concat("(?:", pattern.After, ")")
 		}
 
-		compiled, err := regexp.Compile(source)
+		expression, err := regexp.Compile(source)
 		if err != nil {
 			panic(&SyntaxError{Message: "Invalid regular expression: /" + source + "/g: " + err.Error()})
 		}
-		pattern.Compiled = compiled
+		compiled = keep(pattern, expression)
 	}
 
+	return compiled
+}
+
+// compiling guards the expression that a pattern keeps (its Compiled), which is the one thing of the options that
+// ToMarkdown writes: without it, two calls that share a pattern and need it for the first time at once would race. A
+// program that reads or writes a pattern's Compiled itself while calls run is not guarded.
+var compiling sync.Mutex
+
+// kept is the expression that pattern keeps: nil when it has none yet.
+func kept(pattern *Unsafe) *regexp.Regexp {
+	compiling.Lock()
+	defer compiling.Unlock()
+	return pattern.Compiled
+}
+
+// keep makes expression the one that pattern keeps, unless another call kept one in the meantime, and gives the one
+// that is kept.
+func keep(pattern *Unsafe, expression *regexp.Regexp) *regexp.Regexp {
+	compiling.Lock()
+	defer compiling.Unlock()
+	if pattern.Compiled == nil {
+		pattern.Compiled = expression
+	}
 	return pattern.Compiled
 }
 
@@ -436,8 +465,9 @@ func exec(expression *regexp.Regexp, value string, lastIndex int) (*match, int) 
 // bytes that are no UTF-8, three characters, where the original's expression sees one unit: a negated class, a dot, \S,
 // \W or \D of a caller's expression would match one byte of it, and the offsets of the match would be inside the
 // unit. So each lone surrogate is given as U+FFFD, which is three bytes too, EF BF BD (the offsets of a match are those
-// of s), and which such an expression matches as JavaScript's matches a lone surrogate. The halves of a pair side by
-// side are two units, as they are to an expression of JavaScript's without the u flag.
+// of s), and which such an expression matches as JavaScript's matches a lone surrogate (a limit: so does an expression
+// that names U+FFFD itself, which JavaScript's does not match with a surrogate). The halves of a pair side by side are
+// two units, as they are to an expression of JavaScript's without the u flag.
 func searchable(s string) string {
 	if !strings.Contains(s, "\xed") {
 		return s

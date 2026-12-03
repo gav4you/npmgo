@@ -190,7 +190,9 @@ type Unsafe struct {
 	InConstruct, NotInConstruct any
 	// Compiled is the expression of the schema, made from the others the first time it is needed and kept (the
 	// original's _compiled, which is cached on the object). It is used as the original uses its global expression:
-	// each match in turn.
+	// each match in turn. It is the one field of the options that ToMarkdown writes, under a lock of the package's: a
+	// schema can be shared by calls on several goroutines, but a program that reads or writes this field itself must
+	// not do so while a call runs.
 	Compiled *regexp.Regexp
 }
 

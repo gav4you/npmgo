@@ -513,6 +513,11 @@ func TestMaxDepth(t *testing.T) {
 	list := o("type", "list", "children", a(o("type", "listItem", "children", a(para(txt("a"))))))
 	check(t, "MaxDepth extensions", outcome(func() any { return ToMarkdown(list, nested(MaxDepth)) }), "- a\n")
 	check(t, "one more extension", outcome(func() any { return ToMarkdown(list, nested(MaxDepth+1)) }), "RangeError: Maximum call stack size exceeded")
+	if t.Failed() {
+		// A configure that does not count its depth fails the check above; it would never leave the extension below,
+		// which holds itself, and the test binary would end by a stack that outgrew its limit, not by a test.
+		return
+	}
 	self := &Options{}
 	self.Extensions = []*Options{self}
 	check(t, "itself", outcome(func() any { return ToMarkdown(list, self) }), "RangeError: Maximum call stack size exceeded")
@@ -534,6 +539,10 @@ func TestUnsafePatterns(t *testing.T) {
 	}
 	compiled := regexp.MustCompile("b")
 	check(t, "compiled", ToMarkdown(txt("abc"), &Options{Unsafe: []*Unsafe{{Character: "a", Compiled: compiled}}}).(string), "a&#x62;c\n")
+	// A pattern that has its expression is not compiled again: its other fields, a source RE2 rejects among them, are
+	// not looked at.
+	check(t, "compiled and a source that is not", ToMarkdown(txt("abc"), &Options{Unsafe: []*Unsafe{
+		{Character: "a", After: "(", Compiled: compiled}}}).(string), "a&#x62;c\n")
 	check(t, "go slice", ToMarkdown(para(txt("a%")), &Options{Unsafe: []*Unsafe{{Character: "%", InConstruct: []ConstructName{"phrasing"}}}}).(string), "a\\%\n")
 	check(t, "any array", ToMarkdown(para(txt("a%")), &Options{Unsafe: []*Unsafe{{Character: "%", InConstruct: a("x", 5, "phrasing")}}}).(string), "a\\%\n")
 	check(t, "no array", ToMarkdown(para(txt("a%")), &Options{Unsafe: []*Unsafe{{Character: "%", InConstruct: a("x")}}}).(string), "a%\n")
@@ -782,6 +791,9 @@ func TestConcurrent(t *testing.T) {
 	for i, doc := range docs {
 		want[i] = ToMarkdown(mdastutilfrommarkdown.FromMarkdown(doc, nil), nil).(string)
 	}
+	// Options that every goroutine shares, as a program shares an extension's: their patterns are not compiled yet, and
+	// the first calls that need one write its expression (under the race detector this fails without the lock).
+	shared := &Options{Bullet: "-", Extensions: []*Options{{Unsafe: []*Unsafe{{Character: "q"}, {Character: "z", After: "a"}}}}}
 	var wg sync.WaitGroup
 	for g := 0; g < 8; g++ {
 		wg.Add(1)
@@ -789,8 +801,11 @@ func TestConcurrent(t *testing.T) {
 			defer wg.Done()
 			for j := 0; j < 50; j++ {
 				i := (g + j) % len(docs)
-				if got := ToMarkdown(mdastutilfrommarkdown.FromMarkdown(docs[i], nil), &Options{Bullet: "-"}); got == nil {
+				if got := ToMarkdown(mdastutilfrommarkdown.FromMarkdown(docs[i], nil), shared); got == nil {
 					t.Error("nil")
+				}
+				if got := ToMarkdown(para(txt("aqbzac")), shared); got != "a&#x71;b&#x7A;ac\n" {
+					t.Errorf("shared patterns: %q", got)
 				}
 				if got := ToMarkdown(mdastutilfrommarkdown.FromMarkdown(docs[i], nil), nil); got != want[i] {
 					t.Errorf("%q: %q, want %q", docs[i], got, want[i])
