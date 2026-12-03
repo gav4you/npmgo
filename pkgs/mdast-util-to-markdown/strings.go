@@ -211,9 +211,9 @@ func sameString(a, b string) bool {
 	return true
 }
 
-// unitOffset is the number of UTF-16 units of s before byte offset i, an offset Go's regexp gives (a byte inside a
-// sequence of bytes that Go's regexp reads one at a time, the generalized UTF-8 of a lone surrogate, is counted as
-// U+FFFD, as length16 reads an invalid byte).
+// unitOffset is the number of UTF-16 units of s before byte offset i, an offset Go's regexp gives: the start of a
+// character, of a lone surrogate (which the regexp is given as U+FFFD, see searchable) or of a byte that is not part of
+// valid UTF-8 (one character to the regexp, and one unit).
 func unitOffset(s string, i int) int { return length16(s[:i]) }
 
 // byteOffset is the byte offset of unit index n of s (len(s) past the end).

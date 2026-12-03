@@ -71,6 +71,42 @@ func TestExample(t *testing.T) {
 	check(t, "example", ToMarkdown(tree, nil).(string), "## Hello, *World*!\n")
 }
 
+// TestExec checks exec, the original's expression.exec(value) from a lastIndex, by itself: a search from past the end of
+// the value finds nothing (inline code's loop would find an expression that matches the empty string at the end there
+// for ever, so this test comes before the one that runs that loop); the half of an astral character is one character to
+// the expression and one unit of the indices; and a search from between the two halves of an astral character starts
+// after it.
+func TestExec(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		expression string
+		value      string
+		lastIndex  int
+		want       [4]int // index, end, the group's length, the lastIndex after
+	}{
+		{"at the end", `$`, "ab", 2, [4]int{2, 2, -1, 2}},
+		{"past the end", `$`, "ab", 3, [4]int{-1, -1, -1, 0}},
+		{"no match", `c`, "ab", 1, [4]int{-1, -1, -1, 0}},
+		{"a dot and half a character", `(.)=`, "\xed\xb8\x80=b", 0, [4]int{0, 2, 1, 2}},
+		{"a negated class and half a character", `([^:]):`, "a\xed\xb8\x80:b", 1, [4]int{1, 3, 1, 3}},
+		{"half a character after", `=([^x])`, "a=\xed\xa0\xbdb", 0, [4]int{1, 3, 1, 3}},
+		{"two halves side by side", `(..)=`, "\xed\xa0\xbd\xed\xb8\x80=", 0, [4]int{0, 3, 2, 3}},
+		{"a group after an astral character", `(b+)c`, "a\U0001F600bbc", 1, [4]int{3, 6, 2, 6}},
+		{"from inside an astral character", `\n#`, "a #\U0001F600\n#b", 4, [4]int{5, 7, -1, 7}},
+		{"from before an astral character", `\n#`, "a #\U0001F600\n#b", 3, [4]int{5, 7, -1, 7}},
+		{"from after an astral character", `\n#`, "a #\U0001F600\n#b", 5, [4]int{5, 7, -1, 7}},
+	} {
+		m, lastIndex := exec(regexp.MustCompile(c.expression), c.value, c.lastIndex)
+		got := [4]int{-1, -1, -1, lastIndex}
+		if m != nil {
+			got = [4]int{m.index, m.end, m.glen, lastIndex}
+		}
+		if got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
 // TestResult checks what ToMarkdown returns: lone surrogates as U+FFFD, a surrogate pair joined again, and a value
 // that is no string.
 func TestResult(t *testing.T) {

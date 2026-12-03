@@ -763,6 +763,21 @@ add('peek of a type every object inherits as the after of the child before it', 
   scripts: { x: { ops: [['info']], ret: { value: 'x' } } },
 });
 
+// Where an expression searches beside the half of an astral character, or from inside one (found by the review). A
+// pattern of a caller's with a negated class meets the half that containerPhrasing keeps as before, or peeks as after;
+// inline code's value gets one unit shorter under the expression's lastIndex when a CR LF becomes a space, which puts
+// the next search between the two halves of an astral character that follows the match.
+const colon = { character: ':', before: '[^:]', after: '[A-Za-z]', inConstruct: 'phrasing' };
+add('unsafe negated class before, after the half of an astral character', { tree: p(text('a\u{1F600}'), text(':bcd')), options: { unsafe: [colon] } });
+add('unsafe negated class before, after an astral character', { tree: p(text('a\u{1F600}:bcd :e')), options: { unsafe: [colon] } });
+add('unsafe negated class after, before the half of an astral character', {
+  tree: p(text('a:'), text('\u{1F600}bq')),
+  options: { unsafe: [{ character: ':', after: '[^x]', inConstruct: 'phrasing' }] },
+});
+add('inline code crlf then an astral character and another break', { tree: p(inline('a\r\n#\u{1F600}\n#b')) });
+add('inline code crlf then a dash, an astral character and another break', { tree: p(inline('x\r\n- \u{1F600} a\n- \u{1F600} b')) });
+add('inline code crlf then two astral characters and more breaks', { tree: p(inline('a\r\n#\u{1F600}\u{1F600}\n#b\n#\u{1F600}')) });
+
 // Join functions from callers.
 for (const [name, v] of [['undefined', U], ['null', null], ['true', true], ['one', 1], ['false', false], ['zero', 0],
   ['two', 2], ['minus one', -1], ['minus two', -2], ['half', 0.5], ['NaN', NaN_], ['Infinity', INF], ['huge', 1e10],

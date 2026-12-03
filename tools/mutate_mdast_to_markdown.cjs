@@ -235,8 +235,11 @@ const MUTATIONS = [
   ['compilePattern: not kept', U, '\t\tpattern.Compiled = compiled\n\t}\n\n\treturn pattern.Compiled', '\t\treturn compiled\n\t}\n\n\treturn pattern.Compiled'],
   ['regexSpecial: no dot', U, 'const regexSpecial = "|\\\\{}()[]^$+*?.-"', 'const regexSpecial = "|\\\\{}()[]^$+*?-"'],
   ['exec: past the end searched', U, '\tif lastIndex > length16(value) {\n\t\treturn nil, 0\n\t}\n\tfrom :=', '\tif lastIndex > length16(value) {\n\t\tlastIndex = length16(value)\n\t}\n\tfrom :='],
-  ['exec: the group\'s length in bytes', U, '\t\tresult.glen = length16(value[from+m[2] : from+m[3]])', '\t\tresult.glen = m[3] - m[2]'],
-  ['exec: the index from the start', U, '\tstart := lastIndex + unitOffset(value[from:], m[0])', '\tstart := unitOffset(value[from:], m[0])'],
+  ['exec: the group\'s length in bytes', U, '\t\tresult.glen = length16(text[m[2]:m[3]])', '\t\tresult.glen = m[3] - m[2]'],
+  ['exec: the index from the start', U, '\tstart := base + unitOffset(text, m[0])', '\tstart := unitOffset(text, m[0])'],
+  ['exec: a lone surrogate searched as its bytes', U, 'expression.FindStringSubmatchIndex(searchable(text))', 'expression.FindStringSubmatchIndex(text)'],
+  ['exec: a search from inside an astral character counted from lastIndex', U, '\tbase := length16(value[:from])', '\tbase := lastIndex'],
+  ['searchable: only the first lone surrogate', U, '\t\t\tb[i], b[i+1], b[i+2] = 0xEF, 0xBF, 0xBD\n\t\t\ti += 2\n', '\t\t\tb[i], b[i+1], b[i+2] = 0xEF, 0xBF, 0xBD\n\t\t\tbreak\n'],
 
   // container-flow.js
   ['containerFlow: MaxDepth one less', U, '\tstate.depth++\n\tdefer func() { state.depth-- }()\n\tif state.depth > MaxDepth {\n\t\tpanic(&RangeError{Message: "Maximum call stack size exceeded"})\n\t}\n\n\tindexStack := state.IndexStack\n\tchildren := get(parent, "children")\n\tif !truthy(children) {\n\t\tchildren = jsvalue.NewArray()\n\t}\n\ttracker := state.createTracker(info)',
@@ -371,7 +374,7 @@ const MUTATIONS = [
   ['safe: before from atBreak only', U, '\t\t\tbefore := pattern.Before != nil || pattern.AtBreak', '\t\t\tbefore := pattern.AtBreak'],
   ['safe: before from a truthy before', U, '\t\t\tbefore := pattern.Before != nil || pattern.AtBreak', '\t\t\tbefore := truthy(pattern.Before) || pattern.AtBreak'],
   ['safe: after from a truthy after', U, '\t\t\tafter := pattern.After != nil\n', '\t\t\tafter := truthy(pattern.After)\n'],
-  ['safe: no group is no error', U, '\t\t\t\tif m.group < 0 {\n\t\t\t\t\tpanic(js.ReadError(Undefined{}, "length"))\n\t\t\t\t}\n', '\t\t\t\tif m.group < 0 {\n\t\t\t\t\tm.glen = 0\n\t\t\t\t}\n'],
+  ['safe: no group is no error', U, '\t\t\t\tif m.glen < 0 {\n\t\t\t\t\tpanic(js.ReadError(Undefined{}, "length"))\n\t\t\t\t}\n', '\t\t\t\tif m.glen < 0 {\n\t\t\t\t\tm.glen = 0\n\t\t\t\t}\n'],
   ['safe: the position at the match', U, '\t\t\t\tposition += m.glen\n', ''],
   ['safe: a later match keeps its before', U, '\t\t\t\tif info.Before && !before {\n\t\t\t\t\tinfo.Before = false\n\t\t\t\t}', '\t\t\t\tif false {\n\t\t\t\t\tinfo.Before = false\n\t\t\t\t}'],
   ['safe: a later match keeps its after', U, '\t\t\t\tif info.After && !after {\n\t\t\t\t\tinfo.After = false\n\t\t\t\t}', '\t\t\t\tif false {\n\t\t\t\t\tinfo.After = false\n\t\t\t\t}'],

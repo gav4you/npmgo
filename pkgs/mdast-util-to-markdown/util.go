@@ -396,34 +396,66 @@ func compilePattern(pattern *Unsafe) *regexp.Regexp {
 	return pattern.Compiled
 }
 
-// match is a match of an expression, as the original's exec gives it: its index and the index and length of its
-// first group, in UTF-16 code units of the string, -1 for a group that did not take part or is not there.
+// match is a match of an expression, as the original's exec gives it: its index and its end, and the length of its
+// first group, in UTF-16 code units of the string (-1 for a group that did not take part or is not there).
 type match struct {
-	index, end   int
-	group, glen  int
-	text, groups []int
+	index, end int
+	glen       int
 }
 
 // exec is expression.exec(value) of an expression the original uses as a global one, from lastIndex (UTF-16 code
 // units): the first match at or after it, and the lastIndex after it (0 when there is none). The search is made on the
 // text from lastIndex on: an assertion of a caller's expression at its start (^, \b) does not see what is before it.
+//
+// A lastIndex between the two halves of an astral character (inline code's value gets shorter under the expression's
+// lastIndex) searches from after the character, where the original searches from its second half: no expression that
+// compilePattern makes for a pattern at a break, the only ones inline code searches with, starts with it. Go's regexp
+// is given U+FFFD for each lone surrogate (see searchable).
 func exec(expression *regexp.Regexp, value string, lastIndex int) (*match, int) {
 	if lastIndex > length16(value) {
 		return nil, 0
 	}
 	from := byteOffset(value, lastIndex)
-	m := expression.FindStringSubmatchIndex(value[from:])
+	text := value[from:]
+	// The index of the first unit searched: lastIndex, or one more when that is inside an astral character.
+	base := length16(value[:from])
+	m := expression.FindStringSubmatchIndex(searchable(text))
 	if m == nil {
 		return nil, 0
 	}
-	start := lastIndex + unitOffset(value[from:], m[0])
-	end := lastIndex + unitOffset(value[from:], m[1])
-	result := &match{index: start, end: end, group: -1, glen: -1}
+	start := base + unitOffset(text, m[0])
+	end := base + unitOffset(text, m[1])
+	result := &match{index: start, end: end, glen: -1}
 	if len(m) >= 4 && m[2] >= 0 {
-		result.group = lastIndex + unitOffset(value[from:], m[2])
-		result.glen = length16(value[from+m[2] : from+m[3]])
+		result.glen = length16(text[m[2]:m[3]])
 	}
 	return result, end
+}
+
+// searchable is s as Go's regexp is given it. The regexp reads the generalized UTF-8 of a lone surrogate as three
+// bytes that are no UTF-8, three characters, where the original's expression sees one unit: a negated class, a dot, \S,
+// \W or \D of a caller's expression would match one byte of it, and the offsets of the match would be inside the
+// unit. So each lone surrogate is given as U+FFFD, which is three bytes too, EF BF BD (the offsets of a match are those
+// of s), and which such an expression matches as JavaScript's matches a lone surrogate. The halves of a pair side by
+// side are two units, as they are to an expression of JavaScript's without the u flag.
+func searchable(s string) string {
+	if !strings.Contains(s, "\xed") {
+		return s
+	}
+	var b []byte
+	for i := 0; i+2 < len(s); i++ {
+		if _, ok := surrogateAt(s, i); ok {
+			if b == nil {
+				b = []byte(s)
+			}
+			b[i], b[i+1], b[i+2] = 0xEF, 0xBF, 0xBD
+			i += 2
+		}
+	}
+	if b == nil {
+		return s
+	}
+	return string(b)
 }
 
 // ---- container-flow.js ---------------------------------------------------------------------------------------------
@@ -1082,7 +1114,7 @@ func safe(state *State, input any, config *SafeConfig) string {
 			after := pattern.After != nil
 			position := m.index
 			if before {
-				if m.group < 0 {
+				if m.glen < 0 {
 					panic(js.ReadError(Undefined{}, "length"))
 				}
 				position += m.glen
