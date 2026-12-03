@@ -43,7 +43,8 @@
 // Between the cases, the script sets the lastIndex of the default unsafe patterns' expressions back to 0: a case that
 // throws in the middle of the original's exec loop leaves that expression's lastIndex where the loop stopped, and the
 // cases after it, in the same process, would search from there (see the limits in PROGRESS.md). The cases after which
-// it was not 0 are recorded as "staleLastIndex".
+// it was not 0 are recorded as "staleLastIndex". The expression of indentLines, the module's own, is set back and
+// recorded the same way ("staleEol": a map function that throws leaves it in the middle of a value).
 //
 // Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine.
 'use strict';
@@ -580,7 +581,8 @@ function run1() {
   // The default patterns' expressions, which the cases' handlers can reach through the state, to set their lastIndex
   // back to 0 between the cases.
   let defaultPatterns = [];
-  toMarkdown({ type: 'x' }, { handlers: { x(_, _1, state) { defaultPatterns = state.unsafe.slice(); return ''; } } });
+  let indentLines;
+  toMarkdown({ type: 'x' }, { handlers: { x(_, _1, state) { defaultPatterns = state.unsafe.slice(); indentLines = state.indentLines; return ''; } } });
   const resetLastIndex = () => {
     let stale = false;
     for (const p of defaultPatterns) {
@@ -590,6 +592,18 @@ function run1() {
       }
     }
     return stale;
+  };
+  // The expression of indentLines is the module's own (/\r?\n|\r/g), which nothing outside the module reaches; a map
+  // function that throws leaves its lastIndex where the search was. resetEol tells whether it was not 0 and sets it
+  // back, by indenting a value of line feeds alone: only a search from 0 gives an empty first line, and the search
+  // that finds no more line endings sets lastIndex to 0.
+  const resetEol = () => {
+    let first;
+    indentLines('\n\n\n\n', (line, index) => {
+      if (index === 0) first = line;
+      return '';
+    });
+    return first !== '';
   };
 
   const markdown = (tree, options) => {
@@ -612,6 +626,7 @@ function run1() {
     sha(JSON.stringify(markdown(fromMarkdown(doc), plainOptions(set))))));
 
   const stale = [];
+  const staleEol = [];
   const scriptedCases = cases.cases.map(c => {
     const st = newState();
     const out = {};
@@ -626,6 +641,7 @@ function run1() {
     }
     if (!c.overflow) out.log = st.log;
     if (resetLastIndex()) stale.push(c.name);
+    if (resetEol()) staleEol.push(c.name);
     return out;
   });
 
@@ -708,6 +724,7 @@ function run1() {
       random,
       cases: scriptedCases,
       staleLastIndex: stale,
+      staleEol,
       zwitch: zwitchCases,
       longestStreak: streaks,
       phrasing: phrasings,
@@ -768,6 +785,7 @@ if (mode === '--child') {
     random: r.random,
     cases: cases.cases.map((c, i) => [c.name, JSON.stringify(r.cases[i])]),
     staleLastIndex: r.staleLastIndex,
+    staleEol: r.staleEol,
     zwitch: cases.zwitch.map((c, i) => [c.name, JSON.stringify(r.zwitch[i])]),
     longestStreak: cases.longestStreak.map((c, i) => [c.name, JSON.stringify(r.longestStreak[i])]),
     phrasing: cases.phrasing.map((c, i) => [c.name, JSON.stringify(r.phrasing[i])]),

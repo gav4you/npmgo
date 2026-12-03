@@ -161,6 +161,7 @@ type Expected struct {
 	Random         [][]string
 	Cases          [][]json.RawMessage
 	StaleLastIndex []string
+	StaleEol       []string
 	Zwitch         [][]json.RawMessage
 	LongestStreak  [][]json.RawMessage
 	Phrasing       [][]json.RawMessage

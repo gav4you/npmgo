@@ -644,6 +644,25 @@ add('state indent nested longer', {
     n: { prefix: '- ' },
   },
 });
+// A map function that throws (its nested indentLines is given a symbol, which the expression cannot make a string)
+// leaves the search of the outer value in the middle: the module's expression keeps its lastIndex, which the oracle
+// sets back and records, so that the cases after this one are not searched from there.
+add('state indent left in the middle of a value', {
+  tree: root(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: {
+    x: { ops: ops(['indent', 'ab\ncd\nef', 'm']), ret: 'last' },
+    m: { prefix: '> ', nested: [sym('s'), 'n', 0] },
+    n: { prefix: '- ' },
+  },
+});
+// The first line ending of this value is before the lastIndex that the case above leaves (3): a search from there
+// would find none, and give the value as one line.
+add('state indent after a value left in the middle', {
+  tree: root(node('x')),
+  options: { handlers: { x: { h: 'x' } } },
+  scripts: { x: { ops: ops(['indent', 'a\nb', 'n']), ret: 'last' }, n: { prefix: '- ' } },
+});
 add('list default in faked list items', {
   tree: root(parent('x', [item([])])),
   options: { handlers: { x: { h: 'x' } } },

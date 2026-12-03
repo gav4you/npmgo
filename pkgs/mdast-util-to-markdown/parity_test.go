@@ -250,6 +250,24 @@ func TestParityStaleLastIndex(t *testing.T) {
 	}
 }
 
+// TestParityStaleEol checks the cases after which the original left the expression of indentLines, its module's own,
+// with a lastIndex that is not 0 (the oracle sets it back): the port keeps that lastIndex in the state of one call
+// (see the limits), so a case that does it is one the recording must say. The case after it indents a value whose
+// first line ending is before that lastIndex: recorded without the oracle's reset, it would not be what the port
+// gives.
+func TestParityStaleEol(t *testing.T) {
+	c, e := tomarkdownspec.Load(t)
+	want := []string{"state indent left in the middle of a value"}
+	if fmt.Sprint(e.StaleEol) != fmt.Sprint(want) {
+		t.Errorf("recorded %q, want %q", e.StaleEol, want)
+	}
+	for i := range c.Cases {
+		if c.Cases[i].Name == want[0] && (i+1 >= len(c.Cases) || c.Cases[i+1].Name != "state indent after a value left in the middle") {
+			t.Errorf("the case after %q is not the one that indents a short first line", want[0])
+		}
+	}
+}
+
 // TestCasesNamed checks that the case names are unique, so that a failure names one case.
 func TestCasesNamed(t *testing.T) {
 	c, _ := tomarkdownspec.Load(t)
