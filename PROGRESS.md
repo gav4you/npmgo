@@ -3125,10 +3125,19 @@ fail.
   expression as the original joins its sources: where RE2 and JavaScript differ (`\s`, `.`, lookarounds,
   backreferences, Unicode case folding, a negated class or `.` against half of a surrogate pair, which RE2 matches as a
   whole character), the port follows RE2, and a source RE2 rejects panics with a `*SyntaxError` whose message is not
-  V8's. The original's exec loops search from the expression's lastIndex: the port searches the text from there on,
-  so `^`, `\b` and `\B` of a caller's expression do not see what is before that point (no default pattern has them).
-  `Compiled` is a Go regexp, used as the original uses its global expression: it has no lastIndex and no flags. The
-  package's own expressions are exact (their atoms are ASCII).
+  V8's. A lone surrogate, the half of an astral character that the serializer keeps as the before or peeks as the
+  after of a text, is given to the expression as U+FFFD: one character, which a negated class, a dot, `\S`, `\W` or
+  `\D` matches as JavaScript's matches the surrogate (an expression that names U+FFFD itself matches it too). The
+  original's exec loops search from the expression's lastIndex: the port searches the text from there on, so `^`, `\b`
+  and `\B` of a caller's expression do not see what is before that point (no default pattern has them); a lastIndex
+  between the two halves of an astral character, which inline code's search has after it made a CR LF one space,
+  searches from after the character, where the original searches from its second half (no expression that
+  compilePattern makes for a pattern at a break, the only ones inline code searches with, starts there). `Compiled` is
+  a Go regexp, used as the original uses its global expression: it has no lastIndex and no flags. The package's own
+  expressions are exact (their atoms are ASCII). The unsafe patterns of the extensions that will be ported on this
+  package (GFM's strikethrough, task list item, autolink literal, table and footnote, math, directive, frontmatter and
+  MDX) are sources that RE2 takes and that mean the same in it; math's `after` that is there and undefined is
+  `After: Undefined{}`.
 - State the original keeps between calls. The original caches each pattern's expression on the pattern, and the default
   patterns are shared by every call of a process: a call that throws in the middle of an exec loop (inline code whose
   value is an array with a line ending, a pattern with a present but empty before) leaves that expression's lastIndex
@@ -3136,7 +3145,10 @@ fail.
   would race between goroutines); the oracle sets the default patterns' lastIndex back to 0 after each case and records
   the case after which it was not (one). indentLines' module-level expression keeps its lastIndex between calls: the
   port keeps it per call of ToMarkdown, so that a map function that calls indentLines again sees what the original sees
-  (two cases record it), and a ToMarkdown inside a map function does not share it. The default patterns are compiled
+  (two cases record it), and a ToMarkdown inside a map function does not share it; a map function that throws leaves
+  it in the middle of a value for the calls after it, in the original only (the oracle sets it back after each case
+  too, and records the case after which it was not 0: one, and the case after that one indents a value that a search
+  from there would give as one line). The default patterns are compiled
   when the package starts, where the original compiles each when it is first used (a handler that reads a default
   pattern's `_compiled` before then sees undefined); DefaultHandlers is one map for every call, as the original's module
   object is, which a program must not change while another goroutine serializes.
@@ -3151,9 +3163,13 @@ fail.
   original's extensions do). A nil element of `Extensions` is null (the original's undefined gives "of undefined" in the
   message). `Info`, `SafeConfig`, `TrackFields` and `Tracker` hold strings and ints, and `BulletCurrent` and
   `BulletLastUsed` strings: a handler cannot put other values there, and an undefined config's `after`, which the
-  original joins to a value as "undefined", is "" (which escapes the same). `Handle`, `Join` and `Map` are Go funcs: a
-  handler has no other property than its peek. The state's bound functions are closures over the state ToMarkdown made:
-  called on a copy of the state, they work on the original one, where JavaScript's work on their this.
+  original joins to a value as "undefined", is "" (which escapes the same); an `Info` has no `encode`, which the
+  original's text handler would pass on to safe from an info that a handler made with one. `Unsafe` and `Join` are
+  slices: a nil one is an empty list, where the original's undefined throws at its length. `Handle`, `Join` and `Map`
+  are Go funcs: a handler has no other property than its peek, and a `Map` gets its line as `any` (the original gives
+  it what the value's own slice gave). The state's bound functions are closures over the state ToMarkdown made: called
+  on a copy of the state, they work on the original one, where JavaScript's work on their this. A handler of a zwitch
+  that is nil is undefined: null, which is as falsy but an object to typeof, is not told from it.
 - Not modelled (panics with an `*Error` that says so): a handler's result that has a split function of its own that
   returns something (one that returns undefined or null is modelled), and a peek's result whose own charAt gives no
   string. The decode function that an identifier's own replace gets is the original's for string arguments; for a
@@ -3164,16 +3180,24 @@ fail.
   makes a string, as the invalid handler's message does, is not read, where JavaScript reads its valueOf and toString
   and throws; a function's source text is Go's); a typed array other than a `[]byte` (the cases' Uint8Array), such as
   jsvalue's `*TypedArray`, has its length and elements only, and its methods (`some`, `slice`) read as undefined, where
-  the original calls TypedArray.prototype's. A handler that empties the index stack of a running container: the
-  original then assigns to the element "-1" of the array, a property, which `list` reads back; nothing is done here.
+  the original calls TypedArray.prototype's. zwitch asks a value for a key of its own: the model's functions have their
+  length and their name (read as "" where the model has none), not the prototype that a JavaScript function declared
+  with `function` has (a Go func is as an arrow function there); an error has no stack or message of its own and a
+  RegExp no lastIndex; and half of an astral character read by an index key of a string is U+FFFD. A handler that
+  empties the index stack of a running container: the original then assigns to the element "-1" of the array, a
+  property, which `list` reads back; nothing is done here.
   The peek of a type that is a name every object inherits follows the original as probed (Object.prototype's function
   called with an undefined this: toString's "[" is the after the handler of the child before it gets, and the node
   then throws "Cannot handle unknown node"). V8's message for a type it cannot look up in undefined handlers names the
-  type as V8 does without side effects (probe7, probe8): "#<Object>" for a plain object, "[object Object]" for a host
+  type as V8 does without side effects (probe7, probe8, and a V8-only run of 35 kinds of value in the review):
+  "#<Object>" for a plain object, "#<Map>", "#<Set>", "#<ArrayBuffer>" and "#<DataView>" for those, an error's string,
+  a symbol with a description longer than 128 units shortened to its first and last 56, "[object Object]" for a host
   object (V8's name of a Proxy over an object without a prototype, which the cases' host objects are), no name for an
-  array, a typed array or a plain object with a toString or constructor of its own, and a function's source text,
-  which is the model's here; a constructor of its own that is a named function, which V8 writes "#<Name>", cannot be
-  made (the model's functions have no names).
+  array, a typed array, a Date, a RegExp or a plain object with a toString or constructor of its own, and a function's
+  source text, which is the model's here; a constructor of its own that is a named function, which V8 writes
+  "#<Name>", cannot be made (the model's functions have no names). The count that `repeat`'s RangeError names is the
+  value as it was given (a string as it is, an array "[object Array]", a typed array by its kind); an object with a
+  valueOf of its own, which V8 names "#<Object>" there, is no count in the model.
 - Depth. ToMarkdown panics with V8's RangeError at `MaxDepth`, 25,000 nested containers (or extensions): Node v25.9.0
   runs out of stack at 781 to 2,712 levels, by the kind of node and what V8 has compiled (probe in the design notes).
   Between those depths Go returns where Node throws; a tree that holds itself throws in both (the cases compare only
@@ -3184,3 +3208,7 @@ fail.
   TypeError at the first read of it (but for a nil info of a handler that does not read it).
 - Concurrency: each call has its own state, so separate trees can be serialized in parallel (the default patterns and
   handlers are only read); a tree, or an option, that another goroutine changes is a data race, as in any Go program.
+  The one thing of its options that a call writes is the expression that a pattern keeps (`Compiled`), the first time
+  it needs it: that is done under a lock of the package's, so that calls on several goroutines can share one set of
+  options, an extension's patterns among them; a program that reads or writes `Compiled` itself while calls run is not
+  guarded.
