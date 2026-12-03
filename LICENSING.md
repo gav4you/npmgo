@@ -83,6 +83,13 @@ for the whole repository:
   `index.d.ts` declares on that package's Token. `internal/mdastspec`, their tests' case language, is written for this
   project (the last item below). The CommonMark specification's examples (commonmark-spec, CC-BY-SA-4.0) were used
   only as an uncommitted check during development: nothing from them is in this repository.
+- `pkgs/zwitch`, `pkgs/longest-streak`, `pkgs/mdast-util-phrasing` and `pkgs/mdast-util-to-markdown` translate zwitch
+  2.0.4 (MIT, Copyright (c) 2016 Titus Wormer), longest-streak 3.1.0 (MIT, Copyright (c) 2015 Titus Wormer),
+  mdast-util-phrasing 4.1.0 (MIT, Copyright (c) 2017 Titus Wormer, Copyright (c) 2017 Victor Felder) and
+  mdast-util-to-markdown 2.1.2 (MIT, Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every
+  translated Go file carries the copyright line and names the original files it translates. `strings.go` in
+  `pkgs/mdast-util-to-markdown` (JavaScript's string operations over Go strings) and `internal/tomarkdownspec`, the
+  tests' case language, are written for this project (the last item below).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -101,8 +108,8 @@ for the whole repository:
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
-  `internal/unistspec/`, `internal/mdastspec/`, `pkgs/dequal/internal/jsops/`, docs) are released under the MIT
-  licence:
+  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `pkgs/dequal/internal/jsops/`, docs)
+  are released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors
   >

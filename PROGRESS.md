@@ -87,6 +87,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | unist-util-stringify-position (`pkgs/unist-util-stringify-position`) | 4.0.0 | MIT | ✅ match (reviewed) | 73 cases: nodes, positions and points, lines and columns of every kind, host objects with every `in` check and read |
 | unist-util-stringify-position | 3.0.3 | MIT | ✅ as 4.0.0: its `lib/index.js` differs from 4.0.0's in JSDoc type comments only, and `index.js` is the same (its package.json has `main` where 4.0.0 has `exports`), so `pkgs/unist-util-stringify-position` is its port | through 4.0.0's checks |
 | @types/mdast | 4.0.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
+| zwitch (`pkgs/zwitch`) | 2.0.4 | MIT | ✅ match | 15 cases, 114 calls: values of every kind against the key `type`, index keys of strings, arrays and typed arrays (past the end, of non-ASCII strings), `length`, symbol types and inherited names; handlers that are no functions or null, no options, `this` and parameters, the switch's properties set between calls; every handler call with its `this` and arguments, every read and own-property check of host objects |
+| longest-streak (`pkgs/longest-streak`) | 3.1.0 | MIT | ✅ match | 47 cases: streaks of one and more units, astral characters, values and substrings of every kind (undefined, null, numbers, booleans, symbols, BigInts, objects, arrays, functions, bytes) and the errors, in the order of the conversions; the empty substring, which never returns, in a child process |
+| mdast-util-phrasing (`pkgs/mdast-util-phrasing`) | 4.1.0 | MIT | ✅ match | 45 cases: each of the 16 types and types near them (case, spaces, inherited names), values that are no node, host objects with every read |
+| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,207 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 188 scripted cases whose handlers call the state's functions, 31 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -2994,3 +2998,183 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   (nothing they mutate changed). From reading the original, not run: what the compiler does with events that only a
   resolver can make, and with a token of the type `__proto__`. Nothing in the suite holds `ToString` to passing
   `MaxLength` itself to the serializer (a bound one less would pass): that was checked once at full scale.
+
+## mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`, with `pkgs/zwitch`, `pkgs/longest-streak`, `pkgs/mdast-util-phrasing`)
+mdast-util-to-markdown turns an mdast syntax tree into markdown: it is remark-stringify's serializer, and the
+`mdast-util-*` extensions (GFM, math, directives, MDX, frontmatter) add their handlers, joins and unsafe patterns to it.
+It needs three packages not yet ported: zwitch (handles a value by the value of one of its properties), longest-streak
+(the longest streak of a substring) and mdast-util-phrasing (whether a node is phrasing content); its other
+dependencies (mdast-util-to-string, micromark-util-classify-character, micromark-util-decode-string, unist-util-visit)
+are ported, and @types/mdast 4.0.4 and @types/unist 3.0.3 are types only. The four are ES modules (zwitch and
+longest-streak with `main`), with one build each; of their dependencies, micromark-util-classify-character and
+micromark-util-decode-string have a development build, which answers as their default one.
+
+- **zwitch 2.0.4**: `Zwitch[H](key, *Options[H]) *Switch[H]`, generic over the handlers' type. A `*Switch` is the
+  original's function `one(value, ...parameters)`: `Call`, `CallThis` (with `this`), `CallJS` and `JSTypeOf` make it a
+  function of npmgo's model, `Get` gives its length (1), name ("one") and properties, and `Handlers`, `Invalid` and
+  `Unknown` are fields it reads at each call. A call makes the original's checks: the value's truth and
+  hasOwnProperty of the key (an object's own keys, a string's and an array's indices and length, a Uint8Array's indices,
+  a function's length and name, and a host object's answer through `HasOwnProperty`, the interface `OwnPropertyHaser`),
+  `String()` of the key's value (a symbol is "Symbol(...)"), hasOwnProperty of the handlers (a Go map), and
+  `fn.call(this, value, ...parameters)` through internal/jsop's `Call` ("fn.call is not a function" for a truthy value
+  that is no function); a falsy handler is the original's undefined, and nothing is called.
+- **longest-streak 3.1.0**: `LongestStreak(value, substring any) float64` counts in UTF-16 code units; `String(value)`
+  and the substring's `"" + substring` (indexOf's conversion, before the check, so that a symbol substring throws its
+  TypeError before "Expected substring"). An empty substring is found at the same index for ever: the original never
+  returns, and neither does the port.
+- **mdast-util-phrasing 4.1.0**: `Phrasing`, unist-util-is's `Convert` of the original's 16 types, made when the
+  package starts (a `*Check`).
+- **mdast-util-to-markdown 2.1.2**: `ToMarkdown(tree any, options *Options) any` and `DefaultHandlers` (the original's
+  `defaultHandlers`; break and hardBreak are one `*Handler`). The tree is made of values of npmgo's model, and the port
+  makes the property reads, `in` checks and own-property checks of them that the original makes, in its order.
+  - `Options` has the original's 17 named options as `any` fields: nil is an absent key, and any other value
+    (`Undefined{}` and typed nils, which are null, among them) is present, so that it replaces an extension's value as
+    the original's key does; each is checked when it is used, with the original's errors, and V8's TypeError or
+    RangeError where the engine throws (a symbol made a string, a count `repeat` cannot repeat). `Extensions
+    []*Options` (configured first, in order, at any depth), `Handlers`, `Join []Join` and `Unsafe []*Unsafe`.
+  - `Handle func(node, parent any, state *State, info *Info) any`: a handler returns any value, which the serializer
+    reads as the original reads it (html returns a node's value as it is). `Handler{Handle, Peek}` is the original's
+    function with its `peek`; in `Handlers` a nil `*Handler` is an own property whose value is undefined, and a
+    `*Handler` with a nil `Handle` is an object that is no function. `Join` returns any value (a number of blank lines,
+    true or 1, false, or anything that lets the next join decide); `Map` gets the line as any value (indentLines slices
+    a value that is no string by its own slice).
+  - `Unsafe`: `Character`, `AtBreak`, `Before` and `After` (any: nil is an absent key, which `safe` asks about with
+    `in`; otherwise their truth decides the expression), `InConstruct` and `NotInConstruct` (a name, a list, or nil),
+    and `Compiled`, a Go regexp (the original's `_compiled`).
+  - `State` has the original's fields. Its functions are fields: the default handlers call them through the state, so a
+    handler can replace one for the handlers after it, and each is read where the original reads it (in
+    `state.indentLines(state.containerFlow(...))` and `state.safe(state.associationId(node))`, before the inner call,
+    so that a function that the inner call replaces is not the one called; a nil one panics with V8's TypeError at the
+    call); containerPhrasing, containerFlow and safe, which use `this` in the original, are closures over the state
+    that ToMarkdown makes. `Stack` and `IndexStack` are references to their slices, as the original's arrays are;
+    `Handle` is the zwitch (`*zwitch.Switch[*Handler]`), whose `Handlers` containerPhrasing reads for peeks;
+    `BulletCurrent` and `BulletLastUsed` are strings ("" for undefined); `AttentionEncodeSurroundingInfo` is a pointer.
+    `Info`, `SafeConfig`, `TrackFields` and `Tracker` follow the original's declarations (strings and ints).
+  - Regular expressions: the package's own are Go regexps with JavaScript's meaning, which every atom of them, ASCII,
+    keeps on UTF-8 (the autolink's `/^[a-z][a-z+.-]+:/i` is written without the i flag: JavaScript's i without u folds
+    no U+017F or U+212A, where Go's `(?i)` does; escapeBackslashes' lookahead is a loop). compilePattern makes the
+    original's source and compiles it with Go's regexp: the default patterns' sources mean the same in RE2, and a
+    caller's `Before` and `After` are RE2 syntax (a source RE2 rejects panics with a `*SyntaxError`). The original's
+    exec loops are searches from the expression's lastIndex, made on the text from there on.
+  - Strings: the original works in UTF-16 code units and cuts astral characters in two (emphasis and strong encode the
+    first or last unit of what they hold; containerPhrasing keeps the last unit of each child and peeks at the first of
+    the next) and then classifies and encodes those units by their own value. The port keeps such a lone surrogate,
+    while it works, as its generalized UTF-8 (three bytes, ED A0..BF xx), which its string functions read as one unit;
+    another byte that is not part of valid UTF-8 is U+FFFD, one unit, as jsvalue.Len16 reads it. ToMarkdown's result
+    has U+FFFD for each lone surrogate, and halves of a pair side by side are the character.
+  - `MaxDepth` (25,000) bounds the nested calls of containerFlow and containerPhrasing and of extensions in extensions.
+- **internal/tomarkdownspec** (new): the batch's case language, run in Go (the twin of
+  `parity/oracle_mdast_to_markdown.cjs`'s: values built and described, host objects that log every `in` check,
+  own-property check and read); the scripted handlers, peeks, joins and maps are run by mdast-util-to-markdown's parity
+  test.
+
+Verification: `parity/oracle_mdast_to_markdown.cjs` checks that each of the 36 packages in its list is at its version
+and resolves from the root to the build it should, and that each of the batch's four packages imports its dependencies
+from the root; runs itself under the default and the development conditions (child processes without `NODE_OPTIONS` and
+`DEBUG`, stopped after ten minutes), fails unless the two agree, and records `parity/mdast-to-markdown/expected.json`
+from `parity/mdast-to-markdown/cases.json` (which `tools/gen_mdast_to_markdown_cases.cjs` writes). Recorded: the export
+names of the four modules; the markdown of micromark's 786 corpus documents (npmgo's own, not the CommonMark spec's;
+each tree made by the original mdast-util-from-markdown, and in Go by its port) under 5 option sets, one recorded as its
+JSON text and four as hashes, and the hash of the markdown of its 2,000 random documents under 2 option sets; 2,207
+cases of toMarkdown, 600 of them seeded random trees: every node type with typical values, what safe escapes where, the
+characters around and inside emphasis and strong (encodeInfo's grid), inline code, code, headings, lists (bullets,
+markers, nesting, rules, starts), joins, html after a line ending, breaks where line endings cannot be, odd values in
+every field the handlers read, every option with valid and invalid values, extensions, handlers from callers (replaced,
+added, undefined, peeks, objects that are no function, results of every kind), 188 scripted cases whose handlers, peeks,
+join and map functions call the state's functions and log what they see (containerPhrasing, containerFlow, safe, enter,
+indentLines, associationId, handle, the default handlers and peeks, trackers, compiled patterns, options and state
+fields changed by hand, the state's functions and the zwitch's handlers taken away), join functions returning every kind
+of value, unsafe patterns from callers, 31 cases with host objects that log every `in` check, own-property check and
+read, and 5 trees that hold themselves (only V8's RangeError is compared); 15 zwitch cases (114 calls, each handler call
+with its `this` and arguments), 47 of longestStreak and 45 of phrasing. Each record is written as its JSON text, as
+`parity/oracle_mdast.cjs` writes each tree: markdown that a case makes can be a whole example of the CommonMark
+specification. Decoded, five strings in the records are such examples, of one to seven characters, which the serializer
+makes of trivial trees (an empty list item, an empty block quote, empty fenced code, two inline codes); no longer
+example is in any file (an uncommitted check). The oracle fails on a mistake in a case, as the Go twin does. Each
+package's parity test runs its cases (mdast-util-to-markdown's under both builds). Go API tests, for what the cases
+cannot build: the package doc's example, results that are no string, option presence, the shared `DefaultHandlers`,
+`Handler` as a function of the model, the state's functions replaced, read before the arguments of their call (an
+associationId that replaces safe, a handler that replaces indentLines), set to nil and returning nil, peeks without
+handlers, `MaxDepth` exactly (containers, flow containers alone, extensions, side by side), patterns RE2 rejects,
+compiled by the caller, kept, compiled by inline code and compiled when the package starts, a search past the end of a
+shortened value, the decode function and the `this` of an identifier's replace, values with methods of their own (an
+inline code value's charCodeAt, a result's charCodeAt with a null length), trackers' defaults, `repeat`'s bound, what is
+not modelled, Go values in trees, zwitch's `this` and own-property checks, and parallel calls (`-race`); two calls that
+never return (longestStreak with "", a pattern whose character is "") run in child processes. Outside the repository,
+the 652 examples of the CommonMark specification (CC-BY-SA-4.0, never committed) were round-tripped (fromMarkdown, then
+toMarkdown under the default options and under one set that changes every option) by the originals and by the ports,
+under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 425 mutations under
+both builds, and all are caught; it also applies the 10 changes its header calls equivalent and requires that each
+survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent, now listed with their
+reasons; one showed a redundant check, toNumber's own for a BigInt, which jsvalue.ToNumber makes, now removed; 23 cases,
+2 zwitch cases and API tests catch the other 34), 15 did not build (their changes keep the code compiling now), and 2 of
+the changes it claimed equivalent were caught (they are mutations now). A third claim was false too, as a second look at
+the claims found: the "[" of toString's peek is the after that the handler of the child before it gets (a mutation now,
+with a case). A run of the new and changed ones found two tests that could not see their mutation (fixed). That round
+also found that the port read two of the state's functions after the arguments of their call, a peek's reads in another
+order than the original's, and V8's message for a type it cannot look up naming an object otherwise than the port did
+(all fixed, with cases and tests). A watchdog that ends a test binary past 4 GB runs beside it: it ended two test
+binaries in the first run and one in each of the last two full runs, during "eolExec: lastIndex not kept" (a map that
+calls indentLines again then loops for ever), mutations that make a loop endless and are counted caught.
+
+### Known limits
+- Regular expressions of callers. An unsafe pattern's `Before` and `After` are Go regexp syntax (RE2), joined into one
+  expression as the original joins its sources: where RE2 and JavaScript differ (`\s`, `.`, lookarounds,
+  backreferences, Unicode case folding, a negated class or `.` against half of a surrogate pair, which RE2 matches as a
+  whole character), the port follows RE2, and a source RE2 rejects panics with a `*SyntaxError` whose message is not
+  V8's. The original's exec loops search from the expression's lastIndex: the port searches the text from there on,
+  so `^`, `\b` and `\B` of a caller's expression do not see what is before that point (no default pattern has them).
+  `Compiled` is a Go regexp, used as the original uses its global expression: it has no lastIndex and no flags. The
+  package's own expressions are exact (their atoms are ASCII).
+- State the original keeps between calls. The original caches each pattern's expression on the pattern, and the default
+  patterns are shared by every call of a process: a call that throws in the middle of an exec loop (inline code whose
+  value is an array with a line ending, a pattern with a present but empty before) leaves that expression's lastIndex
+  where the loop stopped, and later calls search from there. The port's searches start at 0 in each loop (shared state
+  would race between goroutines); the oracle sets the default patterns' lastIndex back to 0 after each case and records
+  the case after which it was not (one). indentLines' module-level expression keeps its lastIndex between calls: the
+  port keeps it per call of ToMarkdown, so that a map function that calls indentLines again sees what the original sees
+  (two cases record it), and a ToMarkdown inside a map function does not share it. The default patterns are compiled
+  when the package starts, where the original compiles each when it is first used (a handler that reads a default
+  pattern's `_compiled` before then sees undefined); DefaultHandlers is one map for every call, as the original's module
+  object is, which a program must not change while another goroutine serializes.
+- Strings. A Go string cannot hold a lone surrogate: ToMarkdown's result has U+FFFD for each one the original's holds.
+  While it works the port holds one as its generalized UTF-8, and the strings a Go handler gets (an Info's Before and
+  After, what ContainerPhrasing returns) can hold those three bytes, which Go's own string functions read as invalid
+  UTF-8. A tree's strings are read as jsvalue reads them (a byte that is not part of valid UTF-8 is U+FFFD), but for
+  the generalized UTF-8 of a surrogate, which the port reads as that surrogate; such a byte is written as U+FFFD where
+  the port cuts the string (safe cuts each text), and kept where nothing cuts it.
+- Types the original's TypeScript declares. The options' keys that the original does not name, which it copies into
+  `state.options` for handlers, have no field (an extension's handler takes its settings from where it is made, as the
+  original's extensions do). A nil element of `Extensions` is null (the original's undefined gives "of undefined" in the
+  message). `Info`, `SafeConfig`, `TrackFields` and `Tracker` hold strings and ints, and `BulletCurrent` and
+  `BulletLastUsed` strings: a handler cannot put other values there, and an undefined config's `after`, which the
+  original joins to a value as "undefined", is "" (which escapes the same). `Handle`, `Join` and `Map` are Go funcs: a
+  handler has no other property than its peek. The state's bound functions are closures over the state ToMarkdown made:
+  called on a copy of the state, they work on the original one, where JavaScript's work on their this.
+- Not modelled (panics with an `*Error` that says so): a handler's result that has a split function of its own that
+  returns something (one that returns undefined or null is modelled), and a peek's result whose own charAt gives no
+  string. The decode function that an identifier's own replace gets is the original's for string arguments; for a
+  reference that is no string it reads its charCodeAt and throws V8's TypeError.
+- The model's limits (see the unist section): no prototypes (a node whose type is inherited is no node, and a handler
+  keyed `__proto__` is a handler like any other, where JavaScript's Object.assign makes it the handlers' prototype);
+  getters only on host objects; objects converted to primitives by their string form (a host object that the original
+  makes a string, as the invalid handler's message does, is not read, where JavaScript reads its valueOf and toString
+  and throws; a function's source text is Go's); a typed array other than a `[]byte` (the cases' Uint8Array), such as
+  jsvalue's `*TypedArray`, has its length and elements only, and its methods (`some`, `slice`) read as undefined, where
+  the original calls TypedArray.prototype's. A handler that empties the index stack of a running container: the
+  original then assigns to the element "-1" of the array, a property, which `list` reads back; nothing is done here.
+  The peek of a type that is a name every object inherits follows the original as probed (Object.prototype's function
+  called with an undefined this: toString's "[" is the after the handler of the child before it gets, and the node
+  then throws "Cannot handle unknown node"). V8's message for a type it cannot look up in undefined handlers names the
+  type as V8 does without side effects (probe7): "#<Object>" for a plain object, no name for an array or a typed array,
+  and a function's source text, which is the model's here.
+- Depth. ToMarkdown panics with V8's RangeError at `MaxDepth`, 25,000 nested containers (or extensions): Node v25.9.0
+  runs out of stack at 781 to 2,712 levels, by the kind of node and what V8 has compiled (probe in the design notes).
+  Between those depths Go returns where Node throws; a tree that holds itself throws in both (the cases compare only
+  the error). The open question of dequal's MaxDepth, in HANDOFF.md, covers this bound too.
+- Calls that never return. As in the original, `LongestStreak` with an empty substring, and an unsafe pattern whose
+  expression matches the empty string (a character "" and nothing else), never return.
+- Go callers: a nil `*State` or `*Info` given to a default handler is a Go nil dereference, where JavaScript throws a
+  TypeError at the first read of it (but for a nil info of a handler that does not read it).
+- Concurrency: each call has its own state, so separate trees can be serialized in parallel (the default patterns and
+  handlers are only read); a tree, or an option, that another goroutine changes is a data race, as in any Go program.
