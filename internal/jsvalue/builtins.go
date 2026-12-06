@@ -412,7 +412,7 @@ func (a *TypedArray) join(sep string) string {
 	for i := range items {
 		items[i] = a.At(i)
 	}
-	return joinArray(items, sep)
+	return joinItems(items, sep, nil)
 }
 
 // float16 is the number an IEEE 754 binary16 value stands for (exact: every binary16 value is a float64 value).

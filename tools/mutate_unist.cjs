@@ -29,7 +29,12 @@
 //     undefined; and a test, a visitor or a reverse that is null does what an undefined one does (no test, no
 //     function, not reverse);
 //   - jsop: a NaN compared by Go's <, which is false for one as JavaScript's is; and a BigInt compared with an
-//     infinity by big.Float, which orders the infinities as JavaScript does.
+//     infinity by big.Float, which orders the infinities as JavaScript does;
+//   - jsop: indexOf of an array by jsvalue's strict equality, and of a string with jsvalue's string of the value.
+//     Since the shared-code fixes of 2026-12-06, jsvalue's strict equality is internal/js's Same (one identity,
+//     jsvalue.Identical, which tells the closures of one func literal apart), and jsop's toString is jsvalue's
+//     ToString. Before, these two were mutations: jsvalue took such closures for one function, and a []byte or an
+//     array that holds itself had another string there.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -45,6 +50,7 @@ const V = 'pkgs/unist-util-visit-parents/visitparents.go';
 const W = 'pkgs/unist-util-visit/visit.go';
 const C = 'pkgs/unist-util-visit-parents/do-not-use-color/color.go';
 const J = 'internal/jsop/jsop.go';
+const JV = 'internal/jsvalue/jsvalue.go';
 const PACKAGES = ['./internal/jsop/', './pkgs/unist-util-is/', './pkgs/unist-util-visit-parents/...', './pkgs/unist-util-visit/'];
 
 // [description, file, text to replace (its first occurrence), replacement], or [description, file, [[text,
@@ -181,7 +187,6 @@ const M = [
   ['jsop: ForIn without []byte', J, '\t\treturn indices(len(x))', '\t\treturn nil'],
   ['jsop: indexOf of a string in bytes', J, '\treturn jsvalue.Len16(s[:i])', '\treturn i'],
   ['jsop: indexOf of an array finds NaN', J, '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif js.Same(it, search) {', '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif jsvalue.SameValueZero(it, search) {'],
-  ['jsop: indexOf of an array takes the closures of one func literal for one function', J, '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif js.Same(it, search) {', '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif jsvalue.StrictEquals(it, search) {'],
   ['jsop: indexOf of a typed array finds nothing', J, '\t\tfor i := 0; i < x.Length(); i++ {\n\t\t\tif js.Same(x.At(i), search) {', '\t\tfor i := 0; i < x.Length(); i++ {\n\t\t\tif false {'],
   ['jsop: indexOf of a []byte finds nothing', J, '\t\t\tif js.Same(float64(b), search) {', '\t\t\tif false && js.Same(float64(b), search) {'],
   ['jsop: indexOf without an object\'s own function', J, '\tmethod := Get(recv, "indexOf")\n\tif !js.IsFunction(method) {', '\tmethod := Get(recv, "indexOf")\n\tif true {'],
@@ -209,13 +214,13 @@ const M = [
   ['jsop: a binary BigInt read as decimal', J, "\t\tcase 'b', 'B':\n\t\t\tbase = 2", "\t\tcase 'b', 'B':\n\t\t\tbase = 10"],
   ['jsop: a prefix needs two digits', J, "\tif len(t) > 2 && t[0] == '0' {", "\tif len(t) > 3 && t[0] == '0' {"],
   ['jsop: toPrimitive of an object as NaN', J, '\treturn toString(v)\n}\n\n// toString is', '\treturn math.NaN()\n}\n\n// toString is'],
-  // the string of an object. (No entry takes the check for an array that holds itself away: the tests would then
+  // the string of an object, which jsop takes from jsvalue's ToString since the shared-code fixes of 2026-12-06 (they
+  // moved jsop's join there). (No entry takes the check for an array that holds itself away: the tests would then
   // never return from it, and end only when Go's stack, of up to 1 GB, runs out.)
-  ['jsop: a []byte as a string is "[object Object]"', J, '\tif b, ok := v.([]byte); ok {\n\t\tparts := make([]string, len(b))\n\t\tfor i, x := range b {\n\t\t\tparts[i] = strconv.Itoa(int(x))\n\t\t}\n\t\treturn strings.Join(parts, ",")\n\t}\n', ''],
-  ['jsop: an array that holds itself joined as a word', J, '\t\tif other == id {\n\t\t\treturn ""\n\t\t}', '\t\tif other == id {\n\t\t\treturn "[Circular]"\n\t\t}'],
-  ['jsop: a Go slice told from the others by its address alone', J, '\tif rv.Kind() == reflect.Slice {\n\t\tid.length = rv.Len()\n\t}\n', ''],
-  ['jsop: null and undefined joined by their names', J, '\t\tif !jsvalue.IsNullish(item) {\n\t\t\tout.WriteString(joined(item, joining))', '\t\tif true {\n\t\t\tout.WriteString(joined(item, joining))'],
-  ['jsop: indexOf of a string searches for jsvalue\'s string of the value', J, 'return float64(indexOf16(x, toString(search)))', 'return float64(indexOf16(x, jsvalue.ToString(search)))'],
+  ['jsvalue: a []byte as a string is "[object Object]"', JV, '\tcase []byte:\n\t\treturn joinBytes(x, ",")\n', ''],
+  ['jsvalue: an array that holds itself joined as a word', JV, '\t\tif other == id {\n\t\t\treturn ""\n\t\t}', '\t\tif other == id {\n\t\t\treturn "[Circular]"\n\t\t}'],
+  ['jsvalue: a Go slice told from the others by its address alone', JV, '\tif rv.Kind() == reflect.Slice {\n\t\tid.length = rv.Len()\n\t}\n', ''],
+  ['jsvalue: null and undefined joined by their names', JV, '\t\tif !IsNullish(it) {\n\t\t\tb.WriteString(toString(it, joining))', '\t\tif true {\n\t\t\tb.WriteString(toString(it, joining))'],
   // internal/js's values of the inherited properties: made when first read, in a map that goroutines then write at
   // once (the code before 2026-11-30), or a new function for each read. internal/js's own tests catch both.
   ['js: the values of the inherited properties made when first read', 'internal/js/js.go', 'var builtins = func() map[string]*Builtin {\n\tm := make(map[string]*Builtin, len(ObjectPrototypeNames))\n\tfor name := range ObjectPrototypeNames {\n\t\tm[name] = &Builtin{Name: name}\n\t}\n\treturn m\n}()\n\n// builtin is the function value of name, one of ObjectPrototypeNames.\nfunc builtin(name string) *Builtin { return builtins[name] }', 'var builtins = map[string]*Builtin{}\n\nfunc builtin(name string) *Builtin {\n\tif b, ok := builtins[name]; ok {\n\t\treturn b\n\t}\n\tb := &Builtin{Name: name}\n\tbuiltins[name] = b\n\treturn b\n}', ['./internal/js/']],
@@ -233,6 +238,8 @@ const EQUIVALENT = [
   ['visit-parents: a missing argument is null', V, '\t\treturn args[i]\n\t}\n\treturn Undefined{}\n}', '\t\treturn args[i]\n\t}\n\treturn nil\n}'],
   ['jsop: a NaN compared by Go\'s <', J, '\tif math.IsNaN(fx) || math.IsNaN(fy) {\n\t\treturn false, false\n\t}\n', ''],
   ['jsop: a BigInt compared with an infinity by big.Float', J, '\tif math.IsInf(f, 1) {\n\t\treturn -1\n\t}\n\tif math.IsInf(f, -1) {\n\t\treturn 1\n\t}\n', ''],
+  ['jsop: indexOf of an array by jsvalue\'s strict equality', J, '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif js.Same(it, search) {', '\tif jsvalue.IsArray(recv) {\n\t\tfor i, it := range jsvalue.Items(recv) {\n\t\t\tif jsvalue.StrictEquals(it, search) {'],
+  ['jsop: indexOf of a string searches for jsvalue\'s string of the value', J, 'return float64(indexOf16(x, toString(search)))', 'return float64(indexOf16(x, jsvalue.ToString(search)))'],
 ];
 
 const only = process.argv[2] && new RegExp(process.argv[2]);

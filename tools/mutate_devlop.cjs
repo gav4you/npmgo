@@ -46,6 +46,9 @@ const DQ = 'pkgs/dequal/', LT = 'pkgs/dequal/lite/', OPS = 'pkgs/dequal/internal
 const JV = 'internal/jsvalue/';
 const dequalTests = { pkg: './' + DQ, run: '.' };
 const jsvalueTests = { pkg: './' + JV, run: 'TestNewDate|TestMapSet|TestTypedArrayElements|TestView|TestParity' };
+// the identity of jsvalue.Identical and the join of jsvalue's ToString (the shared-code fixes of 2026-12-06)
+const identityTests = { pkg: './' + JV, run: 'TestClosuresOfOneLiteral|TestStructValuesThatEqualsCannotCompare' };
+const joinTests = { pkg: './' + JV, run: 'TestJoinCycles|TestBytesString' };
 const devlopTests = { pkg: './' + DV, run: '.' };
 // [description, file, text to replace (its first occurrence), replacement, tests ({pkg, run, tags}), and optionally a
 // second text to replace with its replacement]
@@ -62,8 +65,20 @@ const M = [
   ['jsvalue: dates end before 8.64e15', JV + 'builtins.go', 'math.Abs(t) > 8.64e15', 'math.Abs(t) >= 8.64e15', dequalTests],
   ['jsvalue: dates end before 8.64e15 (TimeClip test)', JV + 'builtins.go', 'math.Abs(t) > 8.64e15', 'math.Abs(t) >= 8.64e15', jsvalueTests],
   ['jsvalue: NaN is not a key', JV + 'builtins.go', 'return x == y || (math.IsNaN(x) && math.IsNaN(y))', 'return x == y', dequalTests],
-  ['jsvalue: funcs by code, not by closure', JV + 'builtins.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', dequalTests, '\t"unsafe"\n', '\t_ "unsafe"\n'],
-  ['jsvalue: keys that == cannot compare make it panic', JV + 'builtins.go', 'if ra.Comparable() && rb.Comparable() {', 'if ra.Type().Comparable() {', jsvalueTests],
+  ['jsvalue: funcs by code, not by closure', JV + 'identity.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', dequalTests],
+  ['jsvalue: funcs by code, not by closure (identity test)', JV + 'identity.go', '\t\ttype eface struct{ typ, data unsafe.Pointer }\n\t\treturn (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data', '\t\treturn ra.Pointer() == rb.Pointer()', identityTests],
+  ['jsvalue: keys that == cannot compare make it panic', JV + 'identity.go', 'if ra.Comparable() && rb.Comparable() {', 'if ra.Type().Comparable() {', jsvalueTests],
+  ['jsvalue: a value that == cannot compare is never the same', JV + 'identity.go', '\treturn sameParts(addressable(ra), addressable(rb))\n}', '\treturn false\n}', identityTests],
+  ['jsvalue: func parts always the same', JV + 'identity.go', '\tcase reflect.Func:\n\t\treturn funcObject(x) == funcObject(y)\n', '\tcase reflect.Func:\n\t\treturn true\n', identityTests],
+  ['jsvalue: a func part by its code where its closure can be read', JV + 'identity.go', '\tif v.CanAddr() {\n\t\treturn uintptr(*(*unsafe.Pointer)(unsafe.Pointer(v.UnsafeAddr())))\n\t}\n', '', identityTests],
+  ['jsvalue: slice parts by their address alone', JV + 'identity.go', '\t\treturn x.Pointer() == y.Pointer() && x.Len() == y.Len()', '\t\treturn x.Pointer() == y.Pointer()', identityTests],
+  ['jsvalue: interface parts by their type alone', JV + 'identity.go', '\t\treturn ex.Type() == ey.Type() && sameParts(addressable(ex), addressable(ey))', '\t\treturn ex.Type() == ey.Type()', identityTests],
+  ['jsvalue: nil interface parts never the same', JV + 'identity.go', '\t\t\treturn x.IsNil() && y.IsNil()', '\t\t\treturn false', identityTests],
+  ['jsvalue: struct fields not compared', JV + 'identity.go', '\t\t\tif !sameParts(x.Field(i), y.Field(i)) {', '\t\t\tif false {', identityTests],
+  ['jsvalue: array elements not compared', JV + 'identity.go', '\t\t\tif !sameParts(x.Index(i), y.Index(i)) {', '\t\t\tif false {', identityTests],
+  ['jsvalue: a separator of bytes ignored', JV + 'jsvalue.go', '\t\t\tout.WriteString(sep)\n', '\t\t\tout.WriteString(",")\n', joinTests],
+  ['jsvalue: a byte as its character', JV + 'jsvalue.go', '\t\tout.WriteString(strconv.Itoa(int(x)))', '\t\tout.WriteByte(x)', joinTests],
+  ['jsvalue: bytes as "[object Object]" (join test)', JV + 'jsvalue.go', '\tcase []byte:\n\t\treturn joinBytes(x, ",")\n', '', joinTests],
   ['jsvalue: -0 stored as -0', JV + 'builtins.go', 'if f := Float(v); f == 0 && math.Signbit(f) {', 'if f := Float(v); false && f == 0 && math.Signbit(f) {', jsvalueTests],
   ['jsvalue: a key set again moves last', JV + 'builtins.go', '\tif i := m.find(key); i >= 0 {\n\t\tm.values[i] = value\n\t\treturn m\n\t}\n', '\tm.Delete(key)\n', jsvalueTests],
   ['jsvalue: a missing key reads null', JV + 'builtins.go', '\t\treturn m.values[i]\n\t}\n\treturn Undefined{}', '\t\treturn m.values[i]\n\t}\n\treturn nil', dequalTests],

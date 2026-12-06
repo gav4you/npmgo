@@ -260,10 +260,20 @@ const funcSource = "function () { [native code] }"
 
 // ToString is JavaScript's "" + v. It panics with a *TypeError for symbols,
 // as JavaScript throws.
-func ToString(v any) string {
+//
+// An array is joined with commas, null and undefined as "" (Array.prototype.toString), with V8's check for an array
+// that is being joined already: such an array gives "" where it is met again ([1, itself, 2] is "1,,2"), and an array
+// met again after its join has ended is joined again ([b, b] is b's string twice). A []byte is a Uint8Array: its bytes
+// joined with commas, also as an element of an array.
+func ToString(v any) string { return toString(v, nil) }
+
+// toString is ToString with the arrays that are being joined.
+func toString(v any, joining []arrayID) string {
 	switch x := v.(type) {
 	case string:
 		return x
+	case []byte:
+		return joinBytes(x, ",")
 	case nil:
 		return "null"
 	case Undefined:
@@ -345,7 +355,7 @@ func ToString(v any) string {
 		return "null"
 	}
 	if IsArray(v) {
-		return joinArray(Items(v), ",")
+		return joinArray(v, ",", joining)
 	}
 	if s, ok := v.(fmt.Stringer); ok {
 		return s.String()
@@ -365,20 +375,66 @@ func errorString(name, message string) string {
 	return name + ": " + message
 }
 
-// Join is Array.prototype.join(sep).
-func Join(items []any, sep string) string { return joinArray(items, sep) }
+// Join is Array.prototype.join(sep) of an array's items. The array itself is not known here, so an item that is that
+// array is joined once more before the check for an array that is being joined meets it; JoinArray knows the array.
+func Join(items []any, sep string) string { return joinItems(items, sep, nil) }
 
-func joinArray(items []any, sep string) string {
+// JoinArray is Array.prototype.join(sep) of the array v (an *Array or a Go slice, see IsArray; a []byte is a
+// Uint8Array, whose join is %TypedArray%.prototype.join).
+func JoinArray(v any, sep string) string {
+	if b, ok := v.([]byte); ok {
+		return joinBytes(b, sep)
+	}
+	return joinArray(v, sep, nil)
+}
+
+// arrayID tells an array from the others while it is joined: an *Array by its address, a Go slice by its first
+// element's address and its length, as Identical tells arrays apart.
+type arrayID struct {
+	pointer uintptr
+	length  int
+}
+
+// joinArray is the join of the array v with the arrays that are being joined: "" when v is one of them, as V8's
+// Array.prototype.join gives it.
+func joinArray(v any, sep string, joining []arrayID) string {
+	rv := reflect.ValueOf(v)
+	id := arrayID{rv.Pointer(), -1}
+	if rv.Kind() == reflect.Slice {
+		id.length = rv.Len()
+	}
+	for _, other := range joining {
+		if other == id {
+			return ""
+		}
+	}
+	return joinItems(Items(v), sep, append(joining, id))
+}
+
+// joinItems joins items with sep, null and undefined as "".
+func joinItems(items []any, sep string, joining []arrayID) string {
 	var b strings.Builder
 	for i, it := range items {
 		if i > 0 {
 			b.WriteString(sep)
 		}
 		if !IsNullish(it) {
-			b.WriteString(ToString(it))
+			b.WriteString(toString(it, joining))
 		}
 	}
 	return b.String()
+}
+
+// joinBytes is the join of a Uint8Array: its bytes as numbers, joined with sep.
+func joinBytes(b []byte, sep string) string {
+	var out strings.Builder
+	for i, x := range b {
+		if i > 0 {
+			out.WriteString(sep)
+		}
+		out.WriteString(strconv.Itoa(int(x)))
+	}
+	return out.String()
 }
 
 // String is JavaScript's String(v): like ToString, but symbols become
