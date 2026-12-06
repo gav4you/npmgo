@@ -22,7 +22,10 @@
 //   - prepareList's firstBlankLineIndex taken as truthy when it is 0 (two places): a blank line counts only once an
 //     item is open, and its prefix, which opens it, comes after the list's enter;
 //   - prepareList's atMarker true at the start: the first event it reads is the list's enter, which resets it;
-//   - noSliceSerialize called with tabs expanded: it throws whatever it is given.
+//   - noSliceSerialize called with tabs expanded: it throws whatever it is given;
+//   - minusOne without its own conversion of an object (the number of `"" + n`): since the shared-code fixes of
+//     2026-12-06, jsvalue's ToNumber of an object is the number of jsvalue's string of it, the string that jsop's +
+//     gives (a []byte's and an array's that holds itself included), and a function's is NaN either way.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -269,7 +272,6 @@ const M = [
   ['set: a nil pointer takes a property', F, '\tif jsvalue.IsNull(v) {\n\t\tpanic(js.SetError(nil, key))\n\t}\n}\n\n// createError', '}\n\n// createError'],
   ['del: a host object keeps its property', F, '\tcase interface{ Delete(string) bool }:\n\t\tx.Delete(key)\n', '\tcase interface{ Delete(string) bool }:\n'],
   ['push: a Go slice has no push', F, '\tif jsvalue.IsArray(v) {\n\t\treturn\n\t}\n\tmethod := jsop.Get(v, "push")', '\tmethod := jsop.Get(v, "push")'],
-  ['minusOne: an object as a number, not by its string', F, '\tif js.IsObject(n) {\n\t\treturn jsvalue.StringToNumber(jsop.Add("", n).(string)) - 1\n\t}\n', ''],
   ['minusOne: two less of an object', F, 'return jsvalue.StringToNumber(jsop.Add("", n).(string)) - 1', 'return jsvalue.StringToNumber(jsop.Add("", n).(string)) - 2'],
   ['Exit: an undefined token stack is empty', F, '\tif tokenStack == nil {\n\t\tpanic(js.ReadError(Undefined{}, "pop"))\n\t}\n', '\tif tokenStack == nil {\n\t\ttokenStack = &[]TokenTuple{}\n\t}\n'],
   ['tokenType: an undefined token read', F, '\tif token == nil {\n\t\tpanic(js.ReadError(Undefined{}, "type"))\n\t}\n\treturn token.Type', '\treturn token.Type'],
@@ -294,6 +296,7 @@ const EQUIVALENT = [
   ['prepareList: lineIndex 0 truthy for the spread', F, 'if firstBlankLineIndex > 0 && (lineIndex <= 0 ||', 'if firstBlankLineIndex > 0 && (lineIndex < 0 ||'],
   ['noSliceSerialize: tabs expanded', F, 'return noSliceSerialize(token, false)', 'return noSliceSerialize(token, true)'],
   ['prepareList: atMarker true at the start', F, '\tatMarker := false\n', '\tatMarker := true\n'],
+  ['minusOne: an object as a number, not by its string', F, '\tif js.IsObject(n) {\n\t\treturn jsvalue.StringToNumber(jsop.Add("", n).(string)) - 1\n\t}\n', ''],
 ];
 
 // test runs the tests of the three packages under the default build and, when they pass, under the development one:

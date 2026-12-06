@@ -18,7 +18,11 @@
 //     which is not truthy, for a key that is not there;
 //   - a list's start not encoded: the string of a number has no `"`, `&`, `<` or `>`;
 //   - onexitmedia without `tag('')` when there is no title: a tag follows it in both branches, which sets lastWasTag
-//     the same and pushes after it, and an empty value in a buffer joins as nothing.
+//     the same and pushes after it, and an empty value in a buffer joins as nothing;
+//   - plusOne, lessThanTwo, aboveZero and headingRank without the Uint8Array that typedArray makes of bytes: since the
+//     shared-code fixes of 2026-12-06, jsvalue converts a []byte as the Uint8Array it is (its string is its bytes
+//     joined with commas, and its number that string's), as it converts the typed array (typedArray is kept, and
+//     still matters to lengthAboveZero, which reads a typed array's length).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -44,10 +48,6 @@ const M = [
   ['plusOne: an object added as a number', C, 'return jsvalue.ToString(value) + "1"', 'return jsvalue.ToNumber(value) + 1'],
   ['plusOne: a BigInt added as a number', C, 'panic(js.TypeError("Cannot mix BigInt and other types, use explicit conversions"))', '_ = x'],
   ['typedArray: bytes are not a typed array', C, 'if b, ok := value.([]byte); ok {', 'if b, ok := value.([]byte); ok && len(b) < 0 {'],
-  ['plusOne: bytes added as they are', C, 'func plusOne(value any) any {\n\tvalue = typedArray(value)\n', 'func plusOne(value any) any {\n'],
-  ['lessThanTwo: bytes compared as they are', C, 'func lessThanTwo(count any) bool {\n\tcount = typedArray(count)\n', 'func lessThanTwo(count any) bool {\n'],
-  ['aboveZero: bytes compared as they are', C, 'func aboveZero(value any) bool {\n\tvalue = typedArray(value)\n', 'func aboveZero(value any) bool {\n'],
-  ['headingRank: bytes joined as they are', C, 'return jsvalue.ToString(typedArray(getData("headingRank")))', 'return jsvalue.ToString(getData("headingRank"))'],
   ['lengthAboveZero: a typed array has none', C, 'return v.Length() > 0', 'return false'],
   ['lengthAboveZero: bytes read as they are', C, 'switch v := typedArray(value).(type) {', 'switch v := value.(type) {'],
 
@@ -285,6 +285,10 @@ const EQUIVALENT = [
   ['compile: own property not checked', C, 'if handles.Has(kind) && jsvalue.Truthy(h) {', 'if jsvalue.Truthy(h) {'],
   ['listItemValue: the start not encoded', C, 'tag(` start="` + encode(jsnum.String(value)) + `"`)', 'tag(` start="` + jsnum.String(value) + `"`)'],
   ['media: no empty tag without a title', C, 'tag(` title="` + *context.Title + `"`)\n\t\t} else {\n\t\t\ttag("")\n\t\t}', 'tag(` title="` + *context.Title + `"`)\n\t\t}'],
+  ['plusOne: bytes added as they are', C, 'func plusOne(value any) any {\n\tvalue = typedArray(value)\n', 'func plusOne(value any) any {\n'],
+  ['lessThanTwo: bytes compared as they are', C, 'func lessThanTwo(count any) bool {\n\tcount = typedArray(count)\n', 'func lessThanTwo(count any) bool {\n'],
+  ['aboveZero: bytes compared as they are', C, 'func aboveZero(value any) bool {\n\tvalue = typedArray(value)\n', 'func aboveZero(value any) bool {\n'],
+  ['headingRank: bytes joined as they are', C, 'return jsvalue.ToString(typedArray(getData("headingRank")))', 'return jsvalue.ToString(getData("headingRank"))'],
 ];
 
 // test runs the compile tests of pkgs/micromark under the default build and, when they pass, under the development
