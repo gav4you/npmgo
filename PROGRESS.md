@@ -3113,8 +3113,10 @@ that never return (longestStreak with "", a pattern whose character is "") run i
 repository, the 652 examples of the CommonMark specification (CC-BY-SA-4.0, never committed) were round-tripped
 (fromMarkdown, then toMarkdown under the default options and under one set that changes every option) by the originals
 and by the ports, under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 452
-mutations under both builds, and each makes a test fail; it also applies the 10 changes its header calls equivalent
-and requires that each survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent,
+mutations under both builds: each makes a test fail but one, "compilePattern: the character not escaped", with which
+the default patterns do not compile and the package panics when it starts, before any test runs (a run of every
+mutation with no test found no other). It also applies the 10 changes its header calls equivalent and requires that
+each survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent,
 now listed with their reasons; one showed a redundant check, toNumber's own for a BigInt, which jsvalue.ToNumber makes,
 now removed; 23 cases, 2 zwitch cases and API tests catch the other 34), 15 did not build (their changes keep the code
 compiling now), and 2 of the changes it claimed equivalent were caught (they are mutations now). A third claim was
