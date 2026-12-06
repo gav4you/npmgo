@@ -87,9 +87,10 @@ func kind(v any) string {
 // IsObject reports whether v is an object or a function (not a primitive, null or undefined).
 func IsObject(v any) bool { return kind(v) == "object" }
 
-// Same is v === w. Objects compare by identity: pointers by address, Go funcs by function object, slices by
-// their first element's address and length (so two empty slices are the same array: Go cannot tell them
-// apart; *jsvalue.Array has identity).
+// Same is v === w. Objects compare by identity (jsvalue.Identical): pointers by address, Go funcs by function
+// object, slices by their first element's address and length (so two empty slices are the same array: Go cannot
+// tell them apart; *jsvalue.Array has identity), and a Go struct value as == compares it, or part by part where ==
+// cannot.
 func Same(a, b any) bool {
 	if jsvalue.IsNumber(a) || jsvalue.IsNumber(b) {
 		if !jsvalue.IsNumber(a) || !jsvalue.IsNumber(b) {
@@ -118,27 +119,7 @@ func Same(a, b any) bool {
 		y, ok := b.(jsvalue.Symbol)
 		return ok && x == y
 	}
-	return identical(a, b)
-}
-
-// identical compares two non-null objects by identity.
-func identical(a, b any) bool {
-	ra, rb := reflect.ValueOf(a), reflect.ValueOf(b)
-	if ra.Type() != rb.Type() {
-		return false
-	}
-	switch ra.Kind() {
-	case reflect.Func:
-		return funcPtr(a) == funcPtr(b)
-	case reflect.Slice:
-		return ra.Pointer() == rb.Pointer() && ra.Len() == rb.Len()
-	case reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:
-		return ra.Pointer() == rb.Pointer()
-	}
-	if ra.Type().Comparable() {
-		return a == b
-	}
-	return false
+	return jsvalue.Identical(a, b)
 }
 
 // Loose is v == w (the Abstract Equality Comparison).

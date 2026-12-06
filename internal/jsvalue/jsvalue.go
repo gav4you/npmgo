@@ -473,9 +473,8 @@ func SameValueZero(a, b any) bool {
 	return ObjectIs(a, b)
 }
 
-// ObjectIs is JavaScript's Object.is. Objects compare by identity: pointers
-// directly, slices / maps / funcs by their underlying pointer (an
-// approximation: Go closures from the same literal share a code pointer).
+// ObjectIs is JavaScript's Object.is. Objects compare by identity (see Identical): pointers by their address, slices by
+// their first element's address and their length, funcs by their function object (each closure is one of its own).
 func ObjectIs(a, b any) bool {
 	if IsNumber(a) || IsNumber(b) {
 		if !IsNumber(a) || !IsNumber(b) {
@@ -504,20 +503,7 @@ func ObjectIs(a, b any) bool {
 		y, ok := b.(*big.Int)
 		return ok && x.Cmp(y) == 0
 	}
-	ra, rb := reflect.ValueOf(a), reflect.ValueOf(b)
-	if ra.Type() != rb.Type() {
-		return false
-	}
-	switch ra.Kind() {
-	case reflect.Slice:
-		return ra.Pointer() == rb.Pointer() && ra.Len() == rb.Len()
-	case reflect.Map, reflect.Func, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:
-		return ra.Pointer() == rb.Pointer()
-	}
-	if ra.Type().Comparable() {
-		return a == b
-	}
-	return false
+	return Identical(a, b)
 }
 
 // isJSSpace reports JavaScript WhiteSpace or LineTerminator.

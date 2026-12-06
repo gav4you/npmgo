@@ -4,9 +4,7 @@ import (
 	"encoding/binary"
 	"math"
 	"math/big"
-	"reflect"
 	"strconv"
-	"unsafe"
 
 	"github.com/gav4you/npmgo/internal/jsnum"
 )
@@ -41,8 +39,8 @@ func NewDate(t float64) *Date {
 func (d *Date) GetTime() float64 { return d.time }
 
 // sameValueZero is SameValueZero(a, b), the equality of Map keys and Set values: like ===, but NaN equals NaN. An
-// object is the same object by identity, as internal/js.Same has it: pointers, maps and channels by address, Go funcs
-// by their function object (the closure), slices by their first element's address and their length.
+// object is the same object by identity (see Identical): pointers, maps and channels by address, Go funcs by their
+// function object (the closure), slices by their first element's address and their length.
 func sameValueZero(a, b any) bool {
 	if IsNumber(a) || IsNumber(b) {
 		if !IsNumber(a) || !IsNumber(b) {
@@ -71,25 +69,7 @@ func sameValueZero(a, b any) bool {
 		y, ok := b.(Symbol)
 		return ok && x == y
 	}
-	ra, rb := reflect.ValueOf(a), reflect.ValueOf(b)
-	if ra.Type() != rb.Type() {
-		return false
-	}
-	switch ra.Kind() {
-	case reflect.Func:
-		type eface struct{ typ, data unsafe.Pointer }
-		return (*eface)(unsafe.Pointer(&a)).data == (*eface)(unsafe.Pointer(&b)).data
-	case reflect.Slice:
-		return ra.Pointer() == rb.Pointer() && ra.Len() == rb.Len()
-	case reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:
-		return ra.Pointer() == rb.Pointer()
-	}
-	// A Go value outside the model (a struct, an array): the same when == says so. One that == cannot compare (it
-	// holds a slice, a map or a func, be it in an interface field, where == would panic) is a key of its own.
-	if ra.Comparable() && rb.Comparable() {
-		return a == b
-	}
-	return false
+	return Identical(a, b)
 }
 
 // normalizeZero returns +0 for -0, as Map.prototype.set does to a key and Set.prototype.add to a value; any other value
