@@ -87,10 +87,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | unist-util-stringify-position (`pkgs/unist-util-stringify-position`) | 4.0.0 | MIT | ✅ match (reviewed) | 73 cases: nodes, positions and points, lines and columns of every kind, host objects with every `in` check and read |
 | unist-util-stringify-position | 3.0.3 | MIT | ✅ as 4.0.0: its `lib/index.js` differs from 4.0.0's in JSDoc type comments only, and `index.js` is the same (its package.json has `main` where 4.0.0 has `exports`), so `pkgs/unist-util-stringify-position` is its port | through 4.0.0's checks |
 | @types/mdast | 4.0.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
-| zwitch (`pkgs/zwitch`) | 2.0.4 | MIT | ✅ match | 15 cases, 114 calls: values of every kind against the key `type`, index keys of strings, arrays and typed arrays (past the end, of non-ASCII strings), `length`, symbol types and inherited names; handlers that are no functions or null, no options, `this` and parameters, the switch's properties set between calls; every handler call with its `this` and arguments, every read and own-property check of host objects |
+| zwitch (`pkgs/zwitch`) | 2.0.4 | MIT | ✅ match | 16 cases, 114 calls: values of every kind against the key `type`, index keys of strings, arrays and typed arrays (past the end, of non-ASCII strings), `length`, a function's `name`, symbol types and inherited names; handlers that are no functions or null, no options, `this` and parameters, the switch's properties set between calls; every handler call with its `this` and arguments, every read and own-property check of host objects |
 | longest-streak (`pkgs/longest-streak`) | 3.1.0 | MIT | ✅ match | 47 cases: streaks of one and more units, astral characters, values and substrings of every kind (undefined, null, numbers, booleans, symbols, BigInts, objects, arrays, functions, bytes) and the errors, in the order of the conversions; the empty substring, which never returns, in a child process |
 | mdast-util-phrasing (`pkgs/mdast-util-phrasing`) | 4.1.0 | MIT | ✅ match | 45 cases: each of the 16 types and types near them (case, spaces, inherited names), values that are no node, host objects with every read |
-| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,210 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 191 scripted cases whose handlers call the state's functions, 31 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
+| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,228 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 196 with scripted handlers, peeks, joins and maps (55 of which call the state's functions or change the state), 32 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -3075,50 +3075,61 @@ from the root; runs itself under the default and the development conditions (chi
 from `parity/mdast-to-markdown/cases.json` (which `tools/gen_mdast_to_markdown_cases.cjs` writes). Recorded: the export
 names of the four modules; the markdown of micromark's 786 corpus documents (npmgo's own, not the CommonMark spec's;
 each tree made by the original mdast-util-from-markdown, and in Go by its port) under 5 option sets, one recorded as its
-JSON text and four as hashes, and the hash of the markdown of its 2,000 random documents under 2 option sets; 2,210
+JSON text and four as hashes, and the hash of the markdown of its 2,000 random documents under 2 option sets; 2,228
 cases of toMarkdown, 600 of them seeded random trees: every node type with typical values, what safe escapes where, the
 characters around and inside emphasis and strong (encodeInfo's grid), inline code, code, headings, lists (bullets,
 markers, nesting, rules, starts), joins, html after a line ending, breaks where line endings cannot be, odd values in
 every field the handlers read, every option with valid and invalid values, extensions, handlers from callers (replaced,
-added, undefined, peeks, objects that are no function, results of every kind), 191 scripted cases whose handlers, peeks,
-join and map functions call the state's functions and log what they see (containerPhrasing, containerFlow, safe, enter,
-indentLines, associationId, handle, the default handlers and peeks, trackers, compiled patterns, options and state
-fields changed by hand, the state's functions and the zwitch's handlers taken away), join functions returning every kind
-of value, unsafe patterns from callers, 31 cases with host objects that log every `in` check, own-property check and
-read, and 5 trees that hold themselves (only V8's RangeError is compared); 15 zwitch cases (114 calls, each handler call
-with its `this` and arguments), 47 of longestStreak and 45 of phrasing. Each record is written as its JSON text, as
-`parity/oracle_mdast.cjs` writes each tree: markdown that a case makes can be a whole example of the CommonMark
-specification. Decoded, five strings in the records are such examples, of one to seven characters, which the serializer
-makes of trivial trees (an empty list item, an empty block quote, empty fenced code, two inline codes); no longer
-example is in any file (an uncommitted check). The oracle fails on a mistake in a case, as the Go twin does. Each
-package's parity test runs its cases (mdast-util-to-markdown's under both builds). Go API tests, for what the cases
-cannot build: the package doc's example, results that are no string, option presence, the shared `DefaultHandlers`,
-`Handler` as a function of the model, the state's functions replaced, read before the arguments of their call (an
-associationId that replaces safe, a handler that replaces indentLines), set to nil and returning nil, peeks without
-handlers, `MaxDepth` exactly (containers, flow containers alone, extensions, side by side), patterns RE2 rejects,
-compiled by the caller, kept, compiled by inline code and compiled when the package starts, a search past the end of a
-shortened value, the decode function and the `this` of an identifier's replace, values with methods of their own (an
-inline code value's charCodeAt, a result's charCodeAt with a null length), trackers' defaults, `repeat`'s bound, what is
-not modelled, Go values in trees, zwitch's `this` and own-property checks, and parallel calls (`-race`); two calls that
-never return (longestStreak with "", a pattern whose character is "") run in child processes. Outside the repository,
-the 652 examples of the CommonMark specification (CC-BY-SA-4.0, never committed) were round-tripped (fromMarkdown, then
-toMarkdown under the default options and under one set that changes every option) by the originals and by the ports,
-under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 427 mutations under
-both builds, and all are caught; it also applies the 10 changes its header calls equivalent and requires that each
-survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent, now listed with their
-reasons; one showed a redundant check, toNumber's own for a BigInt, which jsvalue.ToNumber makes, now removed; 23 cases,
-2 zwitch cases and API tests catch the other 34), 15 did not build (their changes keep the code compiling now), and 2 of
-the changes it claimed equivalent were caught (they are mutations now). A third claim was false too, as a second look at
-the claims found: the "[" of toString's peek is the after that the handler of the child before it gets (a mutation now,
-with a case). A run of the new and changed ones found two tests that could not see their mutation (fixed). That round
-also found that the port read two of the state's functions after the arguments of their call, a peek's reads in another
-order than the original's, and V8's message for a type it cannot look up naming an object otherwise than the port did
-(all fixed, with cases and tests). A watchdog that ends a test binary past 4 GB runs beside it. It ended two in the
-first run (not attributed: that log has no times) and, in each of the last two full runs, the one of "eolExec: lastIndex
-not kept" (indentLines then finds the first line ending of its value again and again): a mutation that makes a loop
-endless, counted caught. Five others are caught by the tests' timeout of 120 seconds, where the mutation keeps a loop
-going (exec's search past the end of a value, and four changes of inline code's loop); every other one makes a test
-fail.
+added, undefined, peeks, objects that are no function, results of every kind), 196 cases with scripted handlers, peeks,
+join and map functions, in 55 of which a script calls the state's functions or changes the state and logs what it sees
+(containerPhrasing, containerFlow, safe, enter, indentLines, associationId, handle, the default handlers and peeks,
+trackers, compiled patterns, options and state fields changed by hand, the state's functions and the zwitch's handlers
+taken away), join functions returning every kind of value, unsafe patterns from callers (a negated class beside half
+an astral character among them), 32 cases with host objects that log every `in` check, own-property check and read,
+and 5 trees that hold themselves (only V8's RangeError is compared); 16 zwitch cases (114 calls and 4 changes of the
+switch's properties, each handler call with its `this` and arguments), 47 of longestStreak and 45 of phrasing. Each
+record is written as its JSON text, as `parity/oracle_mdast.cjs` writes each tree: markdown that a case makes can be a
+whole example of the CommonMark specification. Decoded, five strings in the records are such examples, of one to seven
+characters, which the serializer makes of trivial trees (an empty list item, an empty block quote, empty fenced code,
+two inline codes); no longer example is in any file (an uncommitted check). The oracle fails on a mistake in a case, as
+the Go twin does. After each case it sets back what the original keeps between calls, the lastIndex of the default
+patterns' expressions and of indentLines' own, and records the cases after which one was not 0 (one of each). Each
+package's parity test runs its cases (mdast-util-to-markdown's under both builds); the cases compare which lone
+surrogate a string holds, which JSON's decoder alone would make U+FFFD of. Go API tests, for what the cases cannot
+build: the package doc's example, the port's loops by themselves, with values that a wrong loop still leaves (the line
+endings that indentLines finds in turn, the slice that inline code builds each value with, inline code's replacement
+of a line ending before a break, exec from a lastIndex, beside half an astral character and from inside one), results
+that are no string, option presence, the shared `DefaultHandlers` (to a copy of which a call adds a caller's
+handlers), `Handler` as a function of the model, the state's functions replaced, read before the arguments of their
+call (an associationId that replaces safe, a handler that replaces indentLines), set to nil and returning nil, peeks
+without handlers and the name V8 gives a Map, a Set, an ArrayBuffer, a DataView and an error as a type, `MaxDepth`
+exactly (containers, flow containers alone, extensions, side by side), patterns RE2 rejects, compiled by the caller,
+kept, compiled by inline code and compiled when the package starts, a nil pattern that a caller's CompilePattern takes,
+a search past the end of a shortened value, the decode function and the `this` of an identifier's replace, values with
+methods of their own (an inline code value's charCodeAt, a result's charCodeAt with a null length), trackers'
+defaults, `repeat`'s bound and the typed array it names, what is not modelled, Go values in trees, zwitch's `this` and
+own-property checks, and parallel calls that share options whose patterns are not compiled yet (`-race`); two calls
+that never return (longestStreak with "", a pattern whose character is "") run in child processes. Outside the
+repository, the 652 examples of the CommonMark specification (CC-BY-SA-4.0, never committed) were round-tripped
+(fromMarkdown, then toMarkdown under the default options and under one set that changes every option) by the originals
+and by the ports, under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 452
+mutations under both builds, and each makes a test fail; it also applies the 10 changes its header calls equivalent
+and requires that each survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent,
+now listed with their reasons; one showed a redundant check, toNumber's own for a BigInt, which jsvalue.ToNumber makes,
+now removed; 23 cases, 2 zwitch cases and API tests catch the other 34), 15 did not build (their changes keep the code
+compiling now), and 2 of the changes it claimed equivalent were caught (they are mutations now). A third claim was
+false too, as a second look at the claims found: the "[" of toString's peek is the after that the handler of the child
+before it gets (a mutation now, with a case). A run of the new and changed ones found two tests that could not see
+their mutation (fixed). That round also found that the port read two of the state's functions after the arguments of
+their call, a peek's reads in another order than the original's, and V8's message for a type it cannot look up naming
+an object otherwise than the port did (all fixed, with cases and tests). A watchdog that ends a test binary past 4 GB
+runs beside the tool. Until the review, eight mutations counted as caught though no test had failed: the tests'
+timeout of 120 seconds ended five (one check of an expression that matches the empty string at the end of an inline
+code's value, which each of the five made inline code's loop find for ever), the watchdog two (indentLines finding the
+first line ending of its value again and again, and a slice from the start that made inline code's value twice as long
+at each turn), and a stack overflow one (the default handlers shared, so that a handler that calls the default one of
+its type called itself). Each fails a test within seconds now, and the tool takes a run that its timeout ends, or that
+ends with no test that failed, for unexpected (see the review notes).
 
 ### Known limits
 - Regular expressions of callers. An unsafe pattern's `Before` and `After` are Go regexp syntax (RE2), joined into one

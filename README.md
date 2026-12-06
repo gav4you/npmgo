@@ -57,10 +57,10 @@ go test ./...
 | [`mdast-util-from-markdown`](pkgs/mdast-util-from-markdown) | 2.0.3 | under both builds: the trees of micromark's 786 corpus documents and 2,000 random ones, 12 byte strings, 18 syntax configurations over 213 documents, 182 scripted mdast extensions with everything they see logged |
 | [`mdast-util-to-string`](pkgs/mdast-util-to-string) | 4.0.0 | 84 cases: nodes, lists and options of every kind, with every `in` check and read of host objects |
 | [`unist-util-stringify-position`](pkgs/unist-util-stringify-position) | 4.0.0 (and 3.0.3, the same code) | 73 cases: nodes, positions and points of every kind, with every `in` check and read of host objects |
-| [`zwitch`](pkgs/zwitch) | 2.0.4 | 15 cases, 114 calls: values of every kind against string and index keys, handlers that are no functions, `this` and parameters, every handler call and host-object read |
+| [`zwitch`](pkgs/zwitch) | 2.0.4 | 16 cases, 114 calls: values of every kind against string and index keys, handlers that are no functions, `this` and parameters, every handler call and host-object read |
 | [`longest-streak`](pkgs/longest-streak) | 3.1.0 | 47 cases: streaks, astral characters, values and substrings of every kind, the errors |
 | [`mdast-util-phrasing`](pkgs/mdast-util-phrasing) | 4.1.0 | 45 cases: each of its types and types near them, values that are no node, host objects |
-| [`mdast-util-to-markdown`](pkgs/mdast-util-to-markdown) | 2.1.2 | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets and of 2,000 random ones under 2; 2,210 cases: every node type, escapes, attention, options, extensions, handlers, join functions and unsafe patterns from callers, 191 scripted handlers that call the state's functions, host objects with every read logged |
+| [`mdast-util-to-markdown`](pkgs/mdast-util-to-markdown) | 2.1.2 | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets and of 2,000 random ones under 2; 2,228 cases: every node type, escapes, attention, options, extensions, handlers, join functions and unsafe patterns from callers, 196 with scripted handlers (55 that call or change the state), host objects with every read logged |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
