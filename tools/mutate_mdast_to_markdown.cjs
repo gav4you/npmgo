@@ -436,7 +436,7 @@ const MUTATIONS = [
   ['output: a low surrogate before a high one joined', S, 'ok && hi <= 0xDBFF && lo >= 0xDC00 {', 'ok {'],
   ['length16: an astral character as one unit', S, '\t\t\tif r > 0xFFFF {\n\t\t\t\tn++\n\t\t\t}', '\t\t\t_ = r'],
   ['length16: a surrogate as three units', S, '\t\tcase c == 0xED:\n\t\t\tif _, ok := surrogateAt(s, i); ok {\n\t\t\t\ti += 3\n\t\t\t\tbreak\n\t\t\t}', '\t\tcase c == 0xED:\n\t\t\tif _, ok := surrogateAt(s, i); ok {\n\t\t\t\ti += 3\n\t\t\t\tn += 2\n\t\t\t\tbreak\n\t\t\t}'],
-  ['has: a long symbol written whole', S, 'in " + describe(v)))', 'in " + js.Describe(v)))'],
+  ['has: a long symbol written whole', S, 'in " + describe(v)))', 'in " + jsvalue.String(v)))'],
   ['has: any value asked', S, '\tif !js.IsObject(v) {\n\t\tpanic(jsTypeError("Cannot use \'in\' operator to search for \'" + key + "\' in " + describe(v)))\n\t}\n\treturn js.Has(v, key)', '\tif !js.IsObject(v) {\n\t\treturn false\n\t}\n\treturn js.Has(v, key)'],
   ['describe: a symbol of 128 units shortened', S, 'len(u) > 128 {', 'len(u) > 127 {'],
   ['describe: a symbol of 129 units whole', S, 'len(u) > 128 {', 'len(u) > 129 {'],

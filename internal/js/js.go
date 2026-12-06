@@ -207,8 +207,20 @@ func bigEqualsNumber(x *big.Int, f float64) bool {
 	return bf.Cmp(big.NewFloat(f)) == 0
 }
 
-// Describe renders v as V8 does in "Cannot use 'in' operator to search for 'x' in <v>": String(v).
-func Describe(v any) string { return jsvalue.String(v) }
+// Describe renders v as V8 does in its TypeErrors ("Cannot use 'in' operator to search for 'x' in <v>", "Cannot create
+// property 'x' on symbol '<v>'"): String(v), but for a symbol whose description is longer than 128 UTF-16 code units,
+// of which V8 writes the first 56 and the last 56 with "...<omitted>..." between them (Node v25.9.0; a string is
+// written whole whatever its length). V8 cuts at a code unit, so a cut between the two halves of an astral character
+// leaves it a lone surrogate, which a Go string holds as U+FFFD.
+func Describe(v any) string {
+	if symbol, ok := v.(jsvalue.Symbol); ok {
+		if units := utf16.Encode([]rune(symbol.Description())); len(units) > 128 {
+			return "Symbol(" + string(utf16.Decode(units[:56])) + "...<omitted>..." +
+				string(utf16.Decode(units[len(units)-56:])) + ")"
+		}
+	}
+	return jsvalue.String(v)
+}
 
 // ReadError is V8's TypeError for reading property key of null or undefined.
 func ReadError(v any, key string) *jsvalue.TypeError {

@@ -36,6 +36,7 @@ if (status.stdout.trim() !== '') throw new Error('the working tree is not clean:
 const S = 'pkgs/unist-util-stringify-position/stringifyposition.go';
 const T = 'pkgs/mdast-util-to-string/tostring.go';
 const F = 'pkgs/mdast-util-from-markdown/frommarkdown.go';
+const JS = 'internal/js/js.go';
 const PACKAGES = ['./pkgs/unist-util-stringify-position/', './pkgs/mdast-util-to-string/', './pkgs/mdast-util-from-markdown/'];
 
 // [description, file, text, replacement, text, replacement...]: each text is replaced (its first occurrence), in
@@ -242,10 +243,11 @@ const M = [
   ['set: a number takes properties', F, '\tif jsvalue.IsNumber(v) {\n\t\tpanic(createError(v, key))\n\t}', ''],
   ['createError: no type', F, 'on " + js.TypeOf(v) + " \'"', 'on \'"'],
   ['createError: a symbol written whole', F, '" \'" + describe(v) + "\'")', '" \'" + jsvalue.String(v) + "\'")'],
-  ['describe: a long description written whole', F, 'len(units) > 128 {', 'len(units) > 1<<20 {'],
-  ['describe: a description of 128 shortened', F, 'len(units) > 128 {', 'len(units) >= 128 {'],
-  ['describe: 57 code units of the start', F, 'utf16.Decode(units[:56])', 'utf16.Decode(units[:57])'],
-  ['describe: 57 code units of the end', F, 'utf16.Decode(units[len(units)-56:])', 'utf16.Decode(units[len(units)-57:])'],
+  // describe is internal/js's Describe since the shared-code fixes of 2026-12-06, which folded this port's copy into it
+  ['js.Describe: a long description written whole', JS, 'len(units) > 128 {', 'len(units) > 1<<20 {'],
+  ['js.Describe: a description of 128 shortened', JS, 'len(units) > 128 {', 'len(units) >= 128 {'],
+  ['js.Describe: 57 code units of the start', JS, 'utf16.Decode(units[:56])', 'utf16.Decode(units[:57])'],
+  ['js.Describe: 57 code units of the end', JS, 'utf16.Decode(units[len(units)-56:])', 'utf16.Decode(units[len(units)-57:])'],
   // (Only the development build asks `'children' in` a value that is no object.)
   ['has: a symbol written whole', F, '\' in " + describe(v)))', '\' in " + jsvalue.String(v)))'],
   ['del: null has properties', F, '\tif jsvalue.IsNullish(v) {\n\t\tpanic(js.TypeError("Cannot convert undefined or null to object"))\n\t}\n\tswitch x := v.(type) {\n\tcase *Object:\n\t\tx.Delete(key)', '\tswitch x := v.(type) {\n\tcase *Object:\n\t\tx.Delete(key)'],

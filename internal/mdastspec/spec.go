@@ -86,7 +86,6 @@ import (
 	"reflect"
 	"runtime"
 	"testing"
-	"unicode/utf16"
 
 	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsvalue"
@@ -557,18 +556,10 @@ func SetProperty(v any, key string, value any) {
 	}
 }
 
-// messageString is a primitive as V8 writes it in a TypeError: its string, but for a symbol whose description is
-// longer than 128 UTF-16 code units, of which V8 writes the first 56 and the last 56 with "...<omitted>..." between
-// them (as mdast-util-from-markdown's port writes it in the compiler's own messages).
-func messageString(v any) string {
-	if symbol, ok := v.(jsvalue.Symbol); ok {
-		if units := utf16.Encode([]rune(symbol.Description())); len(units) > 128 {
-			return "Symbol(" + string(utf16.Decode(units[:56])) + "...<omitted>..." +
-				string(utf16.Decode(units[len(units)-56:])) + ")"
-		}
-	}
-	return jsvalue.String(v)
-}
+// messageString is a primitive as V8 writes it in a TypeError: internal/js's Describe, which shortens a symbol whose
+// description is longer than 128 UTF-16 code units to its first 56 and its last 56, as mdast-util-from-markdown's
+// port writes it in the compiler's own messages.
+func messageString(v any) string { return js.Describe(v) }
 
 // DeleteProperty is `delete v[key]` in strict mode: an object's own property is removed, null and undefined throw V8's
 // TypeError, and anything else has no such property.

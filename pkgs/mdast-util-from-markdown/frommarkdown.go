@@ -27,7 +27,6 @@ package mdastutilfrommarkdown
 import (
 	"math/big"
 	"strings"
-	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/gav4you/npmgo/internal/js"
@@ -1172,18 +1171,10 @@ func createError(v any, key string) *TypeError {
 	return js.TypeError("Cannot create property '" + key + "' on " + js.TypeOf(v) + " '" + describe(v) + "'")
 }
 
-// describe is a primitive as V8 writes it in its TypeErrors: its string, but for a symbol whose description is longer
-// than 128 UTF-16 code units, of which V8 writes the first 56 and the last 56 with "...<omitted>..." between them
-// (Node v25.9.0; a string is written whole whatever its length). internal/js's Describe writes such a symbol whole.
-func describe(v any) string {
-	if symbol, ok := v.(jsvalue.Symbol); ok {
-		if units := utf16.Encode([]rune(symbol.Description())); len(units) > 128 {
-			return "Symbol(" + string(utf16.Decode(units[:56])) + "...<omitted>..." +
-				string(utf16.Decode(units[len(units)-56:])) + ")"
-		}
-	}
-	return jsvalue.String(v)
-}
+// describe is a primitive as V8 writes it in its TypeErrors: internal/js's Describe, which writes a symbol whose
+// description is longer than 128 UTF-16 code units as its first 56 and its last 56 with "...<omitted>..." between them
+// (Node v25.9.0; a string is written whole whatever its length).
+func describe(v any) string { return js.Describe(v) }
 
 // has is `key in v` (internal/js's Has), with V8's TypeError for a value that is no object written as describe
 // writes it.
