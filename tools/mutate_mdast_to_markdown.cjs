@@ -16,10 +16,11 @@
 // a watchdog that ends a test binary whose memory grows past 4 GB should run beside the tool. Neither counts as
 // caught: a run that the timeout ends is "TIMEOUT", and one that ends without a failing test or a panic (a binary that
 // the watchdog ended, or that ran out of memory or of stack) is "ENDED WITHOUT A FAILING TEST", both unexpected. The
-// tests that check
-// the loops by themselves come first in the API tests (TestEolExec, TestInlineCodeLoop, TestExec) and the runs stop
-// at the first test that fails (-failfast), so a mutation of a loop fails one of them before a test whose values the
-// mutated loop would never leave is run.
+// tests that check the loops by themselves, and the slice that inline code's loop builds each value with, come first
+// in the API tests (TestEolExec, TestSliceOf, TestInlineCodeLoop, TestExec), TestDefaultHandlers checks that a call
+// adds a caller's handlers to a copy of the defaults before a test whose handlers call the default ones runs, and the
+// runs stop at the first test that fails (-failfast), so a mutation of a loop, or one that shares the defaults, fails
+// one of them before a test that it would never let return is run.
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):

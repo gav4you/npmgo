@@ -71,11 +71,12 @@ func TestExample(t *testing.T) {
 	check(t, "example", ToMarkdown(tree, nil).(string), "## Hello, *World*!\n")
 }
 
-// The three tests below check the loops of the port by themselves, with values for which a wrong loop still ends, and
-// come before every test whose values a wrong loop would never leave (go test runs the tests in this order, and the
-// mutation check stops at the first that fails): a search of indentLines that did not keep its lastIndex would gather
-// the first line of a block quote for ever, and inline code's loop would find the expression of TestUnsafePatterns
-// that matches the empty string at the end of the value again and again.
+// The four tests below check the loops of the port, and the slice that inline code's loop builds each value with, by
+// themselves, with values for which a wrong loop still ends, and come before every test whose values a wrong loop would
+// never leave (go test runs the tests in this order, and the mutation check stops at the first that fails): a search
+// of indentLines that did not keep its lastIndex would gather the first line of a block quote for ever, inline code's
+// loop would find the expression of TestUnsafePatterns that matches the empty string at the end of the value again and
+// again, and a slice of the value that started at 0 would make inline code's value twice as long at each turn.
 
 // TestEolExec checks eolExec, the original's module-level /\r?\n|\r/g of indentLines: each call finds the next line
 // ending of the value from the expression's lastIndex, which the state keeps; CR LF is one line ending; a search that
@@ -106,6 +107,29 @@ func TestEolExec(t *testing.T) {
 	index, text, ok = eolExec(state, "\U0001F600\n\U0001F600\r\n")
 	if got := (found{index, text, ok, state.eolLastIndex}); got != (found{5, "\r\n", true, 7}) {
 		t.Errorf("after two astral characters: %+v", got)
+	}
+}
+
+// TestSliceOf checks sliceOf, value.slice of a string, by itself: inline code's loop makes the line ending before a
+// break a space with value.slice(0, position) + " " + value.slice(match.index + 1), and a slice from 0 there would make
+// the value twice as long at each turn, with the line ending that the next search finds again (the mutation check's
+// watchdog ended such a test above 4 GB). The indices are UTF-16 units: the last unit of an astral character is its
+// second half.
+func TestSliceOf(t *testing.T) {
+	for _, c := range []struct {
+		start int
+		end   []int
+		want  string
+	}{
+		{1, nil, "bc\U0001F600"},
+		{5, nil, ""},
+		{-1, nil, "\xed\xb8\x80"},
+		{0, []int{1}, "a"},
+		{1, []int{3}, "bc"},
+	} {
+		if got := sliceOf("abc\U0001F600", "value.slice", c.start, c.end...); got != any(c.want) {
+			t.Errorf("slice(%d, %v): %q, want %q", c.start, c.end, got, c.want)
+		}
 	}
 }
 
@@ -209,11 +233,22 @@ func TestOptionPresence(t *testing.T) {
 	check(t, "nil options", ToMarkdown(o("type", "thematicBreak"), nil).(string), "***\n")
 }
 
-// TestDefaultHandlers checks the map of default handlers: break and hardBreak are one handler, and a handler assigned
-// to the map is used by the calls after it, as an assignment to the original's object is.
+// TestDefaultHandlers checks the map of default handlers: break and hardBreak are one handler; a call's handlers are a
+// copy of it (the original's {...handlers}), to which a caller's are added, not to it; and a handler assigned to the
+// map is used by the calls after it, as an assignment to the original's object is.
 func TestDefaultHandlers(t *testing.T) {
 	if DefaultHandlers["break"] != DefaultHandlers["hardBreak"] {
 		t.Error("break and hardBreak are two handlers")
+	}
+	// A caller's handlers stay the caller's: were they added to the defaults, a handler that calls the default one for
+	// its type, as TestStateFunctionsReadFirst's do, would call itself for ever (a stack overflow, which no test sees).
+	text := DefaultHandlers["text"]
+	check(t, "a caller's handlers", ToMarkdown(para(txt("a"), nodeOf("callerOnly")), &Options{Handlers: Handlers{
+		"callerOnly": {Handle: returns("c")}, "text": {Handle: returns("t")}}}).(string), "tc\n")
+	if _, ok := DefaultHandlers["callerOnly"]; ok || DefaultHandlers["text"] != text {
+		delete(DefaultHandlers, "callerOnly")
+		DefaultHandlers["text"] = text
+		t.Error("a caller's handlers were added to DefaultHandlers")
 	}
 	saved := DefaultHandlers["thematicBreak"]
 	defer func() { DefaultHandlers["thematicBreak"] = saved }()
