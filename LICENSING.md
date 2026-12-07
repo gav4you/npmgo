@@ -66,8 +66,9 @@ for the whole repository:
   micromark-core-commonmark 2.0.3 and the micromark-factory packages 2.0.1, which are under the MIT licence
   (Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every translated Go file carries the
   copyright line and names the original files it translates. The CommonMark specification's examples
-  (commonmark-spec, CC-BY-SA-4.0) were used only as an uncommitted check during development: nothing from them is in
-  this repository.
+  (commonmark-spec, CC-BY-SA-4.0) were used only as an uncommitted check during development, and are not copied into
+  this repository. A few trivial strings of a few characters (such as `===`, `>`, `*`, `- a`, `<>` and a code fence)
+  appear in comments and tests because they are what the code handles, and happen to equal whole examples.
 - `pkgs/unist-util-is`, `pkgs/unist-util-visit-parents` (with `pkgs/unist-util-visit-parents/do-not-use-color`) and
   `pkgs/unist-util-visit` translate unist-util-is 6.0.1 (MIT, Copyright (c) 2015 Titus Wormer),
   unist-util-visit-parents 6.0.2 (MIT, Copyright (c) 2016 Titus Wormer) and unist-util-visit 5.1.0 (MIT, Copyright (c)
@@ -82,14 +83,17 @@ for the whole repository:
   translates. `Token.Spread` in `pkgs/micromark-util-types` translates the field mdast-util-from-markdown's
   `index.d.ts` declares on that package's Token. `internal/mdastspec`, their tests' case language, is written for this
   project (the last item below). The CommonMark specification's examples (commonmark-spec, CC-BY-SA-4.0) were used
-  only as an uncommitted check during development: nothing from them is in this repository.
+  only as an uncommitted check during development, and are not copied into this repository.
 - `pkgs/zwitch`, `pkgs/longest-streak`, `pkgs/mdast-util-phrasing` and `pkgs/mdast-util-to-markdown` translate zwitch
   2.0.4 (MIT, Copyright (c) 2016 Titus Wormer), longest-streak 3.1.0 (MIT, Copyright (c) 2015 Titus Wormer),
   mdast-util-phrasing 4.1.0 (MIT, Copyright (c) 2017 Titus Wormer, Copyright (c) 2017 Victor Felder) and
   mdast-util-to-markdown 2.1.2 (MIT, Copyright (c) Titus Wormer); each directory has the package's `LICENSE`, and every
   translated Go file carries the copyright line and names the original files it translates. `strings.go` in
   `pkgs/mdast-util-to-markdown` (JavaScript's string operations over Go strings) and `internal/tomarkdownspec`, the
-  tests' case language, are written for this project (the last item below).
+  tests' case language, are written for this project (the last item below). The batch's recording
+  (`parity/mdast-to-markdown/expected.json`) holds five serializer outputs of trivial trees, 1 to 7 characters each
+  (`*`, `>`, an empty fenced code block and two one-letter code spans), that happen to equal whole CommonMark
+  examples; nothing else from the specification is in it.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
