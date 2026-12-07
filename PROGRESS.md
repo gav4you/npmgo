@@ -228,6 +228,24 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @types/semver | 7.7.1 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/uuid | 8.3.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 
+| slash (`pkgs/slash`) | 3.0.0 | MIT | ✅ match | 52 calls: backslash, extended-length and non-ASCII paths, values of every kind and V8's TypeErrors; 167/167 mutations caught, 14 changes equivalent (with the 16 packages below and internal/jsregexp) |
+| picocolors (`pkgs/picocolors`) | 1.1.1 | ISC | ✅ match (the Node build; the browser build is not ported) | 24 pinned environments (NO_COLOR, FORCE_COLOR, TERM, CI, --color, --no-color, platform, stdout's TTY): isColorSupported, the keys and the 41 formatters over 27 inputs each (26,568 outputs); createColors with 14 arguments (15,498 outputs) |
+| clsx (`pkgs/clsx`, with `clsx/lite` in `pkgs/clsx/lite`) | 2.1.1 | MIT | ✅ match (both entry points, both builds) | 409 calls (205 of `clsx`, 204 of `clsx/lite`), each through the require and the import build, which the oracle requires to agree: strings, numbers, falsy values, objects and their key order, nested arrays, values of every kind, an array that holds itself, 150 seeded random calls |
+| strip-ansi (`pkgs/strip-ansi`) | 6.0.1 | MIT | ✅ match | 114 calls |
+| ansi-regex (`pkgs/ansi-regex`) | 5.0.1 | MIT | ✅ match | 47 calls (options of every kind, host objects), the source, 6 RegExp programs (exec, test, lastIndex before, at and past the end, between the halves of an astral character), the matches in 668 strings (600 seeded) |
+| nullthrows (`pkgs/nullthrows`) | 1.1.1 | MIT | ✅ match | 99 calls: values of every kind, messages of every kind, framesToPop |
+| invariant (`pkgs/invariant`) | 2.2.4 | MIT | ✅ match (the Node build; the browser build is not ported) | 53 calls in each of the 24 pinned environments (NODE_ENV unset, production, development, empty, PRODUCTION): 1,272 |
+| loose-envify | 1.4.0 | MIT | N/A: listed in invariant's dependencies, but no build of invariant requires it; it is the browserify transform that invariant's package.json names, which inlines `process.env.NODE_ENV` when a bundle is built | - |
+| escape-html (`pkgs/escape-html`) | 1.0.3 | MIT | ✅ match | 53 calls |
+| base64-js (`pkgs/base64-js`) | 1.5.1 | MIT | ✅ match | 888 calls: 335 strings through byteLength and toByteArray (valid, padded, URL-safe, invalid, odd lengths, 200 seeded, 100 encodings of random bytes, a 40,000-byte round trip), array-likes of every kind through fromByteArray (elements above 255, negative, fractional, strings, BigInts, symbols, host objects; the 16,383-byte chunks), values of every kind |
+| is-glob (`pkgs/is-glob`) | 4.0.3 | MIT | ✅ match | 3,247 calls: 1,584 patterns, strict and relaxed, options of every kind |
+| is-extglob (`pkgs/is-extglob`) | 2.1.1 | MIT | ✅ match | 1,618 calls |
+| string-width (`pkgs/string-width`) | 4.2.3 | MIT | ✅ match | 1,061 calls: control, combining, fullwidth, ANSI and emoji strings, parts of the emoji corpus |
+| emoji-regex (`pkgs/emoji-regex`) | 8.0.0 | MIT | ✅ match (its "main"; `text.js` and the `es2015` builds are not ported) | the matches of the expression in all 4,270 strings of its language, 1,158 prefixes and 303 suffixes of them, 2,000 seeded mixtures; every code point alone (1,102 matched, in 84 runs); 3 RegExp programs; the source |
+| is-fullwidth-code-point (`pkgs/is-fullwidth-code-point`) | 3.0.0 | MIT | ✅ match | 144 calls: every bound of every range and its neighbours, fractions, numeric strings, BigInts, values of every kind |
+| jest-get-type (`pkgs/jest-get-type`) | 29.6.3 | MIT | ✅ match | 78 calls of getType and isPrimitive, host objects with every read of constructor |
+| extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match | 47 calls: shallow and deep, arrays into objects and back, string sources, `__proto__` as an own key, own constructors, host objects, values of every kind, a source that holds itself; every named value after the call |
+| flow-enums-runtime (`pkgs/flow-enums-runtime`) | 0.0.6 | MIT | ✅ match | 40 enums (18 `Enum`, 22 `Enum.Mirrored`) and 2,428 calls of their methods: duplicate values, NaN and -0, index keys, members named like the methods, redefinitions, host objects |
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
 and file list: each says MIT and holds no JavaScript, and each but @types/json5 0.0.29 has a licence file. A row quotes
@@ -249,7 +267,9 @@ micromark-util-combine-extensions 1.1.0, micromark-util-subtokenize 1.1.0. Nor a
 micromark-core-commonmark 1.1.0 and the micromark-factory packages 1.1.0 (`space`, `whitespace`, `label`, `title`,
 `destination`). Nor are the earlier majors of the unist utilities in the ranking: unist-util-visit 4.1.2,
 unist-util-visit-parents 5.1.3 and unist-util-is 5.2.1. Nor are those of the mdast utilities: mdast-util-from-markdown
-1.3.1 and mdast-util-to-string 3.2.0 (@types/mdast 3.0.15 is types only).
+1.3.1 and mdast-util-to-string 3.2.0 (@types/mdast 3.0.15 is types only). Nor are the other versions of the small
+utilities of batch 1 in the lockfile: clsx 1.1.1 and 1.2.1, strip-ansi 7.2.0, ansi-regex 6.2.2, base64-js 0.0.8,
+string-width 5.1.2 and emoji-regex 9.2.2.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -3703,3 +3723,129 @@ Verification:
   On 2026-12-06 a first attempt at micromark-lists was voided: the machine ran out of memory while a mutated test
   binary grew to 6 GB, the tool's restores failed, and its mutations stacked in the tree, which was restored from git.
   The re-run of that day, under the same watchdog, needed no kill either.
+
+## small utilities, batch 1 (`pkgs/slash`, `picocolors`, `clsx` with `clsx/lite`, `strip-ansi`, `ansi-regex`, `nullthrows`, `invariant`, `escape-html`, `base64-js`, `is-glob`, `is-extglob`, `string-width`, `emoji-regex`, `is-fullwidth-code-point`, `jest-get-type`, `extend`, `flow-enums-runtime`)
+Seventeen small packages of the ranking, at the versions Postiz's lockfile resolves, each in its own package under
+`pkgs/`. Every one is MIT but picocolors (ISC), and each tarball has its licence file, copied as `LICENSE` (emoji-regex's
+is `LICENSE-MIT.txt`, the same bytes). Their dependencies are within the batch (strip-ansi on ansi-regex; string-width on
+strip-ansi, is-fullwidth-code-point and emoji-regex; is-glob on is-extglob), but for invariant's loose-envify 1.4.0: it
+is in invariant's `dependencies`, but neither of invariant's builds requires it; the package names it as a browserify
+transform (`"browserify": {"transform": ["loose-envify"]}`), which inlines `process.env.NODE_ENV` when a bundle is
+built. It is no runtime dependency and is not ported.
+
+One oracle (`parity/oracle_small_utils_1.cjs`), one generator of cases (`tools/gen_small_utils_1_cases.cjs`), one case
+language (`internal/smallutilsspec`) and one mutation tool (`tools/mutate_small_utils_1.cjs`) cover the batch. The oracle
+loads the packages by name from a node_modules root, checks each version and the file its "main" or "exports" resolves
+to, and runs its work in child processes with process.argv, process.env, process.platform and process.stdout pinned
+first: one for the cases (a Linux process with no environment variables and no terminal) and one for each of 24
+environment rows, under which picocolors and invariant are loaded. clsx's calls run through its require build and its
+import build (`dist/clsx.mjs`, `dist/lite.mjs`), and the oracle fails unless they agree. Values of every kind are given
+at every parameter (the value language has undefined, numbers by name, BigInts, symbols, functions, Uint8Arrays, plain
+objects, arrays, RegExps, Maps, Sets, Dates, errors and host objects that log every read), and each call records what it
+returns or throws, every read of its host objects, and its named values after the call.
+
+- **Regular expressions.** ansi-regex, emoji-regex, is-glob, is-extglob, slash, escape-html and invariant use JavaScript
+  ones. Each is a Go expression with the JavaScript one's meaning, written once:
+  - ansi-regex's atoms are ASCII and three single code units, the same characters in Go;
+  - is-extglob's `.` (no s flag) is written `[^\n\r\x{2028}\x{2029}]`, as Go's `.` matches \r, U+2028 and U+2029;
+    after a backslash, JavaScript's `.` takes one code unit of an astral character and Go's the whole character, and
+    the original's search then finds what Go's finds (no match starts with a low surrogate);
+  - is-glob's expressions test one code unit, or undefined past the end, which they test as "undefined": they are
+    tests of the unit;
+  - emoji-regex's expression (10 KB, no u flag) is generated by `tools/gen_emoji_regex.cjs`, which reads it as text,
+    parses it, and checks that every surrogate in it is half of a pair (a high atom followed by a low one, neither
+    quantified alone; 270 pairs), that no class mixes surrogates with other units, that it has no U+FFFD, no
+    lookaround, no capture and no repetition but `?`, and matches no empty string. Each pair becomes a class of astral
+    characters; alternatives keep their order (Go's regexp picks among them as a backtracking engine does). Its language
+    is finite (4,270 strings).
+  - `internal/jsregexp` is the RegExp object that ansi-regex and emoji-regex return: its source and flags as
+    JavaScript gives them, lastIndex in UTF-16 code units, exec and test as RegExpBuiltinExec, and `Regexp()`, the Go
+    expression, for Go's own operations (strip-ansi and string-width replace with it).
+- **Strings.** Positions are UTF-16 code units where the originals count them: picocolors' search for the closing code
+  from open.length, is-glob's indices, base64-js' length and charCodeAt, string-width's codePointAt, jsregexp's
+  lastIndex and indices. A byte that is not part of valid UTF-8 is one unit, U+FFFD, as `jsvalue.Len16` reads it and
+  as Go's regexp reads it.
+- **Environment.** picocolors reads process.env (NO_COLOR, FORCE_COLOR, TERM, CI), process.argv (--no-color,
+  --color), process.platform and process.stdout.isTTY when it is loaded; invariant reads process.env.NODE_ENV. Both
+  follow supports-color's shape: `Load(env)` is the module body as a function of the environment, and `Default`
+  (picocolors) and `Invariant` (invariant) are the modules of this process when the package is initialised.
+- **JavaScript operators.** base64-js applies `<<`, `>>`, `&`, `+`, `%` and array reads to whatever it is given;
+  is-fullwidth-code-point compares any value with `<=` and `>=` (strings and BigInts by their values, `===` strict);
+  extend reads `constructor` and `prototype` to tell plain objects; flow-enums-runtime's `cast` calls `this.isValid`,
+  an own member of that name first. These are translated with the batch's own helpers on internal/jsop and
+  internal/jsvalue; the shared code is unchanged.
+
+Per package:
+- **slash 3.0.0**: `Slash(path any) any`.
+- **picocolors 1.1.1**: `Env`, `ProcessEnv`, `Load(env) *Module` (a `*Colors` and `CreateColors`), `Default`,
+  `CreateColors(enabled ...any) *Colors`; a `Colors` has `IsColorSupported any` (createColors keeps its argument as it
+  is) and the 41 formatters (`Formatter func(input any) string`), with `Names` and `Get(name)`.
+- **clsx 2.1.1**: `clsx.Clsx(inputs ...any) string` and `lite.Clsx` (`pkgs/clsx/lite`), each both builds.
+- **strip-ansi 6.0.1**: `StripAnsi(value any) any`. **ansi-regex 5.0.1**: `AnsiRegex(options ...any) *RegExp`, `Source`.
+- **nullthrows 1.1.1**: `Nullthrows(x any, message ...any) any`, panicking with `*Error{Message, FramesToPop}`.
+- **invariant 2.2.4**: `Load(env map[string]string) Func`, `Invariant`; `*Error{Name, Message, FramesToPop}`, and a
+  `*jsvalue.Error` (no framesToPop) for "invariant requires an error message argument".
+- **escape-html 1.0.3**: `EscapeHtml(value any) string`.
+- **base64-js 1.5.1**: `ByteLength(b64 any) float64`, `ToByteArray(b64 any) []byte`, `FromByteArray(uint8 any) string`.
+- **is-glob 4.0.3**: `IsGlob(value any, options ...any) bool`. **is-extglob 2.1.1**: `IsExtglob(value any) bool`.
+- **string-width 4.2.3**: `StringWidth(value any) float64`. **emoji-regex 8.0.0**: `EmojiRegex() *RegExp`, `Source`.
+- **is-fullwidth-code-point 3.0.0**: `IsFullwidthCodePoint(codePoint any) bool`.
+- **jest-get-type 29.6.3**: `GetType(value any) string`, `IsPrimitive(value any) bool`.
+- **extend 3.0.2**: `Extend(arguments ...any) any`, `MaxDepth`.
+- **flow-enums-runtime 0.0.6**: `New(members any) *Enum` (the module's `Enum`), `Mirrored(members any) *Enum`; an
+  `*Enum` has `IsValid`, `Cast`, `Members`, `GetName` (the prototype's methods called on it), `Get(key)` and
+  `OwnPropertyNames()`.
+
+### Known limits
+- **Entry points not ported.** picocolors' and invariant's "browser" builds (`picocolors.browser.js`, `browser.js`),
+  which only bundlers read; base64-js' `base64js.min.js`, which nothing loads; emoji-regex's files outside its "main"
+  (it has no "exports"), which a program loads only by path: `text.js` (one `️` made optional) and the `es2015`
+  builds of both expressions (the u flag).
+- **The process (picocolors, invariant).** Not modelled: a `process` that is missing or whose argv or env is missing
+  (`process || {}`, `p.argv || []`, which Node never needs); the stream that reading process.stdout creates; the first
+  two entries of process.argv, which are Node's path and the script's in Node and `os.Args[0]` here (only the entries
+  "--no-color" and "--color" are read). On Windows the environment's names are upper-cased, as Node's process.env reads
+  them without regard to case. The modules read the process once, when the package is initialised, as the originals
+  do when they are loaded; `Load` gives a module of any environment.
+- **Regular expressions.** The Go expressions match on Go strings, which hold no lone surrogate. A JavaScript string's
+  lone surrogate is in no match of ansi-regex's or emoji-regex's expression (checked for emoji-regex by the generator:
+  a high surrogate only with a low one after it, a low one only after a high one), and the port's U+FFFD, which neither
+  expression has, is in none either. jsregexp's `LastIndex` is an int (a value that ToLength would convert, such as a
+  string or a fraction, has no Go form); a lastIndex between the two halves of an astral character searches from after
+  it, as no match of these expressions starts with a low surrogate. The RegExp has exec and test; its other methods
+  (and String.prototype's replace, match and split with it) are JavaScript's built-ins, for which `Regexp()` gives
+  the Go expression.
+- **Values (the model of internal/js).** Objects are converted to primitives by their string form: a Date's time value
+  (is-fullwidth-code-point's `>=`), an object's own valueOf or toString, and the reads that JavaScript makes of a host
+  object's methods when it converts one (slash, escape-html, picocolors, invariant, nullthrows) are not modelled. A
+  function's string is the model's, not its source text; the cases give no Date, function or host object where a
+  string is made of it. A method of a value's own that the original calls as `x.replace` (slash's path, invariant's
+  format) panics with an Error that says it is not modelled; base64-js calls an own `indexOf` and `charCodeAt`.
+- **clsx and extend.** `MaxDepth` (25,000) bounds the arrays in arrays that clsx follows and the nested calls of a deep
+  extend; past it they panic with V8's RangeError, where Node runs out of stack at some thousands (the open question of
+  dequal's MaxDepth, in HANDOFF.md, covers these bounds too). A cyclic case compares only the error. extend cannot
+  assign to a target that the model cannot hold a property on (a function, a Map, a Set, a Date, a RegExp, an error, a
+  typed array, a host object, a name that is no index on an array, an index past the end of an array, which would leave
+  holes, or past the end of a `[]any`), nor read the own `__proto__` of a value that is no plain object: it panics with
+  an Error that says so. A for-in over a host object lists no keys (the oracle's Proxies have none of their own).
+- **base64-js.** A Uint8Array longer than 2^32 (which only an object with a forged length asks for) panics with an Error
+  that says it is not modelled; V8 makes it, memory permitting.
+- **jest-get-type.** A value's constructor is the model's: a RegExp, a Map, a Set and a Date have theirs; no other value
+  can have one of those four as its constructor (an own `constructor` property that is the RegExp constructor, which
+  JavaScript allows, has no form in the model).
+- **flow-enums-runtime.** The prototype's methods are Go methods called on the enum; called with another this (which
+  JavaScript allows by `.call`), they have no Go form. `Members()` gives the values the original's iterator gives, as a
+  slice. `Get` of a method name gives the method bound to the enum, where JavaScript gives the prototype's unbound
+  function. The reverse map is made once per enum (the original keeps it in a WeakMap), under a sync.Once.
+- **invariant.** The arguments after the sixth are ignored, as the original's `a` to `f` are.
+- **Go callers.** Go number types are numbers, Go slices arrays (a `[]byte` a Uint8Array), a Go map an object with no
+  properties, a nil pointer null. Two empty slices of no backing array are one value to the model's identity (the
+  cases build theirs with one).
+
+Verification: 0 mismatches against the recording in both builds; the oracle and the generators (cases, emoji-regex's
+`regex.go`) reproduce their outputs byte for byte. `tools/mutate_small_utils_1.cjs` (167 mutations of the 17 ports and
+internal/jsregexp, each run in both builds with the tests of the mutated package and of the batch's packages that
+import it) caught every mutation, and each of its 14 claimed equivalents survived, with no timeout and no binary ended
+by the 2 GB watchdog (2026-12-07). The first full run found 17 mutations that did not build, 2 more equivalents and 5
+that wanted a case or a test, which were added; the second, picocolors' UTF-16 length of the ASCII opening codes, which
+became their length in bytes.

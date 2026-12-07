@@ -4,7 +4,7 @@
 no Node runtime, no embedded JavaScript engine, no compatibility VM. The output is ordinary Go
 modules (`go get`) and, eventually, whole applications compiled to a single binary.
 
-Status as of 2026-12-02: Phase 1 is underway (`ms`, `debug`, Node's `util.inspect`/`util.format`,
+Status as of 2026-12-07: Phase 1 is underway (`ms`, `debug`, Node's `util.inspect`/`util.format`,
 React 19's server renderer — `react` plus `react-dom/server` — `chalk` 4 with its dependency tree and
 `graceful-fs` 4 are ported and verified; `@opentelemetry/core` 2.11.0 with `@opentelemetry/api` 1.9.0 and
 `@opentelemetry/semantic-conventions` 1.40.0 are ported and verified; `@babel/types` 7.29.0 with
@@ -21,7 +21,9 @@ packages and micromark-util-subtokenize's `subtokenize`, is ported and verified;
 `unist-util-visit-parents` 6.0.2 and `unist-util-visit` 5.1.0 are ported and verified; `mdast-util-from-markdown`
 2.0.3 (both builds), with `mdast-util-to-string` 4.0.0 and `unist-util-stringify-position` 4.0.0, is ported and
 verified; `mdast-util-to-markdown` 2.1.2, with `zwitch` 2.0.4, `longest-streak` 3.1.0 and `mdast-util-phrasing`
-4.1.0, is ported and verified; see `PROGRESS.md`).
+4.1.0, is ported and verified; the small utilities of batch 1 (slash, picocolors, clsx, strip-ansi, ansi-regex,
+nullthrows, invariant, escape-html, base64-js, is-glob, is-extglob, string-width, emoji-regex, is-fullwidth-code-point,
+jest-get-type, extend and flow-enums-runtime) are ported and verified; see `PROGRESS.md`).
 
 ---
 

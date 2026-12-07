@@ -94,6 +94,23 @@ for the whole repository:
   (`parity/mdast-to-markdown/expected.json`) holds five serializer outputs of trivial trees, 1 to 7 characters each
   (`*`, `>`, an empty fenced code block and two one-letter code spans), that happen to equal whole CommonMark
   examples; nothing else from the specification is in it.
+- `pkgs/slash`, `pkgs/picocolors`, `pkgs/clsx` (with `pkgs/clsx/lite`), `pkgs/strip-ansi`, `pkgs/ansi-regex`,
+  `pkgs/nullthrows`, `pkgs/invariant`, `pkgs/escape-html`, `pkgs/base64-js`, `pkgs/is-glob`, `pkgs/is-extglob`,
+  `pkgs/string-width`, `pkgs/emoji-regex`, `pkgs/is-fullwidth-code-point`, `pkgs/jest-get-type`, `pkgs/extend` and
+  `pkgs/flow-enums-runtime` translate slash 3.0.0, strip-ansi 6.0.1, ansi-regex 5.0.1, string-width 4.2.3 and
+  is-fullwidth-code-point 3.0.0 (MIT, Copyright (c) Sindre Sorhus), picocolors 1.1.1 (ISC, Copyright (c) 2021-2024
+  Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov), clsx 2.1.1 (MIT, Copyright (c) Luke Edwards), nullthrows 1.1.1
+  (MIT, Copyright (c) 2016 Andres Suarez), invariant 2.2.4 (MIT, Copyright (c) 2013-present, Facebook, Inc.),
+  escape-html 1.0.3 (MIT, Copyright (c) 2012-2013 TJ Holowaychuk, Copyright (c) 2015 Andreas Lubbe, Copyright (c) 2015
+  Tiancheng "Timothy" Gu), base64-js 1.5.1 (MIT, Copyright (c) 2014 Jameson Little), is-glob 4.0.3 (MIT, Copyright (c)
+  2014-2017, Jon Schlinkert), is-extglob 2.1.1 (MIT, Copyright (c) 2014-2016, Jon Schlinkert), emoji-regex 8.0.0 (MIT,
+  Copyright Mathias Bynens), jest-get-type 29.6.3 (MIT, Copyright (c) Meta Platforms, Inc. and affiliates), extend
+  3.0.2 (MIT, Copyright (c) 2014 Stefan Thomas) and flow-enums-runtime 0.0.6 (MIT, Copyright (c) Facebook, Inc. and its
+  affiliates); each directory has the package's licence file as `LICENSE` (emoji-regex's is its `LICENSE-MIT.txt`, and
+  `pkgs/clsx/lite` has a copy of clsx's), and every translated Go file carries the copyright line and names the original
+  files it translates. emoji-regex's `regex.go` is generated from the original package by `tools/gen_emoji_regex.cjs`
+  and carries the same notice. `internal/jsregexp`, the RegExp object of ansi-regex and emoji-regex, and
+  `internal/smallutilsspec`, the tests' case language, are written for this project (the last item below).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -112,7 +129,7 @@ for the whole repository:
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
-  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `pkgs/dequal/internal/jsops/`, docs)
+  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `pkgs/dequal/internal/jsops/`, docs)
   are released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors
