@@ -78,6 +78,27 @@ go test ./...
 | [`jest-get-type`](pkgs/jest-get-type) | 29.6.3 | 78 calls |
 | [`extend`](pkgs/extend) | 3.0.2 | 64 calls: shallow and deep, arrays, `__proto__`, own constructors, host objects, cycles, with every value after the call |
 | [`flow-enums-runtime`](pkgs/flow-enums-runtime) | 0.0.6 | 51 enums, 3,101 calls of their methods |
+| [`fast-deep-equal`](pkgs/fast-deep-equal) | 3.1.3 | 2,711 pairs of values of every kind |
+| [`content-type`](pkgs/content-type) | 1.0.5 | 127 calls |
+| [`once`](pkgs/once) | 1.4.0 (with wrappy 1.0.2) | 8 programs, 92 ops |
+| [`wrappy`](pkgs/wrappy) | 1.0.2 | through once's programs and its own |
+| [`encodeurl`](pkgs/encodeurl) | 2.0.0 | 49 calls |
+| [`classnames`](pkgs/classnames) | 2.5.1 (with `bind` and `dedupe`) | 160 calls |
+| [`isarray`](pkgs/isarray) | 2.0.5 | 30 calls |
+| [`statuses`](pkgs/statuses) | 2.0.2 | the tables, 66 calls |
+| [`comma-separated-tokens`](pkgs/comma-separated-tokens) | 2.0.3 | 100 calls |
+| [`space-separated-tokens`](pkgs/space-separated-tokens) | 2.0.2 | 74 calls |
+| [`punycode`](pkgs/punycode) | 2.3.1 | 296 calls |
+| [`deepmerge`](pkgs/deepmerge) | 4.3.1 | 124 calls, every call of the options' functions |
+| [`normalize-path`](pkgs/normalize-path) | 3.0.0 | 85 calls |
+| [`ieee754`](pkgs/ieee754) | 1.2.1 | 778 calls |
+| [`escape-string-regexp`](pkgs/escape-string-regexp) | 4.0.0 | 34 calls |
+| [`object-assign`](pkgs/object-assign) | 4.1.1 | 54 calls, Object.assign and the ponyfill |
+| [`range-parser`](pkgs/range-parser) | 1.2.1 | 408 calls |
+| [`fast-json-stable-stringify`](pkgs/fast-json-stable-stringify) | 2.1.0 | 154 calls, comparators called as V8's sort calls them |
+| [`camelcase`](pkgs/camelcase) | 6.3.0 | 2,917 calls, 22 locales |
+| [`pathe`](pkgs/pathe) | 2.0.3 (with `pathe/utils`) | 3,814 calls in two processes through both builds, 12,808 glob matches |
+| [`eventemitter3`](pkgs/eventemitter3) | 5.0.4 | 9 programs, 176 ops |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -98,6 +119,8 @@ ported in order of how many other packages depend on each one.
 | `internal/mdastspec/` | the mdast ports' parity cases: the value language of `parity/oracle_mdast.cjs` (values built and described, host objects that log every `in` check and read) and its syntax extensions, run in Go |
 | `internal/jsregexp/` | a JavaScript RegExp object (source, flags, lastIndex in UTF-16 code units, exec, test) over a Go expression with the JavaScript one's meaning, for ansi-regex and emoji-regex |
 | `internal/smallutilsspec/` | the small-utils-1 batch's parity cases: the value language of `parity/oracle_small_utils_1.cjs` (values built and described, host objects that log every read), run in Go |
+| `internal/smallutils2spec/` | the small-utils-2 batch's parity cases: internal/smallutilsspec's value language extended (scripted functions, symbol keys, hosts that log their keys and assignments, programs of ops), run in Go |
+| `internal/jsfunc/`, `internal/jssort/`, `internal/jslocale/` | a function object with own properties; Array.prototype.sort as V8 runs it (TimSort); toLocaleLowerCase and toLocaleUpperCase as V8 and ICU run them |
 | `internal/tomarkdownspec/` | the mdast-util-to-markdown batch's parity cases: the value language of `parity/oracle_mdast_to_markdown.cjs` (values built and described, host objects that log every `in` check, own-property check and read), run in Go |
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
 | `tools/` | generators that derive data tables from Node, and the mutation checks of the parity tests (`mutate_*.cjs`) |

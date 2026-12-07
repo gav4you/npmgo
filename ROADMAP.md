@@ -23,7 +23,10 @@ packages and micromark-util-subtokenize's `subtokenize`, is ported and verified;
 verified; `mdast-util-to-markdown` 2.1.2, with `zwitch` 2.0.4, `longest-streak` 3.1.0 and `mdast-util-phrasing`
 4.1.0, is ported and verified; the small utilities of batch 1 (slash, picocolors, clsx, strip-ansi, ansi-regex,
 nullthrows, invariant, escape-html, base64-js, is-glob, is-extglob, string-width, emoji-regex, is-fullwidth-code-point,
-jest-get-type, extend and flow-enums-runtime) are ported and verified; see `PROGRESS.md`).
+jest-get-type, extend and flow-enums-runtime) are ported and verified; the small utilities of batch 2
+(fast-deep-equal, content-type, once, wrappy, encodeurl, classnames, isarray, statuses, comma-separated-tokens,
+space-separated-tokens, punycode, deepmerge, normalize-path, ieee754, escape-string-regexp, object-assign, range-parser,
+fast-json-stable-stringify, camelcase, pathe and eventemitter3) are ported and verified; see `PROGRESS.md`).
 
 ---
 

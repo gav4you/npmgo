@@ -111,6 +111,37 @@ for the whole repository:
   files it translates. emoji-regex's `regex.go` is generated from the original package by `tools/gen_emoji_regex.cjs`
   and carries the same notice. `internal/jsregexp`, the RegExp object of ansi-regex and emoji-regex, and
   `internal/smallutilsspec`, the tests' case language, are written for this project (the last item below).
+- `pkgs/fast-deep-equal`, `pkgs/content-type`, `pkgs/once`, `pkgs/wrappy`, `pkgs/encodeurl`, `pkgs/classnames` (with
+  `bind`, `dedupe` and `internal/tostring`), `pkgs/isarray`, `pkgs/statuses`, `pkgs/comma-separated-tokens`,
+  `pkgs/space-separated-tokens`, `pkgs/punycode`, `pkgs/deepmerge`, `pkgs/normalize-path`, `pkgs/ieee754`,
+  `pkgs/escape-string-regexp`, `pkgs/object-assign`, `pkgs/range-parser`, `pkgs/fast-json-stable-stringify`,
+  `pkgs/camelcase`, `pkgs/pathe` (with `utils` and its internal packages) and `pkgs/eventemitter3` translate
+  fast-deep-equal 3.1.3 (MIT, Copyright (c) 2017 Evgeny Poberezkin), content-type 1.0.5 (MIT, Copyright (c) 2015 Douglas
+  Christopher Wilson), once 1.4.0 and wrappy 1.0.2 (ISC, Copyright (c) Isaac Z. Schlueter and Contributors), encodeurl
+  2.0.0 (MIT, Copyright (c) 2016 Douglas Christopher Wilson), classnames 2.5.1 (MIT, Copyright (c) 2018 Jed Watson),
+  isarray 2.0.5 (MIT, Copyright (c) 2013 Julian Gruber), statuses 2.0.2 (MIT, Copyright (c) 2014 Jonathan Ong, Copyright
+  (c) 2016 Douglas Christopher Wilson), comma-separated-tokens 2.0.3 and space-separated-tokens 2.0.2 (MIT, Copyright
+  (c) 2016 Titus Wormer), punycode 2.3.1 (MIT, Copyright Mathias Bynens), deepmerge 4.3.1 (MIT, Copyright (c) 2012 James
+  Halliday, Josh Duff, and other contributors), normalize-path 3.0.0 (MIT, Copyright (c) 2014-2018, Jon Schlinkert),
+  ieee754 1.2.1 (BSD-3-Clause, Copyright 2008 Fair Oaks Labs, Inc.), escape-string-regexp 4.0.0 and object-assign 4.1.1
+  and camelcase 6.3.0 (MIT, Copyright (c) Sindre Sorhus), range-parser 1.2.1 (MIT, Copyright (c) 2012-2014 TJ
+  Holowaychuk, Copyright (c) 2015-2016 Douglas Christopher Wilson), fast-json-stable-stringify 2.1.0 (MIT, Copyright (c)
+  2017 Evgeny Poberezkin, Copyright (c) 2013 James Halliday), pathe 2.0.3 (MIT, Copyright (c) Pooya Parsa and Daniel
+  Roe; its licence file also holds Node.js's notice and that of the zeptomatch it bundles, MIT, Copyright (c)
+  2023-present Fabio Spampinato, whose bundle also holds grammex by the same author, for which the tarball carries no
+  separate notice) and eventemitter3 5.0.4 (MIT, Copyright (c) 2014 Arnout Kazemier); each directory has the package's
+  licence file as `LICENSE` (subpackages of an entry point a copy), and every translated Go file carries the copyright
+  line and names the original files it translates. `pkgs/camelcase/tables.go` is generated from Node by
+  `tools/gen_camelcase.cjs`.
+- `internal/jssort` translates V8's TimSort (`third_party/v8/builtins/array-sort.tq` of V8 14.1.146.11, the V8 of
+  Node v25.9.0), which is under the PSF License Agreement (Copyright (c) 2001-2018 Python Software Foundation), kept as
+  its `LICENSE`; V8's own licence (BSD-3-Clause, Copyright 2014 the V8 project authors) is kept as `LICENSE-V8`.
+- `internal/jslocale` translates ICU 78.2's language-sensitive case mappings (`ucase.cpp`) and Greek uppercasing
+  (`ustrcase.cpp`, with its data in `greek.go`), under the Unicode License V3 (Copyright © 2016 and later Unicode, Inc.
+  and others), kept as its `LICENSE`, and V8's checks of language tags (`js-locale.cc`, `intl-objects.cc`), under V8's
+  licence, kept as `LICENSE-V8`; its `tables.go` is generated from Node by `tools/gen_camelcase.cjs`. The rest of it is
+  written for this project.
+- `internal/jsfunc` and `internal/smallutils2spec` are written for this project (the last item below).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -129,7 +160,7 @@ for the whole repository:
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
-  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `pkgs/dequal/internal/jsops/`, docs)
+  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `internal/smallutils2spec/`, `internal/jsfunc/`, `pkgs/dequal/internal/jsops/`, docs)
   are released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors

@@ -246,6 +246,27 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | jest-get-type (`pkgs/jest-get-type`) | 29.6.3 | MIT | ✅ match (reviewed) | 78 calls of getType and isPrimitive, host objects with every read of constructor |
 | extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match (reviewed) | 64 calls: shallow and deep, arrays into objects and back, arrays with undefined elements and indices past the end, an array value before a plain object, string sources, `__proto__` as an own key (also onto an array, a function, a typed array and a host object), own constructors (with prototypes that are no objects), host objects (one whose constructor is a function), values of every kind, a source that holds itself; every named value after the call |
 | flow-enums-runtime (`pkgs/flow-enums-runtime`) | 0.0.6 | MIT | ✅ match (reviewed) | 51 enums (19 `Enum`, 32 `Enum.Mirrored`) and 3,101 calls of their methods: duplicate values, NaN, 0 and -0, index keys, members named like the methods, symbol members, redefinitions (of a symbol whose description V8 shortens too), host objects |
+| fast-deep-equal (`pkgs/fast-deep-equal`) | 3.1.3 | MIT | ✅ match (its "main"; `es6/` and `react.js` are not ported) | 2,711 calls: every ordered pair of 52 values (primitives, NaN, objects, arrays, RegExps, Dates, Maps, Sets, errors, Uint8Arrays, own valueOf and toString, own constructors, host objects) and 7 more (shared and cyclic values, hosts that list keys); 290/290 mutations caught, 17 changes equivalent (with the 20 packages below and internal/jsfunc, jssort and jslocale) |
+| content-type (`pkgs/content-type`) | 1.0.5 | MIT | ✅ match | 127 calls: headers of every shape, request- and response-like objects, format of objects and their parameters, values of every kind |
+| once (`pkgs/once`) | 1.4.0 | ISC | ✅ match | 7 programs, 68 ops: once and strict, calls with and without this (globalThis), the properties of the function and of the last argument, values of every kind |
+| wrappy (`pkgs/wrappy`) | 1.0.2 | ISC | ✅ match | 1 program, 24 ops: wrapper and callback properties, both arguments, callbacks of every kind |
+| encodeurl (`pkgs/encodeurl`) | 2.0.0 | MIT | ✅ match | 49 calls |
+| classnames (`pkgs/classnames`, with `bind` and `dedupe`) | 2.5.1 | MIT | ✅ match (all three entry points) | 160 calls: strings, numbers, objects, nested arrays, own toString methods of every kind, `this` of every kind for bind |
+| isarray (`pkgs/isarray`) | 2.0.5 | MIT | ✅ match (the module is Array.isArray) | 30 calls |
+| statuses (`pkgs/statuses`) | 2.0.2 | MIT | ✅ match | the six tables, 66 calls, 1 program that changes the tables |
+| comma-separated-tokens (`pkgs/comma-separated-tokens`) | 2.0.3 | MIT | ✅ match | 100 calls |
+| space-separated-tokens (`pkgs/space-separated-tokens`) | 2.0.2 | MIT | ✅ match | 74 calls |
+| punycode (`pkgs/punycode`) | 2.3.1 | MIT | ✅ match | 296 calls: encode, decode (overflow and invalid input), toASCII and toUnicode of domains and email addresses, ucs2, values of every kind |
+| deepmerge (`pkgs/deepmerge`) | 4.3.1 | MIT | ✅ match (its "main", `dist/cjs.js`) | 124 calls: objects, arrays, symbols, `__proto__`, React elements, options with scripted functions (every call logged), clone false, `all` |
+| normalize-path (`pkgs/normalize-path`) | 3.0.0 | MIT | ✅ match | 85 calls |
+| ieee754 (`pkgs/ieee754`) | 1.2.1 | BSD-3-Clause | ✅ match | 778 calls: read and write of 30 numbers in 5 formats both ways, 200 random bit patterns, buffers and arguments of every kind |
+| escape-string-regexp (`pkgs/escape-string-regexp`) | 4.0.0 | MIT | ✅ match | 34 calls |
+| object-assign (`pkgs/object-assign`) | 4.1.1 | MIT | ✅ match (the module is Object.assign; its ponyfill too) | 54 calls: 27 through Object.assign and 27 through the ponyfill |
+| range-parser (`pkgs/range-parser`) | 1.2.1 | MIT | ✅ match | 408 calls: 32 headers against 11 sizes, combine, values of every kind |
+| fast-json-stable-stringify (`pkgs/fast-json-stable-stringify`) | 2.1.0 | MIT | ✅ match | 154 calls: JSON of every kind, toJSON, Dates, cycles, comparators of the caller's (consistent and not, every call logged) up to 257 keys |
+| camelcase (`pkgs/camelcase`) | 6.3.0 | MIT | ✅ match | 2,917 calls: 130 strings with each option, 49 strings in 22 locales, 64 locale tags, locale lists of every kind; plus internal/jslocale's 15,460 mappings in 5 languages |
+| pathe (`pkgs/pathe`, with `pathe/utils`) | 2.0.3 | MIT | ✅ match (both builds of both entry points) | 3,814 calls in a Linux and a Windows process, each through both builds: every function on 53 paths and on values of every kind, matchesGlob of 260 globs (12,808 path matches), aliases, the Proxies; plus 56 regular expressions as V8 parses and matches them |
+| eventemitter3 (`pkgs/eventemitter3`) | 5.0.4 | MIT | ✅ match (both builds) | 9 programs, 176 ops: names of every kind, contexts, once, removal by function, context and once, listeners that change the emitter during emit |
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
 and file list: each says MIT and holds no JavaScript, and each but @types/json5 0.0.29 has a licence file. A row quotes
@@ -269,7 +290,7 @@ micromark-core-commonmark 1.1.0 and the micromark-factory packages 1.1.0 (`space
 unist-util-visit-parents 5.1.3 and unist-util-is 5.2.1. Nor are those of the mdast utilities: mdast-util-from-markdown
 1.3.1 and mdast-util-to-string 3.2.0 (@types/mdast 3.0.15 is types only). Nor are the other versions of the small
 utilities of batch 1 in the lockfile: clsx 1.1.1 and 1.2.1, strip-ansi 7.2.0, ansi-regex 6.2.2, base64-js 0.0.8,
-string-width 5.1.2 and emoji-regex 9.2.2.
+string-width 5.1.2 and emoji-regex 9.2.2. Nor are fast-deep-equal's `es6/` and `react.js` builds, which its "main" does not load.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -3934,3 +3955,119 @@ assignment past the end of an array, which panicked as not modelled, now leaves 
 - The review's first full run of the tool, before any change, caught 165 of 169: two mutations did not build and two
   ended without a failing test, in the seconds in which the watchdog's log has the system's out-of-memory errors
   (other work ran on the machine). The tool rightly did not count them as caught; run again alone, the four were.
+
+## small utilities, batch 2 (`pkgs/fast-deep-equal`, `content-type`, `once`, `wrappy`, `encodeurl`, `classnames` with `bind` and `dedupe`, `isarray`, `statuses`, `comma-separated-tokens`, `space-separated-tokens`, `punycode`, `deepmerge`, `normalize-path`, `ieee754`, `escape-string-regexp`, `object-assign`, `range-parser`, `fast-json-stable-stringify`, `camelcase`, `pathe` with `pathe/utils`, `eventemitter3`)
+Twenty-one packages, each in its own package under `pkgs/`. All are MIT but once and wrappy (ISC) and ieee754
+(BSD-3-Clause); each tarball has its licence file, copied as `LICENSE` byte for byte (pathe's also holds the notices of
+Node.js and of the zeptomatch it bundles). The only dependency is once's on wrappy, in the batch. deepmerge's `index.js`
+requires is-mergeable-object, which is no dependency of the package: `index.js` is no entry point, and the "main",
+`dist/cjs.js`, has it bundled.
+
+One oracle (`parity/oracle_small_utils_2.cjs`), one generator of cases (`tools/gen_small_utils_2_cases.cjs`), one case
+language (`internal/smallutils2spec`) and one mutation tool (`tools/mutate_small_utils_2.cjs`) cover the batch. The case
+language is internal/smallutilsspec's, extended through a new hook of that package (`Ext`: an additive change, after
+which batch 1's tests and its mutation tool were run again: 169/169 caught, 13 equivalents survived): scripted
+functions that log their calls with this and arguments (and may run program ops: a listener that adds listeners), symbol
+keys, hosts that log ownKeys and assignments, and programs of ops over named values (once, wrappy, eventemitter3,
+statuses). The oracle runs the cases in a Linux process with no environment, and pathe's again in a Linux and a Windows
+process with pinned working directories, through both of pathe's builds. Packages with import builds are imported
+(comma- and space-separated-tokens are ES modules; eventemitter3's import build is checked to re-export the require
+build); punycode is loaded as `punycode/`, since `require('punycode')` is Node's own module; object-assign is loaded
+a second time with `Object.assign` deleted, which makes its module the ponyfill.
+
+New shared internal packages (no existing shared code changed but the hook):
+- `internal/jsfunc`: a function object with own properties (once's and wrappy's functions, scripted functions), and
+  `GlobalThis` for the this of sloppy code (once.js and wrappy.js).
+- `internal/jssort`: Array.prototype.sort as V8 14.1 runs it (TimSort; fewer than 8 elements by binary insertion
+  alone), translated from `third_party/v8/builtins/array-sort.tq` (PSF licence, kept as its `LICENSE`), so that a
+  comparator of the caller's (fast-json-stable-stringify's cmp) is called with the same pairs in the same order, and an
+  inconsistent one gives V8's order. Checked directly on 770 sorts of up to 2,000 numbers in seven orders with five
+  comparators.
+- `internal/jslocale`: toLocaleLowerCase and toLocaleUpperCase as V8 runs them: the locale list read as V8 reads it for
+  these methods (its first element only), the tag checked in V8's two stages with V8's messages (the first on the tag
+  as given, the second on it in lower case; a tag's UTF-8 bytes written one character each), and ICU 78.2's
+  language-sensitive mappings of tr, az, lt and el translated (Turkic dotted and dotless i, Lithuanian dots under accents,
+  the Greek uppercasing's state machine and data), over tables read from Node by `tools/gen_camelcase.cjs` (Cased,
+  Case_Ignorable, Soft_Dotted, combining classes 230 and others). ICU's licence (Unicode License V3) is kept as its
+  `LICENSE`, V8's as `LICENSE-V8`.
+
+Per package (the Go API; the exports and their identities are checked against the recording):
+- fast-deep-equal 3.1.3: `Equal(a, b) bool`, `MaxDepth`.
+- content-type 1.0.5: `Parse(string any) *ContentType`, `Format(obj any) any`.
+- once 1.4.0: `Module` (wrappy(once) with `strict`), `Once(args ...any)`, `Strict(args ...any)`. wrappy 1.0.2:
+  `Wrappy(fn any, cb ...any) any`, `ObjectKeys`.
+- encodeurl 2.0.0: `EncodeUrl(url any) string`.
+- classnames 2.5.1: `ClassNames(args ...any) string`; bind: `Call(this, args...)`, `Bind(this)`, `ClassNames`; dedupe:
+  `ClassNames`.
+- isarray 2.0.5: `IsArray(arr any) bool` (the module is Array.isArray).
+- statuses 2.0.2: `Status(code any) any`, `Message`, `Code`, `Codes`, `Redirect`, `Empty`, `Retry`.
+- comma-separated-tokens 2.0.3 and space-separated-tokens 2.0.2: `Parse`, `Stringify`.
+- punycode 2.3.1: `Decode`, `Encode`, `ToASCII`, `ToUnicode`, `Ucs2Decode`, `Ucs2Encode`, `Version`.
+- deepmerge 4.3.1: `Deepmerge(target, source, options any) any`, `All(array, options any) any`, `MaxDepth`.
+- normalize-path 3.0.0: `NormalizePath(path, stripTrailing any) string`.
+- ieee754 1.2.1: `Read(buffer, offset, isLE, mLen, nBytes any) any`, `Write(buffer, value, offset, isLE, mLen, nBytes any)`.
+- escape-string-regexp 4.0.0: `EscapeStringRegexp(value any) string`.
+- object-assign 4.1.1: `ObjectAssign(target any, sources ...any) any` (the module is Object.assign), `Ponyfill`.
+- range-parser 1.2.1: `RangeParser(size, str, options any) any` (-2, -1 or `*Ranges`).
+- fast-json-stable-stringify 2.1.0: `Stringify(data, opts any) any`.
+- camelcase 6.3.0: `CamelCase(input, options any) string`.
+- pathe 2.0.3: the path functions, `Sep`, `Delimiter`, `DelimiterFor`, `Platform`, `Cwd`, `Posix`, `Win32`,
+  `Default` (*Path, the Proxies); pathe/utils: `Filename`, `NormalizeAliases`, `ResolveAlias`, `ReverseResolveAlias`.
+- eventemitter3 5.0.4: `New() *EventEmitter` with the prototype's methods, `Prefixed`, `EE`, `Events()`,
+  `EventsCount()`.
+
+### Known limits
+- **Entry points not ported.** fast-deep-equal's `es6/index.js`, `react.js` and `es6/react.js`, which its "main" does not
+  load (the package has no "exports"; a program loads them by path); eventemitter3's `dist/` browser bundles, which no
+  entry point names; punycode's `punycode.es6.js` is the same code as `punycode.js` (its "module" field, which only
+  bundlers read).
+- **Sloppy code (once, wrappy).** A call with this undefined or null passes `jsfunc.GlobalThis`; a primitive this, which
+  sloppy code wraps in an object, is passed as it is. once.js's `once.proto` is unreachable (assigned after wrappy copied
+  once's keys) and not ported. A returned Go func cannot hold the callback's properties (an *Error says so); an object
+  whose own apply is a function is not modelled.
+- **Values (the model of internal/js).** Objects are converted to primitives by their string form; a function's string
+  is the model's and a Date's depends on the time zone, so the cases give neither where a string is made of one. A Go
+  map or struct is an object with no own properties that inherits Object.prototype.
+- **object-assign.** A target that is a primitive (which JavaScript wraps in an object), or that cannot hold the key
+  (another kind of target, a symbol key on what is no plain object, a name that is no index on an array or a typed
+  array), is not modelled.
+- **classnames.** A Go func and a *jsfunc.Func that is not Native are taken for functions written in JavaScript (their
+  source text holds no "[native code]"); a Date in a toString position is not modelled. bind's this that is a
+  primitive inherits nothing (its prototype's methods are not read).
+- **content-type, punycode, pathe, comma/space tokens.** A String method called on a value that is no string throws
+  V8's TypeError; an object with an own method of that name (which the original would call) is not modelled.
+  pathe's normalizeString of an array or another value with a length that is no string is not modelled.
+- **Strings.** Lone surrogates have no Go form: an invalid UTF-8 byte is one U+FFFD unit (encodeurl encodes it as
+  %EF%BF%BD, as the original a lone surrogate); punycode's decode and ucs2.encode give U+FFFD for a lone surrogate they
+  make. zeptomatch's rules that match one code unit keep it (in WTF-8) until the halves are joined again.
+- **ieee754.** Its loops run as long as the original's; Math.pow of a non-integer mLen and Math.log may differ from V8's
+  in the last bit (the cases use integers; the log's error is corrected by the algorithm's two checks).
+- **deepmerge.** `MaxDepth` (25,000) bounds the nested merges, counted across goroutines (calls from user functions
+  re-enter); V8 overflows at some thousands. Symbol keys are all enumerable in the model.
+- **camelcase / jslocale.** The default locale is taken to be en-US (V8 reads the machine's; the oracle checks it is
+  en-US). The tag check of ICU's second stage is UTS #35's grammar with no duplicate variant or singleton; checked on
+  60 tags, but ICU's parser may differ for others. Language aliases to tr, az, lt and el are those of 2 and 3 letters
+  that Node canonicalizes so.
+- **fast-json-stable-stringify.** An object's own valueOf/toString in ToNumber of a comparator's result is not modelled.
+- **pathe.** zeptomatch's caches are module state, as in the original (a non-string glob finds a string's earlier
+  result; Object.prototype's names find those properties); `zeptomatch.Reset` is for tests. The RegExp matcher models
+  the flag s only and no backreference (no glob can make one). The utils' mark of a normalized object is kept beside it
+  (a weak reference), as the model has no non-enumerable symbol properties. The Go package answers as the require build
+  (the import build's TypeErrors name `_path` where the require build's name `_path$1`).
+- **eventemitter3.** `new` is `New()`; emit with no arguments at all (whose listeners V8 would give `new Array(-1)`) has
+  no Go form; methods called on another this have none.
+- **Cases left out of the generator** (not modelled): primitive Object.assign targets, function and Date strings,
+  normalizeString of arrays, assigning `name` to a scripted function (strict mode throws).
+
+### Verification
+0 mismatches against the recording in both builds (12,823 call cases, 18 programs, pathe's calls in two processes
+through both builds); every case's function is run by a test (`TestEveryCaseIsRun`); the oracle, the cases generator and
+`tools/gen_camelcase.cjs` reproduce their outputs byte for byte; gofmt, vet and the module's tests in both builds; -race
+on the batch's packages in both builds, with API tests that use deepmerge, zeptomatch's caches and pathe/utils' marks
+from several goroutines. `tools/mutate_small_utils_2.cjs` (290 mutations of the 21 ports and internal/jsfunc, jssort and
+jslocale, each run in both builds with the tests of the mutated package and of the batch's packages that import it)
+caught every mutation, and each of its 17 claimed equivalents survived, with no timeout and no binary ended by the 2 GB
+watchdog (2026-12-07, run 3). Run 1 found 31 mutations that did not build, 15 equivalents and 18 that wanted a case;
+run 2, 6 more cases (among them run lengths for TimSort's second invariant check, found by a search), 2 more
+equivalents, and one claimed equivalent that a host locale's reads catch. The change to internal/smallutilsspec (the
+Ext hook) was checked by running batch 1's tests and its mutation tool again: 169/169 caught, 13 equivalents survived.
