@@ -1,6 +1,7 @@
 // Mutation check of the OpenTelemetry parity harness: applies each deliberate change below to the Go ports (and to the
-// runtime helpers they run on), runs the parity tests of the package it targets, and restores the file with
-// `git checkout -- <file>`. Every mutation should make the parity tests fail ("caught").
+// runtime helpers they run on), runs the parity tests of the package it targets (or the test named for it, where the
+// parity cases, which are JSON, cannot hold the value that shows it), and restores the file with
+// `git checkout -- <file>`. Every mutation should make the tests fail ("caught").
 //
 // Run from the repository root, on a clean tree (it refuses otherwise, since it restores files from git):
 //   node tools/mutate_opentelemetry.cjs
@@ -17,7 +18,8 @@ if (status.stdout.trim() !== '') throw new Error('the working tree is not clean:
 
 const C = 'pkgs/opentelemetry/core', A = 'pkgs/opentelemetry/api', S = 'pkgs/opentelemetry/semantic-conventions';
 const core = './' + C + '/', api = './' + A + '/', sem = './' + S + '/', inc = './' + S + '/incubating/';
-// [description, file, text to replace (its first occurrence), replacement, package whose parity test must fail]
+// [description, file, text to replace (its first occurrence), replacement, package whose parity test must fail, and
+// optionally the test to run in its place]
 const M = [
   ['core: inject keeps pairs of exactly 4096 units', C + '/baggage.go', 'if jsvalue.Len16(pair) <= baggageMaxPerNameValuePairs {', 'if jsvalue.Len16(pair) < baggageMaxPerNameValuePairs {', core],
   ['core: extract skips entries of exactly 4096 units', C + '/baggage.go', 'if entryLength <= baggageMaxPerNameValuePairs {', 'if entryLength < baggageMaxPerNameValuePairs {', core],
@@ -30,6 +32,7 @@ const M = [
   ['core: version 00 accepts trailing fields', C + '/tracecontext.go', 'if version == "00" && hasMore {', 'if version == "01" && hasMore {', core],
   ['core: traceparent flags in decimal', C + '/tracecontext.go', 'jsnum.StringRadix(flags, 16)', 'jsnum.StringRadix(flags, 10)', core],
   ['core: extracted span context not remote', C + '/tracecontext.go', 'spanContext.IsRemote = true', 'spanContext.IsRemote = false', core],
+  ['core: a tracestate header joined from its items, not as the array', C + '/tracecontext.go', 'state = jsvalue.JoinArray(traceStateHeader, ",")', 'state = jsvalue.Join(jsvalue.Items(traceStateHeader), ",")', core, 'TestTraceStateHeaderThatHoldsItself'],
   ['core: merge level cap 21', C + '/merge.go', 'const maxMergeLevel = 20', 'const maxMergeLevel = 21', core],
   ['core: merge reads no inherited Object.prototype methods', C + '/merge.go', 'if objectPrototypeMethods[key] {\n\t\treturn builtinFunction{key}', 'if false {\n\t\treturn builtinFunction{key}', core],
   ['core: flattenException takes Object.prototype names', C + '/errorhandler.go', '|| objectPrototypeMethods[name] ||', '||', core],
@@ -65,7 +68,7 @@ const M = [
 
 let failures = 0;
 let caught = 0;
-for (const [name, file, from, to, pkg] of M) {
+for (const [name, file, from, to, pkg, run] of M) {
   const full = path.join(root, file);
   const src = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
   const at = src.indexOf(from);
@@ -75,7 +78,7 @@ for (const [name, file, from, to, pkg] of M) {
   } else {
     fs.writeFileSync(full, src.slice(0, at) + to + src.slice(at + from.length));
     try {
-      const r = spawnSync('go', ['test', pkg, '-run', 'TestParity', '-count=1'], { cwd: root, encoding: 'utf8' });
+      const r = spawnSync('go', ['test', pkg, '-run', run || 'TestParity', '-count=1'], { cwd: root, encoding: 'utf8' });
       const out = r.stdout + r.stderr;
       if (/\[build failed\]|\[setup failed\]|cannot use|undefined:|declared and not used/.test(out)) verdict = 'BUILD ERROR';
       else if (r.status === 0) verdict = 'SURVIVED';

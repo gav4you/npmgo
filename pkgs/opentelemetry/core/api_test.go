@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -96,6 +97,34 @@ func TestTimerDelay(t *testing.T) {
 		if got := timerDelay(c.in); got != c.want {
 			t.Errorf("timerDelay(%v) = %d, want %d", c.in, got, c.want)
 		}
+	}
+}
+
+// A tracestate header that is an array is joined as Array.prototype.join joins it, which gives "" for an array met
+// again while it is being joined: a header that holds itself between two members is those two members ([x, h, y]
+// .join(',') of such an h is "x,,y" in V8, Node v25.9.0). Joined from its items alone, the header would be joined once
+// more where it holds itself ("x,x,,y,y"), and the second x would take the room that y needs in the 512 characters.
+func TestTraceStateHeaderThatHoldsItself(t *testing.T) {
+	reset()
+	defer reset()
+	x, y := "a="+strings.Repeat("v", 238), "b="+strings.Repeat("w", 98)
+	slice := []any{x, nil, y}
+	slice[1] = slice
+	array := jsvalue.NewArray(x)
+	array.Push(array, y)
+	for name, header := range map[string]any{"a Go slice": slice, "an *Array": array} {
+		carrier := map[string]any{TRACE_PARENT_HEADER: "00-" + tid + "-" + sid + "-01", TRACE_STATE_HEADER: header}
+		ctx := NewW3CTraceContextPropagator().Extract(api.ROOT_CONTEXT, carrier, api.DefaultTextMapGetter)
+		sc := api.Trace.GetSpanContext(ctx)
+		if sc == nil || sc.TraceState == nil {
+			t.Fatalf("%s: no trace state", name)
+		}
+		if got := sc.TraceState.Serialize(); got != x+","+y {
+			t.Errorf("%s: trace state %q", name, got)
+		}
+	}
+	if got := NewTraceState(x + "," + x + ",," + y + "," + y).Serialize(); got != x {
+		t.Errorf("the header joined once more would not differ: %q", got)
 	}
 }
 

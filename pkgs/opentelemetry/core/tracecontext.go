@@ -144,7 +144,9 @@ func (p *W3CTraceContextPropagator) Extract(context api.Context, carrier any, ge
 	if jsvalue.Truthy(traceStateHeader) {
 		var state any = traceStateHeader
 		if jsvalue.IsArray(traceStateHeader) {
-			state = jsvalue.Join(jsvalue.Items(traceStateHeader), ",")
+			// JoinArray, not Join of the items: the join knows the array it joins, and gives "" for it where it holds
+			// itself.
+			state = jsvalue.JoinArray(traceStateHeader, ",")
 		}
 		raw, _ := state.(string)
 		spanContext.TraceState = NewTraceState(raw)
