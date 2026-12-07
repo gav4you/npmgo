@@ -60,6 +60,25 @@ func TestCustomCharCodeAt(t *testing.T) {
 	}
 }
 
+// TestLengths gives lengths that are no numbers and indices that are no integers, which JavaScript's operators take
+// as they are: a string length is concatenated with the placeholders ("8" + 0 is "80"), and the RangeError names the
+// length before it is made an integer.
+func TestLengths(t *testing.T) {
+	b64 := jsvalue.NewObject("length", "8", "indexOf", func(any) float64 { return -1 })
+	if got := ByteLength(b64); got != 60 {
+		t.Errorf("ByteLength of a string length: %v", got)
+	}
+	b64 = jsvalue.NewObject("length", 4.0, "indexOf", func(any) float64 { return -6.5 })
+	defer func() {
+		r := recover()
+		var e *RangeError
+		if err, ok := r.(error); !ok || !errors.As(err, &e) || e.Message != "Invalid typed array length: -6.5" {
+			t.Fatalf("panicked with %v", r)
+		}
+	}()
+	ToByteArray(b64)
+}
+
 func TestNotModelled(t *testing.T) {
 	defer func() {
 		r := recover()

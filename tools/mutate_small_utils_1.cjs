@@ -38,6 +38,10 @@
 //     undefined dropped: a for-in loop over them visits nothing;
 //   - flow-enums-runtime: the hasOwnProperty check of a key that for-in lists dropped: for-in over the model's values
 //     lists own keys only (a host object lists none);
+//   - base64-js: a write past the end of the array allowed: the loop and the placeholder branches never write past
+//     byteLength's length (for a validLen of 4k + r they write 3k, 3k + 1 or 3k + 2 bytes, as many as byteLength gives,
+//     and with 4 placeholders 3k - 3 of 3k - 1; a validLen that is no integer gives fewer); a code past the end of a
+//     string read as 0, not NaN: revLookup has no entry for 0, and both read as undefined;
 //   - jsregexp: a negative lastIndex not made 0: the search then starts at the first character either way.
 'use strict';
 const fs = require('fs');
@@ -99,7 +103,7 @@ const R = String.raw;
 // [description, file, old text, new text, ...]: each old text must be found (its first occurrence is changed).
 const MUTATIONS = [
   // slash
-  ['slash: extended-length paths converted', SL, 'if isExtendedLengthPath || hasNonASCII {', 'if hasNonASCII {'],
+  ['slash: extended-length paths converted', SL, 'if isExtendedLengthPath || hasNonASCII {', 'if (isExtendedLengthPath && false) || hasNonASCII {'],
   ['slash: U+0080 is non-ASCII', SL, R`[^\x{0}-\x{80}]+`, R`[^\x{0}-\x{7F}]+`],
   ['slash: the extended prefix anywhere', SL, R`regexp.MustCompile(` + '`' + R`^\\\\\?\\` + '`)', R`regexp.MustCompile(` + '`' + R`\\\\\?\\` + '`)'],
   ['slash: a backslash made two slashes', SL, 'strings.ReplaceAll(s, `\\`, "/")', 'strings.ReplaceAll(s, `\\`, "//")'],
@@ -118,10 +122,10 @@ const MUTATIONS = [
   ['picocolors: close searched from 0', PC, 'index := indexFrom(str, close, len16(open))', 'index := indexFrom(str, close, 0)'],
   ['picocolors: a close replaced by itself', PC, 'result += str[cursor:index] + replace', 'result += str[cursor:index] + close'],
   ['picocolors: the rest after the last close dropped', PC, 'return result + str[cursor:]', 'return result'],
-  ['picocolors: astral characters one unit in indexFrom', PC, '\t\tunits++\n\t\tif c > 0xFFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index', '\t\tunits++\n\t}\n\ti := strings.Index'],
-  ['picocolors: astral characters one unit in len16', PC, '\t\tn++\n\t\tif c > 0xFFFF {\n\t\t\tn++\n\t\t}', '\t\tn++'],
+  ['picocolors: astral characters one unit in indexFrom', PC, '\t\tunits++\n\t\tif c > 0xFFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index', '\t\tunits++\n\t\tif c > 0x10FFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index'],
+  ['picocolors: astral characters one unit in len16', PC, '\t\tn++\n\t\tif c > 0xFFFF {\n\t\t\tn++\n\t\t}', '\t\tn++\n\t\tif c > 0x10FFFF {\n\t\t\tn++\n\t\t}'],
   ['picocolors: disabled formatter adds to ""', PC, 'func stringFormatter(input any) string { return jsvalue.String(input) }', 'func stringFormatter(input any) string { return jsop.Add("", input).(string) }'],
-  ['picocolors: enabled formatter is String', PC, 'str := jsop.Add("", input).(string)', 'str := jsvalue.String(input)'],
+  ['picocolors: enabled formatter is String', PC, 'str := jsop.Add("", input).(string)', 'str := jsop.Add("", jsvalue.String(input)).(string)'],
   ['picocolors: isColorSupported made a boolean', PC, 'IsColorSupported: on,', 'IsColorSupported: jsvalue.Truthy(on),'],
   ['picocolors: null is the default', PC, 'if jsvalue.IsUndefined(on) {', 'if jsvalue.IsNullish(on) {'],
   ['picocolors: bold without its replace', PC, 'f("\\x1b[1m", "\\x1b[22m", "\\x1b[22m\\x1b[1m")', 'f("\\x1b[1m", "\\x1b[22m")'],
@@ -138,7 +142,7 @@ const MUTATIONS = [
   ['clsx: inputs joined with commas', CX, '\t\t\tif x := toVal(tmp, 1); x != "" {\n\t\t\t\tif str != "" {\n\t\t\t\t\tstr += " "', '\t\t\tif x := toVal(tmp, 1); x != "" {\n\t\t\t\tif str != "" {\n\t\t\t\t\tstr += ","'],
   ['clsx: object keys joined without spaces', CX, '\t\t\t\tif jsvalue.Truthy(jsop.Get(mix, key)) {\n\t\t\t\t\tif str != "" {\n\t\t\t\t\t\tstr += " "', '\t\t\t\tif jsvalue.Truthy(jsop.Get(mix, key)) {\n\t\t\t\t\tif str != "" {\n\t\t\t\t\t\tstr += ""'],
   ['clsx: a shallow MaxDepth', CX, 'if depth > MaxDepth {', 'if depth > 3 {'],
-  ['clsx/lite: falsy strings', CL, 'if tmp := inputs[i]; jsvalue.Truthy(tmp) {', 'if tmp := inputs[i]; true {'],
+  ['clsx/lite: falsy strings', CL, 'if tmp := inputs[i]; jsvalue.Truthy(tmp) {', 'if tmp := inputs[i]; jsvalue.Truthy(tmp) || true {'],
   ['clsx/lite: joined without spaces', CL, 'str += " "', 'str += ""'],
 
   // strip-ansi, ansi-regex
@@ -151,17 +155,17 @@ const MUTATIONS = [
   ['ansiRegex: no < final', AR, R`ntqry=><~]))` + '`\n\n// expression', R`ntqry=>~]))` + '`\n\n// expression'],
   ['ansiRegex: no ? after the introducer', AR, R`[\[\]()#;?]*`, R`[\[\]()#;]*`],
   ['ansiRegex: the source', AR, R`const Source = ` + '`' + R`[\u001B`, R`const Source = ` + '`' + R`[\u001b`],
-  ['ansiRegex: onlyFirst read as the options', AR, 'if v := jsop.Get(opts, "onlyFirst"); !jsvalue.IsUndefined(v) {', 'if v := opts; !jsvalue.IsUndefined(v) {'],
+  ['ansiRegex: onlyFirst read as the options', AR, '\t\t\tonlyFirst = v\n', '\t\t\tonlyFirst = opts\n'],
 
   // nullthrows
   ['nullthrows: undefined returned', NT, 'if !jsvalue.IsNullish(x) {', 'if !jsvalue.IsNull(x) {'],
-  ['nullthrows: the default message without x', NT, 'text = jsop.Add("Got unexpected ", x).(string)', 'text = "Got unexpected"'],
+  ['nullthrows: the default message without x', NT, 'text = jsop.Add("Got unexpected ", x).(string)', 'text = jsop.Add("Got unexpected ", "x").(string)'],
   ['nullthrows: no framesToPop', NT, 'panic(&Error{Message: text, FramesToPop: 1})', 'panic(&Error{Message: text})'],
   ['nullthrows: a null message is the default', NT, 'if !jsvalue.IsUndefined(msg) {', 'if !jsvalue.IsNullish(msg) {'],
   ['nullthrows: a symbol message as String', NT, 'text = jsvalue.ToString(msg)', 'text = jsvalue.String(msg)'],
 
   // invariant
-  ['invariant: NODE_ENV set is production', IV, 'production := set && nodeEnv == "production"', 'production := set'],
+  ['invariant: NODE_ENV set is production', IV, 'production := set && nodeEnv == "production"', 'production := set && nodeEnv != ""'],
   ['invariant: the format check in production only', IV, '\t\tif !production {', '\t\tif production {'],
   ['invariant: a seventh argument', IV, 'args := make([]any, 6)', 'args := make([]any, 7)'],
   ['invariant: arguments as String', IV, 'return jsop.Add("", arg).(string)', 'return jsvalue.String(arg)'],
@@ -182,7 +186,7 @@ const MUTATIONS = [
   ['escapeHtml: the tail dropped', EH, 'return html + str[lastIndex:index]', 'return html'],
   ['escapeHtml: \' not looked for', EH, 'regexp.MustCompile(`["\'&<>]`)', 'regexp.MustCompile(`["&<>]`)'],
   ['escapeHtml: no early return', EH, '\tif match == nil {\n\t\treturn str\n\t}\n', ''],
-  ['escapeHtml: a symbol as String', EH, 'str := jsop.Add("", value).(string)', 'str := jsvalue.String(value)'],
+  ['escapeHtml: a symbol as String', EH, 'str := jsop.Add("", value).(string)', 'str := jsop.Add("", jsvalue.String(value)).(string)'],
 
   // base64-js
   ['base64: - is 63', B64, "revLookup['-'] = 62", "revLookup['-'] = 63"],
@@ -194,7 +198,6 @@ const MUTATIONS = [
   ['base64: numeric addition of the lengths', B64, 'return numeric(jsop.Add(validLen, placeHoldersLen))*3/4', 'return (numeric(validLen)+numeric(placeHoldersLen))*3/4'],
   ['base64: -1 is a length', B64, 'if n < 0 || n > 1<<53-1 {', 'if n < -1 || n > 1<<53-1 {'],
   ['base64: the message of the length truncated', B64, '"Invalid typed array length: " + jsnum.String(length)', '"Invalid typed array length: " + jsnum.String(n)'],
-  ['base64: writes past the end', B64, 'if curByte < len(arr) {', 'if curByte <= len(arr) {'],
   ['base64: the last group in the loop', B64, 'length = numeric(validLen) - 4', 'length = numeric(validLen)'],
   ['base64: the first shift', B64, 'tmp = shl(revLookupAt(charCodeAt(i)), 18) |', 'tmp = shl(revLookupAt(charCodeAt(i)), 17) |'],
   ['base64: two placeholders give 7 bits', B64, '\t\tput(tmp & 0xFF)\n\t}\n\n\tif js.Same(placeHoldersLen, 1.0) {', '\t\tput(tmp & 0x7F)\n\t}\n\n\tif js.Same(placeHoldersLen, 1.0) {'],
@@ -205,8 +208,7 @@ const MUTATIONS = [
   ['base64: the tail added as numbers', B64, 'tmp = jsop.Add(float64(shl(get(uint8, numeric(length)-2), 8)), get(uint8, numeric(length)-1))', 'tmp = float64(shl(get(uint8, numeric(length)-2), 8)) + numeric(get(uint8, numeric(length)-1))'],
   ['base64: negative indices of lookup', B64, 'if i >= 0 && int(i) < len(lookup) {', 'if int(i) < len(lookup) {'],
   ['base64: revLookup has no length', B64, 'return float64(len(revLookup)) // the array', 'return Undefined{} // the array'],
-  ['base64: a BigInt converted', B64, '\tif b, ok := v.(*big.Int); ok && b != nil {\n\t\tpanic(&TypeError{Message: "Cannot mix BigInt and other types, use explicit conversions"})\n\t}\n', ''],
-  ['base64: a string\'s code past the end is 0', B64, '\t\t\treturn math.NaN()\n\t\t}\n\t}', '\t\t\treturn 0.0\n\t\t}\n\t}'],
+  ['base64: a BigInt converted', B64, '\tif b, ok := v.(*big.Int); ok && b != nil {', '\tif b, ok := v.(*big.Int); ok && b != nil && false {'],
   ['base64: the callee named charCodeAt', B64, 'panic(js.NotAFunction("b64.charCodeAt"))', 'panic(js.NotAFunction("charCodeAt"))'],
 
   // is-glob, is-extglob
@@ -220,10 +222,10 @@ const MUTATIONS = [
   ['isGlob: an escape skips one unit', IG, '\t\t\tindex += 2\n', '\t\t\tindex += 1\n'],
   ['isGlob: relaxed ? is no glob', IG, 'isOneOf(str.at(index), "*?{}()[]")', 'isOneOf(str.at(index), "*{}()[]")'],
   ['isGlob: any falsy strict relaxes', IG, 'if strict, isBool := jsop.Get(opts, "strict").(bool); isBool && !strict {', 'if !jsvalue.Truthy(jsop.Get(opts, "strict")) {'],
-  ['isGlob: extglobs not checked first', IG, '\tif isextglob.IsExtglob(s) {\n\t\treturn true\n\t}\n', ''],
+  ['isGlob: extglobs not checked first', IG, '\tif isextglob.IsExtglob(s) {', '\tif isextglob.IsExtglob(s) && false {'],
   ['isGlob: { closed by ]', IG, "case '{':\n\t\treturn '}'", "case '{':\n\t\treturn ']'"],
   ['isExtglob: line terminators inside the group', IE, R`\([^\n\r\x{2028}\x{2029}]*\)`, R`\(.*\)`],
-  ['isExtglob: + is no extglob', IE, '([@?!+*]', '([@?!*]'],
+  ['isExtglob: + is no extglob', IE, R`]|([@?!+*]\([^`, R`]|([@?!*]\([^`],
   ['isExtglob: the rest after one unit', IE, 'str = str[match[1]:]', 'str = str[match[0]+1:]'],
   ['isExtglob: a group of three is not one', IE, 'if match[4] != -1 && match[5] > match[4] {', 'if match[4] != -1 && match[5] > match[4]+3 {'],
   ['isExtglob: the empty string is one', IE, 'if !ok || str == "" {', 'if !ok {\n\t\treturn false\n\t}\n\tif str == "" {\n\t\treturn true\n\t}\n\tif false {'],
@@ -234,11 +236,11 @@ const MUTATIONS = [
   ['stringWidth: U+036F counted', SW, 'code >= 0x300 && code <= 0x36F', 'code >= 0x300 && code < 0x36F'],
   ['stringWidth: the low surrogate counted', SW, '\t\tif code > 0xFFFF {\n\t\t\ti++\n\t\t}\n', ''],
   ['stringWidth: an emoji is one space', SW, 'ReplaceAllLiteralString(str, "  ")', 'ReplaceAllLiteralString(str, " ")'],
-  ['stringWidth: ANSI codes counted', SW, '\tstr = stripansi.StripAnsi(str).(string)\n', ''],
+  ['stringWidth: ANSI codes counted', SW, '\tstr = stripansi.StripAnsi(str).(string)\n', '\t_ = stripansi.StripAnsi(str).(string)\n'],
   ['stringWidth: fullwidth is 3', SW, '\t\t\twidth += 2', '\t\t\twidth += 3'],
   ['stringWidth: the code point of a pair', SW, 'return (first-0xD800)*0x400 + second - 0xDC00 + 0x10000', 'return (first-0xD800)*0x400 + second - 0xDC00'],
   ['emojiRegex: the first flag sequence', ERX, R`const pattern = ` + '`' + R`\x{1F3F4}\x{E0067}`, R`const pattern = ` + '`' + R`\x{1F3F5}\x{E0067}`],
-  ['emojiRegex: the last class', ERX, R`\x{1F9DD}])` + '`', R`\x{1F9DC}])` + '`'],
+  ['emojiRegex: the first joiner', ERX, R`\x{200D}`, R`\x{200C}`],
   ['emojiRegex: the source', ERX, R`const Source = ` + '`' + R`\uD83C`, R`const Source = ` + '`' + R`\uD83D`],
   ['emojiRegex: not global', ER, 'jsregexp.New(Source, "g", expression())', 'jsregexp.New(Source, "", expression())'],
   ['isFullwidthCodePoint: U+1100 not', FW, 'if x.ge(0x1100) &&', 'if x.ge(0x1101) &&'],
@@ -267,7 +269,7 @@ const MUTATIONS = [
   ['extend: the own __proto__ read as undefined', EX, '\t\tif o, ok := obj.(*jsvalue.Object); ok {\n\t\t\treturn o.Get(name)', '\t\tif o, ok := obj.(*jsvalue.Object); ok && o == nil {\n\t\t\treturn o.Get(name)'],
   ['extend: plain objects are not', EX, 'case *jsvalue.Object:\n\t\treturn true\n\tcase *jsvalue.Error', 'case *jsvalue.Object:\n\t\treturn false\n\tcase *jsvalue.Error'],
   ['extend: no isPrototypeOf', EX, 'hasIsPrototypeOf = hasOwn(get(get(obj, "constructor"), "prototype"), "isPrototypeOf")', 'hasIsPrototypeOf = false'],
-  ['extend: an own constructor makes no plain object', EX, 'if jsvalue.Truthy(get(obj, "constructor")) && !hasOwnConstructor && !hasIsPrototypeOf {', 'if jsvalue.Truthy(get(obj, "constructor")) && !hasIsPrototypeOf {'],
+  ['extend: an own constructor makes no plain object', EX, 'if jsvalue.Truthy(get(obj, "constructor")) && !hasOwnConstructor && !hasIsPrototypeOf {', 'if jsvalue.Truthy(get(obj, "constructor")) && (!hasOwnConstructor || true) && !hasIsPrototypeOf {'],
   ['extend: the last key not own', EX, 'return hasOwn(obj, keys[len(keys)-1])', 'return false'],
   ['extend: a shallow MaxDepth', EX, 'if depth > MaxDepth {', 'if depth > 2 {'],
   ['extend: host objects are not plain', EX, 'case js.Getter:\n\t\treturn !js.IsFunction(v)', 'case js.Getter:\n\t\treturn false'],
@@ -275,9 +277,9 @@ const MUTATIONS = [
   ['extend: the constructor read once less', EX, '\t\tif jsvalue.Truthy(get(get(obj, "constructor"), "prototype")) {', '\t\tif c := get(obj, "constructor"); jsvalue.Truthy(c) {'],
 
   // flow-enums-runtime
-  ['enums: redefinition allowed', FE, '\t\tif !js.Is(old, value) {\n\t\t\tpanic(&TypeError{Message: "Cannot redefine property: " + k})', '\t\tif false {\n\t\t\tpanic(&TypeError{Message: "Cannot redefine property: " + k})'],
+  ['enums: redefinition allowed', FE, '\t\tif !js.Is(old, value) {\n\t\t\tpanic(&TypeError{Message: "Cannot redefine property: " + k})', '\t\tif !js.Is(old, value) && false {\n\t\t\tpanic(&TypeError{Message: "Cannot redefine property: " + k})'],
   ['enums: redefinition by ===', FE, '\t\tif !js.Is(old, value) {\n\t\t\tpanic(&TypeError{Message: "Cannot redefine property: " + k})', '\t\tif !js.Same(old, value) {\n\t\t\tpanic(&TypeError{Message: "Cannot redefine property: " + k})'],
-  ['enums: every string valid in a mirrored enum', FE, '\t\t\treturn e.props.Has(s)', '\t\t\treturn true'],
+  ['enums: every string valid in a mirrored enum', FE, '\t\t\treturn e.props.Has(s)', '\t\t\treturn e.props.Has(s) || true'],
   ['enums: cast ignores an own isValid', FE, 'if own, exists := e.props.Lookup("isValid"); exists {', 'if own, exists := e.props.Lookup("isValid"); false && exists {'],
   ['enums: mirrored members are the values', FE, '\t\t\tout[i] = n', '\t\t\tout[i] = e.props.Get(n)'],
   ['enums: mirrored getName is undefined', FE, '\tif e.mirrored {\n\t\treturn value\n\t}', '\tif e.mirrored {\n\t\treturn Undefined{}\n\t}'],
@@ -292,14 +294,14 @@ const MUTATIONS = [
   ['jsregexp: lastIndex kept after no match', JR, '\tif loc == nil {\n\t\tif r.global {\n\t\t\tr.LastIndex = 0\n\t\t}', '\tif loc == nil {\n\t\tif r.global {\n\t\t}'],
   ['jsregexp: lastIndex one past the match', JR, 'r.LastIndex = index + len16(text)', 'r.LastIndex = index + len16(text) + 1'],
   ['jsregexp: the index in bytes', JR, 'index := units + len16(s[start:start+loc[0]])', 'index := units + loc[0]'],
-  ['jsregexp: astral characters one unit in lastIndex', JR, '\t\tunits++\n\t\tif c > 0xFFFF {\n\t\t\tunits++\n\t\t}', '\t\tunits++'],
-  ['jsregexp: astral characters one unit in len16', JR, '\t\tn++\n\t\tif c > 0xFFFF {\n\t\t\tn++\n\t\t}', '\t\tn++'],
+  ['jsregexp: astral characters one unit in lastIndex', JR, '\t\tunits++\n\t\tif c > 0xFFFF {\n\t\t\tunits++\n\t\t}', '\t\tunits++\n\t\tif c > 0x10FFFF {\n\t\t\tunits++\n\t\t}'],
+  ['jsregexp: astral characters one unit in len16', JR, '\t\tn++\n\t\tif c > 0xFFFF {\n\t\t\tn++\n\t\t}', '\t\tn++\n\t\tif c > 0x10FFFF {\n\t\t\tn++\n\t\t}'],
   ['jsregexp: a non-global expression reads lastIndex', JR, '\tif r.global {\n\t\tlastIndex = max(r.LastIndex, 0)\n\t}', '\tlastIndex = max(r.LastIndex, 0)'],
 ];
 
 const EQUIVALENT = [
   ['slash: no null check before the read of replace', SL, '\tif jsvalue.IsNullish(path) {\n\t\tpanic(js.ReadError(path, "replace"))\n\t}\n', ''],
-  ['ansiRegex: no null check before the read of onlyFirst', AR, '\t\tif jsvalue.IsNull(opts) {\n\t\t\tpanic(js.ReadError(nil, "onlyFirst"))\n\t\t}\n', ''],
+  ['ansiRegex: no null check before the read of onlyFirst', AR, '\t\tif jsvalue.IsNull(opts) {', '\t\tif jsvalue.IsNull(opts) && false {'],
   ['ansiRegex: an undefined onlyFirst kept', AR, 'if v := jsop.Get(opts, "onlyFirst"); !jsvalue.IsUndefined(v) {', 'if v := jsop.Get(opts, "onlyFirst"); true {'],
   ['invariant: no null check before the read of replace', IV, '\tif jsvalue.IsNullish(format) {\n\t\tpanic(js.ReadError(format, "replace"))\n\t}\n', ''],
   ['escapeHtml: the walk from 0', EH, 'for index = match[0]; index < len(str); index++ {', 'for index = 0; index < len(str); index++ {'],
@@ -309,6 +311,8 @@ const EQUIVALENT = [
   ['extend: a falsy target replaced when null or undefined only', EX, '\t\tif !jsvalue.Truthy(target) {\n\t\t\ttarget = jsvalue.NewObject()', '\t\tif jsvalue.IsNullish(target) {\n\t\t\ttarget = jsvalue.NewObject()'],
   ['extend: null and undefined sources read', EX, '\t\tif !jsvalue.IsNullish(options) {', '\t\tif true {'],
   ['enums: no hasOwnProperty check', FE, '\t\tif hasOwnProperty(members, k) {', '\t\tif true {'],
+  ['base64: writes past the end', B64, 'if curByte < len(arr) {', 'if curByte <= len(arr) {'],
+  ['base64: a code past the end of a string is 0', B64, '\t\t\treturn math.NaN()\n\t\t}\n\t}', '\t\t\treturn 0.0\n\t\t}\n\t}'],
   ['jsregexp: a negative lastIndex kept', JR, 'lastIndex = max(r.LastIndex, 0)', 'lastIndex = r.LastIndex'],
 ];
 

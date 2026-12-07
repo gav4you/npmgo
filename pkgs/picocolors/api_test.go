@@ -54,6 +54,9 @@ func TestGoValues(t *testing.T) {
 		t.Error("Get(isColorSupported)")
 	}
 	off := c.CreateColors(0)
+	if off.Get("isColorSupported") != 0 {
+		t.Errorf("Get(isColorSupported) of CreateColors(0): %v", off.Get("isColorSupported"))
+	}
 	if off.IsColorSupported != 0 || off.Red(int8(3)) != "3" {
 		t.Errorf("CreateColors(0): %v %q", off.IsColorSupported, off.Red(3))
 	}
