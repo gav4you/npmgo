@@ -1,0 +1,24 @@
+package classnames
+
+import (
+	"testing"
+
+	spec "github.com/gav4you/npmgo/internal/smallutils2spec"
+)
+
+// TestParityExports checks the recording of the module's exports.
+func TestParityExports(t *testing.T) {
+	_, e := spec.Load(t)
+	if want := []any{[]any{"(module)", "function", 0.0, "classNames"}, []any{"default", "function", 0.0, "classNames"}}; !spec.Same(want, e.Exports["classnames"]) {
+		t.Errorf("%s: recorded %s", "classnames", e.Exports["classnames"])
+	}
+}
+
+// TestParity runs the recorded calls.
+func TestParity(t *testing.T) {
+	if spec.RunCalls(t, map[string]func(args []any) any{
+		"classNames": func(args []any) any { return ClassNames(args...) },
+	}, nil) == 0 {
+		t.Fatal("no cases")
+	}
+}

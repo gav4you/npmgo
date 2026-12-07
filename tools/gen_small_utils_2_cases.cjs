@@ -1,0 +1,438 @@
+// Writes the parity cases of the small-utils-2 batch (parity/small-utils-2/cases.json), which
+// parity/oracle_small_utils_2.cjs runs against the original packages and the Go parity tests against the ports. The
+// case language is documented in internal/smallutils2spec/spec.go.
+//
+// Run: node tools/gen_small_utils_2_cases.cjs > parity/small-utils-2/cases.json
+//
+// The random cases come from a seeded generator, so the output is the same on every run.
+'use strict';
+
+// ---- specs -----------------------------------------------------------------------------------------------------------
+
+const U = { $: 'undef' };
+const num = v => ({ $: 'num', v: String(v) });
+const big = v => ({ $: 'big', v: String(v) });
+const sym = d => ({ $: 'sym', d });
+const symx = (d, extra = {}) => ({ $: 'symx', d, ...extra });
+const FN = { $: 'fn' };
+const fnx = (extra = {}) => ({ $: 'fnx', ...extra });
+const u8 = items => ({ $: 'u8', items });
+const obj = (props, extra = {}) => ({ $: 'obj', props: Object.entries(props), ...extra });
+const objp = (props, extra = {}) => ({ $: 'obj', props, ...extra });
+const objx = (props, extra = {}) => ({ $: 'objx', props, ...extra });
+const arr = (items, extra = {}) => ({ $: 'arr', items, ...extra });
+const re = (source, flags = '') => ({ $: 're', source, flags });
+const map = entries => ({ $: 'map', entries });
+const set = items => ({ $: 'set', items });
+const date = t => ({ $: 'date', t });
+const err = m => ({ $: 'err', m });
+const ref = id => ({ $: 'ref', id });
+const host = (id, props) => ({ $: 'host', id, props });
+const hostx = (id, props) => ({ $: 'hostx', id, props });
+
+// VALUES are values of every kind, for the parameters that take anything.
+const VALUES = [
+  U, null, true, false, 0, num('-0'), 1, 1.5, -1, num('NaN'), num('Infinity'), '', 'a', 'a b', big(0), big(1),
+  sym('s'), FN, u8([1, 2]), obj({}), obj({ a: 1 }), arr([]), arr([1, 'x']), re('a', 'g'), map([[1, 2]]), set([1]),
+  date(0), err('e'),
+];
+
+// seeded random numbers (mulberry32)
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// STRING_VALUES are VALUES without the ones whose string the model does not give: a function's (its source text) and a
+// Date's (which depends on the machine's time zone).
+const STRING_VALUES = VALUES.filter(v => v !== FN && !(v && v.$ === 'date'));
+
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const randomString = (r, alphabet, max) => {
+  let s = '';
+  const n = Math.floor(r() * (max + 1));
+  for (let i = 0; i < n; i++) s += pick(r, alphabet);
+  return s;
+};
+
+const calls = [];
+const programs = [];
+const call = (name, fn, args, extra = {}) => calls.push({ name, fn, args, ...extra });
+const each = (fn, prefix, list, toArgs) => list.forEach((v, i) => call(prefix + ' ' + i, fn, toArgs(v)));
+
+// ---- isarray, escape-string-regexp, encodeurl, normalize-path ---------------------------------------------------------
+
+each('isArray', 'isArray value', VALUES, v => [v]);
+call('isArray no argument', 'isArray', []);
+call('isArray host', 'isArray', [host('h', [['length', 0]])]);
+
+each('escapeStringRegexp', 'escapeStringRegexp value', STRING_VALUES, v => [v]);
+each('escapeStringRegexp', 'escapeStringRegexp string', [
+  'How much $ for a 🦄?', '|\\{}()[]^$+*?.-', 'a-b-c', '\\x2d', '', 'plain', '\u2028\u0000', 'ü-ß-😀',
+], v => [v]);
+
+each('encodeUrl', 'encodeUrl value', STRING_VALUES, v => [v]);
+each('encodeUrl', 'encodeUrl string', [
+  'http://localhost/foo bar', 'http://localhost/%20', '%', '%2', '%2G', '%zz', '%%20', '100%', 'a%2', '%A',
+  '/\u00e9\u00f1', '/😀/%F0%9F', '/\uFFFD', '[::1]', 'a"b<c>d`e{f}g|h\\i^j', 'http://[::1]:80/?a=b&c=d#e',
+  '\u0000\u001f\u007f\u0080', ' ', '!#$&\'()*+,/:;=?@[]~', 'é%e9%E9', '\u2028', '',
+], v => [v]);
+call('encodeUrl symbol description', 'encodeUrl', [sym('a b')]);
+
+each('normalizePath', 'normalizePath value', VALUES, v => [v]);
+each('normalizePath', 'normalizePath string', [
+  '', '/', '\\', 'a', '\\\\', '//', 'a/', 'a\\', 'a/b/', 'a//b', 'a\\\\b\\', '\\\\?\\C:\\a\\b', '\\\\.\\pipe\\x',
+  '\\\\?\\', '\\\\?\\a', '//?/a/b', 'C:\\Users\\x\\', '../a/./b', '\\a', 'ü\\😀\\x/', '😀\\?\\x', 'é\\\\?\\x',
+], v => [v]);
+for (const s of ['a/b/', 'a\\', '/', 'a//', '\\\\?\\C:\\x\\']) {
+  for (const strip of [U, true, false, null, 0, '', 'false']) call('normalizePath strip ' + JSON.stringify(s), 'normalizePath', [s, strip]);
+}
+
+// ---- statuses ---------------------------------------------------------------------------------------------------------
+
+each('status', 'status value', VALUES, v => [v]);
+each('status', 'status code', [100, 200, 204, 404, 418, 425, 511, 199, 600, 200.5, num('-0'), num('1e3'), 0, -200], v => [v]);
+each('status', 'status string', [
+  '200', '404', ' 404', '404abc', '0x10', '1e2', '-0', '+200', '200.9', 'OK', 'ok', 'not found', 'Not Found',
+  "I'm a Teapot", "i'm a teapot", 'nope', 'constructor', '__proto__', 'toString', 'İ', 'NOT FOUND', '',
+  'Internal Server Error', 'continue',
+], v => [v]);
+programs.push({ name: 'statuses tables changed', pkg: 'statuses', ops: [
+  ['call', 'table', ['message'], 'message'],
+  ['call', 'table', ['code'], 'code'],
+  ['set', 'message', '999', 'Custom'],
+  ['call', 'status', [999]],
+  ['set', 'code', 'custom', 999],
+  ['call', 'status', ['CUSTOM']],
+  ['call', 'status', ['999']],
+  ['set', 'code', 'teapot', 'x'],
+  ['call', 'status', ['teapot']],
+] });
+
+// ---- comma-separated-tokens, space-separated-tokens ------------------------------------------------------------------
+
+const TOKENS = ['', ' ', 'a', 'a,b', ' a , b ', 'a,', ',a', ',', ',,', 'a,,b', 'a, ,b', '\ta\n,\u00a0b\u2028',
+  'a b c', '  a  b  ', 'a\tb\nc\rd\fe', 'a\u00a0b', 'a\vb', '😀,ü', 'a, b,'];
+each('commaTokens.parse', 'commaTokens.parse value', STRING_VALUES, v => [v]);
+each('commaTokens.parse', 'commaTokens.parse string', TOKENS, v => [v]);
+each('spaceTokens.parse', 'spaceTokens.parse value', STRING_VALUES, v => [v]);
+each('spaceTokens.parse', 'spaceTokens.parse string', TOKENS, v => [v]);
+const TOKEN_LISTS = [arr([]), arr(['a']), arr(['a', 'b']), arr(['a', '']), arr(['', '']), arr(['']), arr([' a ', 'b ']),
+  arr([1, null, U, 'x']), arr([arr(['a', 'b']), 'c']), u8([1, 2]), u8([]), 'ab', '', 5, null, U, true, sym('s'),
+  big(1), obj({}), obj({ length: 1, 0: '' }), map([[1, 2]]), set(['a']), FN,
+  objp([['join', fnx({ id: 'j', rets: [' x '] })]]), objp([['join', fnx({ id: 'j', rets: [5] })]]),
+  objp([['join', fnx({ id: 'j', rets: [null] })]]), objp([['join', 'nope']]),
+  host('h', [['length', 2], ['1', ''], ['join', fnx({ id: 'j', rets: ['a,b'] })]])];
+each('commaTokens.stringify', 'commaTokens.stringify values', TOKEN_LISTS, v => [v]);
+each('spaceTokens.stringify', 'spaceTokens.stringify values', TOKEN_LISTS, v => [v]);
+for (const o of [U, null, obj({}), obj({ padLeft: false }), obj({ padRight: true }), obj({ padLeft: false, padRight: true }),
+  obj({ padLeft: 0 }), obj({ padRight: 'x' }), 5, 'x', true, host('o', [['padLeft', false], ['padRight', 1]])]) {
+  call('commaTokens.stringify options ' + JSON.stringify(o), 'commaTokens.stringify', [arr(['a', 'b', '']), o]);
+  call('commaTokens.stringify options plain ' + JSON.stringify(o), 'commaTokens.stringify', [arr(['a', 'b']), o]);
+}
+call('commaTokens.stringify bigint length', 'commaTokens.stringify', [obj({ length: big(1) })]);
+call('commaTokens.stringify symbol length', 'commaTokens.stringify', [objp([['length', sym('l')]])]);
+
+// ---- content-type -----------------------------------------------------------------------------------------------------
+
+each('contentType.parse', 'contentType.parse value', VALUES, v => [v]);
+each('contentType.parse', 'contentType.parse string', [
+  'text/html', 'text/html; charset=utf-8', 'TEXT/HTML; CHARSET=UTF-8', 'text/html;charset=utf-8',
+  'text/html ; charset = utf-8 ', 'text/html; charset="utf-8"', 'text/html; charset="UTF\\-8"', 'a/b; x="\\"q\\""',
+  'a/b; x="a\\\\b"', 'a/b; x=""', 'a/b; x=', 'a/b;', 'a/b; ', 'a/b; x', 'a/b; x=1; y=2', 'a/b; x=1;y=2', 'a/b; x=1 ;y=2',
+  'a/b; x=1; x=2', 'a/b; __proto__=1', 'a/b; constructor=x', 'text', 'text/', '/html', 'text/html/x', ' text/html ',
+  'text/htm l', 'a/b; x=é', 'a/b; x="é"', 'a/b; x="😀"', 'a/b; x="\u000b"', 'a/b; x="\t"', 'a/b; x=1 x', 'a/b x=1',
+  'a/b;x=1;', '\u00a0a/b\u00a0', 'a/b; X-Y="z"; A=1',
+], v => [v]);
+each('contentType.parse', 'contentType.parse object', [
+  objp([['headers', obj({ 'content-type': 'text/plain; a=b' })]]),
+  objp([['headers', obj({})]]), objp([['headers', null]]), objp([['headers', 'x']]),
+  objp([['getHeader', fnx({ id: 'g', rets: ['application/json'] })]]),
+  objp([['getHeader', fnx({ id: 'g', rets: [5] })]]),
+  objp([['getHeader', 'x'], ['headers', obj({ 'content-type': 'a/b' })]]),
+  obj({}), arr([]), host('req', [['headers', obj({ 'content-type': 'a/b' })]]),
+  host('res', [['getHeader', fnx({ id: 'g', rets: ['a/b; c=d'] })]]),
+  map([[1, 2]]), date(0),
+], v => [v]);
+each('contentType.format', 'contentType.format value', VALUES, v => [v]);
+each('contentType.format', 'contentType.format object', [
+  obj({ type: 'text/html' }), obj({ type: 'text/html', parameters: obj({ charset: 'utf-8' }) }),
+  obj({ type: 'text/html', parameters: obj({ b: 'x y', a: 'q"\\', c: '', d: 5, e: null, f: U }) }),
+  obj({ type: 'TEXT/HTML' }), obj({ type: 'text' }), obj({ type: '' }), obj({}), obj({ type: 5 }),
+  obj({ type: arr(['text/html']) }), obj({ type: arr(['text/html']), parameters: obj({ a: 'b' }) }),
+  obj({ type: 'a/b', parameters: obj({ 'bad name': 'x' }) }), obj({ type: 'a/b', parameters: obj({ a: 'é' }) }),
+  obj({ type: 'a/b', parameters: obj({ a: '😀' }) }), obj({ type: 'a/b', parameters: obj({ a: '\u0001' }) }),
+  obj({ type: 'a/b', parameters: arr(['x', 'y']) }), obj({ type: 'a/b', parameters: 'str' }),
+  obj({ type: 'a/b', parameters: obj({ B: 1, a: 2, '10': 3, '9': 4, 'é': 5, Z: 6 }) }),
+  obj({ type: 'a/b', parameters: obj({ a: sym('s') }) }), obj({ type: sym('t') }),
+  obj({ type: 'a/b', parameters: hostx('p', [['x', 'y'], ['a', 'b c']]) }),
+  host('o', [['type', 'a/b'], ['parameters', obj({ k: 'v' })]]),
+], v => [v]);
+
+// ---- range-parser -----------------------------------------------------------------------------------------------------
+
+const RANGES = ['bytes=0-499', 'bytes=500-999', 'bytes=-500', 'bytes=9500-', 'bytes=0-0,-1', 'bytes=0-499,500-999',
+  'bytes=0-1,1-2,4-5', 'bytes=5-6,0-1,2-3', 'bytes=0-100,50-60', 'bytes=1-0', 'bytes=-0', 'bytes=0-', 'bytes=',
+  'bytes', '', '=', 'items=0-5', 'bytes=abc', 'bytes= 1-2', 'bytes=1 - 2', 'bytes=0-1000000', 'bytes=-1000000',
+  'bytes=1.5-2.5', 'bytes=0x10-20', 'bytes=1e2-', 'bytes=-0-1', 'bytes=1-2-3', 'bytes=,0-1,', 'a=b=1-2',
+  'bytes=200-100,0-10', 'bytes=0-9,10-19,30-39,20-29', 'bytes=9-9,8-8,7-7'];
+for (const size of [1000, 0, 1, 10000, num('NaN'), '1000', U, null, num('Infinity'), -5, 1.5]) {
+  for (const s of RANGES) call('rangeParser ' + JSON.stringify(size) + ' ' + s, 'rangeParser', [size, s]);
+}
+for (const s of RANGES.slice(0, 12).concat(['bytes=0-1,1-2,4-5', 'bytes=5-6,0-1,2-3', 'bytes=0-9,10-19,30-39,20-29',
+  'bytes=9-9,8-8,7-7', 'bytes=0-100,50-60,90-200,300-'])) {
+  call('rangeParser combine ' + s, 'rangeParser', [1000, s, obj({ combine: true })]);
+}
+each('rangeParser', 'rangeParser str value', VALUES, v => [100, v]);
+for (const o of [U, null, obj({}), obj({ combine: 1 }), obj({ combine: '' }), 5, host('o', [['combine', true]])]) {
+  call('rangeParser options ' + JSON.stringify(o), 'rangeParser', [1000, 'bytes=0-5,3-10', o]);
+}
+call('rangeParser bigint size', 'rangeParser', [big(100), 'bytes=0-5']);
+call('rangeParser bigint size unsatisfiable', 'rangeParser', [big(100), 'bytes=x']);
+call('rangeParser symbol size', 'rangeParser', [sym('s'), 'bytes=0-5']);
+
+// ---- classnames -------------------------------------------------------------------------------------------------------
+
+const CN_ARGS = [
+  [], ['a'], ['a', 'b'], ['a', null, U, false, 0, '', 'b'], [1, 2, 0, num('NaN'), -1, 1.5, num('-0')],
+  [obj({ a: true, b: false, c: 1, d: 0, e: 'x', f: '' })], [obj({ '2': 1, '1': 1, b: 1, a: 1 })],
+  [arr(['a', arr(['b', obj({ c: true })]), 'a'])], ['a a', 'a'], ['  a  b  '], [' a', 'b\u00a0c', 'd\u2028e', '\ufeff'],
+  [obj({ a: true }), obj({ a: false })], ['a', obj({ a: false })], [obj({ a: false }), 'a'],
+  [objp([['toString', fnx({ id: 't', rets: ['custom'] })], ['x', true]])],
+  [objp([['toString', fnx({ id: 't', rets: [5] })]])], [objp([['toString', fnx({ id: 't', rets: [U] })]])],
+  [objp([['toString', fnx({ id: 't', rets: [sym('r')] })]])], [objp([['toString', FN]])],
+  [objp([['toString', 5], ['a', 1]])], [objp([['toString', '[native code]'], ['a', 1]])], [objp([['toString', null]])],
+  [objp([['toString', U]])], [objp([['toString', 'abc']])], [objp([['toString', true]])],
+  [objp([['toString', arr(['[native code]'])], ['b', 1]])], [objp([['toString', obj({})]])],
+  [objp([['toString', objp([['toString', fnx({ id: 'inner', rets: ['[native code]'] })]])], ['q', 1]])],
+  [map([[1, 2]]), set([1]), date(0), re('x'), err('e')], [u8([1, 0, 2])], [FN, sym('s'), big(1), true],
+  [objp([['__proto__', 1]])], [objp([['__proto__', true]], { own: true })], [host('h', [['a', 1]])],
+  [arr([arr([arr([arr(['deep'])])])])], [arr([]), obj({}), arr([obj({})])], ['😀', 'é'],
+];
+CN_ARGS.forEach((args, i) => {
+  call('classNames ' + i, 'classNames', args);
+  call('classNamesDedupe ' + i, 'classNamesDedupe', args);
+  call('classNamesBind no this ' + i, 'classNamesBind', [U, ...args]);
+});
+const STYLES = obj({ a: 'A', b: 'B', '1': 'one', c: 0, d: 'D D', 'a a': 'AA', e: arr(['x']), f: obj({}) });
+CN_ARGS.forEach((args, i) => call('classNamesBind styles ' + i, 'classNamesBind', [STYLES, ...args]));
+for (const self of [null, 'xyz', 5, true, arr(['zero', 'one']), u8([7, 8]), host('styles', [['a', 'A'], ['b', 0]])]) {
+  call('classNamesBind this ' + JSON.stringify(self), 'classNamesBind', [self, 'a', 'b', 0, 1, obj({ a: 1, b: 1 })]);
+}
+calls.push({ name: 'classNames self array', fn: 'classNames', vals: [arr(['a'], { id: 's' })], args: [ref('s')], overflow: true });
+calls.push({ name: 'classNamesDedupe self array', fn: 'classNamesDedupe', vals: [arr(['a'], { id: 's' })], args: [ref('s')], overflow: true });
+
+// ---- object-assign ----------------------------------------------------------------------------------------------------
+
+const ASSIGN = [
+  [obj({ a: 1 }), obj({ b: 2 })], [obj({ a: 1 }), obj({ a: 2 }), obj({ a: 3, b: 4 })], [obj({}), null, U, 5, true],
+  [obj({}), 'ab'], [obj({}), arr(['x', 'y'])], [obj({}), u8([5, 6])], [obj({}), objx([['a', 1], [symx('s'), 2]])],
+  [obj({}), obj({ '2': 'b', '1': 'a', z: 1 })], [obj({}), objp([['__proto__', obj({ x: 1 })]], { own: true })],
+  [arr(['a']), obj({ '0': 'b', '1': 'c' })], [arr([]), 'xyz'], [u8([0, 0]), arr([300, -1, 'x'])],
+  [u8([0]), arr([1, 2, 3])], [obj({}), map([[1, 2]]), set([1]), date(5), re('x'), err('e'), FN],
+  [fnx({ id: 'f' }), obj({ x: 1 })], [obj({ k: 0 }), hostx('src', [['a', 1], ['b', 2]])],
+  [hostx('dst', [['a', 0]]), obj({ a: 1, b: 2 })], [obj({}), fnx({ id: 'g', props: [['p', 1]] })], [obj({})], [],
+  [null], [U], [null, obj({})], [u8([1]), sym('x')], [obj({}), sym('x')],
+  [obj({}), big(5)], [obj({}), '😀'],
+];
+ASSIGN.forEach((args, i) => {
+  call('objectAssign ' + i, 'objectAssign', args);
+  call('objectAssignPonyfill ' + i, 'objectAssignPonyfill', args);
+});
+
+// ---- punycode ---------------------------------------------------------------------------------------------------------
+
+const PUNY_UNICODE = ['', 'a', 'abc', 'ü', 'bücher', 'Bücher', '日本語', 'ドメイン名例', 'MajiでKoiする5秒前', '😀',
+  'a😀b', 'ü-x', '-', '--', 'a-b-ü', '\u0080', '\u007f', 'ÿ', '\uffff', '\uFFFD', 'xn--', 'ÉCOLE', 'ïåç', 'إختبار',
+  '\u3002', 'ab\u0300c'];
+each('punycode.encode', 'punycode.encode', PUNY_UNICODE, v => [v]);
+const PUNY_CODES = ['', 'a', 'bcher-kva', 'Bcher-kva', 'wgv71a119e', '-> $1.00 <--', 'ls8h', 'a-', '-a', '--', 'xn--',
+  'ü', 'a-ü', 'zz', '99999999', 'aaaaaaaaaaaaaaaaaaaaaaaaaaa9', '9999999999a', 'a-9999999999', 'ABC-', 'abc-DEF',
+  'n3h', 'a!', 'a-b-c-dz', 'kva', 'z', 'zzzzzzzzzzz', '0', 'a-0a', 'egbpdaj6bu4bxfgehfvwxn', 'zcaa1', 'b19ga'];
+each('punycode.decode', 'punycode.decode', PUNY_CODES, v => [v]);
+const DOMAINS = ['', 'example.com', 'bücher.de', 'BÜCHER.DE', 'xn--bcher-kva.de', 'XN--BCHER-KVA.de', 'a.b.c',
+  'mañana.com', 'user@bücher.de', 'üser@bücher.de', 'a@b@c', '@', 'ü@', 'a\u3002ü\uff0eb\uff61c', '..', 'ü..x',
+  'xn--a.xn--zz', 'xn--99999999999.x', '😀.😀', 'xn--ls8h.la', 'ä.ö.ü', 'ab--c.xn--', 'xn--ab', 'XN--'];
+each('punycode.toASCII', 'punycode.toASCII', DOMAINS, v => [v]);
+each('punycode.toUnicode', 'punycode.toUnicode', DOMAINS, v => [v]);
+for (const f of ['punycode.encode', 'punycode.decode', 'punycode.toASCII', 'punycode.toUnicode', 'punycode.ucs2.decode']) {
+  each(f, f + ' value', VALUES, v => [v]);
+  call(f + ' array', f, [arr(['a', '-', 'b'])]);
+  call(f + ' array dash', f, [arr(['-'])]);
+}
+each('punycode.ucs2.decode', 'punycode.ucs2.decode string', ['', 'abc', '😀', 'a😀b', '\uFFFD', 'üñ'], v => [v]);
+each('punycode.ucs2.encode', 'punycode.ucs2.encode', [
+  arr([]), arr([97, 98]), arr([0x1f600]), arr([0xd83d, 0xde00]), arr([0x10ffff]), arr([0x110000]), arr([-1]),
+  arr([1.5]), arr(['97']), arr(['a']), arr([null]), arr([U]), arr([true]), arr([big(1)]), arr([sym('s')]),
+  arr([num('NaN')]), arr([num('-0')]), arr([num('Infinity')]), arr([1e21]), 'ab', '', u8([65, 66]), 5, null, U,
+  obj({}), map([[1, 2]]), set([66]), arr([0xd800]), arr([0xdc00, 0xd800]), arr([arr([65])]),
+], v => [v]);
+
+// ---- ieee754 ----------------------------------------------------------------------------------------------------------
+
+const zeros = n => u8(Array(n).fill(0));
+const FLOATS = [0, num('-0'), 1, -1, 0.1, 1.5, -2.25, 3.4028234663852886e38, 3.5e38, 1e-45, 1.4e-45, 1e-46,
+  1.17549435e-38, 5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, num('Infinity'), num('-Infinity'), num('NaN'),
+  123456789, 0.3, 65504, 65520, 6e-8, 1e300, -1e-300, 16777217, 9007199254740993];
+for (const v of FLOATS) {
+  for (const [mLen, nBytes] of [[23, 4], [52, 8], [10, 2], [7, 2], [3, 1]]) {
+    for (const isLE of [true, false]) {
+      call(`ieee754.write ${JSON.stringify(v)} ${mLen}/${nBytes} ${isLE}`, 'ieee754.write', [zeros(nBytes), v, 0, isLE, mLen, nBytes]);
+    }
+  }
+}
+const BYTES = [[0, 0, 0, 0], [0, 0, 128, 63], [63, 128, 0, 0], [255, 255, 255, 255], [127, 128, 0, 0], [0, 0, 128, 127],
+  [1, 0, 0, 0], [0, 0, 0, 1], [0, 0, 192, 127], [0, 0, 0, 128], [0, 0, 0, 0, 0, 0, 240, 63], [63, 240, 0, 0, 0, 0, 0, 0],
+  [255, 255, 255, 255, 255, 255, 239, 127], [1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 248, 127], [0, 60], [60, 0],
+  [255, 123], [1, 0], [0, 124], [0, 252]];
+for (const b of BYTES) {
+  const sizes = b.length === 8 ? [[52, 8]] : b.length === 4 ? [[23, 4]] : [[10, 2], [7, 2]];
+  for (const [mLen, nBytes] of sizes) {
+    for (const isLE of [true, false]) {
+      call(`ieee754.read ${b.join(',')} ${mLen}/${nBytes} ${isLE}`, 'ieee754.read', [u8(b), 0, isLE, mLen, nBytes]);
+    }
+  }
+}
+call('ieee754.read offset', 'ieee754.read', [u8([9, 0, 0, 128, 63]), 1, true, 23, 4]);
+call('ieee754.read offset string', 'ieee754.read', [u8([0, 0, 128, 63, 0, 0, 0, 0, 0, 0, 0, 0]), '1', true, 23, 4]);
+call('ieee754.read past end', 'ieee754.read', [u8([0, 128, 63]), 0, true, 23, 4]);
+call('ieee754.read array', 'ieee754.read', [arr([0, 0, 128, 63]), 0, true, 23, 4]);
+call('ieee754.read array strings', 'ieee754.read', [arr(['0', '0', '128', '63']), 0, true, 23, 4]);
+call('ieee754.read array big', 'ieee754.read', [arr([big(1), 0, 0, 0]), 0, true, 23, 4]);
+call('ieee754.read array symbol', 'ieee754.read', [arr([0, 0, 0, sym('s')]), 0, true, 23, 4]);
+call('ieee754.read object', 'ieee754.read', [obj({ '0': 0, '1': 0, '2': 128, '3': 63 }), 0, true, 23, 4]);
+call('ieee754.read isLE string', 'ieee754.read', [u8([63, 128, 0, 0]), 0, 'yes', 23, 4]);
+call('ieee754.read mLen string', 'ieee754.read', [u8([63, 128, 0, 0]), 0, false, '23', 4]);
+call('ieee754.read nBytes string', 'ieee754.read', [u8([63, 128, 0, 0]), 0, false, 23, '4']);
+call('ieee754.read nBytes big', 'ieee754.read', [u8([63, 128, 0, 0]), 0, false, 23, big(4)]);
+call('ieee754.read mLen symbol', 'ieee754.read', [u8([63, 128, 0, 0]), 0, false, sym('m'), 4]);
+call('ieee754.read null buffer', 'ieee754.read', [null, 0, false, 23, 4]);
+call('ieee754.read 3 bytes', 'ieee754.read', [u8([1, 2, 3]), 0, false, 15, 3]);
+call('ieee754.read 16 bytes', 'ieee754.read', [u8([63, 255, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]), 0, false, 112, 16]);
+call('ieee754.write offset', 'ieee754.write', [zeros(6), 1.5, 2, true, 23, 4]);
+call('ieee754.write past end', 'ieee754.write', [zeros(2), 1.5, 0, true, 23, 4]);
+call('ieee754.write array', 'ieee754.write', [arr([]), -1.5, 0, true, 23, 4]);
+call('ieee754.write array be', 'ieee754.write', [arr([]), 1.5, 0, false, 52, 8]);
+call('ieee754.write object', 'ieee754.write', [obj({}), 1.5, 0, true, 23, 4]);
+call('ieee754.write value string', 'ieee754.write', [zeros(4), '2.5', 0, true, 23, 4]);
+call('ieee754.write value -string', 'ieee754.write', [zeros(4), '-2.5', 0, true, 23, 4]);
+call('ieee754.write value big', 'ieee754.write', [zeros(4), big(-1), 0, true, 23, 4]);
+call('ieee754.write value symbol', 'ieee754.write', [zeros(4), sym('v'), 0, true, 23, 4]);
+call('ieee754.write value undefined', 'ieee754.write', [zeros(4), U, 0, true, 23, 4]);
+call('ieee754.write value null', 'ieee754.write', [zeros(4), null, 0, true, 23, 4]);
+call('ieee754.write offset string', 'ieee754.write', [zeros(12), 1.5, '1', true, 23, 4]);
+call('ieee754.write mLen string', 'ieee754.write', [zeros(4), 1.5, 0, true, '23', 4]);
+call('ieee754.write 3 bytes', 'ieee754.write', [zeros(3), 1.5, 0, false, 15, 3]);
+call('ieee754.write 16 bytes', 'ieee754.write', [zeros(16), 1.5, 0, false, 112, 16]);
+call('ieee754.write null buffer', 'ieee754.write', [null, 1, 0, true, 23, 4]);
+{
+  const r = rng(754);
+  for (let i = 0; i < 200; i++) {
+    const bits = new Uint8Array(8).map(() => Math.floor(r() * 256));
+    const d = new DataView(bits.buffer);
+    const v = i % 2 ? d.getFloat64(0) : d.getFloat32(0);
+    const spec = Number.isFinite(v) && !Object.is(v, -0) ? v : num(v);
+    call('ieee754.write random ' + i, 'ieee754.write', [zeros(8), spec, 0, i % 3 === 0, i % 2 ? 52 : 23, i % 2 ? 8 : 4]);
+    call('ieee754.read random ' + i, 'ieee754.read', [u8(Array.from(bits)), 0, i % 3 === 0, i % 2 ? 52 : 23, i % 2 ? 8 : 4]);
+  }
+}
+
+// ---- fast-deep-equal --------------------------------------------------------------------------------------------------
+
+const EQ = [
+  U, null, 0, num('-0'), 1, num('NaN'), '', '1', true, false, big(1), sym('s'), FN, obj({}), obj({ a: 1 }), obj({ a: 1, b: 2 }),
+  obj({ b: 2, a: 1 }), obj({ a: obj({ b: arr([1, 2]) }) }), obj({ a: obj({ b: arr([1, 3]) }) }), obj({ a: U }), obj({ b: U }),
+  arr([]), arr([1, 2]), arr([2, 1]), arr([1, 2, 3]), arr([obj({ a: 1 })]), arr([obj({ a: 2 })]), arr([num('NaN')]),
+  re('a', 'g'), re('a', 'i'), re('b', 'g'), date(0), date(1), date(8640000000000001), map([[1, 2]]), map([]), set([1]), set([]),
+  err('x'), err('y'), u8([1, 2]), u8([1, 3]), u8([]), objp([['valueOf', fnx({ id: 'v', rets: [1] })]]),
+  objp([['valueOf', fnx({ id: 'w', rets: [1] })], ['z', 1]]), objp([['toString', fnx({ id: 't', rets: ['s'] })]]),
+  objp([['valueOf', 5]]), objp([['toString', 'x']]), objp([['constructor', FN]]), objp([['constructor', 'C'], ['a', 1]]),
+  objp([['constructor', 'C'], ['a', 1]]), host('h', [['a', 1]]),
+];
+// relabel copies a spec with suffix added to each id, so that one spec can be built twice in a case.
+const relabel = (spec, suffix) => JSON.parse(JSON.stringify(spec), (k, v) => (k === 'id' ? v + suffix : v));
+EQ.forEach((a, i) => EQ.forEach((b, j) => call(`equal ${i} ${j}`, 'equal', [relabel(a, '1'), relabel(b, '2')])));
+calls.push({ name: 'equal self', fn: 'equal', vals: [arr([1], { id: 'x' }), arr([1], { id: 'y' })], args: [ref('x'), ref('y')] });
+calls.push({ name: 'equal cycle', fn: 'equal', vals: [obj({}, { id: 'x' }), obj({}, { id: 'y' })], args: [ref('x'), ref('y')] });
+calls.push({ name: 'equal shared', fn: 'equal', vals: [obj({ v: 1 }, { id: 's' })], args: [arr([ref('s'), ref('s')]), arr([ref('s'), obj({ v: 1 })])] });
+calls.push({ name: 'equal hosts', fn: 'equal', args: [hostx('a', [['x', 1], ['constructor', 'C']]), hostx('b', [['x', 1], ['constructor', 'C']])] });
+calls.push({ name: 'equal host valueOf', fn: 'equal', args: [hostx('a', [['x', 1]]), hostx('b', [['x', 1]])] });
+calls.push({ name: 'equal host keys', fn: 'equal', args: [
+  hostx('a', [['x', 1], ['constructor', U], ['valueOf', U], ['toString', U]]),
+  hostx('b', [['x', 1], ['constructor', U], ['valueOf', U], ['toString', U]])] });
+calls.push({ name: 'equal host keys differ', fn: 'equal', args: [
+  hostx('a', [['x', 1], ['y', 2], ['constructor', U], ['valueOf', U], ['toString', U]]),
+  hostx('b', [['x', 1], ['z', 2], ['constructor', U], ['valueOf', U], ['toString', U]])] });
+
+// ---- once, wrappy -----------------------------------------------------------------------------------------------------
+
+programs.push({ name: 'once basic', pkg: 'once', ops: [
+  ['call', 'once', [fnx({ id: 'fn', rets: ['first', 'second'] })], 'f'],
+  ['keys', 'f'], ['get', 'f', 'called'], ['apply', 'f', obj({ self: 0 }), [1, 2]], ['get', 'f', 'called'], ['get', 'f', 'value'],
+  ['apply', 'f', obj({ t: 1 }), [3]], ['set', 'f', 'called', false], ['apply', 'f', obj({ self: 0 }), []], ['get', 'f', 'value'],
+  ['keys', 'f'],
+] });
+programs.push({ name: 'once throws', pkg: 'once', ops: [
+  ['call', 'once', [fnx({ id: 'fn', throw: 'boom' })], 'f'],
+  ['apply', 'f', U, []], ['get', 'f', 'called'], ['apply', 'f', obj({ self: 0 }), []], ['keys', 'f'],
+] });
+programs.push({ name: 'once props copied', pkg: 'once', ops: [
+  ['call', 'once', [fnx({ id: 'fn', props: [['x', 1], ['called', true], ['value', 'pre']], rets: ['r'] })], 'f'],
+  ['keys', 'f'], ['apply', 'f', obj({ self: 0 }), []], ['get', 'f', 'x'],
+] });
+programs.push({ name: 'once last argument', pkg: 'once', ops: [
+  ['call', 'once', [fnx({ id: 'fn', rets: [1] }), obj({ k: 'v', called: 1 })], 'f'], ['keys', 'f'], ['apply', 'f', obj({ self: 0 }), []],
+  ['call', 'once', [fnx({ id: 'fn2' }), 'ab'], 'g'], ['keys', 'g'],
+  ['call', 'once', [fnx({ id: 'fn3' }), U], 'h'],
+  ['call', 'once', [fnx({ id: 'fn4' }), null]],
+  ['call', 'once', [fnx({ id: 'fn5' }), 5], 'k'], ['keys', 'k'],
+  ['call', 'once', [fnx({ id: 'fn6' }), hostx('hh', [['a', 1]])], 'm'], ['keys', 'm'],
+] });
+programs.push({ name: 'once values', pkg: 'once', ops: [
+  ['call', 'once', [], 'f0'], ['call', 'once', [5], 'f1'], ['apply', 'f1', obj({ self: 0 }), []], ['call', 'once', [null]],
+  ['call', 'once', [obj({ a: 1 })], 'f2'], ['apply', 'f2', obj({ self: 0 }), []], ['call', 'once', ['str'], 'f3'], ['keys', 'f3'],
+  ['apply', 'f3', obj({ self: 0 }), []], ['call', 'once', [FN], 'f4'], ['apply', 'f4', obj({ self: 0 }), [1]], ['get', 'f4', 'value'],
+] });
+programs.push({ name: 'once strict', pkg: 'once', ops: [
+  ['call', 'strict', [fnx({ id: 'fn', name: 'named', rets: [7] })], 'f'], ['keys', 'f'], ['get', 'f', 'onceError'],
+  ['apply', 'f', obj({ self: 0 }), ['a']], ['apply', 'f', obj({ self: 0 }), ['b']], ['set', 'f', 'onceError', U], ['apply', 'f', obj({ self: 0 }), []],
+  ['set', 'f', 'onceError', 42], ['apply', 'f', obj({ self: 0 }), []], ['set', 'f', 'onceError', sym('e')], ['apply', 'f', obj({ self: 0 }), []],
+  ['set', 'f', 'called', 0], ['apply', 'f', obj({ self: 0 }), ['c']],
+] });
+programs.push({ name: 'once strict names', pkg: 'once', ops: [
+  ['call', 'strict', [fnx({ id: 'anon' })], 'a'], ['get', 'a', 'onceError'],
+  ['call', 'strict', [obj({ name: 'obj' })], 'c'], ['get', 'c', 'onceError'], ['apply', 'c', obj({ self: 0 }), []],
+  ['call', 'strict', [null]], ['call', 'strict', [U]], ['call', 'strict', ['s'], 'd'], ['get', 'd', 'onceError'],
+  ['call', 'strict', [obj({ name: sym('x') })]],
+  ['call', 'strict', [fnx({ id: 'fn', name: 'x' }), obj({ onceError: 'mine' })], 'e'], ['get', 'e', 'onceError'],
+] });
+programs.push({ name: 'wrappy', pkg: 'wrappy', ops: [
+  ['call', 'wrappy', [fnx({ id: 'w', props: [['wp', 1]], rets: [fnx({ id: 'ret', props: [['r', 1]] })] })], 'wrapper'],
+  ['keys', 'wrapper'], ['get', 'wrapper', 'wp'],
+  ['apply', 'wrapper', obj({ self: 1 }), [fnx({ id: 'cb', props: [['c1', 1], ['r', 2]] })]], ['keys', 'ret'],
+  ['apply', 'wrapper', U, []], ['apply', 'wrapper', null, [obj({})]],
+  ['apply', 'wrapper', obj({ self: 0 }), [obj({ z: 26 })]], ['keys', 'ret'],
+  ['call', 'wrappy', [5]], ['call', 'wrappy', [obj({})]], ['call', 'wrappy', [U]],
+  ['call', 'wrappy', [fnx({ id: 'w2', rets: [fnx({ id: 'r2' })] }), fnx({ id: 'cb2', props: [['k', 'v']] })], 'out'],
+  ['keys', 'r2'],
+  ['call', 'wrappy', [fnx({ id: 'w3', rets: [5] })], 'w3w'], ['apply', 'w3w', obj({ self: 0 }), [obj({ a: 1 })]],
+  ['call', 'wrappy', [fnx({ id: 'w4', op: 'arg0' })], 'w4w'], ['apply', 'w4w', obj({ self: 0 }), [fnx({ id: 'same', props: [['s', 1]] })]],
+  ['call', 'wrappy', [fnx({ id: 'w5', throw: 'nope' })], 'w5w'], ['apply', 'w5w', obj({ self: 0 }), []],
+  ['call', 'wrappy', [fnx({ id: 'w6', rets: [fnx({ id: 'r6' })] })], 'w6w'], ['apply', 'w6w', obj({ self: 0 }), ['str']], ['keys', 'r6'],
+  ['apply', 'w6w', obj({ self: 0 }), [null]],
+] });
+
+// ---- output -----------------------------------------------------------------------------------------------------------
+
+const patheEnv = [
+  { name: 'linux', platform: 'linux', cwd: '/work/app' },
+  { name: 'win32', platform: 'win32', cwd: 'C:\\work\\app' },
+];
+
+process.stdout.write(JSON.stringify({ calls, programs, patheEnv }, null, 0)
+  .replace(/\},\{"name"/g, '},\n{"name"') + '\n');

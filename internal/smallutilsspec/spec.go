@@ -226,11 +226,41 @@ type State struct {
 	order []string
 	hosts map[*Host]string
 	log   []any
+	ext   Ext
 }
 
 // NewState returns the state of a new case.
 func NewState() *State {
 	return &State{named: map[string]any{}, hosts: map[*Host]string{}, log: []any{}}
+}
+
+// Ext extends the value language for the cases of a later batch (added for small-utils-2): Build asks it for each
+// spec of a "$" kind that this package does not know, and describe asks it first for every value, before its own
+// rules. Each method reports whether it answered.
+type Ext interface {
+	Build(st *State, kind string, raw json.RawMessage) (v any, ok bool)
+	Describe(st *State, v any, inside map[any]bool, top bool) (d any, ok bool)
+}
+
+// NewStateExt returns the state of a new case whose value language ext extends.
+func NewStateExt(ext Ext) *State {
+	st := NewState()
+	st.ext = ext
+	return st
+}
+
+// Name names a value (for an Ext's kinds of value): Build fails for a name given twice.
+func (st *State) Name(id string, v any) { st.name(id, v) }
+
+// NameOf is the name of a named object or array, or "".
+func (st *State) NameOf(v any) string { return st.nameOf(v) }
+
+// Order lists the names in the order they were given.
+func (st *State) Order() []string { return append([]string(nil), st.order...) }
+
+// DescribeIn describes v as describe does, inside the objects and arrays of inside (for an Ext's kinds of value).
+func (st *State) DescribeIn(v any, inside map[any]bool, top bool) any {
+	return st.describe(v, inside, top)
 }
 
 // Log adds an entry to the log.
@@ -392,6 +422,11 @@ func (st *State) Build(raw json.RawMessage) any {
 		st.name(h.id, h)
 		return h
 	}
+	if st.ext != nil {
+		if v, ok := st.ext.Build(st, spec.Dollar, raw); ok {
+			return v
+		}
+	}
 	Fail("unknown spec " + string(raw))
 	return nil
 }
@@ -468,6 +503,11 @@ func (st *State) nameOf(v any) string {
 }
 
 func (st *State) describe(v any, inside map[any]bool, top bool) any {
+	if st.ext != nil {
+		if d, ok := st.ext.Describe(st, v, inside, top); ok {
+			return d
+		}
+	}
 	if !top {
 		if id := st.nameOf(v); id != "" {
 			return map[string]any{"$": "ref", "id": id}
