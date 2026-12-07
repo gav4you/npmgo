@@ -40,10 +40,11 @@ import (
 // exceeded": of containerFlow and containerPhrasing, which serialize the children of a node by calls nested in the
 // call for the node (so a tree that holds itself never returns), and of the configuration of extensions nested in
 // extensions (an extension that holds itself never returns either). The original's recursion ends where V8's stack runs
-// out, which on Node's main thread depends on the kind of node and on how far V8 has compiled the serializer: Node
-// v25.9.0 serializes a chain of nested block quotes of 1,562 to 2,049, of lists in list items of 781 to 1,324, of
-// emphasis of 1,562 to 2,275, and of roots of 2,343 to 2,712 (probe of the design notes), and a worker thread's stack is
-// four times as large by default. MaxDepth is above these, as dequal's is.
+// out, which on Node's main thread depends on the kind of node and on how far V8 has compiled the serializer, so it
+// moves within a process and from one process to the next: in the probes of the design notes and of the review, Node
+// v25.9.0 ran out of stack at depths from 782 (lists in list items) up and serialized chains of up to 2,712 (roots),
+// and 2,500 nested block quotes serialized in one process where 2,000 did not in another. These are measurements, not
+// bounds, and a worker thread's stack is four times as large by default. MaxDepth is far above them, as dequal's is.
 const MaxDepth = 25000
 
 // ToMarkdown turns an mdast syntax tree into markdown (the original's toMarkdown(tree, options)). options can be nil.
