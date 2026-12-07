@@ -61,6 +61,14 @@ func TestEveryCaseIsRun(t *testing.T) {
 			t.Errorf("no test runs the programs of %s", p.Pkg)
 		}
 	}
+	// the cases that never return are run by the TestNeverReturns of these packages' tests
+	for _, h := range c.Hangs {
+		switch h.Fn {
+		case "fde.es6", "fde.es6react", "naturalCompare.alphabet":
+		default:
+			t.Errorf("no test runs %s (%s), which never returns", h.Name, h.Fn)
+		}
+	}
 }
 
 // TestStreams checks the model of each kind of Node stream against the recording: the typeof of each property

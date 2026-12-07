@@ -161,7 +161,7 @@ func Lines(this any, count any) string {
 		}
 		part := jsop.Add(l, next).(string)
 		// clear += part, which throws V8's RangeError past its longest string
-		if units += jsvalue.Len16(part); units > maxStringLength {
+		if units += jsvalue.Len16(part); float64(units) > maxStringLength {
 			panic(&RangeError{Message: "Invalid string length"})
 		}
 		clear.WriteString(part)
@@ -247,8 +247,9 @@ func minusOne(v any) any {
 	}
 }
 
-// maxStringLength is V8's String::kMaxLength on 64-bit platforms: 2^29 - 24 UTF-16 code units.
-const maxStringLength = 1<<29 - 24
+// maxStringLength is V8's String::kMaxLength on 64-bit platforms: 2^29 - 24 UTF-16 code units (a variable only so
+// that the tests can reach the limit with less memory).
+var maxStringLength float64 = 1<<29 - 24
 
 // repeat is s.repeat(count), String.prototype.repeat as V8 runs it: count is read by ToIntegerOrInfinity (a BigInt or
 // a symbol throws V8's TypeError), a negative or infinite count throws "Invalid count value", and a result longer than

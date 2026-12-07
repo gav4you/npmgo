@@ -153,7 +153,9 @@ func then(q jsloop.Microtasks, p, onFulfilled, onRejected any) {
 				u.UnhandledRejection(reason)
 				return jsvalue.Undefined{}
 			}
-			panic(reason)
+			// a microtask of its own, as a panic in a handler would only reject the promise of this catch
+			q.QueueMicrotask(func() { panic(reason) })
+			return jsvalue.Undefined{}
 		})
 		return
 	}
