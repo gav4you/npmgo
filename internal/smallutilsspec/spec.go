@@ -663,8 +663,15 @@ func Arg(args []any, i int) any {
 // Matches is the oracle's matches: "index:length" of each match of a global expression in s, by exec until it gives
 // nil.
 func Matches(re *jsregexp.RegExp, s string) string {
+	if !re.Global() {
+		Fail("Matches of an expression that is not global, which exec would match at the same place for ever")
+	}
 	out := ""
+	turns := 0
 	for m := re.Exec(s); m != nil; m = re.Exec(s) {
+		if turns++; turns > len(s)+1 {
+			Fail("more matches than characters")
+		}
 		if out != "" {
 			out += ","
 		}

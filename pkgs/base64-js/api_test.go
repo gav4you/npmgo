@@ -45,6 +45,21 @@ func TestGoValues(t *testing.T) {
 	}
 }
 
+// TestCustomCharCodeAt reads codes from an object's own charCodeAt: the key "length" of revLookup is the array's
+// length, 123 (one past 'z').
+func TestCustomCharCodeAt(t *testing.T) {
+	b64 := jsvalue.NewObject("length", 4.0, "indexOf", func(any) float64 { return -1 },
+		"charCodeAt", func(any) string { return "length" })
+	if got := ToByteArray(b64); !bytes.Equal(got, []byte{239, 190, 251}) {
+		t.Errorf("got %v", got)
+	}
+	b64 = jsvalue.NewObject("length", 4.0, "indexOf", func(any) float64 { return -1 },
+		"charCodeAt", func(i float64) float64 { return 66 + i }) // "BCDE"
+	if got, want := ToByteArray(b64), []byte{0x04, 0x20, 0xc4}; !bytes.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestNotModelled(t *testing.T) {
 	defer func() {
 		r := recover()
