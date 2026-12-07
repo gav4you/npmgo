@@ -1215,6 +1215,181 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   }
 }
 
+// ---- domhandler -------------------------------------------------------------------------------------------------------
+
+{
+  const dp = (name, ops, vals = []) => programs.push({ name: 'domhandler ' + name, pkg: 'domhandler', vals, ops });
+  dp('a document', [
+    ['new', 'DomHandler', [fnx({ id: 'cb' })], 'h'],
+    ['method', 'h', 'onparserinit', [obj({ startIndex: 0, endIndex: 4 }, { id: 'parser' })]],
+    ['method', 'h', 'onopentag', ['div', obj({ id: 'x', class: 'y' })]],
+    ['method', 'h', 'ontext', ['hello ']],
+    ['method', 'h', 'ontext', ['world']],
+    ['method', 'h', 'onopentag', ['script', obj({})]],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'oncomment', [' a ']],
+    ['method', 'h', 'oncomment', ['b']],
+    ['method', 'h', 'oncommentend', []],
+    ['method', 'h', 'oncomment', ['c']],
+    ['method', 'h', 'oncdatastart', []],
+    ['method', 'h', 'ontext', ['cdata text']],
+    ['method', 'h', 'oncdataend', []],
+    ['method', 'h', 'onprocessinginstruction', ['!doctype', '!DOCTYPE html']],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'onend', []],
+    ['method', 'h', 'onend', []],
+    ['get', 'h', 'root', 'root'],
+    ['describe', 'root'],
+    ['get', 'h', 'dom', 'dom'],
+    ['keys', 'h'],
+    ['get', 'h', 'done'],
+    ['method', 'h', 'onreset', []],
+    ['get', 'h', 'dom'],
+    ['get', 'h', 'parser'],
+  ]);
+  dp('indices and xmlMode', [
+    ['new', 'DomHandler', [fnx({ id: 'cb' }), obj({ withStartIndices: true, withEndIndices: true, xmlMode: true }), fnx({ id: 'ecb' })], 'h'],
+    ['method', 'h', 'onparserinit', [hostx('p', [['startIndex', 1, 5, 9, 12], ['endIndex', 3, 7, 11, 14, 20]])]],
+    ['method', 'h', 'onopentag', ['script', obj({ a: '1' })]],
+    ['method', 'h', 'ontext', ['x']],
+    ['method', 'h', 'ontext', ['y']],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'onopentag', ['style', obj({})]],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'onend', []],
+    ['get', 'h', 'dom', 'dom'],
+    ['describe', 'dom'],
+  ]);
+  dp('constructor arguments', [
+    ['new', 'DomHandler', [], 'a'], ['get', 'a', 'callback'], ['get', 'a', 'options', 'defaults'], ['get', 'a', 'elementCB'],
+    ['new', 'DomHandler', [obj({ xmlMode: true })], 'b'], ['get', 'b', 'callback'], ['get', 'b', 'options'],
+    ['new', 'DomHandler', [fnx({ id: 'cb' }), fnx({ id: 'ecb' })], 'c'], ['get', 'c', 'options'], ['get', 'c', 'elementCB'],
+    ['new', 'DomHandler', [null, obj({ withStartIndices: 1 })], 'd'], ['get', 'd', 'callback'], ['get', 'd', 'options'],
+    ['new', 'DomHandler', [5, 'opts', 7], 'e'], ['get', 'e', 'callback'], ['get', 'e', 'options'], ['get', 'e', 'elementCB'],
+    ['new', 'DomHandler', [obj({ a: 1 }), fnx({ id: 'ecb2' })], 'f'], ['get', 'f', 'options'], ['get', 'f', 'elementCB'],
+    ['new', 'DomHandler', [U, U, null], 'g'], ['get', 'g', 'options'],
+    ['new', 'DomHandler', [], 'h2'], ['get', 'h2', 'options', 'defaults2'],
+  ]);
+  dp('errors', [
+    ['new', 'DomHandler', [], 'h'],
+    ['method', 'h', 'onerror', [err('bad')]],
+    ['method', 'h', 'onerror', [null]],
+    ['method', 'h', 'onerror', ['a string']],
+    ['method', 'h', 'onerror', [0]],
+    ['method', 'h', 'onend', []],
+    ['new', 'DomHandler', [fnx({ id: 'cb' })], 'k'],
+    ['method', 'k', 'onerror', [err('handled')]],
+    ['new', 'DomHandler', [fnx({ id: 'thrower', throw: 'cb threw' })], 'm'],
+    ['method', 'm', 'onend', []],
+    ['get', 'm', 'done'],
+  ]);
+  dp('stack misuse', [
+    ['new', 'DomHandler', [U, obj({ withEndIndices: true })], 'h'],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'ontext', ['x']],
+    ['new', 'DomHandler', [U, U, fnx({ id: 'ecb' })], 'k'],
+    ['method', 'k', 'onclosetag', []],
+    ['method', 'k', 'onclosetag', []],
+    ['method', 'k', 'ontext', ['after']],
+    ['set', 'k', 'tagStack', 'not an array'],
+    ['method', 'k', 'onopentag', ['p', obj({})]],
+    ['new', 'DomHandler', [U, U, 'not a function'], 'n'],
+    ['method', 'n', 'onclosetag', []],
+  ]);
+  dp('text after a changed lastNode', [
+    ['new', 'DomHandler', [], 'h'],
+    ['set', 'h', 'lastNode', obj({ type: 'text', data: 1 }, { id: 'fake' })],
+    ['method', 'h', 'ontext', [2]],
+    ['set', 'h', 'lastNode', obj({ type: 'comment', data: 'c' }, { id: 'fake2' })],
+    ['method', 'h', 'oncomment', ['d']],
+    ['method', 'h', 'ontext', [obj({})]],
+    ['method', 'h', 'ontext', [sym('s')]],
+  ]);
+  dp('nodes and their accessors', [
+    ['new', 'Text', ['t'], 't'],
+    ['describe', 't'],
+    ['get', 't', 'nodeType'], ['get', 't', 'nodeValue'], ['get', 't', 'parentNode'], ['get', 't', 'previousSibling'],
+    ['get', 't', 'nextSibling'], ['get', 't', 'firstChild'], ['get', 't', 'tagName'], ['get', 't', 'attributes'],
+    ['set', 't', 'nodeValue', 'u'], ['get', 't', 'data'],
+    ['set', 't', 'parentNode', 'p'], ['set', 't', 'previousSibling', 'q'], ['set', 't', 'nextSibling', 'r'],
+    ['set', 't', 'nodeType', 7],
+    ['describe', 't'],
+    ['new', 'Comment', ['c'], 'c'], ['get', 'c', 'nodeType'],
+    ['new', 'ProcessingInstruction', ['!x', 'data'], 'pi'], ['describe', 'pi'], ['get', 'pi', 'nodeType'],
+    ['new', 'CDATA', [arr([1, 2])], 'cd'], ['get', 'cd', 'nodeType'], ['get', 'cd', 'firstChild'], ['get', 'cd', 'lastChild'],
+    ['new', 'Document', [arr([])], 'doc'], ['get', 'doc', 'nodeType'], ['get', 'doc', 'firstChild'], ['get', 'doc', 'lastChild'],
+    ['set', 'doc', 'childNodes', arr(['x'])], ['get', 'doc', 'children'], ['get', 'doc', 'firstChild'],
+    ['new', 'Element', ['div', obj({ a: '1', b: '2' })], 'el'],
+    ['describe', 'el'],
+    ['get', 'el', 'tagName'], ['get', 'el', 'nodeType'], ['get', 'el', 'attributes'],
+    ['set', 'el', 'x-attribsNamespace', obj({ a: 'ns' })], ['set', 'el', 'x-attribsPrefix', obj({ b: 'pre' })],
+    ['get', 'el', 'attributes'],
+    ['set', 'el', 'tagName', 'span'], ['get', 'el', 'name'],
+    ['set', 'el', 'attributes', 1],
+    ['new', 'Element', ['script', obj({})], 's'], ['get', 's', 'type'],
+    ['new', 'Element', ['style', obj({}), U, 'custom'], 'st'], ['get', 'st', 'type'],
+    ['new', 'Element', ['x', null], 'nul'], ['get', 'nul', 'attributes'],
+    ['new', 'Node', [], 'n'], ['describe', 'n'], ['get', 'n', 'nodeType'],
+    ['new', 'DataNode', [5], 'dn'], ['describe', 'dn'], ['get', 'dn', 'nodeValue'], ['get', 'dn', 'nodeType'],
+    ['new', 'NodeWithChildren', [arr([])], 'nw'], ['get', 'nw', 'childNodes'], ['get', 'nw', 'nodeType'],
+  ]);
+  dp('is functions', [
+    ['new', 'Text', ['t'], 't'], ['new', 'Comment', ['c'], 'c'], ['new', 'Element', ['p', obj({})], 'e'],
+    ['new', 'CDATA', [arr([])], 'cd'], ['new', 'Document', [arr([])], 'd'], ['new', 'ProcessingInstruction', ['n', 'd'], 'pi'],
+    ...['isTag', 'isCDATA', 'isText', 'isComment', 'isDirective', 'isDocument', 'hasChildren'].flatMap(f =>
+      ['t', 'c', 'e', 'cd', 'd', 'pi'].map(n => ['call', f, [ref(n)]])),
+    ['call', 'hasChildren', [obj({ children: U })]], ['call', 'hasChildren', [obj({})]], ['call', 'hasChildren', ['str']],
+    ['call', 'hasChildren', [null]], ['call', 'hasChildren', [hostx('h', [['children', 1]])]],
+    ['call', 'isText', [obj({ type: 'text' })]], ['call', 'isText', [null]], ['call', 'isDocument', [obj({ type: 'root' })]],
+  ]);
+  dp('cloneNode', [
+    ['new', 'DomHandler', [], 'h'],
+    ['method', 'h', 'onopentag', ['div', obj({ a: '1' })]],
+    ['method', 'h', 'ontext', ['one']],
+    ['method', 'h', 'onopentag', ['b', obj({})]],
+    ['method', 'h', 'ontext', ['two']],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'oncomment', ['c']],
+    ['method', 'h', 'onclosetag', []],
+    ['method', 'h', 'oncdatastart', []],
+    ['method', 'h', 'ontext', ['cd']],
+    ['method', 'h', 'onprocessinginstruction', ['!doctype', '!doctype html']],
+    ['get', 'h', 'root', 'root'],
+    ['call', 'cloneNode', [ref('root')], 'shallow'],
+    ['describe', 'shallow'],
+    ['call', 'cloneNode', [ref('root'), true], 'deep'],
+    ['describe', 'deep'],
+    ['get', 'root', 'children', 'kids'],
+    ['method', 'root', 'cloneNode', [1], 'deep2'],
+    ['get', 'deep2', 'children'],
+  ]);
+  dp('cloneNode extras', [
+    ['new', 'Element', ['div', obj({ a: '1' })], 'el'],
+    ['set', 'el', 'namespace', 'http://ns'], ['set', 'el', 'x-attribsNamespace', obj({ a: 'n' })], ['set', 'el', 'x-attribsPrefix', obj({ a: 'p' })],
+    ['set', 'el', 'startIndex', 3], ['set', 'el', 'endIndex', 9], ['set', 'el', 'sourceCodeLocation', obj({ line: 1 })],
+    ['call', 'cloneNode', [ref('el')], 'c1'], ['describe', 'c1'],
+    ['new', 'Document', [arr([])], 'doc'], ['set', 'doc', 'x-mode', 'quirks'], ['call', 'cloneNode', [ref('doc')], 'c2'], ['describe', 'c2'],
+    ['new', 'ProcessingInstruction', ['!doctype', 'd'], 'pi'], ['set', 'pi', 'x-name', 'html'], ['set', 'pi', 'x-publicId', 'pub'],
+    ['call', 'cloneNode', [ref('pi')], 'c3'], ['describe', 'c3'],
+    ['new', 'Node', [], 'n'], ['call', 'cloneNode', [ref('n')]],
+    ['call', 'cloneNode', [obj({ type: 'unknown' })]], ['call', 'cloneNode', [obj({ type: sym('t') })]], ['call', 'cloneNode', [null]],
+    ['call', 'cloneNode', [obj({ type: 'tag', name: 'x', attribs: 'ab', children: arr([5]) }), true]],
+    ['call', 'cloneNode', [obj({ type: 'tag', name: 'x', attribs: null, children: 'not an array' }), true]],
+    ['call', 'cloneNode', [obj({ type: 'text', data: 'd', startIndex: 1, sourceCodeLocation: null })]],
+    ['call', 'cloneNode', [hostx('hn', [['type', 'tag'], ['name', 'h'], ['attribs', hostx('ha', [['k', 'v']])], ['children', arr([])]]), true]],
+  ]);
+  // the require build's Object.assign of an own __proto__ sets the copy's prototype, which the model has not: only the
+  // import build's spread is recorded for it (see the API test)
+  call('domhandler.cloneNodeImport own __proto__ attribs', 'domhandler.cloneNodeImport',
+    [objp([['type', 'tag'], ['name', 'p'], ['attribs', objp([['__proto__', obj({ x: 1 })], ['k', 'v']], { own: true })]])]);
+  for (const fn of ['domhandler.cloneNode', 'domhandler.cloneNodeImport']) {
+    call(fn + ' symbol attribs', fn, [objp([['type', 'tag'], ['name', 'p'], ['attribs', objx([[symx('k'), 1], ['k', 'v']])]])]);
+    call(fn + ' plain attribs', fn, [obj({ type: 'tag', name: 'p', attribs: obj({ k: 'v' }) })]);
+  }
+}
+
 // ---- cases that never return, each run in a child process of its own ------------------------------------------------
 
 const hangs = [];

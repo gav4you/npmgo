@@ -38,10 +38,11 @@ func init() {
 		"fuidom.getContainingBlock", "fuidom.isWebKit", "fuidom.isLastTraversableNode", "fuidom.getNodeScroll",
 		"fuidom.getParentNode", "fuidom.getNearestOverflowAncestor", "fuidom.getFrameElement", "fuidom.getComputedStyle",
 		"fuidom.isOverflowElement", "fuidom.isContainingBlock", "fuidom.getOverflowAncestors",
+		"domhandler.cloneNode", "domhandler.cloneNodeImport",
 	} {
 		tested[f] = true
 	}
-	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify", "yallist", "floatingUi", "istanbul"} {
+	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify", "yallist", "floatingUi", "istanbul", "domhandler"} {
 		testedPrograms[p] = true
 	}
 }

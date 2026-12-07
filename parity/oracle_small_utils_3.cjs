@@ -700,6 +700,9 @@ async function runCases(hang) {
     'fde.react': lib['fast-deep-equal/react'],
     'fde.es6react': lib['fast-deep-equal/es6/react'],
     'fde.main': lib['fast-deep-equal'],
+    // domhandler's cloneNode of each build, which differ for an own __proto__ of attribs
+    'domhandler.cloneNode': lib.domhandler.cloneNode,
+    'domhandler.cloneNodeImport': esm.domhandler.cloneNode,
   };
   // @floating-ui/utils and its ./dom, through both builds
   for (const k of Object.keys(lib['@floating-ui/utils'])) {
@@ -769,6 +772,14 @@ async function runCases(hang) {
     universalify: { fromCallback: lib.universalify.fromCallback, fromPromise: lib.universalify.fromPromise },
     floatingUi: both(...[lib['@floating-ui/utils'], esm['@floating-ui/utils']].map(m => ({ getOppositeAxisPlacements: m.getOppositeAxisPlacements,
       sides: () => m.sides, placements: () => m.placements, alignments: () => m.alignments }))),
+    domhandler: both(...[lib.domhandler, esm.domhandler].map(m => {
+      const out = {};
+      for (const k of ['DomHandler', 'Node', 'DataNode', 'Text', 'Comment', 'ProcessingInstruction', 'NodeWithChildren', 'CDATA',
+        'Document', 'Element', 'isTag', 'isCDATA', 'isText', 'isComment', 'isDirective', 'isDocument', 'hasChildren', 'cloneNode']) {
+        out[k] = m[k];
+      }
+      return out;
+    })),
     istanbul: (() => {
       const ilc = lib['istanbul-lib-coverage'];
       const fcLib = rootRequire('istanbul-lib-coverage/lib/file-coverage');
