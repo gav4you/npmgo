@@ -6,8 +6,8 @@
 // valueOf or toString of their own. The original copyright notice and MIT license are preserved in LICENSE.
 //
 // The package's "main" is index.js, which is this package and loads no other file. The package also has react.js,
-// es6/index.js and es6/react.js, which a program loads only by their paths (the package has no "exports"); they are
-// not ported.
+// es6/index.js and es6/react.js, which a program loads only by their paths (the package has no "exports"): they are
+// the subpackages react, es6 and es6/react (added in the small-utils-3 batch).
 //
 // Values are JavaScript values in npmgo's model (see internal/js). An object's constructor is read as JavaScript reads
 // it: a *jsvalue.Object's own constructor property, or Object; an array's is Array, a Uint8Array's (a []byte) and a

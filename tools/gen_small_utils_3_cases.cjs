@@ -839,6 +839,57 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   }
 }
 
+// ---- fast-deep-equal's es6/index.js, react.js, es6/react.js -----------------------------------------------------------
+
+{
+  const reactEl = (owner, extra = {}) => obj(Object.assign({ $$typeof: sym('react.element'), type: 'div', props: obj({ a: 1 }), _owner: owner }, extra));
+  const EQ = [U, null, true, false, 0, num('-0'), 1, num('NaN'), '', 'a', big(1), sym('s'),
+    obj({}), obj({ a: 1 }), obj({ a: 1 }), obj({ a: 1, b: 2 }), obj({ b: 2, a: 1 }), obj({ a: obj({ b: arr([1]) }) }),
+    arr([]), arr([1, 2]), arr([1, 2]), arr([2, 1]), arr([1, arr([2])]),
+    re('a', 'g'), re('a', 'g'), re('a', 'i'), date(0), date(0), date(1), err('e'), err('e'),
+    map([]), map([[1, 'a']]), map([[1, 'a']]), map([[1, 'b']]), map([[2, 'a']]), map([[1, 'a'], [2, 'b']]), map([[2, 'b'], [1, 'a']]),
+    map([[obj({}), 1]]), map([[num('NaN'), obj({ x: 1 })]]), map([[num('NaN'), obj({ x: 1 })]]),
+    set([]), set([1, 2]), set([2, 1]), set([1]), set([obj({})]), set([num('-0')]), set([0]),
+    u8([1, 2]), u8([1, 2]), u8([1, 3]), u8([1]), view('Int16Array', ab([1, 0, 2, 0])), view('Int16Array', ab([1, 0, 2, 0])),
+    view('Uint16Array', ab([1, 0, 2, 0])), view('Float64Array', ab([0, 0, 0, 0, 0, 0, 248, 127])),
+    view('Float64Array', ab([0, 0, 0, 0, 0, 0, 248, 127])), view('Float32Array', ab([0, 0, 0, 128])), view('Float32Array', ab([0, 0, 0, 0])),
+    view('BigInt64Array', ab([1, 0, 0, 0, 0, 0, 0, 0])), view('BigInt64Array', ab([1, 0, 0, 0, 0, 0, 0, 0])), view('DataView', ab([1])),
+    ab([1, 2]), ab([1, 2]),
+    obj({ valueOf: fnx({ rets: [1] }) }), obj({ valueOf: fnx({ rets: [1] }) }),
+    obj({ toString: fnx({ rets: ['x'] }) }), obj({ toString: fnx({ rets: ['y'] }) }),
+    reactEl(obj({ x: 1 })), reactEl(obj({ x: 2 })), reactEl(1, { type: 'span' }), obj({ _owner: 1 }), obj({ _owner: 2 }),
+    obj({ $$typeof: 0, _owner: 1 }), obj({ $$typeof: 0, _owner: 2 }), obj({ constructor: ctor('Map') }), obj({ constructor: ctor('Object') })];
+  const isDataView = v => v && v.$ === 'view' && v.kind === 'DataView';
+  for (let i = 0; i < EQ.length; i++) {
+    for (let j = 0; j < EQ.length; j++) {
+      if (isDataView(EQ[i]) && isDataView(EQ[j])) continue; // two DataViews never compare: see the hangs
+      call('fde.es6', 'fde.es6', [EQ[i], EQ[j]]);
+    }
+  }
+  const REACTISH = EQ.filter(v => v && v.$ === 'obj' && v.props.some(([k]) => k === '_owner' || k === '$$typeof' || k === 'a'));
+  for (const fn of ['fde.react', 'fde.es6react', 'fde.main']) {
+    for (const a of REACTISH) for (const b of REACTISH) call(fn, fn, [a, b]);
+    for (const [a, b] of [[map([[1, 'a']]), map([[1, 'b']])], [set([1]), set([2])], [u8([1]), u8([2])], [arr([reactEl(1)]), arr([reactEl(2)])]]) {
+      call(fn + ' es6 values', fn, [a, b]);
+    }
+  }
+  call('fde.react host', 'fde.react', [hostx('a', [['$$typeof', 1], ['_owner', 2], ['k', 3]]), hostx('b', [['$$typeof', 1], ['_owner', 3], ['k', 3]])]);
+  call('fde.es6react host', 'fde.es6react', [hostx('a', [['$$typeof', 0], ['_owner', 2]]), hostx('b', [['$$typeof', 0], ['_owner', 2]])]);
+  call('fde.es6 Map of hosts', 'fde.es6', [map([[1, hostx('a', [['x', 1]])]]), map([[1, hostx('b', [['x', 1]])]])]);
+}
+
+// ---- cases that never return, each run in a child process of its own ------------------------------------------------
+
+const hangs = [];
+hangs.push({ name: 'fde.es6 two DataViews', fn: 'fde.es6', args: [view('DataView', ab([1])), view('DataView', ab([1]))] });
+hangs.push({ name: 'fde.es6react two DataViews', fn: 'fde.es6react', args: [view('DataView', ab([1, 2]), 1), view('DataView', ab([3]))] });
+hangs.push({ name: 'fde.es6 a DataView in an array', fn: 'fde.es6', args: [arr([view('DataView', ab([]))]), arr([view('DataView', ab([]))])] });
+hangs.push({ name: 'naturalCompare alphabet ba: ab and a', fn: 'naturalCompare.alphabet', args: ['ba', 'ab', 'a'] });
+hangs.push({ name: 'naturalCompare alphabet null', fn: 'naturalCompare.alphabet', args: [null, 'a', 'b'] });
+hangs.push({ name: 'naturalCompare alphabet empty', fn: 'naturalCompare.alphabet', args: ['', 'x', 'y'] });
+hangs.push({ name: 'naturalCompare alphabet zero', fn: 'naturalCompare.alphabet', args: [0, 'x', 'y'] });
+hangs.push({ name: 'fde.es6 two DataViews that differ', fn: 'fde.es6', args: [view('DataView', ab([1])), view('DataView', ab([2]))] });
+
 // ---- @emotion/memoize -------------------------------------------------------------------------------------------------
 
 programs.push({ name: 'memoize upper', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'upper' })], ops: [
@@ -993,5 +1044,5 @@ calls.forEach((c, i) => {
   if (calls.findIndex(d => d.name === c.name) !== i) c.name += ' #' + i;
 });
 
-process.stdout.write(JSON.stringify({ calls, programs, rows }, null, 0)
+process.stdout.write(JSON.stringify({ calls, programs, rows, hangs }, null, 0)
   .replace(/\},\{"name"/g, '},\n{"name"') + '\n');

@@ -114,6 +114,7 @@ type Cases struct {
 	Calls    []Call
 	Programs []Program
 	Rows     []Row
+	Hangs    []Call
 }
 
 // Expected is parity/small-utils-3/expected.json.
@@ -125,6 +126,7 @@ type Expected struct {
 	Calls        [][]json.RawMessage
 	Programs     [][]json.RawMessage
 	Rows         [][]json.RawMessage
+	Hangs        [][]json.RawMessage
 }
 
 func dir() string {
@@ -149,7 +151,8 @@ func Load(t testing.TB) (*Cases, *Expected) {
 			t.Fatalf("%s: %v", f.name, err)
 		}
 	}
-	if len(c.Calls) != len(e.Calls) || len(c.Programs) != len(e.Programs) || len(c.Rows) != len(e.Rows) {
+	if len(c.Calls) != len(e.Calls) || len(c.Programs) != len(e.Programs) || len(c.Rows) != len(e.Rows) ||
+		len(c.Hangs) != len(e.Hangs) {
 		t.Fatal("the recording is not of these cases: re-record it (see parity/oracle_small_utils_3.cjs)")
 	}
 	for i := range c.Calls {
@@ -785,6 +788,39 @@ func RunRowCalls(t *testing.T, row string, fns map[string]func(args []any) any, 
 		}
 	}
 	return n
+}
+
+// HangCalls gives, for each case of a function of fns that the recording says never returned, a function that builds
+// its arguments and makes the call, for micromarkspec.NeverReturns (which makes each call in a child process); a case
+// whose record is not "never returned" fails the test.
+func HangCalls(t testing.TB, fns map[string]func(args []any) any) map[string]func() {
+	t.Helper()
+	c, e := Load(t)
+	out := map[string]func(){}
+	for i := range c.Hangs {
+		kase := &c.Hangs[i]
+		run, ok := fns[kase.Fn]
+		if !ok {
+			continue
+		}
+		var rec string
+		Decode(e.Hangs[i][1], &rec)
+		if rec != "never returned" {
+			t.Fatalf("%s: recorded %s", kase.Name, rec)
+		}
+		out[kase.Name] = func() {
+			st := NewState()
+			args := []any{}
+			for _, a := range kase.Args {
+				args = append(args, st.Build(a))
+			}
+			run(args)
+		}
+	}
+	if len(out) == 0 {
+		t.Fatal("no cases that never return")
+	}
+	return out
 }
 
 // RunCall runs one call case and gives its record.

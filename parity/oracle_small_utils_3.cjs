@@ -38,7 +38,9 @@
 //   - calls: for each call case, what the function returns or throws, the log of its host objects and scripted
 //     functions, and its named values after the call;
 //   - programs: for each program, what each op gives, the log, and the named values after it;
-//   - rows: for each row, its exports and the records of its calls and programs.
+//   - rows: for each row, its exports and the records of its calls and programs;
+//   - hangs: for each case that may never return, run in a child of its own that is stopped after five seconds, its
+//     record, or "never returned".
 // Each record of a case is written as its JSON (JSON.stringify).
 //
 // Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine.
@@ -624,7 +626,7 @@ async function loadAll() {
   return { lib, esm };
 }
 
-async function runCases() {
+async function runCases(hang) {
   pin({});
   const { lib, esm } = await loadAll();
   let tokenizer;
@@ -693,6 +695,11 @@ async function runCases() {
     jsonStringifySafe: lib['json-stringify-safe'],
     fastSafeStringify: lib['fast-safe-stringify'],
     'fastSafeStringify.stable': lib['fast-safe-stringify'].stable,
+    // fast-deep-equal's other builds
+    'fde.es6': lib['fast-deep-equal/es6'],
+    'fde.react': lib['fast-deep-equal/react'],
+    'fde.es6react': lib['fast-deep-equal/es6/react'],
+    'fde.main': lib['fast-deep-equal'],
   };
   for (const k of Object.keys(esm['uint8array-extras'])) FNS['u8x.' + k] = esm['uint8array-extras'][k];
   Object.assign(FNS, {
@@ -726,6 +733,13 @@ async function runCases() {
     keys: [Object.keys(sa.cursor), Object.keys(sa.scroll), Object.keys(sa.erase)],
   };
   identities['web-namespaces'] = Object.entries(lib['web-namespaces'].webNamespaces);
+
+  if (hang) {
+    // the child of one case that may never return: it says it is about to call, then calls
+    if (!FNS[hang.fn]) throw new CaseError('no function ' + hang.fn);
+    fs.writeSync(2, 'calling');
+    return { record: runCallBuilds(hang, FNS[hang.fn]) };
+  }
 
   const calls = cases.calls.map(c => {
     if (ROW_FNS.some(p => c.fn.startsWith(p))) return null;
@@ -885,8 +899,26 @@ const fail = e => {
   process.exitCode = 1;
 };
 
+// neverReturns runs a case that may never return in a child of its own, which is stopped after HANG_MS: its record, or
+// "never returned".
+const HANG_MS = 5000;
+function neverReturns(c) {
+  const base = Object.assign({}, process.env);
+  for (const key of Object.keys(base)) if (key.toUpperCase() === 'NODE_OPTIONS') delete base[key];
+  const r = spawnSync(process.execPath, [__filename, root, path.resolve(casesPath), '--hang'],
+    { encoding: 'utf8', env: base, timeout: HANG_MS, input: JSON.stringify(c) });
+  if (r.error && r.error.code === 'ETIMEDOUT') {
+    if (r.stderr !== 'calling') throw new Error(c.name + ': the child was stopped before its call: ' + r.stderr);
+    return 'never returned';
+  }
+  if (r.status !== 0) throw new Error(c.name + ' failed (' + (r.signal || r.status) + '): ' + r.stderr);
+  return JSON.parse(r.stdout).record;
+}
+
 if (mode === '--cases') {
   runCases().then(r => write(JSON.stringify(r)), fail);
+} else if (mode === '--hang') {
+  runCases(JSON.parse(fs.readFileSync(0, 'utf8'))).then(r => write(JSON.stringify(r)), fail);
 } else if (mode === '--row') {
   runRow(JSON.parse(fs.readFileSync(0, 'utf8'))).then(r => write(JSON.stringify(r)), fail);
 } else {
@@ -903,5 +935,6 @@ if (mode === '--cases') {
     calls: cases.calls.map((c, i) => [c.name, r.calls[i]]),
     programs: cases.programs.map((p, i) => [p.name, r.programs[i]]),
     rows,
+    hangs: cases.hangs.map(c => [c.name, neverReturns(c)]),
   }));
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/gav4you/npmgo/internal/jsvalue"
+	"github.com/gav4you/npmgo/internal/micromarkspec"
 	spec "github.com/gav4you/npmgo/internal/smallutils3spec"
 )
 
@@ -28,4 +29,15 @@ func TestParityCalls(t *testing.T) {
 	if n := spec.RunCalls(t, fns, nil); n == 0 {
 		t.Fatal("no calls")
 	}
+}
+
+// TestNeverReturns checks that the cases the original never returns from (an alphabet of a string by which the end of
+// a string reads as its first character, a falsy alphabet other than undefined and NaN) never return.
+func TestNeverReturns(t *testing.T) {
+	micromarkspec.NeverReturns(t, spec.HangCalls(t, map[string]func([]any) any{
+		"naturalCompare.alphabet": func(a []any) any {
+			Alphabet = spec.Arg(a, 0)
+			return NaturalCompare(spec.Arg(a, 1), spec.Arg(a, 2))
+		},
+	}))
 }

@@ -22,10 +22,11 @@
 // The original reads String.alphabet, a property of the global String constructor, at each call: an alphabet whose
 // characters sort before all others, in its order. Alphabet stands for it (undefined by default, as in Node); it is
 // read at each call, as the original reads it, and is any value: a string or an array is searched with indexOf (an
-// object's own indexOf is called), and a value that is no alphabet works as the original's arithmetic makes it work
-// (with a falsy alphabet other than undefined, NaN or "", the original never returns for two different strings, nor
-// does the port). Alphabet is a variable of the process, as String.alphabet is a property of the process's String:
-// set it before the calls that use it, not while other goroutines compare.
+// object's own indexOf is called), and a value that is no alphabet works as the original's arithmetic makes it work.
+// Where the original never returns, neither does the port: for a falsy alphabet other than undefined and NaN (null,
+// "", 0, false), and for two strings that differ by a run of a string alphabet's first character at the end (the end
+// of a string reads as that character, as indexOf("") is 0). Alphabet is a variable of the process, as String.alphabet
+// is a property of the process's String: set it before the calls that use it, not while other goroutines compare.
 //
 // The strings are read by their UTF-16 code units, as the original reads them (charAt, charCodeAt, slice). A code unit
 // that is half of a surrogate pair is the character U+FFFD when it is looked up in an alphabet (a Go string cannot hold
