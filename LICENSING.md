@@ -165,6 +165,36 @@ for the whole repository:
   - Of `src/encoding_binding.cc`, only `EncodeUtf8String` and `DecodeUTF8` are translated. The file also holds code
     adapted from Cloudflare's workerd under the Apache License 2.0 (`findBestFit` and its helpers, which `EncodeInto`
     uses): none of that is translated.
+- `pkgs/json-schema` (with `links`), `pkgs/domelementtype`, `pkgs/domhandler`, `pkgs/istanbul-lib-coverage`,
+  `pkgs/is-stream`, `pkgs/bs58`, `pkgs/base-x`, `pkgs/yallist`, `pkgs/fast-safe-stringify`, `pkgs/natural-compare`,
+  `pkgs/jest-regex-util`, `pkgs/emotion/memoize`, `pkgs/emotion/utils`, `pkgs/uint8array-extras`, `pkgs/universalify`,
+  `pkgs/web-namespaces`, `pkgs/module-details-from-path`, `pkgs/strip-json-comments`, `pkgs/sisteransi`,
+  `pkgs/json-stringify-safe`, `pkgs/floating-ui/utils` (with `dom`) and `pkgs/fast-deep-equal`'s `es6`, `react`,
+  `es6/react` and `internal/variant` translate json-schema 0.4.0 (Copyright (c) 2005-2015, The Dojo Foundation; dual
+  licensed AFL-2.1 OR BSD-3-Clause, and this translation is distributed under the BSD-3-Clause option; its licence file
+  holds both texts and is kept byte for byte, CRLF line ends included), domelementtype 2.3.0 and domhandler 5.0.3
+  (BSD-2-Clause, Copyright (c) Felix Böhm), istanbul-lib-coverage 3.2.2 (BSD-3-Clause, Copyright 2012-2015 Yahoo!
+  Inc.), is-stream 2.0.1, strip-json-comments 3.1.1 and uint8array-extras 1.5.0 (MIT, Copyright (c) Sindre Sorhus),
+  bs58 5.0.0 (MIT, Copyright (c) 2018 cryptocoinjs), base-x 4.0.1 (MIT, Copyright (c) 2018 base-x contributors,
+  Copyright (c) 2014-2018 The Bitcoin Core developers; its `LICENSE.md` kept as `LICENSE`), yallist 4.0.0 and
+  json-stringify-safe 5.0.1 (ISC, Copyright (c) Isaac Z. Schlueter and Contributors), fast-safe-stringify 2.1.1 (MIT,
+  Copyright (c) 2016 David Mark Clements, Copyright (c) 2017 David Mark Clements & Matteo Collina), jest-regex-util
+  29.6.3 (MIT, Copyright (c) Meta Platforms, Inc. and affiliates), @emotion/memoize 0.9.0 and @emotion/utils 1.4.2 (MIT,
+  Copyright (c) Emotion team and other contributors), universalify 2.0.1 (MIT, Copyright (c) 2017, Ryan Zimmerman),
+  web-namespaces 2.0.1 (MIT, Copyright (c) 2016 Titus Wormer), module-details-from-path 1.0.4 (MIT, Copyright (c)
+  2016-2025 Thomas Watson Steen), sisteransi 1.0.5 (MIT, Copyright (c) 2018 Terkel Gjervig Nielsen), @floating-ui/utils
+  0.2.11 (MIT, Copyright (c) 2021-present Floating UI contributors) and fast-deep-equal 3.1.3 (as above); each directory
+  has the package's licence file as `LICENSE` (subpackages of an entry point a copy), and every translated Go file
+  carries the copyright line and names the original files it translates.
+- natural-compare 1.4.0 (`pkgs/natural-compare`; MIT, by Lauri Rooden) ships no licence file: its package.json declares
+  MIT, and its index.js carries an `@license MIT License` header naming the author, which is reproduced at the top of
+  `naturalcompare.go`. There is no `LICENSE` file in that directory, since the package has none to copy.
+- `pkgs/base-x/log.go` is translated from fdlibm's `e_log.c` (the logarithm V8 computes Math.log with; Copyright (C)
+  1993 Sun Microsystems, Inc.; use, copying, modification and distribution freely granted provided the notice is
+  preserved); its notice is reproduced at the top of that file.
+- `internal/jsjson`, `internal/jsglobal`, `internal/jsre` (a copy, extended, of pathe's zeptomatch matcher in
+  `pkgs/pathe/internal/zeptomatch`, which was written for this project) and `internal/smallutils3spec` are written for
+  this project (the last item below).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -183,7 +213,7 @@ for the whole repository:
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
-  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `internal/smallutils2spec/`, `internal/jsfunc/`,
+  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `internal/smallutils2spec/`, `internal/jsfunc/`, `internal/smallutils3spec/`, `internal/jsjson/`, `internal/jsglobal/`, `internal/jsre/`,
   `internal/jsx/`, `internal/nodeurl/` (written from the algorithms of the WHATWG URL Standard, of which no text is
   copied, and in one place from what Node's parser was seen to do; no source of that parser, Ada, was read),
   `internal/smithyspec/`, `internal/nodebuf/units.go`, `pkgs/dequal/internal/jsops/`, docs)

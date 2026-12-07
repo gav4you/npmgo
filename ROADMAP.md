@@ -29,8 +29,12 @@ space-separated-tokens, punycode, deepmerge, normalize-path, ieee754, escape-str
 fast-json-stable-stringify, camelcase, pathe and eventemitter3) are ported and verified; ten packages of the AWS SDK's
 foundation, `@smithy/types` 4.13.0 with `is-array-buffer` 4.2.2, `util-buffer-from` 4.2.2, `util-utf8` 4.2.2,
 `util-base64` 4.3.2, `util-middleware` 4.2.11, `property-provider` 4.2.11, `protocol-http` 5.3.11, `querystring-parser`
-4.2.11 and `url-parser` 4.2.11, are ported and verified, with the parts of Node's `Buffer` and `URL` they need; see
-`PROGRESS.md`).
+4.2.11 and `url-parser` 4.2.11, are ported and verified, with the parts of Node's `Buffer` and `URL` they need; the
+small utilities of batch 3 (json-schema, domelementtype, domhandler, istanbul-lib-coverage, is-stream, bs58, base-x,
+yallist, fast-safe-stringify, natural-compare, jest-regex-util, @emotion/memoize, @emotion/utils, uint8array-extras,
+universalify, web-namespaces, module-details-from-path, strip-json-comments, sisteransi, json-stringify-safe,
+@floating-ui/utils and fast-deep-equal's es6 and react builds) are ported and verified (@floating-ui/utils/dom as it
+runs in Node, with no window); see `PROGRESS.md`).
 
 ---
 

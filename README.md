@@ -78,7 +78,7 @@ go test ./...
 | [`jest-get-type`](pkgs/jest-get-type) | 29.6.3 | 78 calls |
 | [`extend`](pkgs/extend) | 3.0.2 | 64 calls: shallow and deep, arrays, `__proto__`, own constructors, host objects, cycles, with every value after the call |
 | [`flow-enums-runtime`](pkgs/flow-enums-runtime) | 0.0.6 | 51 enums, 3,101 calls of their methods |
-| [`fast-deep-equal`](pkgs/fast-deep-equal) | 3.1.3 | 2,964 pairs of values of every kind |
+| [`fast-deep-equal`](pkgs/fast-deep-equal) | 3.1.3 (and its `es6`, `react` and `es6/react` builds, below) | 2,964 pairs of values of every kind |
 | [`content-type`](pkgs/content-type) | 1.0.5 | 427 calls |
 | [`once`](pkgs/once) | 1.4.0 (with wrappy 1.0.2) | 8 programs, 92 ops |
 | [`wrappy`](pkgs/wrappy) | 1.0.2 | through once's programs and its own |
@@ -100,6 +100,28 @@ go test ./...
 | [`pathe`](pkgs/pathe) | 2.0.3 (with `pathe/utils`) | 4,730 calls in two processes through both builds, 18,406 glob matches |
 | [`eventemitter3`](pkgs/eventemitter3) | 5.0.4 | 41 programs, 1,376 ops |
 | [`@smithy/types`](pkgs/smithy/types), [`is-array-buffer`](pkgs/smithy/is-array-buffer), [`util-buffer-from`](pkgs/smithy/util-buffer-from), [`util-utf8`](pkgs/smithy/util-utf8), [`util-base64`](pkgs/smithy/util-base64) (both with their browser builds), [`util-middleware`](pkgs/smithy/util-middleware), [`property-provider`](pkgs/smithy/property-provider), [`protocol-http`](pkgs/smithy/protocol-http), [`querystring-parser`](pkgs/smithy/querystring-parser), [`url-parser`](pkgs/smithy/url-parser) | 4.13.0, 4.2.2, 4.2.2, 4.2.2, 4.3.2, 4.2.11, 4.2.11, 5.3.11, 4.2.11, 4.2.11 | 12,226 cases with every call, read and promise settlement traced: Buffer.from over every encoding, both builds of util-utf8 and util-base64, the provider promises, 5,406 URLs through Node's WHATWG parser (IDNA domains excepted) |
+| [`json-schema`](pkgs/json-schema) (with [`lib/links`](pkgs/json-schema/links)) | 0.4.0 | 496 calls of the validator (schemas of every keyword, coercion, filtering, patterns), 35 of links, 2 programs; internal/jsre on 48 expressions |
+| [`domelementtype`](pkgs/domelementtype) | 2.3.0 | 50 calls through both builds, 1 program that changes the enum |
+| [`domhandler`](pkgs/domhandler) | 5.0.3 | 10 programs, 254 ops through both builds (which differ in cloneNode): parser events, options, callbacks, nodes and their clones |
+| [`istanbul-lib-coverage`](pkgs/istanbul-lib-coverage) | 3.2.2 | 72 programs, 194 ops: maps, files and summaries made, merged, filtered and reset |
+| [`is-stream`](pkgs/is-stream) | 2.0.1 | 270 calls |
+| [`base-x`](pkgs/base-x) | 4.0.1 | 737 calls (alphabets of every kind, encode and decode); Math.log on 900 and more numbers |
+| [`bs58`](pkgs/bs58) | 5.0.0 | 585 calls |
+| [`yallist`](pkgs/yallist) | 4.0.0 | 65 programs, 431 ops: every method, lists and nodes a program changes |
+| [`fast-safe-stringify`](pkgs/fast-safe-stringify) | 2.1.1 | 177 calls: circles, limits, replacers, toJSON, stable keys; internal/jsjson's JSON.stringify on 125 calls |
+| [`natural-compare`](pkgs/natural-compare) | 1.4.0 | 2,173 calls, alphabets; 4 calls that never return |
+| [`jest-regex-util`](pkgs/jest-regex-util) | 29.6.3 | 211 calls, in processes with `/` and `\` as `path.sep` |
+| [`@emotion/memoize`](pkgs/emotion/memoize) | 0.9.0 | 12 programs, 56 ops |
+| [`@emotion/utils`](pkgs/emotion/utils) | 1.4.2 | 133 calls in each of 8 processes (every export condition, a document, NODE_ENV) |
+| [`uint8array-extras`](pkgs/uint8array-extras) | 1.5.0 | 1,129 calls: every function, encodings, Base64 and hex of every kind |
+| [`universalify`](pkgs/universalify) | 2.0.1 | 43 programs, 195 ops on a microtask queue: callbacks, promises, rejections |
+| [`web-namespaces`](pkgs/web-namespaces) | 2.0.1 | the object |
+| [`module-details-from-path`](pkgs/module-details-from-path) | 1.0.4 | 53 calls, in processes with `/` and `\` as `path.sep` |
+| [`strip-json-comments`](pkgs/strip-json-comments) | 3.1.1 | 125 calls |
+| [`sisteransi`](pkgs/sisteransi) | 1.0.5 | 1,071 calls of the cursor, scroll and erase codes |
+| [`json-stringify-safe`](pkgs/json-stringify-safe) | 5.0.1 | 85 calls, 1 program |
+| [`@floating-ui/utils`](pkgs/floating-ui/utils) (with [`dom`](pkgs/floating-ui/utils/dom)) | 0.2.11 | 963 calls, 382 of `./dom` (Node behaviour: no window), 1 program, through both builds |
+| [`fast-deep-equal`](pkgs/fast-deep-equal)'s [`es6`](pkgs/fast-deep-equal/es6), [`react`](pkgs/fast-deep-equal/react) and [`es6/react`](pkgs/fast-deep-equal/es6/react) | 3.1.3 | 6,227 pairs: Maps, Sets, typed arrays and DataViews, React elements; 4 calls that never return |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -122,6 +144,8 @@ ported in order of how many other packages depend on each one.
 | `internal/smallutilsspec/` | the small-utils-1 batch's parity cases: the value language of `parity/oracle_small_utils_1.cjs` (values built and described, host objects that log every read), run in Go |
 | `internal/smallutils2spec/` | the small-utils-2 batch's parity cases: internal/smallutilsspec's value language extended (scripted functions, symbol keys, hosts that log their keys and assignments, programs of ops), run in Go |
 | `internal/jsfunc/`, `internal/jssort/`, `internal/jslocale/` | a function object with own properties; Array.prototype.sort as V8 runs it (TimSort); toLocaleLowerCase and toLocaleUpperCase as V8 and ICU run them |
+| `internal/smallutils3spec/` | the small-utils-3 batch's parity cases: batch 2's value language extended (constructors, streams, ArrayBuffers, views, promises, functions that call back later; the ops new, apply, method, iter, json, settle and drain), run in Go |
+| `internal/jsjson/`, `internal/jsglobal/`, `internal/jsre/` | JSON.stringify with a replacer and space, as V8 runs it; the global constructors, a value's constructor and its Object.prototype.toString tag; a JavaScript regular expression without the u flag (flags d, g, s and y) |
 | `internal/tomarkdownspec/` | the mdast-util-to-markdown batch's parity cases: the value language of `parity/oracle_mdast_to_markdown.cjs` (values built and described, host objects that log every `in` check, own-property check and read), run in Go |
 | `internal/nodebuf/`, `internal/nodeurl/` | parts of Node's `Buffer` (Buffer.from of strings and ArrayBuffers, toString), `TextEncoder` and `TextDecoder`, and Node's `URL` parser (the WHATWG basic URL parser, without IDNA), for the @smithy ports |
 | `internal/jsx/` | JavaScript operations the @smithy ports need beyond `internal/js` and `internal/jsop`: typed-array properties, strict-mode assignment, method calls, the typed-array constructors |
