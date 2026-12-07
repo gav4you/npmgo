@@ -87,6 +87,8 @@ for (const fn of ['isStream', 'isStream.writable', 'isStream.readable', 'isStrea
   call(fn + ' readable shape', fn, [obj({ pipe: FN, _read: FN, _readableState: obj({}) })]);
   call(fn + ' readable false', fn, [obj({ pipe: FN, readable: false, _read: FN, _readableState: obj({}) })]);
   call(fn + ' readable state an array', fn, [obj({ pipe: FN, _read: FN, _readableState: arr([]) })]);
+  call(fn + ' readable state a function', fn, [obj({ pipe: FN, _read: FN, _readableState: FN })]);
+  call(fn + ' readable state a string', fn, [obj({ pipe: FN, _read: FN, _readableState: 'state' })]);
   call(fn + ' duplex shape', fn, [obj({ pipe: FN, _write: FN, _writableState: obj({}), _read: FN, _readableState: obj({}) })]);
   call(fn + ' transform shape', fn, [obj({ pipe: FN, _write: FN, _writableState: obj({}), _read: FN, _readableState: obj({}), _transform: FN })]);
   call(fn + ' transform scripted', fn, [obj({ pipe: fnx(), _write: fnx(), _writableState: obj({}), _read: fnx(), _readableState: obj({}), _transform: fnx() })]);
@@ -153,6 +155,9 @@ for (const alphabet of ALPHABETS) {
 }
 call('naturalCompare.alphabet not searchable', 'naturalCompare.alphabet', [5, 'a', 'b']);
 call('naturalCompare.alphabet true', 'naturalCompare.alphabet', [true, 'a', 'b']);
+// an alphabet character's code (76 for x) against A's (76 too): equal, so the next characters decide
+call('naturalCompare.alphabet x against A', 'naturalCompare.alphabet', ['x', 'xb', 'Ac']);
+call('naturalCompare.alphabet y against B', 'naturalCompare.alphabet', ['xy', 'yb', 'Bc']);
 call('naturalCompare.alphabet null same', 'naturalCompare.alphabet', [null, 'a', 'a']);
 call('naturalCompare.alphabet own indexOf', 'naturalCompare.alphabet',
   [obj({ indexOf: fnx({ id: 'io', rets: [-1, 3, -1, 2] }) }), 'a', 'b']);
@@ -313,7 +318,7 @@ const JSON_VALUES = [...VALUES, obj({ a: 1, b: arr([1, 'two', null, U, FN, sym('
   obj({ ' ': '\u0000\u001f"\\😀', '': '' }), date(1e12), date(NaN), arr([date(0), date(8.64e15 + 1)]),
   obj({ n: 1e21, m: 1e-7, i: num('-Infinity'), big: arr([big(1)]) }), u8([1, 2, 3]), view('Int16Array', ab([1, 0, 255, 255])),
   view('DataView', ab([1, 2])), ab([1]), obj({ 10: 'a', 2: 'b', x: 'c', 1: 'd' }), 1e300, -1e-300, 'é'];
-const SPACES = [U, null, 0, 1, 2, 4, 10, 11, 100, -1, 2.9, num('NaN'), num('Infinity'), '', ' ', '\t', '--', 'abcdefghijkl',
+const SPACES = [U, null, 0, 1, 2, 4, 10, 11, 100, -1, 2.9, num('NaN'), num('Infinity'), '', ' ', '\t', '--', 'abcdefghij', 'abcdefghijk', 'abcdefghijkl',
   '😀😀😀😀😀😀', true, obj({}), arr([2]), big(2)];
 const NESTED = obj({ a: 1, b: arr([1, obj({ c: arr([]) , d: obj({}) })]), e: obj({ f: 'g' }) });
 for (const v of JSON_VALUES) call('JSON.stringify', 'JSON.stringify', [v]);
@@ -675,6 +680,19 @@ yp('nodes', [
   ['method', 'a', 'removeNode', [obj({ list: 1 })]],
   ['method', 'a', 'removeNode', [null]],
 ]);
+// unshiftNode of the head and pushNode of the tail return at once, even where the node says it is another list's
+yp('head and tail of a node that names another list', [
+  ['new', 'Yallist', [arr([1, 2])], 'a'],
+  ['new', 'Yallist', [arr([3])], 'b'],
+  ['get', 'a', 'head', 'h'],
+  ['get', 'a', 'tail', 't'],
+  ['set', 'h', 'list', ref('b')],
+  ['set', 't', 'list', ref('b')],
+  ['method', 'a', 'unshiftNode', [ref('h')]],
+  ['method', 'a', 'pushNode', [ref('t')]],
+  ['method', 'a', 'toArray', []], ['method', 'b', 'toArray', []],
+  ['get', 'a', 'length'], ['get', 'b', 'length'],
+]);
 yp('node constructor', [
   ['new', 'Yallist', [], 'l'],
   ['new', 'Node', [1, null, null, ref('l')], 'n1'],
@@ -810,7 +828,7 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   call('u8x.uint8ArrayToBase64 value null options', 'u8x.uint8ArrayToBase64', [5, null]);
   for (const s of ['', 'AA', 'AA==', 'AAA', 'AAAA', 'A', 'AAAAA', '-_8', '-_-_', '+/+/', 'aGVsbG8', 'aGVsbG8=', 'aGVsbG8==',
     'a GVs\nbG8', ' aGVsbG8 ', 'a=b', '=', '==', '===', 'AB=C', 'A===', 'AAA=', 'AA=A', 'é', 'aGV*', '\tAAAA\f\r',
-    'YQ', 'YWI', 'YWJj', '8J-YgA', '8J+YgA==', 'AB\u000bC', '////', '____']) {
+    'YQ', 'YWI', 'YWJj', '8J-YgA', '8J+YgA==', 'AB\u000bC', '////', '____', 'a   ', 'abcde   ', 'YQ  ']) {
     call('u8x.base64ToUint8Array', 'u8x.base64ToUint8Array', [s]);
     call('u8x.base64ToString', 'u8x.base64ToString', [s]);
   }
@@ -818,7 +836,7 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     call('u8x.uint8ArrayToHex', 'u8x.uint8ArrayToHex', [v]);
   }
   for (const v of VALUES) call('u8x.uint8ArrayToHex value', 'u8x.uint8ArrayToHex', [v]);
-  for (const s of ['', '00', 'ff', 'FF', 'fF0a', '0', 'abc', 'zz', '0g', 'g0', '0a1', 'éé', '0x', 'xx', '  ']) {
+  for (const s of ['', '00', 'ff', 'FF', 'fF0a', '0', 'abc', 'zz', '0g', 'g0', '0a1', 'éé', '0x', 'xx', '  ', '00zz', '0000g0', '00x0']) {
     call('u8x.hexToUint8Array', 'u8x.hexToUint8Array', [s]);
   }
   for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
@@ -842,7 +860,7 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
 // ---- fast-deep-equal's es6/index.js, react.js, es6/react.js -----------------------------------------------------------
 
 {
-  const reactEl = (owner, extra = {}) => obj(Object.assign({ $$typeof: sym('react.element'), type: 'div', props: obj({ a: 1 }), _owner: owner }, extra));
+  const reactEl = (owner, extra = {}) => obj(Object.assign({ $$typeof: symx('react.element', { for: true }), type: 'div', props: obj({ a: 1 }), _owner: owner }, extra));
   const EQ = [U, null, true, false, 0, num('-0'), 1, num('NaN'), '', 'a', big(1), sym('s'),
     obj({}), obj({ a: 1 }), obj({ a: 1 }), obj({ a: 1, b: 2 }), obj({ b: 2, a: 1 }), obj({ a: obj({ b: arr([1]) }) }),
     arr([]), arr([1, 2]), arr([1, 2]), arr([2, 1]), arr([1, arr([2])]),
@@ -943,6 +961,9 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   call('fui.max none', 'fui.max', []);
   call('fui.min many', 'fui.min', [3, 1, 2, num('NaN'), sym('late')]);
   call('fui.max many', 'fui.max', [3, num('-0'), 0, 5]);
+  call('fui.min 0 and -0', 'fui.min', [0, num('-0')]);
+  call('fui.min -0 between', 'fui.min', [1, 0, num('-0'), 2]);
+  call('fui.max -0 and 0', 'fui.max', [num('-0'), 0]);
   call('fui.round none', 'fui.round', []);
   for (const p of [obj({ top: 1 }), obj({ left: 2, extra: 3 }), objp([['__proto__', 1], ['right', 4]], { own: true }), 'ab', arr([7, 8]),
     objx([[symx('s'), 1], ['bottom', 5]]), u8([1]), map([[1, 2]]), hostx('p', [['top', 9], ['z', 1]]), obj({ 2: 'two', top: 'x' })]) {
@@ -959,12 +980,21 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   }
 
   // the dom entry point, in a process with no window: mocks of a page's objects
-  const page = (styleProps = { overflow: 'auto', overflowX: 'visible', overflowY: 'visible', display: 'block' }, winExtra = {}) => [
-    obj({}, { id: 'body' }),
+  // (the body's own ownerDocument leads to the window, as getWindow(body) reads it; before are the values that winExtra
+  // refers to)
+  const page = (styleProps = { overflow: 'auto', overflowX: 'visible', overflowY: 'visible', display: 'block' }, winExtra = {}, before = []) => [
+    ...before,
     obj(Object.assign({ getComputedStyle: fnx({ id: 'gcs', rets: [obj(styleProps)] }), visualViewport: obj({ vv: 1 }), parent: null },
       winExtra), { id: 'win' }),
+    obj({ ownerDocument: obj({ defaultView: ref('win') }) }, { id: 'body' }),
     obj({ defaultView: ref('win'), body: ref('body'), documentElement: obj({ de: 1 }, { id: 'de' }) }, { id: 'doc' }),
   ];
+  // a frame: its window, and its body, which leads to that window
+  const frame = [
+    obj({ getComputedStyle: fnx({ id: 'fgcs', rets: [obj({ overflow: 'scroll' })] }), parent: null, visualViewport: 'fvv' }, { id: 'fwin' }),
+    obj({ ownerDocument: obj({ defaultView: ref('fwin') }) }, { id: 'fbody' }),
+  ];
+  const frameExtra = { parent: obj({}), frameElement: obj({ parentNode: obj({}), ownerDocument: obj({ body: ref('fbody'), defaultView: ref('fwin') }) }) };
   const DOM_ARGS = [U, null, 1, 'str', obj({}), obj({ ownerDocument: null }), obj({ ownerDocument: obj({ defaultView: 0 }) }),
     obj({ document: obj({ documentElement: 'el' }) }), obj({ assignedSlot: 'slot' }), obj({ parentNode: 'parent' }),
     obj({ scrollX: 3, scrollY: 4, scrollLeft: 1 }), obj({ body: 'b' }), host('n', [['ownerDocument', U], ['document', U]]),
@@ -985,7 +1015,7 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     call('fuidom.isContainingBlock', 'fuidom.isContainingBlock', [css]);
   }
   for (const style of [{ overflow: 'auto' }, { overflowY: 'scroll' }, { overflowX: 'clip', display: 'inline' }, { overflow: 'hidden', display: 'contents' },
-    { overflow: 'visible' }, {}, { overflow: 'overlay', display: 'flex' }]) {
+    { overflow: 'visible' }, {}, { overflow: 'overlay', display: 'flex' }, { overflowX: 'clip' }, { overflowY: 'hidden clip', display: 'block' }]) {
     calls.push({ name: 'fuidom.isOverflowElement style', fn: 'fuidom.isOverflowElement', vals: page(style),
       args: [obj({ ownerDocument: ref('doc') })] });
   }
@@ -993,12 +1023,15 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     vals: [obj({ getComputedStyle: fnx({ id: 'gcs' }) }, { id: 'win' })], args: [obj({ ownerDocument: obj({ defaultView: ref('win') }) })] });
   calls.push({ name: 'fuidom.getComputedStyle not a function', fn: 'fuidom.getComputedStyle',
     vals: [obj({ getComputedStyle: 'x' }, { id: 'win' })], args: [obj({ ownerDocument: obj({ defaultView: ref('win') }) })] });
-  for (const [n, winExtra, traverse] of [['no parent', {}, U], ['parent with a frame', { parent: obj({}), frameElement: obj({ ownerDocument: obj({ body: 'frame body',
-      defaultView: obj({ getComputedStyle: fnx({ id: 'fgcs', rets: [obj({ overflow: 'scroll' })] }), parent: null, visualViewport: 'fvv' }) }) }) }, true],
-    ['parent host', { parent: host('p', []), frameElement: 'never read' }, U], ['visual viewport falsy', { visualViewport: 0 }, U]]) {
-    calls.push({ name: 'fuidom.getOverflowAncestors ' + n, fn: 'fuidom.getOverflowAncestors', vals: page(undefined, winExtra),
+  for (const [n, winExtra, traverse, before = [], style = undefined] of [['no parent', {}, U], ['parent with a frame', frameExtra, U, frame],
+    ['parent with a frame, traversed', frameExtra, true, frame], ['parent with a frame, not traversed', frameExtra, false, frame],
+    ['parent with a frame, traverse 0', frameExtra, 0, frame], ['parent host', { parent: host('p', []), frameElement: 'never read' }, U],
+    ['visual viewport falsy', { visualViewport: 0 }, U], ['body not overflowing', {}, U, [], { overflow: 'visible' }]]) {
+    calls.push({ name: 'fuidom.getOverflowAncestors ' + n, fn: 'fuidom.getOverflowAncestors', vals: page(style, winExtra, before),
       args: [obj({ ownerDocument: ref('doc') }), arr(['first'], { id: 'list' }), traverse] });
-    calls.push({ name: 'fuidom.getFrameElement ' + n, fn: 'fuidom.getFrameElement', vals: page(undefined, winExtra), args: [ref('win')] });
+    calls.push({ name: 'fuidom.getOverflowAncestors ' + n + ', no list', fn: 'fuidom.getOverflowAncestors', vals: page(style, winExtra, before),
+      args: [obj({ ownerDocument: ref('doc'), parentNode: obj({}) })] });
+    calls.push({ name: 'fuidom.getFrameElement ' + n, fn: 'fuidom.getFrameElement', vals: page(style, winExtra, before), args: [ref('win')] });
   }
   calls.push({ name: 'fuidom.getOverflowAncestors a body elsewhere', fn: 'fuidom.getOverflowAncestors',
     vals: page(), args: [obj({ ownerDocument: obj({ body: 'other', defaultView: ref('win') }) }), U] });
@@ -1191,6 +1224,14 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     ['new', 'CoverageSummary', [ref('t')], 'shared'],
     ['method', 's', 'toJSON', []],
     ['json', 's'],
+    ['keys', 's'],
+  ]);
+  // a map made of file coverages keeps them (the same objects)
+  ip('coverage map of file coverages', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 })], 'fc'],
+    ['call', 'createCoverageMap', [obj({ 'a.js': ref('fc'), 'b.js': data('b.js', { 0: 2 }) })], 'm'],
+    ['method', 'm', 'fileCoverageFor', ['a.js']],
+    ['method', 'm', 'fileCoverageFor', ['b.js']],
   ]);
   for (const v of [obj({}), obj({ lines: 1 }), obj({ lines: 1, statements: 1, functions: 1, branches: 0 }), 5, 'x', null, arr([1])]) {
     ip('coverage summary of a value', [['call', 'createCoverageSummary', [v]]]);
@@ -1206,7 +1247,9 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   for (const [a, b] of [[loc(2, 0, 2, 5), obj({ 0: loc(1, 0, 3, 0), 1: loc(2, 0, 2, 9), 2: loc(2, 0, 2, 5) })],
     [loc(2, 0, 2, 5), obj({ 0: loc(3, 0, 4, 0) })], [obj({ loc: loc(5, 1, 5, 2) }), obj({ a: obj({ loc: loc(1, 0, 9, 0) }), b: loc(4, 0, 6, 0) })],
     [obj({}), obj({ 0: loc(1, 0, 2, 0) })], [loc(1, 1, 1, 2), obj({ 0: 5, 1: null, 2: obj({ start: 1 }) })],
-    [loc(2, 3, 2, 4), obj({ 0: loc(2, 0, 2, 9), 1: loc(1, 9, 2, 9), 2: loc(2, 3, 3, 0) })]]) {
+    [loc(2, 3, 2, 4), obj({ 0: loc(2, 0, 2, 9), 1: loc(1, 9, 2, 9), 2: loc(2, 3, 3, 0) })],
+    // the same start, a nearer end (line, then column): the later one is closer
+    [loc(2, 0, 3, 0), obj({ 0: loc(1, 0, 10, 0), 1: loc(1, 0, 5, 0) })], [loc(2, 0, 3, 1), obj({ 0: loc(1, 0, 3, 9), 1: loc(1, 0, 3, 4) })]]) {
     ip('findNearestContainer', [['call', 'findNearestContainer', [a, b]], ['call', 'addNearestContainerHits', [a, 7, b, obj({ 0: 1, 1: 2, 2: 3, a: 4, b: 5 })]]]);
   }
   ip('findNearestContainer of null', [['call', 'findNearestContainer', [null, obj({})]]]);
@@ -1390,6 +1433,19 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   }
 }
 
+// ---- internal/jsglobal: Object.prototype.toString and the constructor of values of every kind ---------------------------
+
+for (const v of [U, null, true, 1, num('-0'), num('NaN'), 'a', big(1), sym('s'), obj({}), obj({ constructor: 5 }),
+  obj({ constructor: ctor('Map') }), objp([['constructor', U]]), arr([]), arr([1, 2]), fnx(), map([]), set([1]), date(0), re('a', 'g'),
+  err('e'), u8([1]), view('Int8Array', ab([1])), view('Uint8Array', ab([1])), view('Uint8ClampedArray', ab([1])),
+  view('Int16Array', ab([1, 0])), view('Uint16Array', ab([1, 0])), view('Int32Array', ab([1, 0, 0, 0])),
+  view('Uint32Array', ab([1, 0, 0, 0])), view('Float16Array', ab([0, 60])), view('Float32Array', ab([0, 0, 0, 0])), view('Float64Array', ab([0, 0, 0, 0, 0, 0, 0, 0])),
+  view('BigInt64Array', ab([1, 0, 0, 0, 0, 0, 0, 0])), view('BigUint64Array', ab([1, 0, 0, 0, 0, 0, 0, 0])),
+  view('DataView', ab([1])), ab([1]), host('h', [['constructor', 1]]), host('g', []), ctor('Array')]) {
+  call('jsglobal.tag', 'jsglobal.tag', [v]);
+  call('jsglobal.constructor', 'jsglobal.constructor', [v]);
+}
+
 // ---- internal/jsre, json-schema and its lib/links.js ------------------------------------------------------------------
 
 {
@@ -1399,7 +1455,7 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     ['\\d+', ''], ['^\\w+$', ''], ['\\s', ''], ['[a-c]', ''], ['[^a-z]', ''], ['a|b', 'g'], ['b', 'y'], ['a', 'y'], ['^a', 'gy'],
     ['x', 'd'], ['\\.[0-9]{3,}', ''], ['\\.[0-9]{NaN,}', ''], ['\\.[0-9]{-4,}', ''], ['\\.[0-9]{Infinity,}', ''], ['\\.[0-9]{1.5,}', ''],
     ['(a)(b)?', ''], ['(?:ab)+', ''], ['a(?=b)', ''], ['a(?!b)', ''], ['\\bab', ''], ['\\u00e9', ''], ['\\x41', ''], ['[\\d.]+', ''],
-    ['(', ''], ['[', ''], ['a**', ''], ['?', ''], [')', ''], ['a{2,1}', ''], ['\\', ''], ['a', 'gg'], ['a', 'z'],
+    ['(', ''], ['(', 'g'], ['[', 'sy'], ['a**', 'd'], ['a**', ''], ['?', ''], [')', ''], ['a{2,1}', ''], ['\\', ''], ['a', 'gg'], ['a', 'z'],
     ['[z-a]', ''], ['\\c', ''], ['a{,2}', ''], ['^$', ''], ['\\B', ''], ['[\\b]', ''], ['\\0', ''], ['\\8', '']]) {
     call('jsre.test', 'jsre.test', [source, flags, STRS]);
   }
@@ -1431,7 +1487,12 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     ['lengths', ST({ maxLength: 3, minLength: 2 }), ['a', 'ab', 'abcd', 5, arr([1, 2, 3, 4])]],
     ['minimum maximum', ST({ minimum: 1, maximum: 3 }), [0, 1, 3, 4, '0', num('NaN')]],
     ['minimum string', ST({ minimum: 'b', maximum: 'd' }), ['a', 'c', 'e', 1]],
-    ['enum', ST({ enum: arr([1, 'a', null, obj({})]) }), [1, 'a', null, 2, obj({}), U]],
+    ['enum', ST({ enum: arr([1, 'a', null, obj({})]) }), [1, 'a', null, 2, obj({}), U, '1', true, ' 1 ', 0, false, '']],
+    ['enum loose', ST({ enum: arr([0, '']) }), [false, '0', '', 0, null, arr([])]],
+    // disallow by a schema (an object type), after an error of the type: the errors so far are kept
+    ['disallow object', ST({ type: 'number', disallow: obj({ maximum: 0 }) }), ['x', 5, -1]],
+    ['disallow object union', ST({ type: 'number', disallow: arr(['boolean', obj({ minimum: 3 })]) }), ['x', 5, 1, true]],
+    ['maxDecimal exact', ST({ maxDecimal: 2 }), [1.25, '0.12', 0.125, 3]],
     ['enum string', ST({ enum: 'abc' }), ['a', 'x']],
     ['maxDecimal', ST({ maxDecimal: 2 }), [1.5, 1.234, 10, '1.999', 'x.12345', true, arr([1.234])]],
     ['maxDecimal odd', ST({ maxDecimal: num('NaN') }), [1.23456, 'a{NaN,}']],
@@ -1604,6 +1665,9 @@ programs.push({ name: 'memoize recursive', pkg: 'emotionMemoize', vals: [fnx({ i
   }
   call('emotion.getRegisteredStyles values', 'emotion.getRegisteredStyles',
     [reg({ a: 1, b: null, c: U, d: obj({}), e: arr([1, 2]), f: true, g: big(3) }), arr([], { id: 'rs' }), 'a b c d e f g h']);
+  // empty names (two spaces, a space at either end) where '' is not registered: left out
+  for (const names of ['a  b', ' c ', ' ', 'x  '])
+    call('emotion.getRegisteredStyles empty names', 'emotion.getRegisteredStyles', [reg({ a: 'color:red' }), arr([], { id: 'rs' }), names]);
   call('emotion.getRegisteredStyles symbol', 'emotion.getRegisteredStyles', [reg({ a: sym('s') }), arr([], { id: 'rs' }), 'a']);
   call('emotion.getRegisteredStyles host', 'emotion.getRegisteredStyles',
     [host('h', [['a', 'x'], ['b', U]]), arr([], { id: 'rs' }), 'a b c']);

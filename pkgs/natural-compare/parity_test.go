@@ -2,6 +2,7 @@ package naturalcompare
 
 import (
 	"testing"
+	"time"
 
 	"github.com/gav4you/npmgo/internal/jsvalue"
 	"github.com/gav4you/npmgo/internal/micromarkspec"
@@ -26,8 +27,17 @@ func TestParityCalls(t *testing.T) {
 			return NaturalCompare(spec.Arg(a, 1), spec.Arg(a, 2))
 		},
 	}
-	if n := spec.RunCalls(t, fns, nil); n == 0 {
-		t.Fatal("no calls")
+	// A change that makes a call loop for ever (natural-compare loops on codes that stay equal) fails the test rather
+	// than hanging the binary: the calls run in a goroutine, which the test leaves running past a minute.
+	done := make(chan int, 1)
+	go func() { done <- spec.RunCalls(t, fns, nil) }()
+	select {
+	case n := <-done:
+		if n == 0 {
+			t.Fatal("no calls")
+		}
+	case <-time.After(time.Minute):
+		t.Fatal("the calls did not return within a minute")
 	}
 }
 

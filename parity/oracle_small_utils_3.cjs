@@ -143,6 +143,10 @@ const OPS = {
 };
 
 const CTORS = { String, Number, Boolean, Object, Array, Date, RegExp, Function, Map, Set, Error, Uint8Array, ArrayBuffer, Promise };
+// the names of internal/jsglobal's constructors (jsglobal.Names)
+const GLOBAL_NAMES = ['Object', 'Function', 'Array', 'String', 'Number', 'Boolean', 'Symbol', 'BigInt', 'Date', 'RegExp', 'Map', 'Set',
+  'Error', 'TypeError', 'RangeError', 'Promise', 'ArrayBuffer', 'DataView', 'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array',
+  'Uint16Array', 'Int32Array', 'Uint32Array', 'Float16Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array'];
 
 // STREAMS make the Node streams of the kinds the cases name.
 const STREAMS = {
@@ -703,6 +707,13 @@ async function runCases(hang) {
     // domhandler's cloneNode of each build, which differ for an own __proto__ of attribs
     'domhandler.cloneNode': lib.domhandler.cloneNode,
     'domhandler.cloneNodeImport': esm.domhandler.cloneNode,
+    // Object.prototype.toString, and a value's constructor by the name of the global it is (internal/jsglobal)
+    'jsglobal.tag': v => Object.prototype.toString.call(v),
+    'jsglobal.constructor': v => {
+      const c = v.constructor;
+      for (const n of GLOBAL_NAMES) if (globalThis[n] === c) return n;
+      return c;
+    },
     // the RegExp constructor and test from lastIndex 0 of each string of a list (internal/jsre)
     'jsre.test': (source, flags, list) => {
       const re = new RegExp(source, flags);
@@ -752,6 +763,24 @@ async function runCases(hang) {
       xs.push(a / 1000, 1 + a / 2 ** 52, 2 ** ((a % 2000) - 1000) * (1 + (a % 1000) / 1000));
     }
     identities['Math.log values'] = xs.map(x => [describeNumber(x), describeNumber(Math.log(x))]);
+  }
+  // Math.log on 20,000 bit patterns around fdlibm's branches (pkgs/base-x's log.go generates the same ones): the
+  // exponent near 1 or anywhere, the high 20 bits of the mantissa small, near 0xfffff, near sqrt(2)'s 0x6a09e or
+  // random, the low 32 bits random; and subnormals. xorshift32 from the seed 2463534242. Each result as 16 hex digits.
+  {
+    let r = 2463534242;
+    const next = () => { r ^= r << 13; r >>>= 0; r ^= r >>> 17; r ^= r << 5; r >>>= 0; return r; };
+    const dv = new DataView(new ArrayBuffer(8));
+    const hex = [];
+    for (let k = 0; k < 20000; k++) {
+      const e = [1022, 1023, 1022, 1023, next() % 2046 + 1, 0][k % 6];
+      const m = [next() & 7, 0xfffff - (next() & 7), 0x6a09e + (next() & 15) - 8, next() & 0xfffff][(k >>> 3) % 4];
+      dv.setUint32(0, (e << 20 | m) >>> 0);
+      dv.setUint32(4, next());
+      dv.setFloat64(0, Math.log(dv.getFloat64(0)));
+      hex.push(dv.getUint32(0).toString(16).padStart(8, '0') + dv.getUint32(4).toString(16).padStart(8, '0'));
+    }
+    identities['Math.log bits'] = hex;
   }
   identities['sisteransi strings'] = {
     beep: sa.beep,

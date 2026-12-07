@@ -1,6 +1,8 @@
 package basex
 
 import (
+	"fmt"
+	"math"
 	"testing"
 
 	spec "github.com/gav4you/npmgo/internal/smallutils3spec"
@@ -59,5 +61,39 @@ func TestParityLog(t *testing.T) {
 		if got := spec.Number(jsLog(x)); !spec.Same(got, []byte(spec.JSON(r[1]))) {
 			t.Errorf("log(%v): got %s, recorded %s", x, spec.JSON(got), spec.JSON(r[1]))
 		}
+	}
+}
+
+// TestParityLogBits checks jsLog against V8's Math.log on the oracle's 20,000 bit patterns around fdlibm's branches,
+// generated here as the oracle generates them (each array literal there evaluates every element, so every next() is
+// called in that order).
+func TestParityLogBits(t *testing.T) {
+	_, e := spec.Load(t)
+	var rec []string
+	spec.Identity(t, e, "Math.log bits", &rec)
+	if len(rec) != 20000 {
+		t.Fatalf("%d values recorded", len(rec))
+	}
+	r := uint32(2463534242)
+	next := func() uint32 {
+		r ^= r << 13
+		r ^= r >> 17
+		r ^= r << 5
+		return r
+	}
+	bad := 0
+	for k := range 20000 {
+		e := [6]uint32{1022, 1023, 1022, 1023, next()%2046 + 1, 0}[k%6]
+		n0, n1, n2, n3 := next()&7, 0xfffff-(next()&7), 0x6a09e+(next()&15)-8, next()&0xfffff
+		m := [4]uint32{n0, n1, n2, n3}[(k>>3)%4]
+		x := math.Float64frombits(uint64(e<<20|m)<<32 | uint64(next()))
+		if got := fmt.Sprintf("%016x", math.Float64bits(jsLog(x))); got != rec[k] {
+			if bad++; bad <= 10 {
+				t.Errorf("log(%v) [%d]: got %s, recorded %s", x, k, got, rec[k])
+			}
+		}
+	}
+	if bad > 10 {
+		t.Errorf("%d values differ", bad)
 	}
 }
