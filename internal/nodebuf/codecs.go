@@ -1,7 +1,9 @@
-// Translated to Go by the npmgo contributors from Node.js v25.9.0: the string writers and readers Buffer uses
-// (src/string_bytes.cc with deps/nbytes' Base64Decode and HexDecode, V8's UTF-8 encoder and decoder), and TextEncoder's
-// encode and the "utf-8" TextDecoder's decode (lib/internal/encoding.js and src/encoding_binding.cc). Copyright Node.js
-// contributors; MIT License (see LICENSE).
+// Translated to Go by the npmgo contributors from Node.js v25.9.0 (the sources at the tag v25.9.0): the string writers
+// Buffer uses (StringBytes::Write of src/string_bytes.cc, with Base64Decode, Base64DecodeGroupSlow, Base64DecodedSize,
+// HexDecode and their tables of deps/nbytes), and TextEncoder's encode and the "utf-8" TextDecoder's decode
+// (lib/internal/encoding.js; EncodeUtf8String and DecodeUTF8 of src/encoding_binding.cc). V8's UTF-8 writer and
+// reader, which those call, and simdutf are not read: they are written to their observed behaviour (the WHATWG
+// decoder) and checked by differential tests against Node. Copyright Node.js contributors; MIT License (see LICENSE).
 
 package nodebuf
 
@@ -112,9 +114,11 @@ func unbase64(c byte) byte {
 // U+0141 is "A" and U+013D is "="): groups of four characters are decoded fast; a group with a character outside the
 // alphabets is decoded one character at a time, skipping such characters, until an "=" or the end stops it.
 //
-// Node first tries simdutf's forgiving-base64 decoder (the WHATWG algorithm) and keeps its bytes when it succeeds;
-// whenever it succeeds (no "=" but at most two at the end, after white space is dropped; no other character outside
-// the alphabet), this decoder gives the same bytes, so only this one is translated.
+// StringBytes::Write first tries simdutf's base64_to_binary_safe (the WHATWG forgiving-base64 decode) and keeps its
+// bytes when it succeeds, which needs an input with no "=" but at most two at the end once white space is dropped, no
+// other character outside the alphabet, and room for the bytes. For such an input this decoder gives the same bytes
+// (it skips the white space and stops at the final "="), so only this one is translated; simdutf's source is not
+// read, and the claim is checked by differential tests against Node.
 func base64Decode(units []uint16, dstlen int) []byte {
 	srclen := len(units)
 	decodedSize := base64DecodedSize(units)

@@ -538,6 +538,27 @@ for (const [n, v] of [...OTHER, ['request-like', obj([['method', 1], ['protocol'
     steps: [{ call: 'protocol-http/HttpRequest.isInstance', args: [v] }, { call: 'protocol-http/HttpResponse.isInstance', args: [v] }],
   });
 }
+// the `in` checks of isInstance on the ports' own objects
+for (const [n, make] of [
+  ['a Field', { new: 'protocol-http/Field', args: [obj([['name', 'n']])], as: 'x' }],
+  ['an HttpResponse', { new: 'protocol-http/HttpResponse', args: [obj([['statusCode', 200]])], as: 'x' }],
+  ['a ProviderError', { new: 'property-provider/ProviderError', args: ['m'], as: 'x' }],
+  ['a client configuration', { call: 'types/getDefaultClientConfiguration', args: [obj([])], as: 'x' }],
+  ['a handler configuration', { call: 'protocol-http/getHttpHandlerExtensionConfiguration', args: [obj([])], as: 'x' }],
+  ['a URL', { new: 'node/URL', args: ['http://a/'], as: 'x' }],
+]) {
+  add({
+    name: `isInstance of ${n}`,
+    steps: [make, { call: 'protocol-http/HttpRequest.isInstance', args: [ref('x')] },
+      { call: 'protocol-http/HttpResponse.isInstance', args: [ref('x')] }],
+  });
+}
+add({
+  name: 'ProviderError.from copies symbol keys twice over',
+  vals: [['s', sym('k')]],
+  steps: [{ call: 'property-provider/ProviderError.from', args: [obj([['message', 'm']], [['s', 1]])], as: 'a' },
+    { call: 'property-provider/TokenProviderError.from', args: [ref('a')], as: 'b' }],
+});
 for (const [n, v] of [['object with a query', obj([['query', obj([['a', arr('1')], ['__proto__', 'p'], ['b', U]], [['s', 1]])], ['headers', obj([['x', 1]])]])],
   ['object with a string query', obj([['query', 'xy']])], ['null headers', obj([['headers', null]])], ['string', 'ab'],
   ['null', null], ['undefined', U], ['number', 5], ['array', arr('GET')],

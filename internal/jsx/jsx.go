@@ -55,8 +55,6 @@ func Get(v any, key string) any {
 				return float64(x.ByteOffset())
 			case "byteLength":
 				return float64(x.ByteLength())
-			case "BYTES_PER_ELEMENT":
-				return float64(x.Kind().BytesPerElement())
 			}
 		}
 	case []byte:
@@ -67,8 +65,6 @@ func Get(v any, key string) any {
 			return 0.0
 		case "byteLength":
 			return float64(len(x))
-		case "BYTES_PER_ELEMENT":
-			return 1.0
 		}
 	case *jsvalue.DataView:
 		if x == nil {

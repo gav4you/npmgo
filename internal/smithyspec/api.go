@@ -187,8 +187,16 @@ func describe(v any, d func(any) any) (any, bool) {
 		for _, k := range x.Keys() {
 			keys = append(keys, []any{Str(k), d(x.Get(k))})
 		}
-		return map[string]any{"$": "perr", "class": x.Constructor(), "keys": keys, "message": d(x.Message()),
-			"ownMessage": x.HasOwnMessage(), "error": true}, true
+		out := map[string]any{"$": "perr", "class": x.Constructor(), "keys": keys, "message": d(x.Message()),
+			"ownMessage": x.HasOwnMessage(), "error": true}
+		if syms := x.SymbolKeys(); len(syms) > 0 {
+			list := []any{}
+			for _, s := range syms {
+				list = append(list, []any{d(s), d(x.GetSymbol(s))})
+			}
+			out["syms"] = list
+		}
+		return out, true
 	case *querystringparser.Query:
 		var proto any
 		if p := x.Proto(); p != querystringparser.ObjectPrototype {

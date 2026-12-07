@@ -17,11 +17,14 @@
 // from <root>, and that each package's dist-es files hold the same code as its dist-cjs files (normalize below: the
 // import and export statements, and the names the bundler gives what it requires, set aside).
 //
-// The browser builds (the "browser" field of util-utf8 and util-base64; "react-native" maps util-base64's dist-cjs files
-// too) are loaded as well: util-base64's dist-cjs/*.browser.js with require (each requires its own constants.browser.js
-// and @smithy/util-utf8), and util-utf8's dist-es/fromUtf8.browser.js, toUtf8.browser.js and toUint8Array.js, which
-// exist only as ES module text, imported unchanged from data: URLs, with toUint8Array.js's import of "./fromUtf8"
-// pointed at fromUtf8.browser.js, as the "browser" field maps it.
+// The browser builds (the "browser" field of util-utf8 and util-base64) are loaded as a bundler composes them for a
+// browser: the dist-es files the field maps to, as ES module text imported unchanged from data: URLs, with each import
+// pointed where the browser condition resolves it. util-utf8's toUint8Array.js imports "./fromUtf8", which is
+// fromUtf8.browser.js; util-base64's fromBase64.browser.js and toBase64.browser.js import "./constants.browser" and
+// "@smithy/util-utf8", whose "fromUtf8" is then util-utf8's fromUtf8.browser.js (TextEncoder). util-base64's
+// "react-native" field maps its dist-cjs files to their .browser.js twins, which require @smithy/util-utf8's Node build
+// instead (Buffer): every case of the browser build is also run with that composition, and the script fails unless it
+// gives the same trace (only strings reach fromUtf8, which both encode alike).
 //
 // None of the packages has a "development" export condition; the script runs itself twice, under the default
 // conditions and under --conditions=development, in child processes started without NODE_OPTIONS and stopped after
@@ -191,8 +194,8 @@ async function load(req) {
   const mods = {};
   for (const name of Object.keys(PACKAGES)) mods[name] = req(`@smithy/${name}`);
   const b64 = path.join(nm, '@smithy', 'util-base64', 'dist-cjs');
-  const fromBase64Browser = require(path.join(b64, 'fromBase64.browser.js'));
-  const toBase64Browser = require(path.join(b64, 'toBase64.browser.js'));
+  const fromBase64Native = require(path.join(b64, 'fromBase64.browser.js'));
+  const toBase64Native = require(path.join(b64, 'toBase64.browser.js'));
   const utf8es = path.join(nm, '@smithy', 'util-utf8', 'dist-es');
   const dataURL = text => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64');
   const fromUtf8Text = fs.readFileSync(path.join(utf8es, 'fromUtf8.browser.js'), 'utf8');
@@ -205,7 +208,17 @@ async function load(req) {
     ...(await import(dataURL(fs.readFileSync(path.join(utf8es, 'toUtf8.browser.js'), 'utf8')))),
   };
   mods['util-utf8 (browser)'] = utf8Browser;
-  mods['util-base64 (browser)'] = { ...fromBase64Browser, ...toBase64Browser };
+  const b64es = path.join(nm, '@smithy', 'util-base64', 'dist-es');
+  const constantsURL = dataURL(fs.readFileSync(path.join(b64es, 'constants.browser.js'), 'utf8'));
+  const remap = (text, from, to) => {
+    if (!text.includes(`from "${from}";`)) throw new Error(`no import of ${from}`);
+    return text.replace(`from "${from}";`, `from "${to}";`);
+  };
+  const fromB64Text = remap(fs.readFileSync(path.join(b64es, 'fromBase64.browser.js'), 'utf8'), './constants.browser', constantsURL);
+  const toB64Text = remap(remap(fs.readFileSync(path.join(b64es, 'toBase64.browser.js'), 'utf8'), './constants.browser', constantsURL),
+    '@smithy/util-utf8', fromUtf8URL);
+  mods['util-base64 (browser)'] = { ...(await import(dataURL(fromB64Text))), ...(await import(dataURL(toB64Text))) };
+  mods['util-base64 (react-native)'] = { ...fromBase64Native, ...toBase64Native };
   mods.node = { URL }; // Node's own URL class, which url-parser parses a string with
   return mods;
 }
@@ -287,11 +300,14 @@ async function runCase(c, mods) {
     seen.set(v, seen.size);
     const { ph, pp } = classes();
     if (v instanceof pp.ProviderError) {
-      return {
+      const d = {
         $: 'perr', class: v.constructor.name, keys: Object.keys(v).map(k => [key(k), desc(v[k], seen)]),
         message: desc(v.message, seen), ownMessage: Object.prototype.hasOwnProperty.call(v, 'message'),
         error: v instanceof Error,
       };
+      const syms = Object.getOwnPropertySymbols(v).filter(s => Object.prototype.propertyIsEnumerable.call(v, s));
+      if (syms.length) d.syms = syms.map(s => [desc(s, seen), desc(v[s], seen)]);
+      return d;
     }
     if (v instanceof Error) {
       const d = { $: 'error', name: v.name, message: desc(v.message, seen) };
@@ -500,9 +516,17 @@ async function run() {
   const mods = await load(req);
   const file = JSON.parse(fs.readFileSync(path.resolve(casesPath), 'utf8'));
   const cases = [];
-  for (const c of file.cases) cases.push(await runCase(c, mods));
+  const native = { ...mods, 'util-base64 (browser)': mods['util-base64 (react-native)'] };
+  for (const c of file.cases) {
+    const r = await runCase(c, mods);
+    if (c.steps.some(s => (s.call || '').startsWith('util-base64 (browser)/'))) {
+      const n = await runCase(c, native);
+      if (JSON.stringify(n) !== JSON.stringify(r)) throw new Error(`${c.name}: the react-native composition differs`);
+    }
+    cases.push(r);
+  }
   const exp = {};
-  for (const [k, m] of Object.entries(mods)) if (k !== 'node') exp[k] = exportsOf(m);
+  for (const [k, m] of Object.entries(mods)) if (k !== 'node' && k !== 'util-base64 (react-native)') exp[k] = exportsOf(m);
   return {
     packages: Object.fromEntries(Object.entries(PACKAGES).map(([k, v]) => ['@smithy/' + k, v])),
     recordedWith: { node: process.version },

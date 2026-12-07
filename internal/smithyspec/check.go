@@ -1,9 +1,45 @@
 package smithyspec
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
+
+// Deadline is the time a case may take. A case that takes longer (a change of a port that makes a loop endless) fails
+// the test, which then ends at once.
+const Deadline = 10 * time.Second
+
+// RunWithin runs a case with Deadline, and turns a harness panic or a case that does not return into a test failure
+// that ends the test.
+func RunWithin(t *testing.T, c *Case, api *API) json.RawMessage {
+	t.Helper()
+	type result struct {
+		trace json.RawMessage
+		err   any
+	}
+	done := make(chan result, 1)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				done <- result{err: r}
+			}
+		}()
+		done <- result{trace: Run(c, api)}
+	}()
+	select {
+	case r := <-done:
+		if r.err != nil {
+			t.Fatalf("%s: %v", c.Name, r.err)
+		}
+		return r.trace
+	case <-time.After(Deadline):
+		t.Fatalf("%s: the case does not return within %v", c.Name, Deadline)
+	}
+	panic(fmt.Sprintf("%s: unreachable", c.Name))
+}
 
 // packageOf is the package a step's export or class belongs to ("util-utf8 (browser)/toUtf8" is "util-utf8
 // (browser)").
@@ -40,7 +76,7 @@ func Check(t *testing.T, pkg string) int {
 			continue
 		}
 		n++
-		got := Run(c, api)
+		got := RunWithin(t, c, api)
 		if !Same(got, e.Cases[i].Trace) {
 			bad++
 			if bad <= 20 {

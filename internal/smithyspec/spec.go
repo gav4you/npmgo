@@ -120,12 +120,11 @@ type Recorded struct {
 
 // Expected is expected.json.
 type Expected struct {
-	Packages     map[string]string                     `json:"packages"`
-	RecordedWith map[string]string                     `json:"recordedWith"`
-	Builds       map[string]json.RawMessage            `json:"builds"`
-	Exports      map[string][]json.RawMessage          `json:"exports"`
-	Cases        []Recorded                            `json:"cases"`
-	Extra        map[string]map[string]json.RawMessage `json:"-"`
+	Packages     map[string]string            `json:"packages"`
+	RecordedWith map[string]string            `json:"recordedWith"`
+	Builds       map[string]json.RawMessage   `json:"builds"`
+	Exports      map[string][]json.RawMessage `json:"exports"`
+	Cases        []Recorded                   `json:"cases"`
 }
 
 // dir is the module's parity/smithy folder.

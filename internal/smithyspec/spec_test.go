@@ -20,7 +20,7 @@ func TestAll(t *testing.T) {
 	byPrefix := map[string]int{}
 	for i := range f.Cases {
 		c := &f.Cases[i]
-		got := smithyspec.Run(c, api)
+		got := smithyspec.RunWithin(t, c, api)
 		if !smithyspec.Same(got, e.Cases[i].Trace) {
 			bad++
 			byPrefix[strings.SplitN(c.Name, " ", 2)[0]]++

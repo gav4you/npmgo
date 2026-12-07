@@ -22,13 +22,10 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Message }
 
-// errBufferOutOfBounds is new ERR_BUFFER_OUT_OF_BOUNDS(name).
+// errBufferOutOfBounds is new ERR_BUFFER_OUT_OF_BOUNDS(name) for a name ("offset" or "length"; Node's message for no
+// name, "Attempt to access memory outside buffer bounds", is not reached by fromArrayBuffer).
 func errBufferOutOfBounds(name string) *Error {
-	message := "Attempt to access memory outside buffer bounds"
-	if name != "" {
-		message = `"` + name + `" is outside of buffer bounds`
-	}
-	return &Error{Name: "RangeError", Code: "ERR_BUFFER_OUT_OF_BOUNDS", Message: message}
+	return &Error{Name: "RangeError", Code: "ERR_BUFFER_OUT_OF_BOUNDS", Message: `"` + name + `" is outside of buffer bounds`}
 }
 
 // errUnknownEncoding is new ERR_UNKNOWN_ENCODING(encoding), for a string encoding (util.format's %s of a string is
