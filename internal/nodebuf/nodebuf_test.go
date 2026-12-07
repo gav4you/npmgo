@@ -1,0 +1,184 @@
+package nodebuf
+
+import (
+	"bytes"
+	"math"
+	"math/rand"
+	"testing"
+	"unicode/utf8"
+
+	"github.com/gav4you/npmgo/internal/jsvalue"
+)
+
+func TestUnits(t *testing.T) {
+	for _, c := range []struct {
+		s     string
+		units []uint16
+	}{
+		{"", []uint16{}},
+		{"aé😀", []uint16{'a', 0xE9, 0xD83D, 0xDE00}},
+		{"\xED\xA0\x80x", []uint16{0xD800, 'x'}},               // a lone high surrogate, as WTF-8
+		{"\xED\xB0\x80", []uint16{0xDC00}},                     // a lone low surrogate
+		{"\xED\xA0\x80\xED\xB0\x80", []uint16{0xD800, 0xDC00}}, // a pair split in WTF-8 reads as the pair's units
+		{"\xFFa\xC3", []uint16{0xFFFD, 'a', 0xFFFD}},           // other invalid bytes are U+FFFD each
+		{"\xED\xA0", []uint16{0xFFFD, 0xFFFD}},                 // a cut surrogate is two invalid bytes
+	} {
+		got := Units(c.s)
+		if len(got) != len(c.units) {
+			t.Errorf("Units(%q) = %x, want %x", c.s, got, c.units)
+			continue
+		}
+		for i := range got {
+			if got[i] != c.units[i] {
+				t.Errorf("Units(%q) = %x, want %x", c.s, got, c.units)
+				break
+			}
+		}
+	}
+	// FromUnits joins pairs and writes lone surrogates as WTF-8; Units reads them back.
+	rng := rand.New(rand.NewSource(1))
+	for i := 0; i < 2000; i++ {
+		u := make([]uint16, rng.Intn(8))
+		for j := range u {
+			switch rng.Intn(4) {
+			case 0:
+				u[j] = uint16(0xD800 + rng.Intn(0x800))
+			case 1:
+				u[j] = uint16(rng.Intn(0x80))
+			default:
+				u[j] = uint16(rng.Intn(0x10000))
+			}
+		}
+		back := Units(FromUnits(u))
+		if len(back) != len(u) {
+			t.Fatalf("round trip of %x gave %x", u, back)
+		}
+		for j := range u {
+			if back[j] != u[j] {
+				t.Fatalf("round trip of %x gave %x", u, back)
+			}
+		}
+	}
+}
+
+func TestGetEncodingOps(t *testing.T) {
+	for name, want := range map[string]encoding{
+		"utf8": encUTF8, "UTF8": encUTF8, "utf-8": encUTF8, "UTF-8": encUTF8, "ucs2": encUCS2, "Ucs-2": encUCS2,
+		"utf16le": encUTF16LE, "UTF-16LE": encUTF16LE, "latin1": encLatin1, "BINARY": encLatin1, "ascii": encASCII,
+		"AsCiI": encASCII, "base64": encBase64, "BASE64": encBase64, "base64url": encBase64URL, "hex": encHex, "HeX": encHex,
+	} {
+		if got, ok := getEncodingOps(name); !ok || got != want {
+			t.Errorf("getEncodingOps(%q) = %v, %v", name, got, ok)
+		}
+	}
+	for _, name := range []string{"", "utf", "utf16", "utf-16", "latin-1", "base-64", "hex ", "BİNARY", "Kex", "binary\x00"} {
+		if _, ok := getEncodingOps(name); ok {
+			t.Errorf("getEncodingOps(%q) found an encoding", name)
+		}
+	}
+}
+
+func TestFromStringOwnBuffer(t *testing.T) {
+	b := FromString("abc", "latin1")
+	if b.ByteOffset() != 0 || b.Buffer().ByteLength() != 3 || b.Kind() != jsvalue.Uint8Array {
+		t.Errorf("FromString: offset %d, buffer %d", b.ByteOffset(), b.Buffer().ByteLength())
+	}
+	if e := FromString("", "utf8"); e.Length() != 0 {
+		t.Errorf("empty string gave %d bytes", e.Length())
+	}
+	func() {
+		defer func() {
+			e, ok := recover().(*Error)
+			if !ok || e.Code != "ERR_UNKNOWN_ENCODING" || e.Name != "TypeError" || e.Message != "Unknown encoding: x" {
+				t.Errorf("unknown encoding: %#v", e)
+			}
+		}()
+		FromString("", "x") // the encoding is checked before the string's length
+	}()
+}
+
+func TestBase64DecodeLimit(t *testing.T) {
+	units := Units("QUJDREVG")
+	for limit := 0; limit <= 7; limit++ {
+		got := base64Decode(units, limit)
+		want := []byte("ABCDEF")[:min(limit, 6)]
+		if !bytes.Equal(got, want) {
+			t.Errorf("limit %d: %q, want %q", limit, got, want)
+		}
+	}
+	// the slow path stops at the limit too
+	if got := base64Decode(Units("Q U J D"), 2); !bytes.Equal(got, []byte("AB")) {
+		t.Errorf("slow path with limit 2: %q", got)
+	}
+}
+
+func TestDecodeUTF8(t *testing.T) {
+	rng := rand.New(rand.NewSource(2))
+	for i := 0; i < 20000; i++ {
+		b := make([]byte, rng.Intn(10))
+		for j := range b {
+			b[j] = byte(rng.Intn(256))
+		}
+		out := DecodeUTF8(b)
+		if !utf8.Valid(out) {
+			t.Fatalf("DecodeUTF8(%x) = %x is not valid UTF-8", b, out)
+		}
+		if utf8.Valid(b) && !bytes.Equal(out, b) {
+			t.Fatalf("DecodeUTF8 of valid %x changed it to %x", b, out)
+		}
+	}
+}
+
+func TestTextDecoderDecode(t *testing.T) {
+	if got := TextDecoderDecode([]byte{0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF}); got != string([]byte{0xEF, 0xBB, 0xBF}) {
+		t.Errorf("one byte order mark is dropped: %q", got)
+	}
+	if got := TextDecoderDecode(jsvalue.NewArrayBuffer(nil)); got != "" {
+		t.Errorf("an empty ArrayBuffer: %q", got)
+	}
+	for _, v := range []any{(*jsvalue.TypedArray)(nil), (*jsvalue.ArrayBuffer)(nil), nil, "x", 1.0, jsvalue.NewObject()} {
+		func() {
+			defer func() {
+				if e, ok := recover().(*Error); !ok || e.Code != "ERR_INVALID_ARG_TYPE" {
+					t.Errorf("TextDecoderDecode(%#v): %v", v, e)
+				}
+			}()
+			TextDecoderDecode(v)
+		}()
+	}
+}
+
+func TestUint8View(t *testing.T) {
+	buf := jsvalue.NewArrayBuffer([]byte{1, 2, 3, 4})
+	n := 2.9
+	v := Uint8View(buf, 1.5, &n)
+	if v.ByteOffset() != 1 || v.Length() != 2 {
+		t.Errorf("fractions are truncated: offset %d, length %d", v.ByteOffset(), v.Length())
+	}
+	inf := math.Inf(1)
+	for _, c := range []struct {
+		off    float64
+		length *float64
+		msg    string
+	}{
+		{-1, nil, "Start offset -1 is outside the bounds of the buffer"},
+		{5, nil, "Start offset 5 is outside the bounds of the buffer"},
+		{math.Inf(-1), &inf, "Start offset -Infinity is outside the bounds of the buffer"},
+		{0, &inf, "Invalid typed array length: Infinity"},
+	} {
+		func() {
+			defer func() {
+				if e, ok := recover().(*jsvalue.RangeError); !ok || e.Message != c.msg {
+					t.Errorf("Uint8View(%v): %v, want %q", c.off, e, c.msg)
+				}
+			}()
+			Uint8View(buf, c.off, c.length)
+		}()
+	}
+	// FromArrayBuffer views the buffer's own bytes
+	b := FromArrayBuffer(buf, 1.0, 2.0)
+	buf.Bytes()[1] = 99
+	if b.At(0) != 99.0 {
+		t.Errorf("FromArrayBuffer does not share the bytes: %v", b.At(0))
+	}
+}

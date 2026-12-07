@@ -1,0 +1,165 @@
+package jsx
+
+import (
+	"math/big"
+	"testing"
+
+	"github.com/gav4you/npmgo/internal/jsvalue"
+)
+
+func panicMessage(f func()) (msg string) {
+	defer func() {
+		switch e := recover().(type) {
+		case *jsvalue.TypeError:
+			msg = "TypeError: " + e.Message
+		case *jsvalue.RangeError:
+			msg = "RangeError: " + e.Message
+		case nil:
+			msg = ""
+		default:
+			panic(e)
+		}
+	}()
+	f()
+	return ""
+}
+
+func TestSetStrict(t *testing.T) {
+	for _, c := range []struct {
+		v   any
+		msg string
+	}{
+		{5.0, "TypeError: Cannot create property 'k' on number '5'"},
+		{"abc", "TypeError: Cannot create property 'k' on string 'abc'"},
+		{true, "TypeError: Cannot create property 'k' on boolean 'true'"},
+		{jsvalue.NewSymbol("q"), "TypeError: Cannot create property 'k' on symbol 'Symbol(q)'"},
+		{big.NewInt(10), "TypeError: Cannot create property 'k' on bigint '10'"},
+		{nil, "TypeError: Cannot set properties of null (setting 'k')"},
+		{jsvalue.Undefined{}, "TypeError: Cannot set properties of undefined (setting 'k')"},
+		{(*big.Int)(nil), "TypeError: Cannot set properties of null (setting 'k')"},
+	} {
+		if got := panicMessage(func() { Set(c.v, "k", 1) }); got != c.msg {
+			t.Errorf("Set(%#v): %q, want %q", c.v, got, c.msg)
+		}
+	}
+	o := jsvalue.NewObject()
+	Set(o, "k", 1.0)
+	Set(o, "__proto__", jsvalue.NewObject())
+	if o.Get("k") != 1.0 || o.Has("__proto__") {
+		t.Errorf("Set on an object: %v", o.Keys())
+	}
+}
+
+func TestArithmetic(t *testing.T) {
+	if got := Sub(big.NewInt(5), big.NewInt(2)); got.(*big.Int).Int64() != 3 {
+		t.Errorf("5n - 2n = %v", got)
+	}
+	if got := Sub("4", 1.5); got != 2.5 {
+		t.Errorf(`"4" - 1.5 = %v`, got)
+	}
+	mix := "TypeError: Cannot mix BigInt and other types, use explicit conversions"
+	for _, f := range []func(){func() { Sub(big.NewInt(1), 1.0) }, func() { Sub(1.0, big.NewInt(1)) },
+		func() { ShiftLeft(big.NewInt(1), 1.0) }, func() { ShiftLeft(1.0, big.NewInt(1)) }} {
+		if got := panicMessage(f); got != mix {
+			t.Errorf("mixed BigInt: %q", got)
+		}
+	}
+	if got := ShiftLeft(255.0, 24.0); got != -16777216 {
+		t.Errorf("255 << 24 = %d", got)
+	}
+	if got := ShiftLeft(1.0, 33.0); got != 2 {
+		t.Errorf("1 << 33 = %d (the count is taken modulo 32)", got)
+	}
+	if got := ShiftLeft("x", 1.0); got != 0 {
+		t.Errorf(`"x" << 1 = %d`, got)
+	}
+}
+
+func TestConstructors(t *testing.T) {
+	// lengths past V8's are refused before anything is allocated
+	for _, c := range []struct {
+		f   func()
+		msg string
+	}{
+		{func() { NewUint8Array(float64(1 << 32)) }, "RangeError: Invalid array length"},
+		{func() { NewUint8Array(-1.0) }, "RangeError: Invalid typed array length: -1"},
+		{func() { NewUint8Array(jsvalue.NewObject("length", float64(1<<32))) }, "RangeError: Array buffer allocation failed"},
+		{func() { NewArrayBuffer(float64(1 << 40)) }, "RangeError: Array buffer allocation failed"},
+		{func() { NewArrayBuffer(-1.0) }, "RangeError: Invalid array buffer length"},
+		{func() { NewUint8Array(jsvalue.NewSymbol("s")) }, "TypeError: Cannot convert a Symbol value to a number"},
+	} {
+		if got := panicMessage(c.f); got != c.msg {
+			t.Errorf("%q, want %q", got, c.msg)
+		}
+	}
+	a := NewUint8Array([]any{1.0, 256.0, -1.0, "3", 1.5})
+	want := []byte{1, 0, 255, 3, 1}
+	for i, w := range want {
+		if a.At(i) != float64(w) {
+			t.Errorf("element %d = %v, want %d", i, a.At(i), w)
+		}
+	}
+	if got := NewUint8Array(func(a, b any) {}); got.Length() != 2 {
+		t.Errorf("a function of two parameters gives %d elements", got.Length())
+	}
+	dv := jsvalue.NewDataView(jsvalue.NewArrayBuffer(make([]byte, 2)), 1)
+	SetUint8(dv, 0.0, 300.0)
+	if dv.Buffer().Bytes()[1] != 44 {
+		t.Errorf("setUint8 wrote %v", dv.Buffer().Bytes())
+	}
+	if got := panicMessage(func() { SetUint8(dv, 1.0, 0.0) }); got != "RangeError: Offset is outside the bounds of the DataView" {
+		t.Errorf("setUint8 past the end: %q", got)
+	}
+}
+
+func TestGetBytes(t *testing.T) {
+	b := []byte{1, 2, 3}
+	buf := Get(b, "buffer").(*jsvalue.ArrayBuffer)
+	buf.Bytes()[0] = 9
+	if b[0] != 9 || Get(b, "byteLength") != 3.0 || Get(b, "byteOffset") != 0.0 || Get(b, "length") != 3.0 {
+		t.Errorf("a []byte is a Uint8Array over its own bytes")
+	}
+	if Get("a\xED\xA0\x80", "length") != 2.0 || Get("a\xED\xA0\x80", "1") != "\xED\xA0\x80" {
+		t.Errorf("strings are read in UTF-16 units")
+	}
+	if !IsView(b) || IsView(buf) || !IsView(jsvalue.NewDataView(buf, 0)) || IsView((*jsvalue.TypedArray)(nil)) {
+		t.Errorf("IsView")
+	}
+}
+
+func TestForEachMutation(t *testing.T) {
+	a := jsvalue.NewArray(1.0, 2.0, 3.0)
+	var seen []any
+	ForEach(a, "a.forEach", func(v, _, _ any) {
+		seen = append(seen, v)
+		if len(seen) == 1 {
+			a.Push(4.0) // not visited: the length is read once
+			a.Pop()
+			a.Pop() // 3 is gone before it is reached
+		}
+	})
+	if len(seen) != 2 || seen[0] != 1.0 || seen[1] != 2.0 {
+		t.Errorf("forEach visited %v", seen)
+	}
+	if got := panicMessage(func() { ForEach("abc", "x.forEach", func(_, _, _ any) {}) }); got != "TypeError: x.forEach is not a function" {
+		t.Errorf("forEach of a string: %q", got)
+	}
+}
+
+func TestOwnEnumerable(t *testing.T) {
+	keys, values, _, _ := OwnEnumerable("a\xED\xA0\x80")
+	if len(keys) != 2 || keys[1] != "1" || values[1] != "\xED\xA0\x80" {
+		t.Errorf("a string's characters: %v %v", keys, values)
+	}
+	keys, _, _, _ = OwnEnumerable([]any{1, 2})
+	if len(keys) != 2 {
+		t.Errorf("a slice's indices: %v", keys)
+	}
+	if keys, _, _, _ := OwnEnumerable(nil); keys != nil {
+		t.Errorf("null has none: %v", keys)
+	}
+	o := Spread(jsvalue.NewObject("__proto__", 1.0))
+	if !o.Has("__proto__") {
+		t.Errorf("the spread defines __proto__ as an own property")
+	}
+}
