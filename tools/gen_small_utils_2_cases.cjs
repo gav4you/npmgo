@@ -792,6 +792,51 @@ calls.push({ name: 'pathe.utils.normalizeAliases twice', fn: 'pathe.utils.normal
   for (const src of SOURCES) call('regex.test ' + src, 'regex.test', [src, arr(STRINGS.slice())]);
 }
 
+
+// ---- internal/jslocale and internal/jssort, directly ------------------------------------------------------------------
+
+{
+  // toLocaleUpperCase and toLocaleLowerCase of strings of the characters that the four languages map their own way,
+  // with combining marks of every kind of class around them (U+0316: 220, U+0315: 232, U+0345: 240, U+0301 and U+0307:
+  // 230, U+0308, U+0342, U+0344, U+0313, U+0314, U+0343, U+0304, U+0306, U+0311, U+0302, U+0303)
+  const ALPHABET = ['I', 'i', 'İ', 'ı', 'J', 'j', 'Į', 'į', 'Ì', 'Í', 'Ĩ', 'ì', 'í', 'ĩ', '̇', '̀', '́', '̖',
+    '̕', 'ͅ', '̈', '͂', '̈́', '̓', '̔', '̓', '̄', '̆', '̑', '̂', '̃',
+    'α', 'ά', 'ε', 'έ', 'η', 'ή', 'ι', 'ί', 'ϊ', 'ΐ', 'ο', 'ό', 'υ', 'ύ', 'ϋ', 'ΰ', 'ω', 'ώ', 'Ά', 'Ή', 'Ί', 'Ϊ', 'Ό', 'Ύ', 'Ϋ', 'Ώ',
+    'ᾳ', 'ῃ', 'ῳ', 'ᾼ', 'ῌ', 'ῼ', 'ἀ', 'ἄ', 'ᾀ', 'ᾄ', 'ὴ', 'ῆ', 'ῇ', 'ϐ', 'ς', 'σ', 'Σ', 'Ω', 'Ω', 'ß', 'ŉ', 'ǰ', 'a', 'Z', ' ',
+    '.', '-', '­', '‍', '😀', '𝐀', 'ǅ', 'ﬁ', 'İ̇', 'ϒ', 'ϓ', 'ϔ'];
+  const r = rng(4242);
+  const strings = ['', 'I', 'i', 'İ', 'Iİiı', 'İ', 'İ̖', 'İ̕', 'Ì̇', 'i̇', 'i̖̇',
+    'j̇́', 'J́', 'J̖́', 'Į̀', 'ÌÍĨ', 'ΆΣΣΟΣ', 'άσσος', 'Ήρθε ή όχι', 'ή', 'ή', 'ῄ',
+    'ὈΔΥΣΣΕΎΣ', 'άι', 'άϊ', 'άι', 'ά̈ι', 'ᾳ', 'ᾼ', 'ᾴ', 'ᾈͅ', 'ϋ̈́', 'ΐ', 'ΐ', 'x ή y',
+    'aή', 'ή.', '­ή', 'ή­', 'ῆ', 'ἤ', 'ω̑', 'αί', 'αύ', 'εύ', 'ά́ι'];
+  for (let i = 0; i < 1500; i++) strings.push(randomString(r, ALPHABET, 8));
+  for (const loc of ['tr', 'az', 'lt', 'el', 'en']) {
+    call(`toLocaleUpperCase ${loc}`, 'toLocaleUpperCase', [arr(strings.slice()), loc]);
+    call(`toLocaleLowerCase ${loc}`, 'toLocaleLowerCase', [arr(strings.slice()), loc]);
+  }
+}
+{
+  // Array.prototype.sort with comparators of each kind over structured and random orders: the sorted array, the number
+  // of comparator calls and a hash of their pairs
+  const r = rng(1234);
+  const orders = n => ({
+    random: Array.from({ length: n }, () => Math.floor(r() * n)),
+    sorted: Array.from({ length: n }, (_, i) => i),
+    reversed: Array.from({ length: n }, (_, i) => n - i),
+    halves: Array.from({ length: n }, (_, i) => (i < n / 2 ? i * 2 : (i - n / 2) * 2 + 1)),
+    sawtooth: Array.from({ length: n }, (_, i) => i % 7),
+    equal: Array.from({ length: n }, () => 3),
+    runs: Array.from({ length: n }, (_, i) => (Math.floor(i / 40) % 2 ? 1000 - i : i)),
+  });
+  for (const n of [0, 1, 2, 7, 8, 9, 31, 32, 33, 63, 64, 65, 100, 127, 128, 129, 255, 256, 257, 500, 1000, 2000]) {
+    for (const [order, items] of Object.entries(orders(n))) {
+      for (const kind of ['sub', 'rev', 'zero', 'random', 'default']) {
+        call(`sort ${n} ${order} ${kind}`, 'sort', [arr(items), kind]);
+      }
+    }
+  }
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [

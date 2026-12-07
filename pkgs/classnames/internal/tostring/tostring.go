@@ -6,7 +6,7 @@
 // arg.toString(), with V8's TypeErrors.
 //
 // A value's toString is read as JavaScript reads it: a *jsvalue.Object's own toString, or Object.prototype.toString,
-// which a Map and a Set also inherit; Date, RegExp, error and typed-array (a []byte is a Uint8Array) objects have
+// which a Map and a Set also inherit, as any other Go value (a map, a struct) does; Date, RegExp, error and typed-array (a []byte is a Uint8Array) objects have
 // built-in methods of their own; a host object's is read through its Get. A function's source text decides whether it
 // is "[native code]": a built-in function's (internal/js's Builtin, a *jsfunc.Func whose Native is set) holds it, the
 // source of a function written in JavaScript does not, and a Go func or a *jsfunc.Func that is not Native is taken for
@@ -67,7 +67,12 @@ func Get(v any) any {
 	if jsvalue.IsArray(v) {
 		return builtinToString["Array"]
 	}
-	return jsop.Get(v, "toString")
+	switch v.(type) {
+	case *jsvalue.Object, js.Getter:
+		return jsop.Get(v, "toString")
+	}
+	// any other Go value is an object with no properties of its own (a Go map, a struct)
+	return ObjectToString
 }
 
 // native reports whether fn, a function, has "[native code]" in its source text.

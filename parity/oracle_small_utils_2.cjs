@@ -95,6 +95,21 @@ class CaseError extends Error {}
 
 const write = s => fs.writeSync(1, s);
 
+// sha is the first 16 hex digits of the SHA-256 of s.
+const sha = s => require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 16);
+
+// rng is a seeded generator of numbers in [0, 1) (mulberry32).
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function pin(row) {
   process.argv = ['node', '/app/index.js'];
   process.env = {};
@@ -545,6 +560,24 @@ async function runCases() {
     rangeParser: lib['range-parser'],
     stableStringify: lib['fast-json-stable-stringify'],
     camelCase: lib.camelcase,
+    // toLocaleUpperCase and toLocaleLowerCase of each string of a list (internal/jslocale)
+    toLocaleUpperCase: (strings, locale) => strings.map(x => x.toLocaleUpperCase(locale)),
+    toLocaleLowerCase: (strings, locale) => strings.map(x => x.toLocaleLowerCase(locale)),
+    // Array.prototype.sort of a copy of items with a comparator of a kind (internal/jssort): [the sorted items, the
+    // number of comparator calls, the hash of their arguments]; "random" answers -1, 0 or 1 by a seeded generator
+    sort: (items, kind) => {
+      const args = [];
+      const next = rng(7);
+      const cmps = {
+        sub: (a, b) => (args.push(a, b), a - b),
+        rev: (a, b) => (args.push(a, b), b - a),
+        zero: (a, b) => (args.push(a, b), 0),
+        random: (a, b) => (args.push(a, b), [-1, 0, 1][Math.floor(next() * 3)]),
+        default: undefined,
+      };
+      const out = items.slice().sort(cmps[kind]);
+      return [out, args.length / 2, sha(JSON.stringify(args))];
+    },
     // the RegExp constructor with the s flag (zeptomatch's), and test of each string of a list
     'regex.test': (source, strings) => {
       const re = new RegExp(source, 's');

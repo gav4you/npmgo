@@ -127,6 +127,15 @@ func get(v any, key string) any {
 		if key == "constructor" {
 			return constructors["Array"]
 		}
+		return jsop.Get(v, key)
+	}
+	switch v.(type) {
+	case *jsvalue.Object, js.Getter:
+		return jsop.Get(v, key)
+	}
+	// any other Go value is an object with no properties of its own (a Go map, a struct), which inherits Object's
+	if js.ObjectPrototypeNames[key] {
+		return js.Get(jsvalue.NewObject(), key)
 	}
 	return jsop.Get(v, key)
 }

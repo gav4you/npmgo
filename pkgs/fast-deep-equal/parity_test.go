@@ -22,3 +22,13 @@ func TestParity(t *testing.T) {
 		t.Fatal("no cases")
 	}
 }
+
+// TestGoValues compares Go values: slices are arrays, Go maps and structs objects with no properties.
+func TestGoValues(t *testing.T) {
+	if !Equal([]any{1, "a"}, []any{1.0, "a"}) || Equal([]any{1}, []any{2}) {
+		t.Error("slices")
+	}
+	if !Equal(map[string]int{"a": 1}, map[string]int{"b": 2}) {
+		t.Error("two Go maps are two objects with no own keys and Object as their constructor")
+	}
+}
