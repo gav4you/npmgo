@@ -18,6 +18,10 @@ func init() {
 		"isStream", "isStream.writable", "isStream.readable", "isStream.duplex", "isStream.transform",
 		"cursor.to", "cursor.move", "cursor.up", "cursor.down", "cursor.forward", "cursor.backward", "cursor.nextLine",
 		"cursor.prevLine", "scroll.up", "scroll.down", "erase.up", "erase.down", "erase.lines", "erase.lines detached",
+		"naturalCompare", "naturalCompare.alphabet", "stripJsonComments", "bs58.encode", "bs58.decode", "bs58.decodeUnsafe",
+		"baseX.make", "baseX.encode", "baseX.decode", "baseX.decodeUnsafe", "moduleDetails",
+		"jestRegexUtil.escapePathForRegex", "jestRegexUtil.escapeStrForRegex", "jestRegexUtil.replacePathSepForRegex",
+		"jestRegexUtil.replacePathSepForRegexEach", "jestRegexUtil.escapePathForRegexEach",
 	} {
 		tested[f] = true
 	}

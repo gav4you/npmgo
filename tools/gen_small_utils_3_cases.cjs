@@ -119,9 +119,172 @@ for (const x of COORDS) {
 call('cursor.to no argument', 'cursor.to', []);
 call('cursor.move no argument', 'cursor.move', []);
 
+// ---- natural-compare --------------------------------------------------------------------------------------------------
+
+const NATURAL = ['', 'a', 'a1', 'a2', 'a10', 'a01', 'a001', 'A', 'b', 'a-1', 'a.1', '1.5', '1.10', 'x9y', 'x10y',
+  '\u00e9', 'z', '~', ' ', '-', '0', '00', '007', '7', '10', '9', 'img12.png', 'img10.png', 'IMG12', '\ud83d\ude00',
+  'a\ud83d\ude001', '0x10', '1e3', 'ab', 'abc', 'abd', '\u0000', '\u007f', '\u0080', '+', '@'];
+for (const a of NATURAL) for (const b of NATURAL) call('naturalCompare', 'naturalCompare', [a, b]);
+for (const v of VALUES) {
+  call('naturalCompare value a', 'naturalCompare', [v, 'a']);
+  call('naturalCompare a value', 'naturalCompare', ['a', v]);
+}
+call('naturalCompare no arguments', 'naturalCompare', []);
+call('naturalCompare one argument', 'naturalCompare', ['undefined']);
+{
+  const r = rng(11);
+  const letters = ['a', 'b', '0', '1', '9', '.', '-', ' ', 'B', '\u00e4'];
+  for (let k = 0; k < 300; k++) call('naturalCompare random', 'naturalCompare', [randomString(r, letters, 8), randomString(r, letters, 8)]);
+}
+const ALPHABETS = ['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', 'zyxa', '\u00e4a', 'ba', '0123456789', '-',
+  arr(['b', 'a']), arr([]), U, num('NaN')];
+for (const alphabet of ALPHABETS) {
+  for (const [a, b] of [['a', 'b'], ['b', 'a'], ['za', 'ya'], ['\u00e4', 'a'], ['a1', 'a10'], ['a', 'aa'], ['ab', 'a'],
+    ['x', 'y'], ['1', '2'], ['-', 'a'], ['A', 'a'], ['', 'a'], ['a', 'a']]) {
+    // with a string alphabet, the end of a string reads as the alphabet's first character (indexOf('') is 0): two
+    // strings that differ by a run of that character at the end never stop being compared
+    if (typeof alphabet === 'string' && alphabet !== '') {
+      const [short, long] = a.length < b.length ? [a, b] : [b, a];
+      if (long.startsWith(short) && long.length > short.length &&
+        long.slice(short.length).split('').every(c => c === alphabet[0])) continue;
+    }
+    call('naturalCompare.alphabet', 'naturalCompare.alphabet', [alphabet, a, b]);
+  }
+}
+call('naturalCompare.alphabet not searchable', 'naturalCompare.alphabet', [5, 'a', 'b']);
+call('naturalCompare.alphabet true', 'naturalCompare.alphabet', [true, 'a', 'b']);
+call('naturalCompare.alphabet null same', 'naturalCompare.alphabet', [null, 'a', 'a']);
+call('naturalCompare.alphabet own indexOf', 'naturalCompare.alphabet',
+  [obj({ indexOf: fnx({ id: 'io', rets: [-1, 3, -1, 2] }) }), 'a', 'b']);
+call('naturalCompare.alphabet own indexOf string', 'naturalCompare.alphabet',
+  [obj({ indexOf: fnx({ id: 'io', rets: ['1', -1, '0', 5] }) }), 'ab', 'ba']);
+call('naturalCompare.alphabet host', 'naturalCompare.alphabet',
+  [host('h', [['indexOf', fnx({ id: 'io', rets: [-1] })]]), 'a', 'b']);
+
+// ---- strip-json-comments ----------------------------------------------------------------------------------------------
+
+const JSONC = ['', '{}', '//comment\n{"a":"b"}', '/*//comment*/{"a":"b"}', '{"a":"b"//comment\n}', '{"a":"b"/*comment*/}',
+  '{"a"/*\n\n\ncomment\r\n*/:"b"}', '/*!\n * comment\n */\n{"a":"b"}', '{/*comment*/"a":"b"}', '{"a": "b//c"}',
+  '{"a": "b/*c*/"}', '{"/*a":"b"}', '{"\\"/*a":"b"}', '{"\\\\":"https://foobar.com"}',
+  '{"foo\\"":"https://foobar.com"}', '//c\r\n{"a":1}', '{"a":1}//c', '{"a":1}/*c', '{"a":1}/*c*', '/', '//', '/*', '*/',
+  '/**/', '/***/', '//\r', '//\r\n', '//a\rb\nc', '"a//b"//c', '"\\\\"//c', '"\\\\\\"//c"', '"unterminated //x',
+  '{"a":1 /* \u00e9 \ud83d\ude00 \u00a0\u2028\ufeff\t */}', '// \ud83d\ude00\n1', '/* \u3000\u1680\u2000\u200a\u200b\u202f\u205f */',
+  '{"a": "\ud83d\ude00"}// x', 'a/b', '1 / 2', '"/*" /* "*/" */', '\\"//x', '{\n  // c1\n  "a": 1, // c2\n  /* c3 */ "b": 2\n}'];
+for (const s of JSONC) {
+  call('stripJsonComments', 'stripJsonComments', [s]);
+  call('stripJsonComments whitespace false', 'stripJsonComments', [s, obj({ whitespace: false })]);
+}
+for (const o of [U, null, true, 0, 'x', obj({}), obj({ whitespace: true }), obj({ whitespace: 0 }), obj({ whitespace: 'false' }),
+  arr([]), FN, sym('o'), big(1), host('o', [['whitespace', false]])]) {
+  call('stripJsonComments options', 'stripJsonComments', ['{"a":1}/*x*/', o]);
+}
+each('stripJsonComments', 'stripJsonComments value', VALUES, v => [v]);
+call('stripJsonComments no argument', 'stripJsonComments', []);
+
+// ---- base-x and bs58 ---------------------------------------------------------------------------------------------------
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const BYTES = [[], [0], [0, 0], [0, 0, 1], [1], [255], [0, 255], [57], [58], [1, 0], [97, 98, 99],
+  [0, 0, 0, 40, 127, 64, 152, 230, 98, 10, 24, 39, 101, 17, 59, 40, 40, 87, 87, 117, 0, 0, 0, 0],
+  [255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]];
+{
+  const r = rng(5);
+  for (let k = 0; k < 150; k++) {
+    const n = Math.floor(r() * 40);
+    const b = [];
+    for (let i = 0; i < n; i++) b.push(r() < 0.15 ? 0 : Math.floor(r() * 256));
+    BYTES.push(b);
+  }
+}
+for (const b of BYTES) call('bs58.encode', 'bs58.encode', [u8(b)]);
+call('bs58.encode array', 'bs58.encode', [arr([0, 1, 255, 256, -1, 1.7, '7', null, U, true, num('NaN'), num('Infinity'), -257.9])]);
+call('bs58.encode array of a symbol', 'bs58.encode', [arr([1, sym('s')])]);
+call('bs58.encode array of a BigInt', 'bs58.encode', [arr([1, big(2)])]);
+call('bs58.encode array of objects', 'bs58.encode', [arr([obj({}), arr([7]), arr([])])]);
+call('bs58.encode empty array', 'bs58.encode', [arr([])]);
+call('bs58.encode Uint16Array', 'bs58.encode', [view('Uint16Array', ab([0, 1, 2, 3, 4, 5]), 2, 2)]);
+call('bs58.encode Float64Array', 'bs58.encode', [view('Float64Array', ab([0, 0, 0, 0, 0, 0, 240, 63]))]);
+call('bs58.encode DataView', 'bs58.encode', [view('DataView', ab([0, 0, 9, 8, 7]), 1, 3)]);
+call('bs58.encode Uint8Array window', 'bs58.encode', [view('Uint8Array', ab([5, 0, 0, 1, 2]), 1, 3)]);
+call('bs58.encode ArrayBuffer', 'bs58.encode', [ab([1, 2])]);
+each('bs58.encode', 'bs58.encode value', VALUES, v => [v]);
+const B58S = ['', '1', '11', '111z', '2', 'z', '21', '1112', 'Z', '0', 'O', 'I', 'l', ' ', '1 ', '\u00e9', '\u0100', '\ud83d\ude00',
+  '3mJr7AoUXx2Wqd', '1111111111', 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz', 'StV1DL6CwTryKyV', '1\u0000', '\u0000'];
+{
+  const r = rng(6);
+  for (let k = 0; k < 120; k++) B58S.push(randomString(r, B58.split(''), 30));
+  for (let k = 0; k < 20; k++) B58S.push(randomString(r, (B58 + '0OIl+/').split(''), 12));
+}
+for (const s of B58S) {
+  call('bs58.decode', 'bs58.decode', [s]);
+  call('bs58.decodeUnsafe', 'bs58.decodeUnsafe', [s]);
+}
+each('bs58.decode', 'bs58.decode value', VALUES, v => [v]);
+each('bs58.decodeUnsafe', 'bs58.decodeUnsafe value', VALUES, v => [v]);
+
+const BX_ALPHABETS = ['01', '0123456789abcdef', '0123456789', 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+  '01234567', 'a', '', 'ab', ' !', '\u00e9\u00ff\u0000', 'aa', 'abca', '\u03a9', 'x\u0100', 'x'.repeat(254), 'x'.repeat(255),
+  Array.from({ length: 254 }, (_, i) => String.fromCharCode(i)).join(''),
+  Array.from({ length: 255 }, (_, i) => String.fromCharCode(i)).join('')];
+for (const a of BX_ALPHABETS) {
+  call('baseX.make', 'baseX.make', [a]);
+  for (const b of [[], [0], [0, 0], [1], [0, 1], [255], [1, 2, 3], [0, 0, 255, 254, 1], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]]) {
+    call('baseX.encode', 'baseX.encode', [a, u8(b)]);
+  }
+  for (const s of ['', '0', '00', '01', '10', 'ff', 'a', 'aa', 'ab', 'ba', '\u00e9', 'xyz', ' ! ', '\u00ff\u00e9', 'zz']) {
+    call('baseX.decodeUnsafe', 'baseX.decodeUnsafe', [a, s]);
+    call('baseX.decode', 'baseX.decode', [a, s]);
+  }
+}
+for (const a of [U, null, 5, true, arr([]), arr(['a', 'b']), obj({}), obj({ length: 300 }), obj({ length: big(255) }),
+  obj({ length: '255' }), obj({ length: 3 }), sym('s'), FN, host('h', [['length', 2]]), host('h0', [['length', 0]]),
+  obj({ length: sym('l') }), arr(Array.from({ length: 255 }, () => 'a'))]) {
+  call('baseX.make value', 'baseX.make', [a]);
+}
+
+// ---- module-details-from-path and jest-regex-util (in the path rows) --------------------------------------------------
+
+const MODULE_PATHS = ['/foo/node_modules/bar/index.js', '/foo/node_modules/@scope/bar/lib/index.js',
+  '/node_modules/a/node_modules/b/c.js', '/foo/node_modules/', '/foo/node_modules', 'node_modules/x', '/foo/bar.js', '',
+  '/node_modules/@scope', '/node_modules/@scope/', '/node_modules/@/x', 'node_modules', '/node_modules//x',
+  '/a/node_modules/b', '/a/node_modules/b/', '/a/node_modules/@s/b', 'C:\\foo\\node_modules\\bar\\index.js',
+  'C:\\foo\\node_modules\\@scope\\bar\\lib\\a.js', 'C:\\node_modules\\@scope', '\\\\server\\share\\node_modules\\x\\y',
+  'C:\\a\\node_modules\\b\\node_modules\\c\\d\\e.js', '/x/node_modules/\u00e9/\ud83d\ude00.js', 'node_modules\\x\\y'];
+for (const p of MODULE_PATHS) call('moduleDetails', 'moduleDetails', [p]);
+each('moduleDetails', 'moduleDetails value', VALUES, v => [v]);
+call('moduleDetails no argument', 'moduleDetails', []);
+call('moduleDetails host', 'moduleDetails', [host('h', [['split', 1]])]);
+
+const REGEX_STRINGS = ['', 'a', '/', '\\', 'a/b', 'a\\b', 'C:\\Users\\x', '/home/x/', '\\\\server\\share', '[a]', '{b}', '(c)',
+  '*+?', '.^$|', 'a.b', 'x\\.y', 'x\\[y', 'x\\\\y', '\\\\', '\\/', '/\\', 'a\n\\b', '\u2028\\x', '\ud83d\ude00\\x', 'a\\', '\\a',
+  'C:\\a\\b.js', '/a/b/c.test.js', 'a|b', '\\$', '\\^', '\\)', '\\]', 'x\\ ', '\\\n', '\r\\', '\u2029\\\\'];
+for (const fn of ['jestRegexUtil.escapePathForRegex', 'jestRegexUtil.escapeStrForRegex', 'jestRegexUtil.replacePathSepForRegex']) {
+  for (const s of REGEX_STRINGS) call(fn, fn, [s]);
+  each(fn, fn + ' value', VALUES, v => [v]);
+}
+{
+  // every string of up to four of these characters
+  const alphabet = ['/', '\\', 'a', '.', '\n', '\ud83d\ude00'];
+  const all = [''];
+  let level = [''];
+  for (let n = 1; n <= 4; n++) {
+    const next = [];
+    for (const s of level) for (const c of alphabet) next.push(s + c);
+    all.push(...next);
+    level = next;
+  }
+  for (let k = 0; k < all.length; k += 200) {
+    call('jestRegexUtil.replacePathSepForRegexEach', 'jestRegexUtil.replacePathSepForRegexEach', [arr(all.slice(k, k + 200))]);
+    call('jestRegexUtil.escapePathForRegexEach', 'jestRegexUtil.escapePathForRegexEach', [arr(all.slice(k, k + 200))]);
+  }
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
-const rows = [];
+const rows = [
+  { name: 'path posix', kind: 'path', sep: '/', fns: ['jestRegexUtil.', 'moduleDetails'] },
+  { name: 'path win32', kind: 'path', sep: '\\', fns: ['jestRegexUtil.', 'moduleDetails'] },
+];
 
 calls.forEach((c, i) => {
   if (calls.findIndex(d => d.name === c.name) !== i) c.name += ' #' + i;

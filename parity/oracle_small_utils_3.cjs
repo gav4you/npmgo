@@ -104,6 +104,10 @@ class CaseError extends Error {}
 
 const write = s => fs.writeSync(1, s);
 
+// With ORACLE_TRACE set, the children write the name of each case to standard error before they run it (to find a case
+// that never returns).
+const TRACE = process.env.ORACLE_TRACE;
+
 function pin(row) {
   process.argv = ['node', '/app/index.js'];
   process.env = Object.assign({}, row.env || {});
@@ -570,6 +574,7 @@ const BOTH = Symbol('both');
 const both = (a, b) => ({ [BOTH]: [a, b] });
 
 function runCallBuilds(c, fn) {
+  if (TRACE) fs.writeSync(2, c.name + String.fromCharCode(10));
   if (fn && fn[BOTH]) {
     const [a, b] = fn[BOTH].map(f => JSON.stringify(runCall(c, f)));
     if (a !== b) throw new Error(c.name + ': the require and import builds differ:\n' + a + '\n' + b);
@@ -646,7 +651,40 @@ async function runCases() {
     'erase.down': sa.erase.down,
     'erase.lines': count => sa.erase.lines(count),
     'erase.lines detached': count => { const f = sa.erase.lines; return f(count); },
+    // natural-compare, with String.alphabet set for the call
+    naturalCompare: lib['natural-compare'],
+    'naturalCompare.alphabet': (alphabet, a, b) => {
+      String.alphabet = alphabet;
+      try {
+        return lib['natural-compare'](a, b);
+      } finally {
+        delete String.alphabet;
+      }
+    },
+    stripJsonComments: lib['strip-json-comments'],
+    // bs58, and base-x of an alphabet
+    'bs58.encode': lib.bs58.encode,
+    'bs58.decode': lib.bs58.decode,
+    'bs58.decodeUnsafe': lib.bs58.decodeUnsafe,
+    'baseX.make': alphabet => (lib['base-x'](alphabet), 'made'),
+    'baseX.encode': (alphabet, source) => lib['base-x'](alphabet).encode(source),
+    'baseX.decode': (alphabet, string) => lib['base-x'](alphabet).decode(string),
+    'baseX.decodeUnsafe': (alphabet, string) => lib['base-x'](alphabet).decodeUnsafe(string),
   };
+  // Math.log(b) / Math.log(256) and its inverse for every base b of base-x (FACTOR and iFACTOR)
+  identities['Math.log ratios'] = Array.from({ length: 256 }, (_, b) => [describeNumber(Math.log(b) / Math.log(256)), describeNumber(Math.log(256) / Math.log(b))]);
+  // Math.log of numbers of every range: subnormals, near 1, powers of 2, large, special
+  {
+    const xs = [0, -0, -1, NaN, Infinity, -Infinity, 5e-324, 2.2250738585072014e-308, 1e-310, 1, 1 + 2 ** -30, 1 - 2 ** -30,
+      1 + 2 ** -21, 1 - 2 ** -21, 1 + 2 ** -52, 1 - 2 ** -53, 0.5, 2, 1024, 2 ** -1030, 1e300, 1.7976931348623157e308, 3, 10,
+      0.1, 0.7, 1.4, 1.41421356, 0.70710678, 123456.789, 2 ** 52 + 1];
+    let a = 42;
+    for (let k = 0; k < 300; k++) {
+      a = (a * 1103515245 + 12345) % 2147483648;
+      xs.push(a / 1000, 1 + a / 2 ** 52, 2 ** ((a % 2000) - 1000) * (1 + (a % 1000) / 1000));
+    }
+    identities['Math.log values'] = xs.map(x => [describeNumber(x), describeNumber(Math.log(x))]);
+  }
   identities['sisteransi strings'] = {
     beep: sa.beep,
     cursor: ['left', 'hide', 'show', 'save', 'restore'].map(k => [k, sa.cursor[k]]),
@@ -694,7 +732,18 @@ async function runRow(row) {
   switch (row.kind) {
     case 'path': {
       require('path').sep = row.sep;
-      out.calls = runCalls({});
+      const jru = rootRequire('jest-regex-util');
+      const md = rootRequire('module-details-from-path');
+      out.exports = { 'jest-regex-util': exportsOf(jru), 'module-details-from-path': exportsOf(md) };
+      out.calls = runCalls({
+        moduleDetails: md,
+        'jestRegexUtil.escapePathForRegex': jru.escapePathForRegex,
+        'jestRegexUtil.escapeStrForRegex': jru.escapeStrForRegex,
+        'jestRegexUtil.replacePathSepForRegex': jru.replacePathSepForRegex,
+        // each string of a list
+        'jestRegexUtil.replacePathSepForRegexEach': list => list.map(x => jru.replacePathSepForRegex(x)),
+        'jestRegexUtil.escapePathForRegexEach': list => list.map(x => jru.escapePathForRegex(x)),
+      });
       break;
     }
     default:
