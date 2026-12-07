@@ -277,7 +277,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @smithy/protocol-http (`pkgs/smithy/protocol-http`) | 5.3.11 | Apache-2.0 | ✅ match (reviewed) | 473 cases: Field and its methods (over arrays, typed arrays, collections and host objects), Fields (inherited names, a "__proto__" field), HttpRequest over options of every kind with clone and isInstance, HttpResponse, the handler extension configuration, isValidHostname |
 | @smithy/querystring-parser (`pkgs/smithy/querystring-parser`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 535 cases: query strings (inherited names, "__proto__" and the prototype it makes, malformed escapes, lone surrogates), values used through their methods (what replace and split return, of every kind), random strings, and clones of HttpRequest that read queries |
 | @smithy/url-parser (`pkgs/smithy/url-parser`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 3,092 cases: 5,406 URLs (each also through `new URL(s)`, Node's parser, ported as `internal/nodeurl`; domains that need IDNA are not ported), values destructured |
-| json-schema (`pkgs/json-schema`, with `lib/links.js` in `pkgs/json-schema/links`) | 0.4.0 | AFL-2.1 OR BSD-3-Clause (ported under BSD-3-Clause) | ✅ match | 560 calls of validate, checkPropertyChange and mustBeValid: every keyword of the early drafts, union types, constructors as types, tuples, additionalProperties, coercion, existingOnly, filtering, patterns (internal/jsre, checked on 51 expressions), host objects; 35 calls and 1 program of links (getLink, substitute, the cache); 267/267 mutations caught, 9 changes equivalent (with the 21 packages below and internal/jsjson, jsglobal and jsre) |
+| json-schema (`pkgs/json-schema`, with `lib/links.js` in `pkgs/json-schema/links`) | 0.4.0 | AFL-2.1 OR BSD-3-Clause (ported under BSD-3-Clause) | ✅ match | 560 calls of validate, checkPropertyChange and mustBeValid: every keyword of the early drafts, union types, constructors as types, tuples, additionalProperties, coercion, existingOnly, filtering, patterns (internal/jsre, checked on 51 expressions), host objects; 35 calls and 1 program of links (getLink, substitute, the cache); 267/267 mutations caught, 9 changes equivalent (with the other ports of batch 3, fast-deep-equal's three builds among them, and internal/jsjson, jsglobal and jsre) |
 | @standard-schema/spec | 1.1.0 | MIT | N/A: exports nothing at run time (its require build only `__esModule`, its import build nothing; both recorded); the rest is TypeScript types | - |
 | domelementtype (`pkgs/domelementtype`) | 2.3.0 | BSD-2-Clause | ✅ match (both builds) | 50 calls of isTag, the enum and its constants, 1 program that changes the enum |
 | domhandler (`pkgs/domhandler`) | 5.0.3 | BSD-2-Clause | ✅ match (both builds; they differ in cloneNode, both ported) | 10 programs, 254 ops: every parser event, options of every kind, callbacks and elementCB with their this, errors, nodes made and changed, the node classes' getters and setters, cloneNode deep and shallow (5 calls through each build) |
@@ -325,7 +325,7 @@ unist-util-visit-parents 5.1.3 and unist-util-is 5.2.1. Nor are those of the mda
 1.3.1 and mdast-util-to-string 3.2.0 (@types/mdast 3.0.15 is types only). Nor are the other versions of the small
 utilities of batch 1 in the lockfile: clsx 1.1.1 and 1.2.1, strip-ansi 7.2.0, ansi-regex 6.2.2, base64-js 0.0.8,
 string-width 5.1.2 and emoji-regex 9.2.2. Nor are base-x 3.0.11 and 5.0.1, the other versions of base-x in the
-lockfile.
+ranking.
 
 ## Adapters (Go stand-ins for V8 internals) — `internal/nodeutil/adapters.go`
 - `Proxy{Target, Handler, Revoked}` — what getProxyDetails returns.
@@ -4478,7 +4478,7 @@ batch's after it.
   reviewed with their own batches.
 
 ## small utilities, batch 3 (`pkgs/json-schema` with `links`, `domelementtype`, `domhandler`, `istanbul-lib-coverage`, `is-stream`, `bs58`, `base-x`, `yallist`, `fast-safe-stringify`, `natural-compare`, `jest-regex-util`, `emotion/memoize`, `emotion/utils`, `uint8array-extras`, `universalify`, `web-namespaces`, `module-details-from-path`, `strip-json-comments`, `sisteransi`, `json-stringify-safe`, `floating-ui/utils` with `dom`, and fast-deep-equal's `es6`, `react` and `es6/react`)
-Twenty-two packages ported, each in its own package under `pkgs/` (a scoped package `@scope/name` in
+Twenty-one packages ported, each in its own package under `pkgs/` (a scoped package `@scope/name` in
 `pkgs/scope/name`), and fast-deep-equal's three other builds added beside its "main" (which is unchanged). Two
 packages of the batch have nothing to port: @standard-schema/spec 1.1.0 (its require build exports only `__esModule`,
 its import build nothing; both recorded) and @tokenizer/token 0.3.0 (types only: `index.d.ts`, an empty "main", whose
@@ -4585,7 +4585,8 @@ Per package (the Go API; the exports and their identities are checked against th
 - **uint8array-extras.** TextDecoder's encodings are utf-8, utf-16le, utf-16be and windows-1252 (with every WHATWG
   label of each); Node's other ICU encodings panic with an Error that says so. atob is WHATWG's forgiving Base64 with
   Node's DOMException, written from the specification as recalled, not from a local copy of Node's source; the cases
-  check it on 62 strings. new Uint8Array of a plain object (its elements) is not modelled.
+  check it on 62 strings. new Uint8Array of a plain object (its elements) is not modelled, nor is Node's Buffer (a
+  subclass of Uint8Array, whose constructor is Buffer and whose tag is Uint8Array, which the original's tag check accepts).
 - **fast-safe-stringify.** The parts for accessor properties are not ported: the model has no getters, so a replaced
   value is always assigned (replaceGetterValues is never called). Stringify and Stable share the module's lists, as
   the original does, and are not safe for use by several goroutines at once.
@@ -4611,7 +4612,7 @@ Per package (the Go API; the exports and their identities are checked against th
 processes, 8 calls that never return); every case's function and program is run by a test (`TestEveryCaseIsRun`,
 the hangs included); the oracle and the cases generator reproduce their outputs byte for byte, and the recording holds
 no local path; gofmt, vet and the module's tests in both builds; -race on the batch's packages in both builds.
-`tools/mutate_small_utils_3.cjs` (267 mutations of the 22 ports, fast-deep-equal's variant and internal/jsjson, jsglobal
+`tools/mutate_small_utils_3.cjs` (267 mutations of the 21 ports, fast-deep-equal's three builds and its variant and internal/jsjson, jsglobal
 and jsre, each run in both builds with the tests of the mutated package and of the batch's packages that import it)
 caught every mutation, and each of its 9 claimed equivalents survived (their reasons are in the tool's header), with no
 timeout and no binary ended by the 2 GB watchdog (2026-12-07, run 3). Run 1 found 21 mutations that did not build, 2

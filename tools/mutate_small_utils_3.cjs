@@ -17,8 +17,9 @@
 //
 // Each test run has a timeout, and a watchdog that ends a test binary whose memory grows past 2 GB should run beside
 // the tool. Neither counts as caught: a run that the timeout ends is "TIMEOUT", and one that ends without a failing
-// test or a panic is "ENDED WITHOUT A FAILING TEST", both unexpected. No mutation below removes a loop's guard or the
-// length check of a repeated string (which would make a test allocate gigabytes or never end).
+// test or a panic is "ENDED WITHOUT A FAILING TEST", both unexpected. No mutation below removes a loop's guard (which would make a
+// test never end); the two that remove sisteransi's length checks of a repeated string are caught by the test that
+// lowers maxStringLength, before a string grows large.
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
@@ -41,9 +42,10 @@
 //     followed by \\\\, the text that leaving c and replacing the backslash alone gives;
 //   - links: no match stops the scan: a { with no } after it means that no later { has one either, so no later match
 //     exists;
-//   - u8x: the tag not read: Object.prototype.toString is read only for a value whose constructor is not Uint8Array,
-//     and no value of the model has the tag Uint8Array without that constructor (a typed array or a []byte has no own
-//     properties, so no other constructor; Node's Buffer and values of other realms are not modelled).
+//   - u8x: the tag not read: Object.prototype.toString is read only for a value whose constructor is not the type's
+//     (Uint8Array, or ArrayBuffer for assertUint8ArrayOrArrayBuffer), and no value of the model has the tag of either
+//     without its constructor (a typed array, a []byte and an ArrayBuffer have no own properties, so no other
+//     constructor; Node's Buffer and values of other realms are not modelled).
 //
 // natural-compare's parity test runs its calls in a goroutine and fails when they do not return within a minute, so
 // that the mutations that make two codes stay equal (where the original loops for ever) are caught, not TIMEOUTs.
