@@ -662,6 +662,136 @@ for (const o of [U, null, 5, 'xy', true, obj({}), obj({ pascalCase: 1 }), obj({ 
   call('camelCase options ' + JSON.stringify(o), 'camelCase', ['foo-BAR-baz', o]);
 }
 
+
+// ---- pathe ------------------------------------------------------------------------------------------------------------
+
+const PATHS = ['', '.', '..', '/', '//', '///', 'a', 'a/', 'a//b', '/a/b/', 'a/./b', 'a/../b', '../a', '../../a/b', 'a/b/../../..',
+  '/a/../..', '/..', './', './/', 'C:', 'C:/', 'C:\\', 'c:\\a\\b', 'c:/a/../..', 'C:a', '\\\\server\\share\\x', '//server/share',
+  '\\\\?\\C:\\x', '\\\\.\\pipe', '//./x', 'a\\b\\c', '\\a', '/a/b.txt', 'a/b.tar.gz', '.bashrc', 'a/.b', 'a.', 'a..', '...',
+  'a/b/c/', 'file:///x', 'é/ü/😀.x', 'a b/c d', 'a/\n/b', '/a/b/c/d/e/../../f', 'x/y/.', 'x/y/..', '/../a', 'a/../../..',
+  '\u2028/a', 'C:/a/b', 'z:/', 'D:/../x', '../../..'];
+const P = (fn, args) => call(`pathe.${fn} ${JSON.stringify(args)}`, 'pathe.' + fn, args);
+for (const p of PATHS) {
+  for (const fn of ['normalize', 'dirname', 'extname', 'isAbsolute', 'toNamespacedPath', 'parse']) P(fn, [p]);
+  P('basename', [p]);
+  P('resolve', [p]);
+  P('join', [p]);
+  P('normalizeString', [p, true]);
+  P('normalizeString', [p, false]);
+  P('utils.filename', [p]);
+}
+for (const p of ['a/b.txt', 'a/b.txt/', 'b.txt', '.txt', 'x.txt.txt', 'a/b', 'ab']) {
+  for (const e of ['.txt', 'txt', 't', '', 'b.txt', 5, U, null, re('x'), sym('e'), arr(['.txt']), 'xx.txt']) P('basename', [p, e]);
+}
+for (const v of VALUES) {
+  for (const fn of ['normalize', 'dirname', 'extname', 'isAbsolute', 'toNamespacedPath', 'parse', 'basename', 'resolve',
+    'join', 'normalizeString', 'utils.filename']) {
+    if (v === FN || (v && v.$ === 'date')) continue;
+    // normalizeString of an array or a typed array (a value with a length that is no string) is not modelled
+    if (fn === 'normalizeString' && v && (v.$ === 'arr' || v.$ === 'u8')) continue;
+    P(fn, [v]);
+  }
+  P('relative', [v, 'a']);
+  P('relative', ['a', v]);
+  P('matchesGlob', [v, '*']);
+}
+for (const args of [[], ['a', 'b', 'c'], ['/a', 'b', '/c'], ['a/', '/b'], ['a/', 'b'], ['a', '/b'], ['', 'a', '', 'b'], ['a', null, 'b'],
+  ['a', 0, 'b'], ['a', 5], [5, 'a'], ['a', arr(['/x'])], ['a/', arr(['/x', 'y'])], ['a', arr(['x'])], ['a', sym('s')], ['a', obj({})],
+  ['/', '/'], ['//', 'a'], ['a\\', '\\b'], ['C:\\', 'x'], ['..', 'a'], ['a', '..', '..', 'b'], ['a', U, 'b']]) {
+  P('join', args);
+  P('resolve', args);
+}
+for (const [from, to] of [['/a/b', '/a/c'], ['/a/b/c', '/a'], ['/a', '/a/b/c'], ['a', 'b'], ['/', '/'], ['C:/a', 'D:/b'],
+  ['C:/a/b', 'C:/a/c'], ['c:/a', 'C:/a'], ['/a/b', 'a/b'], ['', ''], ['.', '..'], ['/x/y', '/x/y'], ['C:/', 'C:/a'],
+  ['/C:', '/C:/x'], ['//a/b', '/a/c'], ['a/b/c', 'a/b/c/d'], ['a/b/c/d', 'a/b']]) {
+  P('relative', [from, to]);
+}
+for (const p of [obj({ root: '/', dir: '/a', base: 'b.txt' }), obj({ dir: 'a', name: 'b', ext: 'txt' }), obj({ dir: 'a', name: 'b', ext: '.txt' }),
+  obj({ name: 'b', ext: 'txt' }), obj({ root: '/', name: 'x' }), obj({ root: 'C:\\', dir: 'C:\\a', base: 'b' }), obj({ base: 'only' }),
+  obj({}), obj({ ext: 5 }), obj({ ext: '.x', name: null, base: null }), obj({ dir: 5, base: 6 }), obj({ root: 'r', dir: 'd', base: 'b' }),
+  obj({ dir: 'a', base: U, name: U, ext: 'e' }), obj({ dir: sym('d') }), null, U, 'str', 5, arr([]),
+  host('p', [['ext', 'js', 'ts'], ['root', '', '/'], ['dir', 'a'], ['base', U], ['name', 'n']])]) {
+  P('format', [p]);
+}
+const GLOBS = ['*', '**', '***', '****', '*.js', '**/*.js', '**/*', '**/a', '**/*a', '**/a.js', '**/*.{js,ts}', '**/{a,b}', '**/x{a,b}',
+  'a/**', 'a/**/b', 'a/**/**/b', '**/**/a', '/**/', 'a/**/', '**a', 'a**', 'a**b', 'a/**b', '**/', 'a/*/b', '*/', '*/**/', 'a?c', '???',
+  '[abc]', '[!abc]', '[^abc]', '[a-c]', '[c-a]', '[A-z]', '[z-A]', '[0-9]', '[9-0]', '[a-]', '[-a]', '[--%]', '[%--]', '[]', '[!]',
+  '[\\]]', '[\\d]', '[\\d-a]', '[a-\\d]', '[\\w]', '[\\s]', '[\\b]', '[\\B]', '[\\c]', '[\\cA]', '[\\c1]', '[\\x41]', '[\\u0041]',
+  '[\\101]', '[\\0]', '[^/]', '[/]', 'a[/]', '[[]', '[{]', '[}]', '[.]', '[$]', '[|]', '[(]', '[)]', '[\\-]', '[a\\-z]', '[\\\\]', '[',
+  ']', 'a]', '{a,b}', '{a,b,}', '{,a}', '{a}', '{}', '{a,{b,c}}', '{a,*}', '{a,?}', '{a,[bc]}', '{a,**}', '{a,b}/{c,d}', '{1..3}',
+  '{3..1}', '{01..3}', '{1..03}', '{a..c}', '{c..a}', '{A..C}', '{a..C}', '{aa..ad}', '{y..ab}', '{1..3}x', 'x{0..10}', '{a,b',
+  'a,b}', '{a,\\}}', '{a\\,b}', '{$,^}', '{.,(}', '{a,]}', '{a,[}', '{a,b}c{d,e}', '!a', '!!a', '!!!a', '!!!!a', '!', '!!', '!*',
+  '!*.js', '!**/a', '!{a,b}', 'a!', '!a!', '\\*', '\\?', '\\a', '\\1', '\\8', '\\0', '\\07', '\\377', '\\400', '\\d', '\\D', '\\w',
+  '\\W', '\\s', '\\S', '\\b', '\\B', '\\bx', 'x\\b', '\\cA', '\\c', '\\c1', '\\x41', '\\x4', '\\u0041', '\\u004', '\\u{41}', '\\k',
+  '\\p{L}', '\\.', '\\\\', '\\/', 'a\\', '\\', '!a\\', 'a\\b', '$', '^', '.', '+', '(', ')', '|', 'a|b', '(a)', 'a+', 'a{2}', '{2}',
+  'a.b', 'a\nb', '\n', 'a\r', 'a\u2028b', '\n**x', 'a**\n', 'é', '😀', '?😀', '??', '[😀]', '*😀', '{😀,x}', 'constructor', 'toString',
+  '__proto__', 'valueOf', 'hasOwnProperty', '!constructor', '!toString', '!__proto__', '{constructor,x}', 'function Object() { [native code] }',
+  '', ' ', 'a b', '**/a b', '**/a{b, c}', 'a/b/c', '/a', 'a/', '//a', 'a//b', '*.{js,ts,}', '**/*.{,js}', '**/*{a}', '**/{a,b}.js'];
+const GLOB_PATHS = ['a', 'b', 'c', 'ab', 'abc', 'a.js', 'x/a.js', 'x/y/a.js', '.a.js', 'a/b', 'a/x/b', 'a/x/y/b', 'a/', 'a//b', '/a', '/',
+  '', '*', '?', '[', ']', '{', '}', '!a', 'a!', '\\', 'a\\b', 'a/b/c', '1', '2', '01', '10', 'aa', 'ad', 'x', 'X', 'A', 'B', 'é', '😀',
+  'a$', 'a b', 'x/a b', '-', '%', '9', 'a\nb', 'z', 'Z', '.', '..', 'a.b', 'ab.js', 'a.ts', 'x/ab', 'x/a', 'ac', 'abc.js', 'xa',
+  'function Object() { [native code] }', 'A1', '_'];
+for (const g of GLOBS) {
+  call(`pathe.matchesGlobEach ${JSON.stringify(g)}`, 'pathe.matchesGlobEach', [arr(GLOB_PATHS.slice()), g]);
+}
+for (const g of GLOBS) {
+  for (const p of ['a', 'a.js', 'x/a.js', 'a/b', '/a', 'ab', '']) {
+    call(`pathe.matchesGlob ${JSON.stringify(p)} ${JSON.stringify(g)}`, 'pathe.matchesGlob', [p, g]);
+  }
+}
+for (const g of [arr([]), arr(['a', 'b']), arr(['**/', 'a']), arr(['a/', 'b/**']), arr(['x/', '[/]']), arr([5]), arr(['5', 5]), 5, null, U,
+  true, arr([arr(['a'])]), arr([arr(['ab'])]), arr([null]), arr([U]), sym('g'), arr(['[z-a]', 'a']), arr(['a', '[z-a]']), obj({}),
+  re('a'), arr([obj({})])]) {
+  for (const p of ['a', 'a/', 'a/b', '5', 'null', 'undefined', 'true', 'b/', '[object Object]', '/a/']) {
+    call(`pathe.matchesGlob value ${JSON.stringify(g)} ${p}`, 'pathe.matchesGlob', [p, g]);
+  }
+}
+for (const name of ['delimiter', 'posix', 'win32', 'basename', 'sep', 'join', 'toString', 'constructor', 'hasOwnProperty',
+  'valueOf', '__proto__', 'nope', 'matchesGlob', 'normalizeWindowsPath', 'default']) {
+  for (const v of ['posix', 'win32', 'default']) call(`pathe.${v}.get ${name}`, `pathe.${v}.get`, [name]);
+}
+const ALIASES = [
+  obj({ '@': '/src', '@/components': '@/comp', '~': '/home', '~/x': '~/y/x', '#a': '#b', '#b': '/b' }),
+  obj({ a: 'b', 'a/b': 'a/c', 'a/b/c': 'x' }), obj({ '1': 'one', '0': '/zero', b: '1/x', a: '0/y' }),
+  obj({ x: 5, y: 'x/q' }), obj({ x: null, y: 'x' }), obj({ x: U }), obj({ '@': '@/x' }), obj({ '@/': '/src/', 'b': '@/c' }),
+  obj({ __proto__: 'z' }), objp([['__proto__', '/p']], { own: true }), obj({}), 'str', arr(['a/', 'b']),
+  hostx('al', [['@', '/src'], ['x', '@/y']]), objx([['a', '/a'], [symx('pathe:normalizedAlias', { for: true }), true]]),
+  objx([['a', '/a'], [symx('pathe:normalizedAlias', { for: true }), 0]]),
+];
+ALIASES.forEach((a, i) => {
+  call('pathe.utils.normalizeAliases ' + i, 'pathe.utils.normalizeAliases', [a]);
+  for (const p of ['@/components/x', '@/x', '@', '@x', '~/x/z', '~', 'a/b/c/d', 'a/bc', 'a', '#a/q', '1/z', '0', 'x/w', 'y/v',
+    'C:\\a\\b', '/src/a', '/home/u', 'b/q', '/p/x', 'str', '0/x']) {
+    call(`pathe.utils.resolveAlias ${i} ${p}`, 'pathe.utils.resolveAlias', [p, relabel(a, '')]);
+    call(`pathe.utils.reverseResolveAlias ${i} ${p}`, 'pathe.utils.reverseResolveAlias', [p, relabel(a, '')]);
+  }
+});
+for (const a of [null, U, 5]) {
+  call('pathe.utils.normalizeAliases ' + JSON.stringify(a), 'pathe.utils.normalizeAliases', [a]);
+  call('pathe.utils.resolveAlias ' + JSON.stringify(a), 'pathe.utils.resolveAlias', ['a', a]);
+}
+for (const p of [0, 5, null, U, '', true]) {
+  call('pathe.utils.resolveAlias path ' + JSON.stringify(p), 'pathe.utils.resolveAlias', [p, obj({ a: 'b' })]);
+  call('pathe.utils.resolveAlias path no aliases ' + JSON.stringify(p), 'pathe.utils.resolveAlias', [p, obj({})]);
+  call('pathe.utils.reverseResolveAlias path ' + JSON.stringify(p), 'pathe.utils.reverseResolveAlias', [p, obj({ a: 'b' })]);
+}
+for (const v of [5, re('/'), sym('s'), arr(['/x/']), null, arr(['/', '/'])]) {
+  call('pathe.utils.reverseResolveAlias value ' + JSON.stringify(v), 'pathe.utils.reverseResolveAlias', ['/x/y', objp([['a', v]])]);
+}
+calls.push({ name: 'pathe.utils.normalizeAliases twice', fn: 'pathe.utils.normalizeAliases', vals: [], args: [obj({ a: 'b' })] });
+{
+  // regular expressions as V8 parses and matches them, for the matcher of matchesGlob
+  const SOURCES = ['^a$', '^(?:a|b)$', '^[^/]*$', '^.*$', '^(?!^a$).*?$', '^(?!^(?!^$).*?$).*?$', '^a\\$', '^\\1$', '^\\8$',
+    '^\\07$', '^\\400$', '^[\\d-a]$', '^\\b.\\B$', '^(?:^|.*/)a$', '^(?:/.+/|/)$', '^x(?:/.*|$)$', '^[\\c]$', '^\\c$', '^\\cA$',
+    '^[\\b]$', '^\\u0041\\x41$', '^\\u004$', '^function Object() { [native code] }$', '^a{2}$', '^a{2,}$', '^a{,2}$', '^a{2,1}$',
+    '^{$', '^}$', '^]$', '^*$', '^a**$', '^(?=a)*a$', '^(?a)$', '^(a$', '^a)$', '^[a$', '^[z-a]$', '^\\', '^[\\w-]$', '^\\k$', '^(?:a|)$',
+    '^(?:)*$', '^(?:a*)*b$', '^\\s\\S\\w\\W\\d\\D$', '^[^]$', '^[]$', '^.$', '^..$'];
+  const STRINGS = ['', 'a', 'b', 'aa', 'ab', 'a/b', '/', '//', 'x/y/a', 'x', 'x/', 'x/y', '$', 'a$', '\u0001', '\u0007', '\u0020',
+    '8', '\u0008', '\\c', 'c', 'AA', '{', '}', ']', '*', 'aaa', 'a\nb', '\n', '😀', ' \u00a0_!5x', 'function Object() { [native code] }',
+    'function Object  [native code] }', '-', 'w', 'k', 'é'];
+  for (const src of SOURCES) call('regex.test ' + src, 'regex.test', [src, arr(STRINGS.slice())]);
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [

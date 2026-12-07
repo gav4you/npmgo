@@ -35,7 +35,9 @@
 //   - calls: for each call case, what the function returns or throws, the log of its host objects and scripted
 //     functions, and its named values after the call; for an overflow case, only what it throws;
 //   - programs: for each program, what each op gives, the log, and the named values after it;
-//   - pathe: for each pathe row, its delimiter and the records of the pathe calls in both builds.
+//   - pathe: for each pathe row, its delimiter, the exports of both builds, and the records of the pathe calls in both
+//     builds (pathe.matchesGlobEach is matchesGlob of each path of a list; regex.test, a call of the cases' child, is
+//     new RegExp(source, "s").test of each string of a list, for the matcher of the port's matchesGlob).
 // Each record of a case is written as its JSON (JSON.stringify).
 //
 // Recorded with Node v25.9.0 on win32-x64; nothing in the recording depends on the machine.
@@ -543,6 +545,11 @@ async function runCases() {
     rangeParser: lib['range-parser'],
     stableStringify: lib['fast-json-stable-stringify'],
     camelCase: lib.camelcase,
+    // the RegExp constructor with the s flag (zeptomatch's), and test of each string of a list
+    'regex.test': (source, strings) => {
+      const re = new RegExp(source, 's');
+      return strings.map(x => re.test(x));
+    },
   };
   const calls = cases.calls.map(c => {
     const fn = FNS[c.fn];
@@ -577,10 +584,19 @@ async function runPathe(row) {
     const fns = {};
     for (const k of Object.keys(m)) if (typeof m[k] === 'function') fns['pathe.' + k] = m[k];
     for (const k of Object.keys(u)) fns['pathe.utils.' + k] = u[k];
+    // matchesGlob of each path of a list, for one glob: each result, or what it throws
+    fns['pathe.matchesGlobEach'] = (paths, glob) => paths.map(p => {
+      try {
+        return m.matchesGlob(p, glob);
+      } catch (e) {
+        return { throw: errorOf(e) };
+      }
+    });
     for (const v of ['posix', 'win32', 'default']) {
       fns['pathe.' + v + '.get'] = name => {
         const x = m[v][name];
-        return typeof x === 'function' ? (x === m[name] ? 'the export ' + name : 'a function') : x;
+        const own = Object.prototype.hasOwnProperty.call(m, name);
+        return typeof x === 'function' ? (own && x === m[name] ? 'the export ' + name : 'a function') : x;
       };
     }
     return fns;

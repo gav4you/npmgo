@@ -293,7 +293,9 @@ func (e *EventEmitter) RemoveListener(event any, args ...any) *EventEmitter {
 }
 
 // Off is off, the same function as RemoveListener.
-func (e *EventEmitter) Off(event any, args ...any) *EventEmitter { return e.RemoveListener(event, args...) }
+func (e *EventEmitter) Off(event any, args ...any) *EventEmitter {
+	return e.RemoveListener(event, args...)
+}
 
 // RemoveAllListeners is removeAllListeners(event): it removes the listeners of the event when event is truthy, of
 // every event otherwise, and returns the emitter.
