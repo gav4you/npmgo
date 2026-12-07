@@ -583,7 +583,9 @@ Review notes:
   carry, because Go's decoder reports that sequence as RuneError; a fractional timeout was rounded up where Node
   truncates it; and the Unicode 16 and 17 case pairs are now supplemented from Node's ICU (above). Parity cases were
   added for these (the escape in a baggage header and in parseKeyPairsIntoRecord, Garay and Beria Erfe capitals through
-  getBooleanFromEnv) and a 42nd mutation (the supplement off); all 42 fail the parity tests.
+  getBooleanFromEnv) and a 42nd mutation (the supplement off); all 42 fail the parity tests. (A 43rd came with the
+  review of the shared-code fixes, 2026-12-07: a tracestate header joined from its items. A Go test catches it,
+  since the parity cases cannot hold an array that holds itself.)
 - The other listed deviations were judged unavoidable without widening the Go types: a value of another type under the
   span, baggage or RPC-metadata key cannot come back through a `Span`, `Baggage` or `*RPCMetadata` result; undefined
   fields have no Go form but a zero value or nil; and a `this` argument has no Go counterpart (a method value binds it).
@@ -793,7 +795,8 @@ Review notes:
   `File.tokens`'s does not; `file()` cases with a RestElement and a VariableDeclaration among the tokens were added. Two
   mutations were added after the first review (a chain validator's length, an own `__proto__`) and two in the pre-push
   review (Object.assign creating an own `__proto__`; the depth limit off, so that a cycle overflows the Go stack). All 56
-  are caught.
+  are caught. (58 since the review of the shared-code fixes, 2026-12-07, added two for a long symbol in the two
+  TypeErrors that name a value. A Go test catches each, since the parity cases have short symbols only.)
 - After a first review: validators carry the JavaScript function's length, which the encoding compares for every
   validator in the tables, and cases read validators through NODE_FIELDS; cases with an own `__proto__` property found
   that `jsvalue.Object.Put` dropped its assignment (3 mismatches in each environment until `Put` was fixed); cases for
@@ -1358,11 +1361,11 @@ build's. Go API tests cover what the cases do not build: Go slices and funcs, Go
 named, variadic and boxed func types, values that are not funcs, 64 goroutines, the frames of the warning's stack, a
 `ConsoleError` that panics or calls wrappers itself, and a message that is a nil pointer of an error type
 (`pkgs/devlop/api_test.go`, clean under `-race`); offsets and lengths that only a 64-bit int can hold, and keys that
-Go cannot compare (`internal/jsvalue/builtins_test.go`). `tools/mutate_devlop.cjs` applies 137 mutations to the four
-packages and the jsvalue types, and all 137 are caught (125 until the shared-code fixes of 2026-12-06 added 12 for the
-identity and the join they changed); its header lists five changes that no value of the model can
-tell from the original (equivalent mutants), each applied once to see that no test fails, and one that only a 32-bit
-machine can tell apart.
+Go cannot compare (`internal/jsvalue/builtins_test.go`). `tools/mutate_devlop.cjs` applies 153 mutations to the four
+packages and the jsvalue types, and all 153 are caught (125 until the shared-code fixes of 2026-12-06 and their review
+added 28 for the identity, the join and the number of a function); its header lists five changes that no value of the
+model can tell from the original (equivalent mutants), each applied once to see that no test fails, and one that only
+a 32-bit machine can tell apart.
 
 ### Known limits
 - dequal compares the values of npmgo's model. Left out: prototype chains (an object from `Object.create(proto)`, with
@@ -1374,7 +1377,7 @@ machine can tell apart.
   JavaScript does not have. It is still equal to itself (`===` needs no model): since the shared-code fixes of
   2026-12-06, a struct that holds a slice, a map or a func (in an interface field too, where Go's `==` panicked) is
   compared part by part, its slices by address and length and its funcs by closure, so it is the same as itself and
-  as a copy of it (see the section on those fixes).
+  as a copy of it, also when it holds a NaN (see the section on those fixes).
 - A cyclic value makes dequal recurse without end. V8 throws `RangeError: Maximum call stack size exceeded` where its
   stack runs out, which depends on the thread's stack and on how V8 has compiled dequal by then: measured in Node
   v25.9.0 (win32-x64) by bisection, each probe in a new process, the deepest nesting that still compares is 2,607
@@ -2423,11 +2426,10 @@ them.
   `IndexOf` (strict equality in which each Go closure is a function of its own), `Key` and `Call` (a call with a `this`
   for a `ThisCaller`). Where V8 leaves the specification, the comparisons follow V8: with a BigInt on the left and an
   object on the right it compares the number of the object's string, not its BigInt, so `0n < [1.5]` is true though
-  `0n < "1.5"` is false (no walk has a BigInt on the left). The string of an object is jsvalue's, but for a `[]byte`
-  (its bytes joined with commas, as a Uint8Array's) and for an array, which jsop joins itself with JavaScript's check
-  for an array that holds itself (`""` where it meets itself; jsvalue's join never returns from one). jsop is new code
-  beside internal/js and jsvalue, which it does not change; the two things it does for them (the join and the
-  `[]byte`) are for HANDOFF.md's list of fixes of the shared code.
+  `0n < "1.5"` is false (no walk has a BigInt on the left). The string of an object is jsvalue's. Until the
+  shared-code fixes of 2026-12-06 jsop made two strings itself, which jsvalue makes now: a `[]byte`'s (its bytes
+  joined with commas, as a Uint8Array's), and an array's, joined with JavaScript's check for an array that holds
+  itself (`""` where it meets itself). jsop is new code beside internal/js and jsvalue.
 
 Verification: `parity/oracle_unist.cjs` checks that each package loaded from the root at its version, that each
 imports the others from it, and that `./do-not-use-color` is `lib/color.node.js`; runs itself under the default and
@@ -2572,15 +2574,15 @@ each survives.
   tests that fail on the code before, and with mutations (but for the race, which only `-race` shows, and the
   mutation tool runs without it):
   - `visit`'s `parent.children.indexOf(node)` took the Go closures of one func literal for one function (jsvalue's
-    strict equality compares the code they share), so that functions made in a loop were all found at the index of the
+    strict equality compared the code they share), so that functions made in a loop were all found at the index of the
     first. In JavaScript each is a function of its own. `IndexOf` compares with internal/js's `Same` now (`5d3b9e0`);
   - a `[]byte`, which is a Uint8Array to these ports, was "[object Object]" as an operand of `+`, `<` and `>`, where a
     Uint8Array is its bytes joined with commas: as a children's `length`, `[]byte{2}` walked no child, where Node
     walks two (`f03acf8`);
   - an array that holds itself, as a children's `length`, ended the program: jsvalue's join has no check for it, and
     Go does not survive the stack overflow. JavaScript's join gives "" for an array that it is joining already, so
-    that such a length compares as 0. jsop makes the string itself now, with that check (`f03acf8`); jsvalue's own fix
-    stays on HANDOFF.md's list;
+    that such a length compares as 0. jsop made the string itself, with that check (`f03acf8`), until jsvalue's own
+    fix (2026-12-06, see the section on the shared-code fixes);
   - two goroutines that checked or walked at the same time raced when a props test had a key that every object
     inherits (`toString`, `constructor`): internal/js makes the value of such a property on first use, in a map
     without a lock, and this section said that trees can be walked in parallel. jsop reads the twelve of them when the
@@ -2634,7 +2636,8 @@ each survives.
     port's tests and mutation checks run again. Its price shows: jsop now carries three things that belong to the
     shared code (the join that ends on an array that holds itself, the string of a `[]byte`, the map of inherited
     properties made before goroutines read it), and jsvalue's strict equality still takes closures of one literal for
-    one function. They are listed for HANDOFF.md.
+    one function. They are listed for HANDOFF.md. (All four are fixed in the shared code: the map on 2026-11-30, the
+    others by the shared-code fixes of 2026-12-06.)
   - `MaxDepth` 25,000 for `Convert` and 6,300 for the walk: kept. The walk's memory is the square of its depth (0.32
     GB at 6,300, about 5 GB at 25,000), and 6,300 is just above what Node's main thread walks (6,270), so that Go
     walks every tree that it walks.
@@ -2948,7 +2951,7 @@ endless for a NaN length, which grew a test binary to 22 GB before it was killed
   - V8 shortens a symbol whose description is longer than 128 UTF-16 code units in its messages (the first 56,
     "...<omitted>...", the last 56). The compiler's "Cannot create property" and the development build's "Cannot use
     'in' operator" wrote it whole (`511c2ca`). internal/js's `Describe`, which the unist ports and preact read
-    through, still does: for HANDOFF.md's list.
+    through, still did then; it shortens it since the shared-code fixes of 2026-12-06.
 - Found and fixed in the oracle, the tests and the tools:
   - the oracle recorded a mistake in a case (an unknown op, spec, script, extension key or name) as an outcome,
     `["Error", "unknown op ..."]`, where the Go twin fails. It fails now; the recording did not change (`520ff45`);
@@ -3438,7 +3441,8 @@ a panic, for unexpected (see the review notes).
 The reviews of micromark's dependencies, of the unist utilities and of the mdast batch found five differences from
 JavaScript in the shared code that every port stands on. Each was left for later, because a change there needs every
 port's tests and mutation checks run again. All five are fixed, each against V8 (Node v25.9.0; the probe is in the
-design notes of the fixes):
+design notes of the fixes). A review of the fixes on 2026-12-07 found a sixth difference, the number of a function,
+and made the changes that are marked as the review's below:
 
 - **One identity** (`jsvalue.Identical`, `e41ff18`). jsvalue's `ObjectIs` sits behind `===`, `Object.is`,
   `SameValueZero`, and an `*Array`'s `indexOf` and `includes`. It compared Go funcs by their code, so the closures of
@@ -3459,6 +3463,12 @@ design notes of the fixes):
 
     A struct value that holds a slice is therefore the same as itself, and as a copy of it, as a comparable struct
     value's copy already was.
+  - The review (`232e207`) found three more things in the comparison part by part:
+    - a func reached through an interface field that is not exported was compared by its code, so two struct values
+      that held two closures of one func literal there were the same. Its closure is read now, wherever the func is;
+    - a struct or array value that holds a NaN was not the same as itself, since Go's `==` tells a NaN from itself.
+      A NaN in such a value is now the same as a NaN in the other. `+0` and `-0` stay the same there, as `==` has them;
+    - a blank field was compared, which `==` does not compare. It is no part of the value now.
 - **The join of an array that holds itself** (`570debf`). jsvalue's join had no check for an array it is joining
   already, so `ToString`, `String`, `ToNumber` and `Join` of an array that holds itself never returned: a Go stack
   overflow, which a program does not survive.
@@ -3470,6 +3480,10 @@ design notes of the fixes):
     - `a.join('-')` of `[1, a]` gives "1-".
   - `ToString` now keeps that stack. The new `JoinArray(v, sep)` knows the array it joins; `Join(items, sep)` does not,
     so an item that is that very array is joined once more before the check meets it.
+  - The review made two changes. The stack holds each array by pointer, which keeps it alive while it is joined
+    (`f5344cf`). And OpenTelemetry's `extract`, which joined a tracestate header array from its items, calls
+    `JoinArray` (`cd2da5b`): a header that holds itself between two members was joined once more than V8 joins it,
+    and the member after it could be left out of the trace state for want of room.
 - **The string of a `[]byte`** (`570debf`). A `[]byte` is a Uint8Array to the ports, but its string was
   "[object Object]".
   - Its string is now its bytes joined with commas ("1,2,255"), also as an element of an array.
@@ -3484,27 +3498,59 @@ design notes of the fixes):
   - mdast-util-from-markdown's `describe` and internal/mdastspec's `messageString` call it, where each made the cut
     itself before.
   - mdast-util-to-markdown has a copy of its own, which stays until that package can change.
+  - @babel/types has copies of the two messages too, which wrote the symbol whole. The review made them call
+    `Describe` (`8641de9`): the original gives the shortened messages from `addComment` and `getFunctionName` of a
+    symbol of 129 units.
+- **The number of a function** (`cb6dff8`, found by the review). A function is an object, and its number is the number
+  of its string: in V8 `Number(f)` is 5 for a function whose own `toString` returns "5", and NaN for one without,
+  whose string is its source text. jsvalue's `ToNumber` gave NaN for every function, whatever its string. It
+  converts a function through `ToString` now, as it converts any object.
+  - This is what `8bd9a5e` had missed when it called from-markdown's own conversion in minusOne redundant: a Go func
+    with a `String` method that returns "5" was 4 there and NaN without it. With the fix the two agree, and the
+    mutation is equivalent.
+
+Known limits:
+- An element whose own string joins the array it is in never returns: an `*Object`'s `toString`, or a `String` method,
+  that calls `ToString` or `JoinArray` on that array. V8 knows the arrays being joined across calls and gives "" for
+  the array there (`[1, {toString() { return a.join('|') }}, 3]` is "1,,3"). `ToString` knows them for one call,
+  since Go has no state of a goroutine to keep them in. The result is a Go stack overflow, which a program does not
+  survive.
+- Go has one function object for a func literal that captures no variable, however often it is evaluated, where
+  each evaluation of a JavaScript function expression is a function of its own. And Go makes a new function object
+  each time a method value (`x.M`) is evaluated, where JavaScript reads one function from `x.m` each time.
+- Two empty Go slices at one address are one array (two `[]any{}` are), since Go cannot tell them apart. An `*Array`
+  has an identity of its own.
+- micromark's `plusOne` (`value + 1`, of a value in the compiler's data) adds a function as a number, where JavaScript
+  joins the function's string with "1". Seen in the review and left as it is.
 
 Verification:
-- **Tests.** New tests in internal/jsvalue (`identity_test.go`, `join_test.go`) and internal/js (`describe_test.go`)
-  hold the probe's values. Every test of the module passes in both builds.
+- **Tests.** New tests in internal/jsvalue (`identity_test.go`, `join_test.go`, `number_test.go`) and internal/js
+  (`describe_test.go`) hold the probes' values, and Go tests in OpenTelemetry's core and @babel/types hold the two
+  ports' cases. Every test of the module passes in both builds.
 - **Mutation tools.** Every text of the 12 tools still applies (`check_tools.cjs` in the design notes). The tools'
   entries were updated where the code moved or a mutation became equivalent:
   - the unist tool's mutations of jsop's join now target jsvalue's. Two of its mutations are now equivalent and are
     listed as such: indexOf by jsvalue's strict equality, and by jsvalue's string of the value;
   - the devlop tool's mutations of the identity follow it into `identity.go`. It gains 8 mutations of the comparison
-    part by part and 3 of the join of bytes, run with the new tests;
+    part by part and 3 of the join of bytes, run with the new tests, and with the review 16 more: 15 of the identity
+    and one of the number of a function;
+  - the OpenTelemetry tool gains one mutation and the babel/types tool two, each run with the Go test that shows it;
   - the mdast tool's 4 mutations of the cut follow it into internal/js;
   - the to-markdown tool's mutation that put `js.Describe` in place of its `describe` became equivalent. It puts
     jsvalue's `String` there now.
-- **Full runs.** Each of the 12 tools ran in full on 2026-12-06, at `8c9bda3` or after it. Every mutation of every
-  tool was caught, and every claimed equivalent survived:
-  - babel/types 56; devlop 137; to-markdown 452 (10 equivalent); micromark 40;
-  - micromark-lists 115 (19); micromark-parse 266 (7); micromark-util 117; OpenTelemetry 42; preact 187; unist 141 (12);
-  - mdast 207 (11) and micromark-compile 204 (9), after `8bd9a5e` moved to their equivalent lists the five mutations
-    whose conversions jsvalue now makes itself: micromark's `typedArray` before plusOne, lessThanTwo, aboveZero and
-    headingRank, and from-markdown's own conversion of an object in minusOne.
+- **Full runs.** Each of the 12 tools ran in full at `fab0286` on 2026-12-07, after the review's fixes, one at a time
+  and under a watchdog that ends a test binary above 2 GB (it ended none). Every mutation of every tool was caught,
+  and every claimed equivalent survived:
+  - babel/types 58; devlop 153; to-markdown 452 (10 equivalent); micromark 40;
+  - micromark-lists 115 (19); micromark-parse 266 (7); micromark-util 117; OpenTelemetry 43; preact 187; unist 141 (12);
+  - mdast 207 (11) and micromark-compile 204 (9). On 2026-12-06 these two had run only before `8bd9a5e` moved to
+    their equivalent lists the five mutations that survived there: micromark's `typedArray` before plusOne,
+    lessThanTwo, aboveZero and headingRank, and from-markdown's own conversion of an object in minusOne. The first
+    four were equivalent then. The fifth became so with `cb6dff8` (above).
 
-  A first attempt at micromark-lists was voided: the machine ran out of memory while a mutated test binary grew to
-  6 GB, the tool's restores failed, and its mutations stacked in the tree, which was restored from git. The re-run,
-  under a watchdog that ends a test binary above 2 GB, needed no kill.
+  Every entry that the runs of 2026-12-06 also had (at `8c9bda3`, `8bd9a5e` and `cafbd02`) was caught, or survived,
+  there as it was here.
+
+  On 2026-12-06 a first attempt at micromark-lists was voided: the machine ran out of memory while a mutated test
+  binary grew to 6 GB, the tool's restores failed, and its mutations stacked in the tree, which was restored from git.
+  The re-run of that day, under the same watchdog, needed no kill either.
