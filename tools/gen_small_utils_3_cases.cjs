@@ -732,6 +732,113 @@ yp('changed properties', [
 yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'], ['get', 'l', 'head', 'h'], ['set', 'h', 'next', 0],
   ['iter', 'l'], ['method', 'l', 'toArray', []]]);
 
+// ---- uint8array-extras ------------------------------------------------------------------------------------------------
+
+{
+  const U8 = ctor('Uint8Array');
+  const AB = ctor('ArrayBuffer');
+  const fake = obj({ constructor: U8, length: 2, 0: 1, 1: 255 });
+  const BYTE_VALUES = [u8([]), u8([1, 2, 3]), view('Uint8Array', ab([9, 1, 2, 3, 9]), 1, 3), view('Uint16Array', ab([1, 2, 3, 4])),
+    view('DataView', ab([1, 2])), ab([1, 2]), fake, obj({ constructor: AB }), arr([1, 2]), obj({ length: 0 }),
+    hostx('h', [['constructor', U8], ['length', 1], ['0', 7]])];
+  for (const fn of ['u8x.isUint8Array', 'u8x.assertUint8Array', 'u8x.assertUint8ArrayOrArrayBuffer', 'u8x.toUint8Array']) {
+    each(fn, fn + ' value', [...VALUES, ...BYTE_VALUES], v => [v]);
+  }
+  call('u8x.toUint8Array shares the buffer', 'u8x.toUint8Array', [view('Int16Array', ab([1, 2, 3, 4], { id: 'buf' }), 2, 1)]);
+  call('u8x.toUint8Array of a whole buffer', 'u8x.toUint8Array', [ab([5, 6], { id: 'buf' })]);
+  const CONCAT = [arr([]), arr([u8([1]), u8([2, 3])]), arr([u8([1]), view('Uint8Array', ab([0, 4, 5]), 1)]), arr([u8([1]), arr([2])]),
+    arr([u8([1]), ab([2])]), arr([fake]), arr([u8([1, 2]), fake]), obj({ length: 0 }), set([u8([7])]), 'ab', U, null, 5,
+    arr([u8([1]), null])];
+  for (const arrays of CONCAT) {
+    call('u8x.concatUint8Arrays', 'u8x.concatUint8Arrays', [arrays]);
+    for (const total of [0, 1, 2, 3, 5, -1, 1.5, '3', null, U, num('NaN'), big(2), sym('t')]) {
+      call('u8x.concatUint8Arrays total', 'u8x.concatUint8Arrays', [arrays, total]);
+    }
+  }
+  const PAIRS = [[u8([]), u8([])], [u8([1, 2]), u8([1, 2])], [u8([1, 2]), u8([1, 3])], [u8([1]), u8([1, 0])], [u8([2]), u8([1, 9])],
+    [u8([1, 2, 3]), u8([1, 2])], [fake, u8([1, 255])], [fake, fake], [u8([1]), ab([1])], [arr([1]), u8([1])],
+    [view('Uint8Array', ab([0, 1, 2]), 1), u8([1, 2])], [obj({ constructor: U8, length: '1', 0: 'a' }), obj({ constructor: U8, length: 1, 0: 'b' })],
+    [obj({ constructor: U8, length: 1, 0: big(1) }), u8([1])], [obj({ constructor: U8, length: 2, 0: 1, 1: 'x' }), u8([1, 2])]];
+  for (const [a, b] of PAIRS) {
+    call('u8x.areUint8ArraysEqual', 'u8x.areUint8ArraysEqual', [a, b]);
+    call('u8x.compareUint8Arrays', 'u8x.compareUint8Arrays', [a, b]);
+    call('u8x.compareUint8Arrays reversed', 'u8x.compareUint8Arrays', [b, a]);
+  }
+  calls.push({ name: 'u8x.areUint8ArraysEqual same', fn: 'u8x.areUint8ArraysEqual', vals: [view('Uint8Array', ab([5, 5]), 0, 2, { id: 'v' })],
+    args: [ref('v'), ref('v')] });
+  const BYTES_TEXT = [[], [104, 105], [0xEF, 0xBB, 0xBF, 104], [0xC3, 0xA9], [0xC3], [0xE2, 0x82, 0xAC], [0xE2, 0x82], [0xF0, 0x9F, 0x98, 0x80],
+    [0xF0, 0x9F, 0x98], [0xFF, 0xFE, 0x41, 0x00], [0xFE, 0xFF, 0x00, 0x41], [0x80, 0x9F, 0xA0, 0xFF], [0xED, 0xA0, 0x80],
+    [0xC0, 0x80], [0xF4, 0x90, 0x80, 0x80], [0xE0, 0x80, 0x80], [0x3D, 0xD8, 0x00, 0xDE], [0x00, 0xD8], [0x41, 0x00, 0x42]];
+  for (const b of BYTES_TEXT) {
+    for (const enc of [U, 'utf8', 'utf-8', 'UTF-8', ' utf8 ', 'unicode-1-1-utf-8', 'utf-16le', 'utf-16', 'ucs-2', 'utf-16be',
+      'latin1', 'windows-1252', 'ascii', 'ISO-8859-1']) {
+      call('u8x.uint8ArrayToString', 'u8x.uint8ArrayToString', enc === U ? [u8(b)] : [u8(b), enc]);
+    }
+  }
+  call('u8x.uint8ArrayToString of an ArrayBuffer', 'u8x.uint8ArrayToString', [ab([104, 105])]);
+  call('u8x.uint8ArrayToString of a window', 'u8x.uint8ArrayToString', [view('Uint8Array', ab([65, 66, 67]), 1, 1)]);
+  for (const enc of ['nope', '', 'constructor', 'toString', '__proto__', 'hasOwnProperty', sym('e'), obj({}), 1, null, 'utf 8', 'utf-32']) {
+    call('u8x.uint8ArrayToString encoding', 'u8x.uint8ArrayToString', [u8([104]), enc]);
+  }
+  for (const v of [...VALUES, fake]) call('u8x.uint8ArrayToString value', 'u8x.uint8ArrayToString', [v]);
+  for (const s of ['', 'hi', 'é', '😀', '\u0000', '�', 'a b']) {
+    call('u8x.stringToUint8Array', 'u8x.stringToUint8Array', [s]);
+    call('u8x.stringToBase64', 'u8x.stringToBase64', [s]);
+    call('u8x.stringToBase64 urlSafe', 'u8x.stringToBase64', [s, obj({ urlSafe: true })]);
+  }
+  for (const v of VALUES.filter(v => typeof v !== 'string')) {
+    call('u8x.stringToUint8Array value', 'u8x.stringToUint8Array', [v]);
+    call('u8x.stringToBase64 value', 'u8x.stringToBase64', [v]);
+    call('u8x.base64ToUint8Array value', 'u8x.base64ToUint8Array', [v]);
+    call('u8x.base64ToString value', 'u8x.base64ToString', [v]);
+    call('u8x.hexToUint8Array value', 'u8x.hexToUint8Array', [v]);
+  }
+  const B64_BYTES = [[], [0], [0xFF], [0xFB, 0xFF], [0xFB, 0xFF, 0xBF], [1, 2, 3, 4], [104, 101, 108, 108, 111]];
+  for (const b of B64_BYTES) {
+    call('u8x.uint8ArrayToBase64', 'u8x.uint8ArrayToBase64', [u8(b)]);
+    for (const o of [obj({ urlSafe: true }), obj({ urlSafe: false }), obj({ urlSafe: 1 }), obj({}), null, U, 5, 'x',
+      host('o', [['urlSafe', true]])]) {
+      call('u8x.uint8ArrayToBase64 options', 'u8x.uint8ArrayToBase64', [u8(b), o]);
+    }
+  }
+  {
+    const big = [];
+    for (let i = 0; i < 70000; i++) big.push((i * 7) % 256);
+    call('u8x.uint8ArrayToBase64 two chunks', 'u8x.uint8ArrayToBase64', [u8(big)]);
+  }
+  for (const v of [...VALUES, fake, ab([1])]) call('u8x.uint8ArrayToBase64 value', 'u8x.uint8ArrayToBase64', [v]);
+  call('u8x.uint8ArrayToBase64 value null options', 'u8x.uint8ArrayToBase64', [5, null]);
+  for (const s of ['', 'AA', 'AA==', 'AAA', 'AAAA', 'A', 'AAAAA', '-_8', '-_-_', '+/+/', 'aGVsbG8', 'aGVsbG8=', 'aGVsbG8==',
+    'a GVs\nbG8', ' aGVsbG8 ', 'a=b', '=', '==', '===', 'AB=C', 'A===', 'AAA=', 'AA=A', 'é', 'aGV*', '\tAAAA\f\r',
+    'YQ', 'YWI', 'YWJj', '8J-YgA', '8J+YgA==', 'AB\u000bC', '////', '____']) {
+    call('u8x.base64ToUint8Array', 'u8x.base64ToUint8Array', [s]);
+    call('u8x.base64ToString', 'u8x.base64ToString', [s]);
+  }
+  for (const v of [...BYTE_VALUES, u8([0, 1, 15, 16, 255]), obj({ constructor: U8, length: 3, 0: 1.5, 1: 300, 2: 'length' })]) {
+    call('u8x.uint8ArrayToHex', 'u8x.uint8ArrayToHex', [v]);
+  }
+  for (const v of VALUES) call('u8x.uint8ArrayToHex value', 'u8x.uint8ArrayToHex', [v]);
+  for (const s of ['', '00', 'ff', 'FF', 'fF0a', '0', 'abc', 'zz', '0g', 'g0', '0a1', 'éé', '0x', 'xx', '  ']) {
+    call('u8x.hexToUint8Array', 'u8x.hexToUint8Array', [s]);
+  }
+  for (const n of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    call('u8x.getUintBE', 'u8x.getUintBE', [view('DataView', ab([0xFF, 0xFE, 0x01, 0x80, 0x7F, 0x10, 0x20, 0x30]), 1, n)]);
+  }
+  for (const v of [U, null, 1, 'abc', obj({}), obj({ byteLength: 2 }), obj({ byteLength: 2, getUint16: fnx({ id: 'g', rets: [7] }) }),
+    obj({ byteLength: 6, getUint16: fnx({ id: 'g', rets: [1] }), getUint32: fnx({ id: 'h', rets: [2] }) }),
+    obj({ byteLength: 3, getUint8: fnx({ id: 'g', rets: ['x'] }), getUint16: fnx({ id: 'h', rets: [2] }) }),
+    obj({ byteLength: 5, getUint8: fnx({ id: 'g', rets: [big(1)] }) }), u8([1, 2]), ab([1, 2]), host('v', [['byteLength', 1]])]) {
+    call('u8x.getUintBE value', 'u8x.getUintBE', [v]);
+  }
+  for (const [a, b] of [[u8([1, 2, 3, 2, 3]), u8([2, 3])], [u8([1, 2]), u8([])], [u8([1]), u8([1, 2])], [u8([1, 2]), u8([3])],
+    [u8([5, 5, 5]), u8([5, 5])], [u8([1, 2]), u8([1, 2])], ['abcab', 'ab'], [arr([1, '1', 1]), arr([1])], [arr(['a']), 'a'],
+    [obj({ length: 2, 0: 'x', 1: 'y' }), arr(['y'])], [u8([1]), null], [null, u8([1])], [u8([]), u8([1])],
+    [obj({ length: '3', 0: 1, 1: 2, 2: 3 }), arr([3])], [obj({ length: big(3) }), arr([1])]]) {
+    call('u8x.indexOf', 'u8x.indexOf', [a, b]);
+    call('u8x.includes', 'u8x.includes', [a, b]);
+  }
+}
+
 // ---- @emotion/memoize -------------------------------------------------------------------------------------------------
 
 programs.push({ name: 'memoize upper', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'upper' })], ops: [

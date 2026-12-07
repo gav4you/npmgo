@@ -42,6 +42,7 @@ import (
 	"testing"
 
 	"github.com/gav4you/npmgo/internal/jsfunc"
+	"github.com/gav4you/npmgo/internal/jsglobal"
 	"github.com/gav4you/npmgo/internal/jsloop"
 	"github.com/gav4you/npmgo/internal/jsop"
 	"github.com/gav4you/npmgo/internal/jspromise"
@@ -469,18 +470,14 @@ var typedKinds = func() map[string]jsvalue.TypedArrayKind {
 	return m
 }()
 
-// Ctors are the global constructors of the value language ({"$": "ctor"}): functions of those names that the tests of
-// the packages that read them (json-schema) take for the globals.
+// Ctors are the global constructors of the value language ({"$": "ctor"}), internal/jsglobal's, which the ports that
+// compare values with them share.
 var Ctors = map[string]*jsfunc.Func{}
 
 func init() {
 	for _, n := range []string{"String", "Number", "Boolean", "Object", "Array", "Date", "RegExp", "Function", "Map",
 		"Set", "Error", "Uint8Array", "ArrayBuffer", "Promise"} {
-		f := jsfunc.New(n, 1, func(any, ...any) any {
-			panic(&jsvalue.Error{Message: "smallutils3spec: the constructor " + n + " is not modelled"})
-		})
-		f.Native = true
-		Ctors[n] = f
+		Ctors[n] = jsglobal.Get(n)
 	}
 }
 

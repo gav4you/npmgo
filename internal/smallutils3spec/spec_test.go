@@ -24,6 +24,10 @@ func init() {
 		"jestRegexUtil.replacePathSepForRegexEach", "jestRegexUtil.escapePathForRegexEach",
 		"emotion.getRegisteredStyles", "emotion.registerStyles", "emotion.insertStyles", "domelementtype.isTag",
 		"JSON.stringify", "jsonStringifySafe", "fastSafeStringify", "fastSafeStringify.stable",
+		"u8x.isUint8Array", "u8x.assertUint8Array", "u8x.assertUint8ArrayOrArrayBuffer", "u8x.toUint8Array",
+		"u8x.concatUint8Arrays", "u8x.areUint8ArraysEqual", "u8x.compareUint8Arrays", "u8x.uint8ArrayToString",
+		"u8x.stringToUint8Array", "u8x.uint8ArrayToBase64", "u8x.base64ToUint8Array", "u8x.stringToBase64",
+		"u8x.base64ToString", "u8x.uint8ArrayToHex", "u8x.hexToUint8Array", "u8x.getUintBE", "u8x.indexOf", "u8x.includes",
 	} {
 		tested[f] = true
 	}

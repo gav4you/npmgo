@@ -693,6 +693,9 @@ async function runCases() {
     jsonStringifySafe: lib['json-stringify-safe'],
     fastSafeStringify: lib['fast-safe-stringify'],
     'fastSafeStringify.stable': lib['fast-safe-stringify'].stable,
+  };
+  for (const k of Object.keys(esm['uint8array-extras'])) FNS['u8x.' + k] = esm['uint8array-extras'][k];
+  Object.assign(FNS, {
     // bs58, and base-x of an alphabet
     'bs58.encode': lib.bs58.encode,
     'bs58.decode': lib.bs58.decode,
@@ -701,7 +704,7 @@ async function runCases() {
     'baseX.encode': (alphabet, source) => lib['base-x'](alphabet).encode(source),
     'baseX.decode': (alphabet, string) => lib['base-x'](alphabet).decode(string),
     'baseX.decodeUnsafe': (alphabet, string) => lib['base-x'](alphabet).decodeUnsafe(string),
-  };
+  });
   // Math.log(b) / Math.log(256) and its inverse for every base b of base-x (FACTOR and iFACTOR)
   identities['Math.log ratios'] = Array.from({ length: 256 }, (_, b) => [describeNumber(Math.log(b) / Math.log(256)), describeNumber(Math.log(256) / Math.log(b))]);
   // Math.log of numbers of every range: subnormals, near 1, powers of 2, large, special
