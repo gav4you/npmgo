@@ -8,9 +8,10 @@ import (
 	"time"
 )
 
-// Deadline is the time a case may take. A case that takes longer (a change of a port that makes a loop endless) fails
-// the test, which then ends at once.
-const Deadline = 10 * time.Second
+// Deadline is the time a case may take (each takes well under a millisecond). A case that takes longer (a change of a
+// port that makes a loop endless) fails the test, which then ends at once, before a loop that appends can grow the
+// test binary far.
+const Deadline = 2 * time.Second
 
 // RunWithin runs a case with Deadline, and turns a harness panic or a case that does not return into a test failure
 // that ends the test.

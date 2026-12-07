@@ -227,7 +227,8 @@ for (const [b, pkg] of B64) {
     ['object with slice', obj([['length', 4], ['slice', fn('sl')], ['0', 'Q'], ['1', 'Q'], ['2', '='], ['3', '=']])],
     ['object with a BigInt length', obj([['length', big(4)]])], ['object with a length of 4/3', obj([['length', 4 / 3]])],
     ['ArrayBuffer', ab([1])], ['DataView', dv(ab([1]), 0)],
-    ['logged string-like', log('o', [['length', 4], ['slice', fn('sl')], ['0', 'Q'], ['1', 'U'], ['2', 'J'], ['3', 'D']])]]) {
+    ['logged string-like', log('o', [['length', 4], ['slice', fn('sl')], ['0', 'Q'], ['1', 'U'], ['2', 'J'], ['3', 'D']])],
+    ['logged string-like with a symbol', log('o', [['length', 4], ['slice', fn('sl')], ['0', sym('x')], ['1', 'U'], ['2', 'J'], ['3', 'D']])]]) {
     call(`${b} fromBase64 of ${n}`, `${pkg}/fromBase64`, [v], { fns: Object.assign({ sl: { seq: [ret('=='), ret('=')] } }, FNS) });
   }
   for (const s of ['', 'a', 'ab', 'abc', 'abcd', 'héllo', '😀']) call(`${b} toBase64 ${JSON.stringify(s)}`, `${pkg}/toBase64`, [s]);

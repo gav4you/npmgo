@@ -5,10 +5,27 @@ import (
 	"math"
 	"math/rand"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
+
+// within runs f with a deadline of 2 seconds (it takes milliseconds), and fails the test at once when f does not
+// return by then (a change that makes a loop endless).
+func within(t *testing.T, f func()) {
+	t.Helper()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		f()
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("the test does not return within 2 s")
+	}
+}
 
 func TestUnits(t *testing.T) {
 	for _, c := range []struct {
@@ -122,6 +139,10 @@ func TestBase64DecodeLimit(t *testing.T) {
 }
 
 func TestDecodeUTF8(t *testing.T) {
+	within(t, func() { decodeUTF8Fuzz(t) })
+}
+
+func decodeUTF8Fuzz(t *testing.T) {
 	rng := rand.New(rand.NewSource(2))
 	for i := 0; i < 20000; i++ {
 		b := make([]byte, rng.Intn(10))
@@ -130,10 +151,12 @@ func TestDecodeUTF8(t *testing.T) {
 		}
 		out := DecodeUTF8(b)
 		if !utf8.Valid(out) {
-			t.Fatalf("DecodeUTF8(%x) = %x is not valid UTF-8", b, out)
+			t.Errorf("DecodeUTF8(%x) = %x is not valid UTF-8", b, out)
+			return
 		}
 		if utf8.Valid(b) && !bytes.Equal(out, b) {
-			t.Fatalf("DecodeUTF8 of valid %x changed it to %x", b, out)
+			t.Errorf("DecodeUTF8 of valid %x changed it to %x", b, out)
+			return
 		}
 	}
 }

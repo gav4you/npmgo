@@ -32,10 +32,7 @@
 //   - util-buffer-from's FromString giving Buffer.from its encoding even when falsy: Node's fromString takes a falsy
 //     encoding as utf8 itself (`!encoding ||`), which is what Buffer.from(input) gives;
 //   - util-utf8's FromUtf8 viewing from offset 0: the Buffer nodebuf.FromString gives always has a buffer of its own at
-//     offset 0 (Node's pool is not modelled), so its byteOffset is 0;
-//   - util-base64's browser `in` check with a symbol made a string: the string conversion throws the same TypeError
-//     ("Cannot convert a Symbol value to a string") that the original's message template throws after its `in` check
-//     fails, and nothing is read in between.
+//     offset 0 (Node's pool is not modelled), so its byteOffset is 0.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -97,6 +94,7 @@ const MUTATIONS = [
   ['DecodeUTF8: F0 overlongs accepted', NC, '\t\t\t\t\tlower = 0x90\n', ''],
   ['DecodeUTF8: past U+10FFFF accepted', NC, '\t\t\t\t\tupper = 0x8F\n', ''],
   ['DecodeUTF8: C0 and C1 start sequences', NC, 'case c >= 0xC2 && c <= 0xDF:', 'case c >= 0xC0 && c <= 0xDF:'],
+  ['DecodeUTF8: an endless loop (the breaking byte and the one before read again)', NC, '\t\t\ti-- // the byte is read again\n', '\t\t\ti -= 2 // the byte is read again\n'],
   ['DecodeUTF8: the breaking byte not read again', NC, '\t\t\ti-- // the byte is read again\n', ''],
   ['DecodeUTF8: a cut sequence at the end dropped', NC, '\tif needed != 0 {\n\t\tout = utf8.AppendRune(out, utf8.RuneError)\n\t}\n', ''],
   ['DecodeUTF8: the bounds not reset', NC, '\t\tlower, upper = 0x80, 0xBF\n\t\tcodePoint = codePoint<<6', '\t\tcodePoint = codePoint<<6'],
@@ -205,6 +203,7 @@ const MUTATIONS = [
   ['isAlphabet: no /', B64, " || c == '+' || c == '/'", " || c == '+'"],
   ['ToBase64: strings not encoded first', B64, '\tif _, ok := input.(string); ok {\n\t\tinput = utilutf8.FromUtf8(input)', '\tif _, ok := input.(string); ok && false {\n\t\tinput = utilutf8.FromUtf8(input)'],
   ['numeric: a BigInt length multiplied', B64, '\tif b, ok := length.(*big.Int); ok && b != nil {\n\t\tpanic(', '\tif b, ok := length.(*big.Int); ok && b == nil {\n\t\tpanic('],
+  ['browser propertyKey: a symbol made a string, the element read twice', B64B, '\tif _, ok := v.(jsvalue.Symbol); ok {\n\t\treturn "\\x00symbol"', '\tif _, ok := v.(jsvalue.Symbol); ok && false {\n\t\treturn "\\x00symbol"'],
   ['browser FromBase64: == drops one', B64B, '\t\ttotalByteLength -= 2\n', '\t\ttotalByteLength--\n'],
   ['browser FromBase64: = does not shift', B64B, '\t\t\t\tbits >>= bitsPerLetter\n', ''],
   ['browser FromBase64: the byte after', B64B, 'jsx.SetUint8(dataView, chunkOffset+k,', 'jsx.SetUint8(dataView, chunkOffset+k+1,'],
@@ -306,7 +305,6 @@ const EQUIVALENT = [
   ['base64DecodedSize: = not dropped', NC, "\tif units[size-1] == '=' {\n\t\tsize--\n\t\tif units[size-1] == '=' {\n\t\t\tsize--\n\t\t}\n\t}\n", ''],
   ['FromString: a falsy encoding given to Buffer.from', BF, '\tif jsvalue.Truthy(encoding) {\n\t\treturn nodebuf.FromString(s, encoding)\n\t}\n\treturn nodebuf.FromString(s, jsvalue.Undefined{})', '\treturn nodebuf.FromString(s, encoding)'],
   ['FromUtf8: from offset 0', U8, 'return jsx.Uint8ArrayOf(buf.Buffer(), float64(buf.ByteOffset()), float64(buf.ByteLength())/1)', 'return jsx.Uint8ArrayOf(buf.Buffer(), 0.0, float64(buf.ByteLength())/1)'],
-  ['browser propertyKey: a symbol made a string', B64B, '\tif _, ok := v.(jsvalue.Symbol); ok {\n\t\treturn "\\x00symbol"', '\tif _, ok := v.(jsvalue.Symbol); ok && false {\n\t\treturn "\\x00symbol"'],
 ];
 
 // test runs the tests of the packages under the default build and, when they pass, under the development one: the
