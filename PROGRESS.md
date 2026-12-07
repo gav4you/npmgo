@@ -3176,12 +3176,14 @@ a panic, for unexpected (see the review notes).
 - Strings. A Go string cannot hold a lone surrogate: ToMarkdown's result has U+FFFD for each one the original's holds.
   The default handlers make one where they put a character reference in the place of one unit of an astral character:
   beside or at the edge of an emphasis or strong, where the original encodes a character so that the markers still
-  open and close (after an emoji, a strong that starts with punctuation or a space; with the underscore markers, an
-  emphasis that starts with a letter too). The original's result is damaged there itself, a lone half beside a
-  reference to the other half. Written as UTF-8 (Node's Buffer, TextEncoder and file writes, or `toWellFormed`) it is
-  the port's result byte for byte; `JSON.stringify` writes the half as an escape, and a JavaScript program that reads
-  the string's units sees it. With the asterisk markers no document that the original parser read gave one in the
-  review (it takes half a character for a letter, as the serializer does); a tree that a program makes otherwise can.
+  open and close (after an emoji, an emphasis that starts with a strong, with punctuation or with a space; with the
+  underscore markers, one that starts with a letter too). The original's result is damaged there itself, a lone half
+  beside a reference to the other half. Written as UTF-8 (Node's Buffer, TextEncoder and file writes, or
+  `toWellFormed`) it is the port's result byte for byte; `JSON.stringify` writes the half as an escape, and a
+  JavaScript program that reads the string's units sees it. A plain document gets there with every default, for one
+  with an emoji, or a letter outside the first plane, right before or after text that three asterisks make both
+  strong and emphasized. The parser takes half a character for a letter and opens the run; the serializer finds the
+  inner marker, punctuation, at the edge of the emphasis and encodes the half outside it.
   While it works the port holds one as its generalized UTF-8, and the strings a Go handler gets (an Info's Before and
   After, what ContainerPhrasing returns) can hold those three bytes, which Go's own string functions read as invalid
   UTF-8. A tree's strings are read as jsvalue reads them (a byte that is not part of valid UTF-8 is U+FFFD), but for
@@ -3389,12 +3391,16 @@ a panic, for unexpected (see the review notes).
     mdast has a string.
 - Does a limit hide a difference that a real caller meets with the default handlers and patterns? Two can be met,
   and their limits say where:
-  - a lone surrogate in the original's result, which is U+FFFD in the port's. With the asterisk markers it takes a
-    tree that the original parser does not make, such as an emoji before a strong that starts with punctuation, which
-    a program that converts HTML can build (in 11 such trees the port holds the half that the original holds): none
-    of the 43,260 round trips of documents under those markers gave one, and 4 of the 25,956 under an underscore
-    marker did. Written as UTF-8 the two results are the same bytes; a JavaScript program that reads units, or writes
-    JSON, sees the half;
+  - a lone surrogate in the original's result, which is U+FFFD in the port's. A plain document gives one with every
+    default: an emoji, or a letter outside the first plane, right before or after an emphasis that begins or ends
+    with a strong, or a strong with an emphasis, as three asterisks around a word make them (8 such documents; the
+    port holds the half that the original holds in each). The round trips of random documents had not met it: none
+    of the 43,260 under the asterisk markers gave one, and 4 of the 25,956 under an underscore marker did. A tree
+    that the original parser does not make gives one too, such as an emoji before a strong that starts with
+    punctuation, which a program that converts HTML can build (11 such trees). Written as UTF-8 the two results are
+    the same bytes; a JavaScript program that reads units, or writes JSON, sees the half. The original has changed
+    there since: the registry's latest, 2.2.6, takes and encodes these characters by code point (read in its
+    `lib/util/character.js` and `container-phrasing.js`, not run);
   - a tree nested deeper than V8's stack allows, which Node cannot serialize and the port can: four kilobytes of
     block quote or list markers parse to one. Of 22 such documents the 11 that Node serialized are the same in Go,
     and the port returned the markdown of the 11 at which Node threw.
@@ -3415,10 +3421,10 @@ a panic, for unexpected (see the review notes).
   `go test -race -p 1` under both builds on the batch's four packages and `internal/tomarkdownspec`; those five as
   32-bit binaries under both builds, built, vetted and tested; the generator and the oracle reproduce the cases and
   the recording byte for byte; the mutation tool's 462 changes apply, and it catches the 54 mutations whose names
-  are those of `tomarkdown.go`'s, the one equivalent among them surviving. Opus: the same gate on `2c2494e`, and the
-  generator and the oracle on both extractions.
+  begin as those of `tomarkdown.go`'s 51 do, the one equivalent among them surviving. Opus: the same gate on
+  `2c2494e`, and the generator and the oracle on both extractions.
 - Not checked: the date of `c0fee9e`, which the lockfile does not hold; the oracle under another Node than v25.9.0 or
   on another system than win32-x64; the depths on a worker thread; the later versions of the original (2.1.3 to
-  2.2.6). The mutation tool was not run in full after `e022ca6`, which changes a comment: its last full run is
-  Opus's at `2c2494e`, read in its log, and Fable's run of every mutation at `fa84aa2` was by overlay, under the
-  default build.
+  2.2.6), but for the two files of 2.2.6 named above. The mutation tool was not run in full after `e022ca6`, which
+  changes a comment: its last full run is Opus's at `2c2494e`, read in its log, and Fable's run of every mutation at
+  `fa84aa2` was by overlay, under the default build.
