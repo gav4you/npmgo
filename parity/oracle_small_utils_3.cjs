@@ -741,6 +741,8 @@ async function runCases() {
     domelementtype: both(det(lib.domelementtype), det(esm.domelementtype)),
     jsonStringifySafe: { getSerialize: lib['json-stringify-safe'].getSerialize },
     universalify: { fromCallback: lib.universalify.fromCallback, fromPromise: lib.universalify.fromPromise },
+    yallist: { Yallist: lib.yallist, Node: lib.yallist.Node, create: lib.yallist.create, call: (...a) => lib.yallist(...a),
+      node: (...a) => lib.yallist.Node(...a) },
   };
   const programs = [];
   for (const p of cases.programs) {

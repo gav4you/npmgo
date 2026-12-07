@@ -540,6 +540,198 @@ for (const f of [5, obj({ name: 'n' })]) {
   ] });
 }
 
+// ---- yallist ----------------------------------------------------------------------------------------------------------
+
+const yl = (ops, vals = []) => ({ pkg: 'yallist', vals, ops });
+const yp = (name, ops, vals) => programs.push({ name: 'yallist ' + name, ...yl(ops, vals) });
+yp('basics', [
+  ['new', 'Yallist', [arr([1, 2, 3])], 'l'],
+  ['describe', 'l'],
+  ['keys', 'l'],
+  ['method', 'l', 'push', [4, 5]],
+  ['method', 'l', 'unshift', [0, -1]],
+  ['method', 'l', 'push', []],
+  ['method', 'l', 'toArray', []],
+  ['method', 'l', 'toArrayReverse', []],
+  ['iter', 'l'],
+  ['method', 'l', 'pop', []],
+  ['method', 'l', 'shift', []],
+  ['get', 'l', 'length'],
+  ['method', 'l', 'get', [0]], ['method', 'l', 'get', [3]], ['method', 'l', 'get', [4]], ['method', 'l', 'get', [-1]],
+  ['method', 'l', 'get', ['1']], ['method', 'l', 'get', [1.5]], ['method', 'l', 'get', []], ['method', 'l', 'get', [null]],
+  ['method', 'l', 'getReverse', [0]], ['method', 'l', 'getReverse', [3]], ['method', 'l', 'getReverse', [9]],
+  ['json', 'l'],
+  ['get', 'l', 'head', 'h'],
+  ['describe', 'h'],
+  ['keys', 'h'],
+  ['json', 'h'],
+]);
+yp('pop and shift to empty', [
+  ['call', 'create', [1, 2], 'l'],
+  ['method', 'l', 'pop', []], ['method', 'l', 'pop', []], ['method', 'l', 'pop', []],
+  ['describe', 'l'],
+  ['method', 'l', 'push', [3]],
+  ['method', 'l', 'shift', []], ['method', 'l', 'shift', []],
+  ['describe', 'l'],
+  ['method', 'l', 'unshift', [4]],
+  ['method', 'l', 'toArray', []],
+]);
+for (const [n, args] of [['none', []], ['one number', [5]], ['numbers', [1, 2, 3]], ['a string', ['abc']], ['null', [null]],
+  ['zero and one', [0, 1]], ['undefined', [U]], ['an empty array', [arr([])]], ['a Map', [map([[1, 'a'], [2, 'b']])]],
+  ['a Set', [set([3, 4])]], ['a Uint8Array', [u8([7, 8])]], ['an Int16Array', [view('Int16Array', ab([1, 0, 255, 255]))]],
+  ['an object', [obj({ a: 1 })]], ['an object with forEach', [obj({ forEach: fnx({ id: 'fe', callLast: ['pushed', 'x'] }) })]],
+  ['an object with forEach not a function', [obj({ forEach: 1 })]],
+  ['a host with forEach', [host('h', [['forEach', fnx({ id: 'fe', callLast: ['p'] })]])]], ['an array and more', [arr([1]), 2]],
+  ['nested arrays', [arr([arr([1]), arr([])])]]]) {
+  yp('new from ' + n, [['new', 'Yallist', args, 'l'], ['method', 'l', 'toArray', []], ['get', 'l', 'length']]);
+  yp('call from ' + n, [['call', 'call', args, 'l'], ['method', 'l', 'toArray', []]]);
+}
+yp('new from a list', [['new', 'Yallist', [arr([1, 2])], 'a'], ['new', 'Yallist', [ref('a')], 'b'], ['method', 'b', 'toArray', []],
+  ['method', 'a', 'push', [3]], ['method', 'b', 'toArray', []]]);
+yp('forEach and map', [
+  ['new', 'Yallist', [arr(['a', 'b', 'c'])], 'l'],
+  ['method', 'l', 'forEach', [fnx({ id: 'f', rets: ['r'] })]],
+  ['method', 'l', 'forEach', [fnx({ id: 'g' }), obj({ ctx: 1 })]],
+  ['method', 'l', 'forEach', [fnx({ id: 'z' }), 0]],
+  ['method', 'l', 'forEachReverse', [fnx({ id: 'fr' })]],
+  ['method', 'l', 'forEachReverse', [fnx({ id: 'fr2' }), 'thisp']],
+  ['method', 'l', 'map', [fnx({ id: 'm', op: 'upper' })], 'mapped'],
+  ['method', 'mapped', 'toArray', []],
+  ['method', 'l', 'mapReverse', [fnx({ id: 'mr', op: 'upper' }), arr([])], 'mrl'],
+  ['method', 'mrl', 'toArray', []],
+  ['method', 'l', 'forEach', [5]],
+  ['method', 'l', 'forEach', [U]],
+  ['method', 'l', 'forEach', [obj({})]],
+  ['method', 'l', 'map', [null]],
+  ['method', 'l', 'forEachReverse', ['x']],
+  ['method', 'l', 'mapReverse', [obj({ call: 1 })]],
+]);
+yp('forEach on an empty list', [['new', 'Yallist', [], 'l'], ['method', 'l', 'forEach', [5]], ['method', 'l', 'forEachReverse', [5]],
+  ['method', 'l', 'map', [5], 'm'], ['describe', 'm']]);
+yp('reduce', [
+  ['new', 'Yallist', [arr([1, 2, 3, 4])], 'l'],
+  ['method', 'l', 'reduce', [fnx({ id: 'add1', op: 'add' })]],
+  ['method', 'l', 'reduce', [fnx({ id: 'add2', op: 'add' }), 10]],
+  ['method', 'l', 'reduce', [fnx({ id: 'args3', op: 'args' }), U]],
+  ['method', 'l', 'reduceReverse', [fnx({ id: 'add4', op: 'add' })]],
+  ['method', 'l', 'reduceReverse', [fnx({ id: 'add5', op: 'add' }), 'x']],
+  ['method', 'l', 'reduceReverse', [fnx({ id: 'args6', op: 'args' }), null]],
+  ['method', 'l', 'reduce', [5]],
+  ['method', 'l', 'reduceReverse', [U, 1]],
+  ['new', 'Yallist', [], 'e'],
+  ['method', 'e', 'reduce', [fnx({ id: 'add7', op: 'add' })]],
+  ['method', 'e', 'reduceReverse', [fnx({ id: 'add8', op: 'add' })]],
+  ['method', 'e', 'reduce', [fnx({ id: 'add9', op: 'add' }), 7]],
+  ['method', 'e', 'reduce', [5]],
+], []);
+{
+  const sliceArgs = [[], [1], [1, 3], [-2], [0, -1], [2, 1], [-10], [10], [U, 2], ['1', '3'], ['-1'], [0, 0], [null, null],
+    [1.5, 3.5], [-2, -1], [3, 10], [0, '2'], [big(1)], [true], [obj({})], [5, 5], [4, 5]];
+  const ops = [['new', 'Yallist', [arr(['a', 'b', 'c', 'd', 'e'])], 'l']];
+  sliceArgs.forEach((a, k) => {
+    ops.push(['method', 'l', 'slice', a, 's' + k], ['method', 's' + k, 'toArray', []]);
+    ops.push(['method', 'l', 'sliceReverse', a, 'r' + k], ['method', 'r' + k, 'toArray', []]);
+  });
+  yp('slice', ops);
+}
+{
+  const spliceArgs = [[1, 1], [0, 0, 'x', 'y'], [10, 1], [-1, 1, 'z'], [2, 10], [0, 5], [1, 0], [5, 0, 'end'], [-10, 1],
+    ['1', '2', 'q'], [U, 1], [1, U, 'w'], [1.5, 1], [0, 1, 'a', 'b', 'c'], [4, 1]];
+  spliceArgs.forEach((a, k) => {
+    yp('splice ' + k, [['new', 'Yallist', [arr([1, 2, 3, 4, 5])], 'l'], ['method', 'l', 'splice', a], ['method', 'l', 'toArray', []],
+      ['method', 'l', 'toArrayReverse', []], ['get', 'l', 'length']]);
+  });
+  yp('splice empty', [['new', 'Yallist', [], 'l'], ['method', 'l', 'splice', [0, 0, 'a', 'b']], ['method', 'l', 'toArray', []],
+    ['method', 'l', 'splice', [0, 1]], ['method', 'l', 'toArrayReverse', []], ['new', 'Yallist', [], 'm'],
+    ['method', 'm', 'splice', [3, 0, 'a']], ['method', 'm', 'toArray', []]]);
+  yp('splice one', [['new', 'Yallist', [arr([1])], 'l'], ['method', 'l', 'splice', [0, 1, 'a']], ['method', 'l', 'toArray', []],
+    ['method', 'l', 'splice', [1, 0, 'b']], ['method', 'l', 'toArrayReverse', []]]);
+}
+yp('nodes', [
+  ['new', 'Yallist', [arr([1, 2, 3])], 'a'],
+  ['new', 'Yallist', [arr(['x', 'y'])], 'b'],
+  ['get', 'a', 'head', 'a1'],
+  ['get', 'a1', 'next', 'a2'],
+  ['get', 'a', 'tail', 'a3'],
+  ['get', 'b', 'head', 'b1'],
+  ['method', 'a', 'removeNode', [ref('b1')]],
+  ['method', 'a', 'removeNode', [ref('a2')]],
+  ['method', 'a', 'toArray', []],
+  ['describe', 'a2'],
+  ['method', 'a', 'removeNode', [ref('a2')]],
+  ['method', 'a', 'unshiftNode', [ref('a1')]],
+  ['method', 'a', 'pushNode', [ref('a3')]],
+  ['method', 'b', 'pushNode', [ref('a1')]],
+  ['method', 'a', 'toArray', []],
+  ['method', 'b', 'toArray', []],
+  ['method', 'b', 'unshiftNode', [ref('a3')]],
+  ['method', 'a', 'toArray', []],
+  ['method', 'b', 'toArray', []],
+  ['method', 'a', 'unshiftNode', [ref('a2')]],
+  ['method', 'a', 'pushNode', [ref('a1')]],
+  ['method', 'a', 'toArray', []],
+  ['method', 'b', 'toArrayReverse', []],
+  ['get', 'a', 'length'], ['get', 'b', 'length'],
+  ['method', 'a', 'removeNode', [obj({ list: 1 })]],
+  ['method', 'a', 'removeNode', [null]],
+]);
+yp('node constructor', [
+  ['new', 'Yallist', [], 'l'],
+  ['new', 'Node', [1, null, null, ref('l')], 'n1'],
+  ['describe', 'n1'],
+  ['call', 'node', [2, ref('n1'), null, ref('l')], 'n2'],
+  ['describe', 'n1'],
+  ['new', 'Node', [0, null, ref('n1')], 'n0'],
+  ['describe', 'n1'],
+  ['keys', 'n0'],
+  ['method', 'l', 'pushNode', [ref('n1')]],
+  ['method', 'l', 'toArray', []],
+  ['new', 'Node', [3, 5]],
+  ['new', 'Node', [3, null, 'str']],
+  ['new', 'Node', [3, obj({}, { id: 'o' }), obj({}, { id: 'p' })]],
+  ['call', 'node', []],
+]);
+yp('reverse', [
+  ['new', 'Yallist', [arr([1, 2, 3, 4])], 'l'],
+  ['method', 'l', 'reverse', []],
+  ['method', 'l', 'toArray', []],
+  ['method', 'l', 'toArrayReverse', []],
+  ['new', 'Yallist', [], 'e'], ['method', 'e', 'reverse', []], ['describe', 'e'],
+  ['new', 'Yallist', [arr([9])], 'o'], ['method', 'o', 'reverse', []], ['method', 'o', 'toArray', []],
+]);
+yp('changed properties', [
+  ['new', 'Yallist', [arr([1, 2])], 'l'],
+  ['set', 'l', 'length', '3'],
+  ['method', 'l', 'push', [3]],
+  ['get', 'l', 'length'],
+  ['method', 'l', 'forEachReverse', [fnx({ id: 'f' })]],
+  ['method', 'l', 'slice', [-1], 's'], ['method', 's', 'toArray', []],
+  ['set', 'l', 'length', big(2)],
+  ['method', 'l', 'push', [4]],
+  ['get', 'l', 'length'],
+  ['method', 'l', 'pop', []],
+  ['get', 'l', 'length'],
+  ['method', 'l', 'forEachReverse', [fnx({ id: 'g' })]],
+  ['set', 'l', 'length', 2.5],
+  ['method', 'l', 'toArray', []],
+  ['set', 'l', 'length', '2'],
+  ['method', 'l', 'toArray', []],
+  ['set', 'l', 'length', 1],
+  ['method', 'l', 'toArray', []],
+  ['set', 'l', 'length', -1],
+  ['method', 'l', 'toArray', []],
+  ['set', 'l', 'extra', 'x'],
+  ['keys', 'l'],
+  ['set', 'l', 'head', obj({ value: 'fake', next: null })],
+  ['method', 'l', 'toArray', []],
+  ['method', 'l', 'shift', []],
+  ['set', 'l', 'head', obj({ value: 'no next' })],
+  ['method', 'l', 'forEach', [fnx({ id: 'h' })]],
+  ['iter', 'l'],
+]);
+yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'], ['get', 'l', 'head', 'h'], ['set', 'h', 'next', 0],
+  ['iter', 'l'], ['method', 'l', 'toArray', []]]);
+
 // ---- @emotion/memoize -------------------------------------------------------------------------------------------------
 
 programs.push({ name: 'memoize upper', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'upper' })], ops: [

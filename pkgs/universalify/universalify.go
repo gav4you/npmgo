@@ -68,7 +68,9 @@ func (w *Wrapper) Get(key string) any {
 }
 
 // Has is the `in` operator.
-func (w *Wrapper) Has(key string) bool { return key == "name" || key == "length" || jsfunc.New("", 0, nil).Has(key) }
+func (w *Wrapper) Has(key string) bool {
+	return key == "name" || key == "length" || jsfunc.New("", 0, nil).Has(key)
+}
 
 // apply is fn.apply(this, args).
 func apply(fn, this any, args []any) any {
