@@ -267,16 +267,16 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | camelcase (`pkgs/camelcase`) | 6.3.0 | MIT | ✅ match | 3,463 calls: 130 strings with each option, 49 strings in 22 locales, 158 language tags (ICU's limits among them), locale lists of every kind, options of every kind, 450 random strings; plus internal/jslocale's 15,756 mappings in 5 languages; reviewed |
 | pathe (`pkgs/pathe`, with `pathe/utils`) | 2.0.3 | MIT | ✅ match (both builds of both entry points) | 4,730 calls in a Linux and a Windows process, each through both builds: every function on 53 paths, on random paths and on values of every kind, matchesGlob of 327 globs (18,406 path matches; UNC paths among them), aliases, the Proxies; plus 56 regular expressions as V8 parses and matches them; reviewed |
 | eventemitter3 (`pkgs/eventemitter3`) | 5.0.4 | MIT | ✅ match (both builds) | 41 programs, 1,376 ops (30 of the programs random): names of every kind, contexts, once, removal by function, context and once, listeners that change the emitter during emit; reviewed |
-| @smithy/types (`pkgs/smithy/types`) | 4.13.0 | Apache-2.0 | ✅ match | 37 cases: the seven enums and SMITHY_CONTEXT_KEY as recorded exports, 205/205 mutations caught (with the nine packages below and internal/nodebuf, jsx and nodeurl); getDefaultClientConfiguration over 13 runtime configurations (the constructors read late), resolveDefaultRuntimeConfig over 22 lists of algorithms of every kind (keys of every type, Sets, Maps, throwing and missing methods); see the @smithy section |
+| @smithy/types (`pkgs/smithy/types`) | 4.13.0 | Apache-2.0 | ✅ match | 37 cases: the seven enums and SMITHY_CONTEXT_KEY as recorded exports, 207/207 mutations caught (with the nine packages below and internal/nodebuf, jsx and nodeurl); getDefaultClientConfiguration over 13 runtime configurations and a program that changes one (the constructors read late), resolveDefaultRuntimeConfig over 18 lists of algorithms of every kind (keys of every type, Sets, Maps, throwing and missing methods) and 4 configurations without the method; see the @smithy section |
 | @smithy/is-array-buffer (`pkgs/smithy/is-array-buffer`) | 4.2.2 | Apache-2.0 | ✅ match | 29 cases: values of every kind |
-| @smithy/util-buffer-from (`pkgs/smithy/util-buffer-from`) | 4.2.2 | Apache-2.0 | ✅ match | 1,899 cases: fromArrayBuffer over a grid of 23 offsets and 18 lengths and 31 inputs (aliasing checked); fromString of 23 strings under 42 encodings (names in every case, falsy and unknown ones), 12 long strings, 400 random ones, and 44 values that are no string |
+| @smithy/util-buffer-from (`pkgs/smithy/util-buffer-from`) | 4.2.2 | Apache-2.0 | ✅ match | 1,899 cases: fromArrayBuffer over a grid of 22 offsets (and none) and 18 lengths (397 calls), and of 27 other inputs with no, one and two more arguments (aliasing checked); fromString of 23 strings under 42 encodings (names in every case, falsy and unknown ones; 966), 12 long strings, 400 random ones, and 40 calls with values that are no string |
 | @smithy/util-utf8 (`pkgs/smithy/util-utf8`, browser build `browser`) | 4.2.2 | Apache-2.0 | ✅ match | 367 cases under each build: fromUtf8, toUint8Array (views, ArrayBuffers, arrays, array-likes, primitives; aliasing checked) and toUtf8 (views, objects, logged reads, 200 random byte strings and 27 at the bounds of the UTF-8 decoder) |
-| @smithy/util-base64 (`pkgs/smithy/util-base64`, browser build `browser`) | 4.3.2 | Apache-2.0 | ✅ match | 425 cases of the Node build, 426 of the browser build (the react-native composition checked to give the same): 36 strings, 37 values of every kind and 150 random ones each way, logged reads |
+| @smithy/util-base64 (`pkgs/smithy/util-base64`, browser build `browser`) | 4.3.2 | Apache-2.0 | ✅ match | 426 cases of the Node build, 427 of the browser build (the react-native composition checked to give the same): 36 strings to bytes and 8 to base64, 37 values of every kind to bytes (38 for the browser build, which can take a function) and 45 to base64, 150 random strings and 150 random byte strings, logged reads |
 | @smithy/util-middleware (`pkgs/smithy/util-middleware`) | 4.2.11 | Apache-2.0 | ✅ match | 21 cases: getSmithyContext of 13 contexts (strict-mode assignment), normalizeProvider of 8 values with the promises it returns |
-| @smithy/property-provider (`pkgs/smithy/property-provider`) | 4.2.11 | Apache-2.0 | ✅ match | 272 cases: the three error classes over messages and 21 options (the logger's debug call), `from` over 12 sources, 17 chain programs, 4 fromStatic and 19 memoize programs, 6 groups of calls in one macrotask, with every promise settlement in order |
+| @smithy/property-provider (`pkgs/smithy/property-provider`) | 4.2.11 | Apache-2.0 | ✅ match | 272 cases: the three error classes over messages and 21 options (the logger's debug call), `from` over 12 sources, 17 chain programs, 4 fromStatic and 18 memoize programs, 6 groups of calls in one macrotask, with every promise settlement in order |
 | @smithy/protocol-http (`pkgs/smithy/protocol-http`) | 5.3.11 | Apache-2.0 | ✅ match | 154 cases: Field and its methods, Fields (inherited names, a "__proto__" field), HttpRequest over 22 options with clone and isInstance, isInstance of 40 values, HttpResponse, the handler extension configuration, isValidHostname |
-| @smithy/querystring-parser (`pkgs/smithy/querystring-parser`) | 4.2.11 | Apache-2.0 | ✅ match | 380 cases: 49 query strings (inherited names, "__proto__" and the prototype it makes, malformed escapes), 26 values used through their methods, 300 random strings |
-| @smithy/url-parser (`pkgs/smithy/url-parser`) | 4.2.11 | Apache-2.0 | ✅ match | 1,704 cases: 188 URLs and 1,500 random ones (each also through `new URL(s).href`, Node's WHATWG parser, ported as `internal/nodeurl`; domains that need IDNA are not ported), 17 values destructured |
+| @smithy/querystring-parser (`pkgs/smithy/querystring-parser`) | 4.2.11 | Apache-2.0 | ✅ match | 380 cases: 47 query strings (inherited names, "__proto__" and the prototype it makes, malformed escapes, a lone surrogate), 24 values used through their methods, 300 random strings, and 9 clones of HttpRequest that read queries |
+| @smithy/url-parser (`pkgs/smithy/url-parser`) | 4.2.11 | Apache-2.0 | ✅ match | 1,704 cases: 187 URLs and 1,500 random ones (each also through `new URL(s).href`, Node's WHATWG parser, ported as `internal/nodeurl`; domains that need IDNA are not ported), 17 values destructured |
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
 and file list: each says MIT and holds no JavaScript, and each but @types/json5 0.0.29 has a licence file. A row quotes
@@ -4290,18 +4290,19 @@ version, each importing the others from there), checks that every dist-es file h
 and loads the browser builds as a bundler composes them for a browser (the dist-es files the "browser" field maps to,
 imported from data: URLs with their imports pointed where the browser condition resolves them); util-base64's
 "react-native" composition (its dist-cjs .browser.js files, with util-utf8's Node build) runs every browser case too
-and must give the same trace. It runs `tools/gen_smithy_cases.cjs`'s 6,070 cases (seeded random ones among them) under
+and must give the same trace. It runs `tools/gen_smithy_cases.cjs`'s 6,072 cases (seeded random ones among them) under
 the default and the development conditions, which must agree, and records every outcome, scripted-function call (with
 its this and arguments), read and `in` check of logged objects (Proxies; host objects in Go), and promise settlement,
 in order (`parity/smithy/`). `internal/smithyspec` is its Go twin, and each package's parity test runs the cases that
 call it, with 0 mismatches in both builds: types 37, is-array-buffer 29, util-buffer-from 1,899, util-utf8 367 and its
-browser build 367, util-base64 425 and its browser build 426, util-middleware 21, property-provider 272, protocol-http
+browser build 367, util-base64 426 and its browser build 427, util-middleware 21, property-provider 272, protocol-http
 154, querystring-parser 380, url-parser 1,704 (each URL also through `new URL(s).href`). API tests cover what the cases
 cannot build (Go slices and funcs, `[]byte` views and their aliasing, the limits below). `tools/mutate_smithy.cjs`
-applies 205 mutations to the ten ports and the three internal packages: all are caught, and the 10 changes its
+applies 207 mutations to the ten ports and the three internal packages: all are caught, and the 9 changes its
 header lists as equivalent survive (six of them are nodebuf's write limits, which never cut what the writers give:
-Node's limits size the Buffer's own memory, which the pool limit leaves unobserved). A case runs with a deadline, so
-that a mutation making a loop endless fails a test. Checked outside the recordings, each against Node v25.9.0 with no
+Node's limits size the Buffer's own memory, which the pool limit leaves unobserved). A case runs with a deadline (as
+does nodebuf's UTF-8 fuzz test), so that a mutation making a loop endless fails a test, as the tool's one such mutation
+shows. Checked outside the recordings, each against Node v25.9.0 with no
 difference: 30,300 random strings through the encodings and 30,000 random byte strings through the decoders; 60,000
 random URLs through the URL parser (href and the five getters).
 
