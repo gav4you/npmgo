@@ -58,10 +58,13 @@ func TestMapSet(t *testing.T) {
 		t.Errorf("functions are told apart by their function object")
 	}
 	// Go values outside the model: a struct that == compares is a key by its value, and one that holds a slice (in an
-	// interface field, where == would panic) is a key of its own.
+	// interface field, where == would panic) is a key by its parts (Identical): the same slice is the same key, another
+	// slice with the same elements another key.
 	type holder struct{ v any }
+	slice := []int{1}
 	if NewSet(holder{1}, holder{1}).Size() != 1 || NewSet(holder{[]int{1}}, holder{[]int{1}}).Size() != 2 ||
-		NewMap(holder{[]int{1}}, "x").Has(holder{[]int{1}}) {
+		NewMap(holder{[]int{1}}, "x").Has(holder{[]int{1}}) || !NewMap(holder{slice}, "x").Has(holder{slice}) ||
+		NewSet(holder{slice}, holder{slice}).Size() != 1 {
 		t.Errorf("structs as keys")
 	}
 }
