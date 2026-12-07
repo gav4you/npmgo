@@ -49,6 +49,7 @@ const jsvalueTests = { pkg: './' + JV, run: 'TestNewDate|TestMapSet|TestTypedArr
 // the identity of jsvalue.Identical and the join of jsvalue's ToString (the shared-code fixes of 2026-12-06)
 const identityTests = { pkg: './' + JV, run: 'TestClosuresOfOneLiteral|TestStructValuesThatEqualsCannotCompare|TestFuncsBehindInterfaceFieldsNotExported|TestNaNInAStructValue|TestBlankFields|TestIdenticalValues' };
 const joinTests = { pkg: './' + JV, run: 'TestJoinCycles|TestBytesString' };
+const numberTests = { pkg: './' + JV, run: 'TestNumberOfAFunction' };
 const devlopTests = { pkg: './' + DV, run: '.' };
 // [description, file, text to replace (its first occurrence), replacement, tests ({pkg, run, tags}), and optionally a
 // second text to replace with its replacement]
@@ -91,6 +92,7 @@ const M = [
   ['jsvalue: maps, pointers and channels always the same', JV + 'identity.go', '\tcase reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:\n\t\treturn ra.Pointer() == rb.Pointer()', '\tcase reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:\n\t\treturn true', identityTests],
   ['jsvalue: values of two types compared', JV + 'identity.go', '\tif ra.Type() != rb.Type() {\n\t\treturn false\n\t}\n', '', identityTests],
   ['jsvalue: nil is the same as any value', JV + 'identity.go', '\t\treturn !ra.IsValid() && !rb.IsValid()', '\t\treturn true', identityTests],
+  ['jsvalue: a function is no number, whatever its string', JV + 'jsvalue.go', 'if t := TypeOf(v); IsArray(v) || t == "object" || t == "function" {', 'if t := TypeOf(v); IsArray(v) || t == "object" {', numberTests],
   ['jsvalue: a separator of bytes ignored', JV + 'jsvalue.go', '\t\t\tout.WriteString(sep)\n', '\t\t\tout.WriteString(",")\n', joinTests],
   ['jsvalue: a byte as its character', JV + 'jsvalue.go', '\t\tout.WriteString(strconv.Itoa(int(x)))', '\t\tout.WriteByte(x)', joinTests],
   ['jsvalue: bytes as "[object Object]" (join test)', JV + 'jsvalue.go', '\tcase []byte:\n\t\treturn joinBytes(x, ",")\n', '', joinTests],

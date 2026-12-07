@@ -24,8 +24,9 @@
 //   - prepareList's atMarker true at the start: the first event it reads is the list's enter, which resets it;
 //   - noSliceSerialize called with tabs expanded: it throws whatever it is given;
 //   - minusOne without its own conversion of an object (the number of `"" + n`): since the shared-code fixes of
-//     2026-12-06, jsvalue's ToNumber of an object is the number of jsvalue's string of it, the string that jsop's +
-//     gives (a []byte's and an array's that holds itself included), and a function's is NaN either way.
+//     2026-12-06, jsvalue's ToNumber of an object, a function too, is the number of jsvalue's string of it, the string
+//     that jsop's + gives (a []byte's and an array's that holds itself included). It was no equivalent until ToNumber
+//     took a function's string: a function with a string of its own ("5") was 4 here and NaN without the conversion.
 'use strict';
 const fs = require('fs');
 const path = require('path');

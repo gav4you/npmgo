@@ -448,6 +448,10 @@ func String(v any) string {
 
 // ToNumber is JavaScript's Number(v) / unary plus. It panics with a
 // *TypeError for bigint and symbol values, as JavaScript throws.
+//
+// An object, a function too, is the number of its string, which is its primitive value in this model. A function's
+// string is its source text, which is no number, unless it has a string of its own (a String method, as ToString
+// reads it): Number(f) is 5 for a function f whose own toString returns "5".
 func ToNumber(v any) float64 {
 	switch x := v.(type) {
 	case nil:
@@ -472,7 +476,7 @@ func ToNumber(v any) float64 {
 	if IsNull(v) {
 		return 0
 	}
-	if IsArray(v) || TypeOf(v) == "object" {
+	if t := TypeOf(v); IsArray(v) || t == "object" || t == "function" {
 		return StringToNumber(ToString(v))
 	}
 	return math.NaN()
