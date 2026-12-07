@@ -229,6 +229,11 @@ func TestNaNInAStructValue(t *testing.T) {
 	sameByAll(t, "a complex number, another real part", wave{complex(1, nan)}, wave{complex(2, nan)}, false)
 	sameByAll(t, "a complex64", struct{ c complex64 }{complex(nan32, 1)}, struct{ c complex64 }{complex(nan32, 1)}, true)
 
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("indexOf, a Set or a Map of such values: panic %v", r)
+		}
+	}()
 	list := NewArray(point{1, 1}, p)
 	if got := list.IndexOf(copied); got != 1 || !list.Includes(copied) {
 		t.Errorf("indexOf and includes of a value that holds a NaN: %d", got)
@@ -307,11 +312,18 @@ func TestIdenticalValues(t *testing.T) {
 		{"struct values of two types with the same parts", first{kids}, second{kids}, false},
 		{"struct values of one type with the same parts", first{kids}, first{kids}, true},
 	} {
-		if got := Identical(x.a, x.b); got != x.want {
-			t.Errorf("%s: %v, want %v", x.name, got, x.want)
-		}
-		if got := Identical(x.b, x.a); got != x.want {
-			t.Errorf("%s, the other way round: %v, want %v", x.name, got, x.want)
-		}
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("%s: panic %v", x.name, r)
+				}
+			}()
+			if got := Identical(x.a, x.b); got != x.want {
+				t.Errorf("%s: %v, want %v", x.name, got, x.want)
+			}
+			if got := Identical(x.b, x.a); got != x.want {
+				t.Errorf("%s, the other way round: %v, want %v", x.name, got, x.want)
+			}
+		}()
 	}
 }

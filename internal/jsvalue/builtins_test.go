@@ -59,7 +59,12 @@ func TestMapSet(t *testing.T) {
 	}
 	// Go values outside the model: a struct that == compares is a key by its value, and one that holds a slice (in an
 	// interface field, where == would panic) is a key by its parts (Identical): the same slice is the same key, another
-	// slice with the same elements another key.
+	// slice with the same elements another key. (A panic here fails the test: == panics on such a value.)
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("structs as keys: panic %v", r)
+		}
+	}()
 	type holder struct{ v any }
 	slice := []int{1}
 	if NewSet(holder{1}, holder{1}).Size() != 1 || NewSet(holder{[]int{1}}, holder{[]int{1}}).Size() != 2 ||
