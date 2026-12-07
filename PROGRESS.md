@@ -3113,10 +3113,11 @@ that never return (longestStreak with "", a pattern whose character is "") run i
 repository, the 652 examples of the CommonMark specification (CC-BY-SA-4.0, never committed) were round-tripped
 (fromMarkdown, then toMarkdown under the default options and under one set that changes every option) by the originals
 and by the ports, under both builds: the same markdown for all 1,304. `tools/mutate_mdast_to_markdown.cjs` applies 452
-mutations under both builds: each makes a test fail but one, "compilePattern: the character not escaped", with which
-the default patterns do not compile and the package panics when it starts, before any test runs (a run of every
-mutation with no test found no other). It also applies the 10 changes its header calls equivalent and requires that
-each survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent,
+mutations, each under the default build and, if its tests pass there, under the development one. Each makes a test
+fail under the default build already (a run of every mutation by overlay showed the failed test) but one,
+"compilePattern: the character not escaped", with which the default patterns do not compile and the package panics
+when it starts, before any test runs. It also applies the 10 changes its header calls equivalent, under both builds,
+and requires that each survives. Its first run, of 412 mutations, left 59 unexpected: 42 survived (7 are equivalent,
 now listed with their reasons; one showed a redundant check, toNumber's own for a BigInt, which jsvalue.ToNumber makes,
 now removed; 23 cases, 2 zwitch cases and API tests catch the other 34), 15 did not build (their changes keep the code
 compiling now), and 2 of the changes it claimed equivalent were caught (they are mutations now). A third claim was
@@ -3125,13 +3126,18 @@ before it gets (a mutation now, with a case). A run of the new and changed ones 
 their mutation (fixed). That round also found that the port read two of the state's functions after the arguments of
 their call, a peek's reads in another order than the original's, and V8's message for a type it cannot look up naming
 an object otherwise than the port did (all fixed, with cases and tests). A watchdog that ends a test binary past 4 GB
-runs beside the tool. Until the review, eight mutations counted as caught though no test had failed: the tests'
-timeout of 120 seconds ended five (one check of an expression that matches the empty string at the end of an inline
-code's value, which each of the five made inline code's loop find for ever), the watchdog two (indentLines finding the
-first line ending of its value again and again, and a slice from the start that made inline code's value twice as long
-at each turn), and a stack overflow one (the default handlers shared, so that a handler that calls the default one of
-its type called itself). Each fails a test within seconds now, and the tool takes a run that its timeout ends, or that
-ends with no test that failed, for unexpected (see the review notes).
+runs beside the tool. Before the review the tool counted every run that ended with an error as caught. Of the 427
+mutations at `b038d79`, run again under a verdict that asks for a failed test, ten had none: the tests' timeout ended
+five (one check of an expression that matches the empty string at the end of an inline code's value, which each of the
+five made inline code's loop find for ever), the watchdog two (indentLines finding the first line ending of its value
+again and again; `repeat` without its bound, whose test built strings of 512 MB and passed 4 GB in some runs only), a
+stack overflow two (the default handlers shared, so that a handler that calls the default one of its type called
+itself; the depth of nested extensions not counted, where the test went on to an extension that holds itself), and one
+stops the package when it starts (above). The review's own test of inline code's loop then made an eleventh: a slice
+from the start, which a test of results had failed until then, makes inline code's value twice as long at each turn,
+and the watchdog ended it in the first full run under the new verdicts. Each fails a test within seconds now, but the
+one that stops the package, and the tool takes a run that its timeout ends, or that ends with neither a failed test nor
+a panic, for unexpected (see the review notes).
 
 ### Known limits
 - Regular expressions of callers. An unsafe pattern's `Before` and `After` are Go regexp syntax (RE2), joined into one
