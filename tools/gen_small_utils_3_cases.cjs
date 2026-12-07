@@ -878,6 +878,135 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   call('fde.es6 Map of hosts', 'fde.es6', [map([[1, hostx('a', [['x', 1]])]]), map([[1, hostx('b', [['x', 1]])]])]);
 }
 
+// ---- @floating-ui/utils and its ./dom ---------------------------------------------------------------------------------
+
+{
+  const PLACEMENTS = ['top', 'top-start', 'top-end', 'right', 'right-start', 'right-end', 'bottom', 'bottom-start',
+    'bottom-end', 'left', 'left-start', 'left-end', '', '-', 'top-', '-start', 'start', 'end', 'x', 'top-start-end',
+    'top-end-start', 'tb', 'bt', 'constructor', 'toString-x', '__proto__', 'hasOwnProperty-start', 'é-start',
+    'top-😀', '😀-end', 'top-startend'];
+  const NON_STRINGS = [U, null, 1, true, arr(['top']), arr(['start']), obj({}), sym('p'), big(1), obj({ split: 1 }), host('h', [['0', 't']])];
+  for (const fn of ['getSide', 'getAlignment', 'getSideAxis', 'getAlignmentAxis', 'getOppositePlacement',
+    'getOppositeAlignmentPlacement', 'getExpandedPlacements']) {
+    for (const p of PLACEMENTS) call('fui.' + fn, 'fui.' + fn, [p]);
+    for (const v of NON_STRINGS) call('fui.' + fn + ' value', 'fui.' + fn, [v]);
+  }
+  for (const v of ['x', 'y', 'z', '', U, null, 1, arr(['x'])]) {
+    call('fui.getOppositeAxis', 'fui.getOppositeAxis', [v]);
+    call('fui.getAxisLength', 'fui.getAxisLength', [v]);
+  }
+  for (const p of PLACEMENTS.slice(0, 14)) {
+    for (const rects of [obj({ reference: obj({ width: 10, height: 5 }), floating: obj({ width: 5, height: 10 }) }),
+      obj({ reference: obj({ width: 5, height: 10 }), floating: obj({ width: 10, height: 5 }) }),
+      obj({ reference: obj({}), floating: obj({}) })]) {
+      for (const rtl of [U, true, false, 0, 'yes']) {
+        call('fui.getAlignmentSides', 'fui.getAlignmentSides', rtl === U ? [p, rects] : [p, rects, rtl]);
+      }
+    }
+    for (const flip of [false, true]) {
+      for (const dir of ['start', 'end', U]) {
+        for (const rtl of [false, true]) call('fui.getOppositeAxisPlacements', 'fui.getOppositeAxisPlacements', [p, flip, dir, rtl]);
+      }
+    }
+  }
+  for (const rects of [U, null, obj({}), obj({ reference: obj({ width: '10' }), floating: obj({ width: 9 }) }),
+    host('r', [['reference', obj({ width: 1 })], ['floating', obj({ width: 2 })]])]) {
+    call('fui.getAlignmentSides rects', 'fui.getAlignmentSides', ['top-start', rects]);
+  }
+  programs.push({ name: 'fui.getOppositeAxisPlacements gives the module list', pkg: 'floatingUi', ops: [
+    ['call', 'getOppositeAxisPlacements', ['top', false, 'start', false], 'l1'],
+    ['call', 'getOppositeAxisPlacements', ['bottom', true, 'start', false], 'l2'],
+    ['set', 'l1', '0', 'changed'],
+    ['call', 'getOppositeAxisPlacements', ['top', false, 'start', false]],
+    ['call', 'getOppositeAxisPlacements', ['top-start', true, 'start', false]],
+    ['set', 'l1', '0', 'left'],
+    ['call', 'sides', [], 'sides'],
+    ['call', 'placements', [], 'placements'],
+    ['call', 'alignments', [], 'alignments'],
+  ] });
+  const NUMS = [U, null, 0, num('-0'), 1, -1, 2.5, -2.5, 0.5, -0.5, num('NaN'), num('Infinity'), num('-Infinity'), '3', '', 'x',
+    true, arr([4]), obj({}), big(1), sym('n')];
+  for (const a of NUMS) {
+    call('fui.round', 'fui.round', [a]);
+    call('fui.floor', 'fui.floor', [a]);
+    call('fui.min', 'fui.min', [a, 1]);
+    call('fui.max', 'fui.max', [a, 1]);
+    call('fui.max -0', 'fui.max', [a, num('-0')]);
+    call('fui.min -0', 'fui.min', [num('-0'), a]);
+    call('fui.clamp', 'fui.clamp', [0, a, 10]);
+    call('fui.clamp start', 'fui.clamp', [a, 5, 10]);
+    call('fui.clamp end', 'fui.clamp', [0, 5, a]);
+    call('fui.createCoords', 'fui.createCoords', [a]);
+    call('fui.getPaddingObject', 'fui.getPaddingObject', [a]);
+  }
+  call('fui.min none', 'fui.min', []);
+  call('fui.max none', 'fui.max', []);
+  call('fui.min many', 'fui.min', [3, 1, 2, num('NaN'), sym('late')]);
+  call('fui.max many', 'fui.max', [3, num('-0'), 0, 5]);
+  call('fui.round none', 'fui.round', []);
+  for (const p of [obj({ top: 1 }), obj({ left: 2, extra: 3 }), objp([['__proto__', 1], ['right', 4]], { own: true }), 'ab', arr([7, 8]),
+    objx([[symx('s'), 1], ['bottom', 5]]), u8([1]), map([[1, 2]]), hostx('p', [['top', 9], ['z', 1]]), obj({ 2: 'two', top: 'x' })]) {
+    call('fui.expandPaddingObject', 'fui.expandPaddingObject', [p]);
+    call('fui.getPaddingObject object', 'fui.getPaddingObject', [p]);
+  }
+  for (const v of [fnx({ id: 'f', op: 'arg0' }), 1, 'x', obj({}), U]) {
+    call('fui.evaluate', 'fui.evaluate', [v, 'param']);
+  }
+  for (const r of [obj({ x: 1, y: 2, width: 3, height: 4 }), obj({}), obj({ x: '1', y: 2, width: '3', height: U }),
+    obj({ x: big(1), y: big(2), width: big(3), height: big(4) }), obj({ x: big(1), width: 1, y: 0, height: 0 }), U, null, 'str',
+    host('r', [['x', 1], ['y', 2], ['width', 3], ['height', 4]])]) {
+    call('fui.rectToClientRect', 'fui.rectToClientRect', [r]);
+  }
+
+  // the dom entry point, in a process with no window: mocks of a page's objects
+  const page = (styleProps = { overflow: 'auto', overflowX: 'visible', overflowY: 'visible', display: 'block' }, winExtra = {}) => [
+    obj({}, { id: 'body' }),
+    obj(Object.assign({ getComputedStyle: fnx({ id: 'gcs', rets: [obj(styleProps)] }), visualViewport: obj({ vv: 1 }), parent: null },
+      winExtra), { id: 'win' }),
+    obj({ defaultView: ref('win'), body: ref('body'), documentElement: obj({ de: 1 }, { id: 'de' }) }, { id: 'doc' }),
+  ];
+  const DOM_ARGS = [U, null, 1, 'str', obj({}), obj({ ownerDocument: null }), obj({ ownerDocument: obj({ defaultView: 0 }) }),
+    obj({ document: obj({ documentElement: 'el' }) }), obj({ assignedSlot: 'slot' }), obj({ parentNode: 'parent' }),
+    obj({ scrollX: 3, scrollY: 4, scrollLeft: 1 }), obj({ body: 'b' }), host('n', [['ownerDocument', U], ['document', U]]),
+    obj({ matches: fnx({ id: 'm', rets: [true] }) }), obj({ matches: fnx({ id: 'm', rets: [0, 'modal'] }) }),
+    obj({ matches: fnx({ id: 'm', throw: 'bad selector' }) }), obj({ nodeName: 'TABLE' })];
+  for (const fn of ['getNodeName', 'getWindow', 'getDocumentElement', 'isNode', 'isElement', 'isHTMLElement', 'isShadowRoot',
+    'isTableElement', 'isTopLayer', 'getContainingBlock', 'isWebKit', 'isLastTraversableNode', 'getNodeScroll', 'getParentNode',
+    'getNearestOverflowAncestor', 'getFrameElement', 'getComputedStyle', 'isOverflowElement', 'getOverflowAncestors']) {
+    for (const a of DOM_ARGS) call('fuidom.' + fn, 'fuidom.' + fn, [a]);
+    calls.push({ name: 'fuidom.' + fn + ' page node', fn: 'fuidom.' + fn, vals: page(),
+      args: [obj({ ownerDocument: ref('doc'), parentNode: obj({ pn: 1 }) })] });
+  }
+  for (const css of [obj({}), obj({ transform: 'none' }), obj({ transform: 'matrix(1)' }), obj({ translate: '1px' }), obj({ scale: 'none' }),
+    obj({ rotate: 0 }), obj({ perspective: '' }), obj({ filter: 'blur(1px)' }), obj({ backdropFilter: 'none' }),
+    obj({ willChange: 'transform' }), obj({ willChange: 'opacity' }), obj({ willChange: 'filter, top' }), obj({ contain: 'paint' }),
+    obj({ contain: 'none' }), obj({ contain: 'strict' }), obj({ willChange: arr(['scale']) }), obj({ contain: 0 }), U, null,
+    hostx('css', [['transform', 'none'], ['filter', 'none'], ['willChange', ''], ['contain', 'layout']])]) {
+    call('fuidom.isContainingBlock', 'fuidom.isContainingBlock', [css]);
+  }
+  for (const style of [{ overflow: 'auto' }, { overflowY: 'scroll' }, { overflowX: 'clip', display: 'inline' }, { overflow: 'hidden', display: 'contents' },
+    { overflow: 'visible' }, {}, { overflow: 'overlay', display: 'flex' }]) {
+    calls.push({ name: 'fuidom.isOverflowElement style', fn: 'fuidom.isOverflowElement', vals: page(style),
+      args: [obj({ ownerDocument: ref('doc') })] });
+  }
+  calls.push({ name: 'fuidom.isOverflowElement no style', fn: 'fuidom.isOverflowElement',
+    vals: [obj({ getComputedStyle: fnx({ id: 'gcs' }) }, { id: 'win' })], args: [obj({ ownerDocument: obj({ defaultView: ref('win') }) })] });
+  calls.push({ name: 'fuidom.getComputedStyle not a function', fn: 'fuidom.getComputedStyle',
+    vals: [obj({ getComputedStyle: 'x' }, { id: 'win' })], args: [obj({ ownerDocument: obj({ defaultView: ref('win') }) })] });
+  for (const [n, winExtra, traverse] of [['no parent', {}, U], ['parent with a frame', { parent: obj({}), frameElement: obj({ ownerDocument: obj({ body: 'frame body',
+      defaultView: obj({ getComputedStyle: fnx({ id: 'fgcs', rets: [obj({ overflow: 'scroll' })] }), parent: null, visualViewport: 'fvv' }) }) }) }, true],
+    ['parent host', { parent: host('p', []), frameElement: 'never read' }, U], ['visual viewport falsy', { visualViewport: 0 }, U]]) {
+    calls.push({ name: 'fuidom.getOverflowAncestors ' + n, fn: 'fuidom.getOverflowAncestors', vals: page(undefined, winExtra),
+      args: [obj({ ownerDocument: ref('doc') }), arr(['first'], { id: 'list' }), traverse] });
+    calls.push({ name: 'fuidom.getFrameElement ' + n, fn: 'fuidom.getFrameElement', vals: page(undefined, winExtra), args: [ref('win')] });
+  }
+  calls.push({ name: 'fuidom.getOverflowAncestors a body elsewhere', fn: 'fuidom.getOverflowAncestors',
+    vals: page(), args: [obj({ ownerDocument: obj({ body: 'other', defaultView: ref('win') }) }), U] });
+  calls.push({ name: 'fuidom.getOverflowAncestors list not an array', fn: 'fuidom.getOverflowAncestors',
+    vals: page(), args: [obj({ ownerDocument: ref('doc') }), obj({})] });
+  calls.push({ name: 'fuidom.getOverflowAncestors no body', fn: 'fuidom.getOverflowAncestors', vals: page(), args: [obj({ body: ref('body') })] });
+}
+
 // ---- cases that never return, each run in a child process of its own ------------------------------------------------
 
 const hangs = [];

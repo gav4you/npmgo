@@ -701,6 +701,15 @@ async function runCases(hang) {
     'fde.es6react': lib['fast-deep-equal/es6/react'],
     'fde.main': lib['fast-deep-equal'],
   };
+  // @floating-ui/utils and its ./dom, through both builds
+  for (const k of Object.keys(lib['@floating-ui/utils'])) {
+    if (typeof lib['@floating-ui/utils'][k] === 'function') FNS['fui.' + k] = both(lib['@floating-ui/utils'][k], esm['@floating-ui/utils'][k]);
+  }
+  for (const k of Object.keys(lib['@floating-ui/utils/dom'])) {
+    FNS['fuidom.' + k] = both(lib['@floating-ui/utils/dom'][k], esm['@floating-ui/utils/dom'][k]);
+  }
+  identities['@floating-ui/utils constants'] = ['sides', 'alignments', 'placements'].map(k => [k, lib['@floating-ui/utils'][k], esm['@floating-ui/utils'][k]]);
+  identities['@floating-ui/utils Math'] = ['min', 'max', 'round', 'floor'].map(k => [k, lib['@floating-ui/utils'][k] === Math[k], esm['@floating-ui/utils'][k] === Math[k]]);
   for (const k of Object.keys(esm['uint8array-extras'])) FNS['u8x.' + k] = esm['uint8array-extras'][k];
   Object.assign(FNS, {
     // bs58, and base-x of an alphabet
@@ -758,6 +767,8 @@ async function runCases(hang) {
     domelementtype: both(det(lib.domelementtype), det(esm.domelementtype)),
     jsonStringifySafe: { getSerialize: lib['json-stringify-safe'].getSerialize },
     universalify: { fromCallback: lib.universalify.fromCallback, fromPromise: lib.universalify.fromPromise },
+    floatingUi: both(...[lib['@floating-ui/utils'], esm['@floating-ui/utils']].map(m => ({ getOppositeAxisPlacements: m.getOppositeAxisPlacements,
+      sides: () => m.sides, placements: () => m.placements, alignments: () => m.alignments }))),
     yallist: { Yallist: lib.yallist, Node: lib.yallist.Node, create: lib.yallist.create, call: (...a) => lib.yallist(...a),
       node: (...a) => lib.yallist.Node(...a) },
   };

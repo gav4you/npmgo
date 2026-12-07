@@ -29,10 +29,19 @@ func init() {
 		"u8x.stringToUint8Array", "u8x.uint8ArrayToBase64", "u8x.base64ToUint8Array", "u8x.stringToBase64",
 		"u8x.base64ToString", "u8x.uint8ArrayToHex", "u8x.hexToUint8Array", "u8x.getUintBE", "u8x.indexOf", "u8x.includes",
 		"fde.es6", "fde.react", "fde.es6react", "fde.main",
+		"fui.getSide", "fui.getAlignment", "fui.getSideAxis", "fui.getAlignmentAxis", "fui.getOppositePlacement",
+		"fui.getOppositeAlignmentPlacement", "fui.getExpandedPlacements", "fui.getOppositeAxis", "fui.getAxisLength",
+		"fui.getAlignmentSides", "fui.getOppositeAxisPlacements", "fui.round", "fui.floor", "fui.min", "fui.max",
+		"fui.clamp", "fui.createCoords", "fui.getPaddingObject", "fui.expandPaddingObject", "fui.evaluate",
+		"fui.rectToClientRect", "fuidom.getNodeName", "fuidom.getWindow", "fuidom.getDocumentElement", "fuidom.isNode",
+		"fuidom.isElement", "fuidom.isHTMLElement", "fuidom.isShadowRoot", "fuidom.isTableElement", "fuidom.isTopLayer",
+		"fuidom.getContainingBlock", "fuidom.isWebKit", "fuidom.isLastTraversableNode", "fuidom.getNodeScroll",
+		"fuidom.getParentNode", "fuidom.getNearestOverflowAncestor", "fuidom.getFrameElement", "fuidom.getComputedStyle",
+		"fuidom.isOverflowElement", "fuidom.isContainingBlock", "fuidom.getOverflowAncestors",
 	} {
 		tested[f] = true
 	}
-	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify", "yallist"} {
+	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify", "yallist", "floatingUi"} {
 		testedPrograms[p] = true
 	}
 }
