@@ -13,6 +13,7 @@ import (
 	"math/big"
 	"strconv"
 
+	"github.com/gav4you/npmgo/internal/js"
 	"github.com/gav4you/npmgo/internal/jsnum"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
@@ -222,7 +223,7 @@ func setProp(v any, key string, val any) {
 			what = "bigint '" + x.String() + "'"
 		}
 	case jsvalue.Symbol:
-		what = "symbol '" + x.String() + "'"
+		what = "symbol '" + js.Describe(x) + "'" // V8 shortens a long symbol here
 	}
 	if what == "" && jsvalue.IsNumber(v) {
 		what = "number '" + jsnum.String(jsvalue.Float(v)) + "'"
@@ -360,7 +361,8 @@ func methodTarget(v any, method, expr string) {
 	panic(typeError(expr + "." + method + " is not a function"))
 }
 
-// inOperand is how V8 names the right operand of `in` in its TypeError.
+// inOperand is how V8 names the right operand of `in` in its TypeError: a symbol whose description is longer than 128
+// UTF-16 code units is shortened there (internal/js's Describe).
 func inOperand(v any) string {
 	switch x := v.(type) {
 	case nil:
@@ -368,7 +370,7 @@ func inOperand(v any) string {
 	case jsvalue.Undefined:
 		return "undefined"
 	case jsvalue.Symbol:
-		return x.String()
+		return js.Describe(x)
 	}
 	return toStr(v)
 }

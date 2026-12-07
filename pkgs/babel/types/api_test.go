@@ -285,3 +285,27 @@ func TestCyclicTrees(t *testing.T) {
 		t.Errorf("a 5000-level tree: %s", got)
 	}
 }
+
+// A symbol whose description is longer than 128 UTF-16 code units is shortened in V8's TypeErrors to its first 56 and
+// its last 56 units (Node v25.9.0; internal/js's Describe): in "Cannot create property", which addComment throws for a
+// node that is a symbol, and in the in operator's, which getFunctionName throws for one. A description of 128 units
+// is written whole. The parity cases have short symbols only.
+func TestLongSymbolInTypeErrors(t *testing.T) {
+	a := strings.Repeat
+	for _, c := range []struct {
+		description, written string
+	}{
+		{a("a", 128), "Symbol(" + a("a", 128) + ")"},
+		{a("b", 60) + a("c", 69), "Symbol(" + a("b", 56) + "...<omitted>..." + a("c", 56) + ")"},
+	} {
+		symbol := jsvalue.NewSymbol(c.description)
+		want := "throws TypeError: Cannot create property 'leadingComments' on symbol '" + c.written + "'"
+		if got := panicText(func() { AddComment(symbol, "leading", "text") }); got != want {
+			t.Errorf("addComment on a symbol of %d units: %s", len(c.description), got)
+		}
+		want = "throws TypeError: Cannot use 'in' operator to search for 'id' in " + c.written
+		if got := panicText(func() { GetFunctionName(symbol) }); got != want {
+			t.Errorf("getFunctionName of a symbol of %d units: %s", len(c.description), got)
+		}
+	}
+}

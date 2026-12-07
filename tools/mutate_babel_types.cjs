@@ -22,6 +22,7 @@ const types = ['./' + T + '/', 'TestParity'];
 const strp = ['./' + S + '/', 'TestParity'];
 const ident = ['./' + I + '/', 'TestParity'];
 const jsv = ['./internal/jsvalue/', 'TestJSONCircular'];
+const longSymbol = ['./' + T + '/', 'TestLongSymbolInTypeErrors'];
 // [description, file, text to replace (its first occurrence), replacement, [package, test pattern]]. An argument, if
 // given, runs only the mutations whose description contains it.
 const only = process.argv[2];
@@ -60,6 +61,8 @@ const M = [
   ['customs: BinaryExpression.left never takes a PrivateName', T + '/custom.go', 'if strictEquals(getProp(node, "operator"), "in") {', 'if false {', types],
   // The JavaScript object model.
   ['jsobject: tables inherit nothing from Object.prototype', T + '/jsobject.go', '\tif v, ok := table.Lookup(k); ok {\n\t\treturn v\n\t}\n\tif v, ok := inheritedProp(k); ok {\n\t\treturn v\n\t}', '\tif v, ok := table.Lookup(k); ok {\n\t\treturn v\n\t}', types],
+  ['jsobject: a long symbol written whole in "Cannot create property"', T + '/jsobject.go', 'what = "symbol \'" + js.Describe(x) + "\'"', 'what = "symbol \'" + x.String() + "\'"', longSymbol],
+  ['jsobject: a long symbol written whole in the in operator\'s TypeError', T + '/jsobject.go', '\tcase jsvalue.Symbol:\n\t\treturn js.Describe(x)', '\tcase jsvalue.Symbol:\n\t\treturn x.String()', longSymbol],
   ['jsmap: BigInts by identity, not value', T + '/jsmap.go', 'return "bigint:" + x.String()', 'return x', types],
   ['jsmap: NaN is not NaN', T + '/jsmap.go', 'return nanKey{}', 'return f', types],
   // Utilities.
