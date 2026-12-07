@@ -3147,10 +3147,12 @@ ends with no test that failed, for unexpected (see the review notes).
   searches from after the character, where the original searches from its second half (no expression that
   compilePattern makes for a pattern at a break, the only ones inline code searches with, starts there). `Compiled` is
   a Go regexp, used as the original uses its global expression: it has no lastIndex and no flags. The package's own
-  expressions are exact (their atoms are ASCII). The unsafe patterns of the extensions that will be ported on this
-  package (GFM's strikethrough, task list item, autolink literal, table and footnote, math, directive, frontmatter and
-  MDX) are sources that RE2 takes and that mean the same in it; math's `after` that is there and undefined is
-  `After: Undefined{}`.
+  expressions are exact (their atoms are ASCII). The unsafe patterns of the to-markdown extensions in Postiz's tree, as
+  their published sources give them (mdast-util-gfm-strikethrough 2.0.0, -task-list-item 2.0.0, -autolink-literal
+  2.0.1, -table 2.0.0 and -footnote 2.1.0, mdast-util-math 3.0.0, mdast-util-mdx-jsx 3.2.0 and -mdx-expression 2.0.1;
+  mdast-util-mdxjs-esm 2.0.1 has none), are sources that RE2 takes and that mean the same in it: ASCII classes and
+  escapes, none negated; math's `after` that is there and undefined is `After: Undefined{}`. mdast-util-directive and
+  mdast-util-frontmatter are not in that tree (the review notes say what was read of them).
 - State the original keeps between calls. The original caches each pattern's expression on the pattern, and the default
   patterns are shared by every call of a process: a call that throws in the middle of an exec loop (inline code whose
   value is an array with a line ending, a pattern with a present but empty before) leaves that expression's lastIndex
@@ -3166,6 +3168,14 @@ ends with no test that failed, for unexpected (see the review notes).
   pattern's `_compiled` before then sees undefined); DefaultHandlers is one map for every call, as the original's module
   object is, which a program must not change while another goroutine serializes.
 - Strings. A Go string cannot hold a lone surrogate: ToMarkdown's result has U+FFFD for each one the original's holds.
+  The default handlers make one where they put a character reference in the place of one unit of an astral character:
+  beside or at the edge of an emphasis or strong, where the original encodes a character so that the markers still
+  open and close (after an emoji, a strong that starts with punctuation or a space; with the underscore markers, an
+  emphasis that starts with a letter too). The original's result is damaged there itself, a lone half beside a
+  reference to the other half. Written as UTF-8 (Node's Buffer, TextEncoder and file writes, or `toWellFormed`) it is
+  the port's result byte for byte; `JSON.stringify` writes the half as an escape, and a JavaScript program that reads
+  the string's units sees it. With the asterisk markers no document that the original parser read gave one in the
+  review (it takes half a character for a letter, as the serializer does); a tree that a program makes otherwise can.
   While it works the port holds one as its generalized UTF-8, and the strings a Go handler gets (an Info's Before and
   After, what ContainerPhrasing returns) can hold those three bytes, which Go's own string functions read as invalid
   UTF-8. A tree's strings are read as jsvalue reads them (a byte that is not part of valid UTF-8 is U+FFFD), but for
@@ -3211,10 +3221,15 @@ ends with no test that failed, for unexpected (see the review notes).
   "#<Name>", cannot be made (the model's functions have no names). The count that `repeat`'s RangeError names is the
   value as it was given (a string as it is, an array "[object Array]", a typed array by its kind); an object with a
   valueOf of its own, which V8 names "#<Object>" there, is no count in the model.
-- Depth. ToMarkdown panics with V8's RangeError at `MaxDepth`, 25,000 nested containers (or extensions): Node v25.9.0
-  runs out of stack at 781 to 2,712 levels, by the kind of node and what V8 has compiled (probe in the design notes).
-  Between those depths Go returns where Node throws; a tree that holds itself throws in both (the cases compare only
-  the error). The open question of dequal's MaxDepth, in HANDOFF.md, covers this bound too.
+- Depth. ToMarkdown panics with V8's RangeError at `MaxDepth`, 25,000 nested containers (or extensions). Node runs out
+  of stack far sooner, at a depth that depends on the kind of node and on what V8 has compiled, and that moves within a
+  process and from one process to the next: in the probes of the design notes and of the review, Node v25.9.0 ran out
+  of stack at depths from 782 (lists in list items) up and serialized chains of up to 2,712 (roots), and 2,500 nested
+  block quotes serialized in one process where 2,000 did not in another. Between Node's depth and `MaxDepth`, Go
+  returns the markdown where Node throws, and a document gets there: the original parser read 4,000 block quote
+  markers in a row, and 2,000 list markers, into trees that the original serializer then did not write, and the ports
+  read and wrote them. A tree that holds itself throws in both (the cases compare only the error). The open question
+  of dequal's MaxDepth, in HANDOFF.md, covers this bound too.
 - Calls that never return. As in the original, `LongestStreak` with an empty substring, and an unsafe pattern whose
   expression matches the empty string (a character "" and nothing else), never return.
 - Go callers: a nil `*State` or `*Info` given to a default handler is a Go nil dereference, where JavaScript throws a
