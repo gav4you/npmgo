@@ -22,7 +22,30 @@
 // of a quantifier, grammex's repeat) rather than remove them, so that none makes a loop endless.
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
-// and requires that each survives (so that the claim is checked, not only made); each reason is given with it.
+// and requires that each survives (so that the claim is checked, not only made):
+//   - wrappy: the properties copied onto the callback itself: ret[k] = cb[k] with ret === cb assigns each own property
+//     its own value, which changes nothing (a returned function is never a host object);
+//   - encodeUrl: # encoded: # is no character of ENCODE_CHARS_REGEXP, so no run that encodeURI gets holds one;
+//   - normalizePath: positions in bytes: the check matters only when the path begins with two backslashes and its
+//     third character is ? or ., so its first four characters are ASCII and their units are their bytes;
+//   - objectAssign: null sources not skipped: ownEnumerableKeys gives no key for null and undefined;
+//   - objectAssign: no +256 in ToUint8: byte() of a negative int64 wraps modulo 256 too;
+//   - camelCase: locale false is a locale: toLocaleLowerCase(false) reads an empty list (a Boolean object has no
+//     length) and maps as toLowerCase does;
+//   - camelCase: options of a string not spread: a string's keys are indices, and camelCase reads none;
+//   - camelCase: lone surrogates mapped: a lone surrogate's string is U+FFFD here, which maps to itself in both cases,
+//     so the unit is neither lower nor upper case either way (the mapping is still called once);
+//   - path: join always with a slash: the extra slash makes a run of slashes, which normalize collapses (and a leading
+//     run keeps its two-slash UNC reading);
+//   - zeptomatch: negation not lazy: .*? and .* before $ both match the rest of the path, and test asks only whether;
+//   - zeptomatch: ^ escaped in classes: a ^ that is not first in a class is a character, escaped or not (the first is
+//     read by Ar);
+//   - zeptomatch: a repeat with a minimum of 0: every repeat of the grammars has the minimum 0 (star, optional);
+//   - jsre: \8 an octal escape: the escape \8 is the identity escape 8 by either branch;
+//   - jsre: lazy quantifiers greedy: test asks only whether a match exists, which the order of the tries cannot change
+//     (no expression of zeptomatch has a capture to read);
+//   - jsre: an empty iteration after the minimum: allowing one more empty iteration reaches no new position;
+//   - equal: the identity of NaN by isNaN only for numbers: a float64 NaN is a number either way.
 'use strict';
 const fs = require('fs');
 const path = require('path');
