@@ -101,8 +101,9 @@ func Key(v any) string { return jsvalue.ToString(v) }
 // this). Any other value has no indexOf. expr is the callee's source text ("parent.children.indexOf").
 //
 // Strict equality is internal/js's Same, in which a function is its function object: two Go closures of one func
-// literal are two functions, as two evaluations of a JavaScript function expression are (jsvalue.StrictEquals compares
-// the code they share, and would find the first of them for each).
+// literal are two functions, as two evaluations of a JavaScript function expression are. (jsvalue.StrictEquals is the
+// same comparison since the shared-code fixes of 2026-12-06. Before them it compared the code that such closures
+// share, and found the first of them for each.)
 func IndexOf(recv any, expr string, search any) any {
 	if jsvalue.IsNullish(recv) {
 		panic(js.ReadError(recv, "indexOf"))

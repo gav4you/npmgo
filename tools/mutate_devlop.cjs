@@ -47,7 +47,7 @@ const JV = 'internal/jsvalue/';
 const dequalTests = { pkg: './' + DQ, run: '.' };
 const jsvalueTests = { pkg: './' + JV, run: 'TestNewDate|TestMapSet|TestTypedArrayElements|TestView|TestParity' };
 // the identity of jsvalue.Identical and the join of jsvalue's ToString (the shared-code fixes of 2026-12-06)
-const identityTests = { pkg: './' + JV, run: 'TestClosuresOfOneLiteral|TestStructValuesThatEqualsCannotCompare' };
+const identityTests = { pkg: './' + JV, run: 'TestClosuresOfOneLiteral|TestStructValuesThatEqualsCannotCompare|TestFuncsBehindInterfaceFieldsNotExported|TestNaNInAStructValue|TestBlankFields|TestIdenticalValues' };
 const joinTests = { pkg: './' + JV, run: 'TestJoinCycles|TestBytesString' };
 const devlopTests = { pkg: './' + DV, run: '.' };
 // [description, file, text to replace (its first occurrence), replacement, tests ({pkg, run, tags}), and optionally a
@@ -70,12 +70,27 @@ const M = [
   ['jsvalue: keys that == cannot compare make it panic', JV + 'identity.go', 'if ra.Comparable() && rb.Comparable() {', 'if ra.Type().Comparable() {', jsvalueTests],
   ['jsvalue: a value that == cannot compare is never the same', JV + 'identity.go', '\treturn sameParts(addressable(ra), addressable(rb))\n}', '\treturn false\n}', identityTests],
   ['jsvalue: func parts always the same', JV + 'identity.go', '\tcase reflect.Func:\n\t\treturn funcObject(x) == funcObject(y)\n', '\tcase reflect.Func:\n\t\treturn true\n', identityTests],
-  ['jsvalue: a func part by its code where its closure can be read', JV + 'identity.go', '\tif v.CanAddr() {\n\t\treturn uintptr(*(*unsafe.Pointer)(unsafe.Pointer(v.UnsafeAddr())))\n\t}\n', '', identityTests],
+  ['jsvalue: a func part by its code', JV + 'identity.go', '\treturn *(*unsafe.Pointer)(v.Addr().UnsafePointer())\n', '\treturn v.UnsafePointer()\n', identityTests],
+  ['jsvalue: an interface part in a field not exported read as it is', JV + 'identity.go', '\t\tex, ey := exported(x).Elem(), exported(y).Elem()', '\t\tex, ey := x.Elem(), y.Elem()', identityTests],
   ['jsvalue: slice parts by their address alone', JV + 'identity.go', '\t\treturn x.Pointer() == y.Pointer() && x.Len() == y.Len()', '\t\treturn x.Pointer() == y.Pointer()', identityTests],
   ['jsvalue: interface parts by their type alone', JV + 'identity.go', '\t\treturn ex.Type() == ey.Type() && sameParts(addressable(ex), addressable(ey))', '\t\treturn ex.Type() == ey.Type()', identityTests],
   ['jsvalue: nil interface parts never the same', JV + 'identity.go', '\t\t\treturn x.IsNil() && y.IsNil()', '\t\t\treturn false', identityTests],
-  ['jsvalue: struct fields not compared', JV + 'identity.go', '\t\t\tif !sameParts(x.Field(i), y.Field(i)) {', '\t\t\tif false {', identityTests],
+  ['jsvalue: struct fields not compared', JV + 'identity.go', '\t\t\tif !sameParts(x.Field(i), y.Field(i)) && x.Type().Field(i).Name != "_" {', '\t\t\tif false {', identityTests],
+  ['jsvalue: blank fields compared', JV + 'identity.go', '\t\t\tif !sameParts(x.Field(i), y.Field(i)) && x.Type().Field(i).Name != "_" {', '\t\t\tif !sameParts(x.Field(i), y.Field(i)) {', identityTests],
   ['jsvalue: array elements not compared', JV + 'identity.go', '\t\t\tif !sameParts(x.Index(i), y.Index(i)) {', '\t\t\tif false {', identityTests],
+  ['jsvalue: a value that == compares is not itself when it holds a NaN', JV + 'identity.go', '\t\tif !holdsNaN(a) {\n\t\t\treturn false\n\t\t}\n', '\t\treturn false\n', identityTests],
+  ['jsvalue: a value that holds no NaN is the same as any other of its type', JV + 'identity.go', '\t\tif !holdsNaN(a) {\n\t\t\treturn false\n\t\t}\n', '\t\tif !holdsNaN(a) {\n\t\t\treturn true\n\t\t}\n', identityTests],
+  ['jsvalue: a NaN part is not the same as a NaN', JV + 'identity.go', 'return x == y || (x != x && y != y) }', 'return x == y }', identityTests],
+  ['jsvalue: a NaN part is the same as any number', JV + 'identity.go', 'return x == y || (x != x && y != y) }', 'return x == y || x != x || y != y }', identityTests],
+  ['jsvalue: float parts by ==', JV + 'identity.go', '\tcase reflect.Float32, reflect.Float64:\n\t\treturn sameFloat(x.Float(), y.Float())\n', '', identityTests],
+  ['jsvalue: complex parts by ==', JV + 'identity.go', '\tcase reflect.Complex64, reflect.Complex128:\n\t\tcx, cy := x.Complex(), y.Complex()\n\t\treturn sameFloat(real(cx), real(cy)) && sameFloat(imag(cx), imag(cy))\n', '', identityTests],
+  ['jsvalue: complex parts by their real part alone', JV + 'identity.go', '\t\treturn sameFloat(real(cx), real(cy)) && sameFloat(imag(cx), imag(cy))', '\t\treturn sameFloat(real(cx), real(cy))', identityTests],
+  ['jsvalue: complex parts by their imaginary part alone', JV + 'identity.go', '\t\treturn sameFloat(real(cx), real(cy)) && sameFloat(imag(cx), imag(cy))', '\t\treturn sameFloat(imag(cx), imag(cy))', identityTests],
+  ['jsvalue: slices by their address alone', JV + 'identity.go', '\t\treturn ra.Pointer() == rb.Pointer() && ra.Len() == rb.Len()', '\t\treturn ra.Pointer() == rb.Pointer()', identityTests],
+  ['jsvalue: slices by their length alone', JV + 'identity.go', '\t\treturn ra.Pointer() == rb.Pointer() && ra.Len() == rb.Len()', '\t\treturn ra.Len() == rb.Len()', identityTests],
+  ['jsvalue: maps, pointers and channels always the same', JV + 'identity.go', '\tcase reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:\n\t\treturn ra.Pointer() == rb.Pointer()', '\tcase reflect.Map, reflect.Pointer, reflect.Chan, reflect.UnsafePointer:\n\t\treturn true', identityTests],
+  ['jsvalue: values of two types compared', JV + 'identity.go', '\tif ra.Type() != rb.Type() {\n\t\treturn false\n\t}\n', '', identityTests],
+  ['jsvalue: nil is the same as any value', JV + 'identity.go', '\t\treturn !ra.IsValid() && !rb.IsValid()', '\t\treturn true', identityTests],
   ['jsvalue: a separator of bytes ignored', JV + 'jsvalue.go', '\t\t\tout.WriteString(sep)\n', '\t\t\tout.WriteString(",")\n', joinTests],
   ['jsvalue: a byte as its character', JV + 'jsvalue.go', '\t\tout.WriteString(strconv.Itoa(int(x)))', '\t\tout.WriteByte(x)', joinTests],
   ['jsvalue: bytes as "[object Object]" (join test)', JV + 'jsvalue.go', '\tcase []byte:\n\t\treturn joinBytes(x, ",")\n', '', joinTests],

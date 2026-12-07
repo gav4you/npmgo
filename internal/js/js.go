@@ -88,9 +88,9 @@ func kind(v any) string {
 func IsObject(v any) bool { return kind(v) == "object" }
 
 // Same is v === w. Objects compare by identity (jsvalue.Identical): pointers by address, Go funcs by function
-// object, slices by their first element's address and length (so two empty slices are the same array: Go cannot
-// tell them apart; *jsvalue.Array has identity), and a Go struct value as == compares it, or part by part where ==
-// cannot.
+// object, slices by their first element's address and length (so two empty slices at one address are the same
+// array: Go cannot tell them apart; *jsvalue.Array has identity), and a Go struct value as == compares it, or part
+// by part where == cannot (a NaN in it is the same as a NaN there, so the value is the same as itself).
 func Same(a, b any) bool {
 	if jsvalue.IsNumber(a) || jsvalue.IsNumber(b) {
 		if !jsvalue.IsNumber(a) || !jsvalue.IsNumber(b) {
