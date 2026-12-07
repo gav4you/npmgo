@@ -305,6 +305,126 @@ programs.push({ name: 'domelementtype enum changed', pkg: 'domelementtype', ops:
   ['call', 'isTag', [obj({ type: 'script' })]],
 ] });
 
+// ---- JSON.stringify (internal/jsjson), json-stringify-safe, fast-safe-stringify -----------------------------------
+
+// JSON_VALUES are values for JSON.stringify: VALUES and nested ones
+const JSON_VALUES = [...VALUES, obj({ a: 1, b: arr([1, 'two', null, U, FN, sym('s'), num('NaN'), num('-0')]), c: U, d: FN }),
+  objp([['__proto__', obj({ x: 1 })], ['y', 2]], { own: true }), objx([[sym('k'), 1], ['s', 'v']]), arr([arr([arr([])]), obj({})]),
+  obj({ ' ': '\u0000\u001f"\\😀', '': '' }), date(1e12), date(NaN), arr([date(0), date(8.64e15 + 1)]),
+  obj({ n: 1e21, m: 1e-7, i: num('-Infinity'), big: arr([big(1)]) }), u8([1, 2, 3]), view('Int16Array', ab([1, 0, 255, 255])),
+  view('DataView', ab([1, 2])), ab([1]), obj({ 10: 'a', 2: 'b', x: 'c', 1: 'd' }), 1e300, -1e-300, 'é'];
+const SPACES = [U, null, 0, 1, 2, 4, 10, 11, 100, -1, 2.9, num('NaN'), num('Infinity'), '', ' ', '\t', '--', 'abcdefghijkl',
+  '😀😀😀😀😀😀', true, obj({}), arr([2]), big(2)];
+const NESTED = obj({ a: 1, b: arr([1, obj({ c: arr([]) , d: obj({}) })]), e: obj({ f: 'g' }) });
+for (const v of JSON_VALUES) call('JSON.stringify', 'JSON.stringify', [v]);
+for (const s of SPACES) {
+  call('JSON.stringify space', 'JSON.stringify', [NESTED, U, s]);
+  call('JSON.stringify space array', 'JSON.stringify', [arr([1, arr([2]), arr([])]), null, s]);
+}
+for (const r of [arr(['a', 'e']), arr(['b', 1, 'a', 'a']), arr([1, 'b']), arr([sym('a'), obj({}), null, U, true, 'f']), arr([]),
+  arr([num('-0'), 1.5]), obj({}), 1, 'a', null]) {
+  call('JSON.stringify replacer', 'JSON.stringify', [obj({ a: 1, b: obj({ a: 2, 1: 'one', f: 3 }), 1: 'x', '1.5': 'y', 0: 'z', e: arr([obj({ a: 4 })]) }), r]);
+}
+call('JSON.stringify replacer function', 'JSON.stringify', [NESTED, fnx({ id: 'r', op: 'tag' })]);
+call('JSON.stringify replacer function space', 'JSON.stringify', [NESTED, fnx({ id: 'r', op: 'arg0' }), 2]);
+call('JSON.stringify replacer gives undefined', 'JSON.stringify', [NESTED, fnx({ id: 'r', rets: [obj({ x: 1 }), U, 5] })]);
+call('JSON.stringify replacer throws', 'JSON.stringify', [NESTED, fnx({ id: 'r', throw: 'stop' })]);
+call('JSON.stringify replacer host', 'JSON.stringify', [hostx('h', [['a', 1], ['b', obj({ c: 2 })]]), fnx({ id: 'r', op: 'tag' })]);
+call('JSON.stringify toJSON', 'JSON.stringify', [obj({ a: obj({ toJSON: fnx({ id: 't', rets: ['T'] }) }), b: 2 })]);
+call('JSON.stringify toJSON top', 'JSON.stringify', [obj({ toJSON: fnx({ id: 't', rets: [U] }) })]);
+call('JSON.stringify toJSON not a function', 'JSON.stringify', [obj({ toJSON: 1, a: 2 })]);
+call('JSON.stringify toJSON in an array', 'JSON.stringify', [arr([obj({ toJSON: fnx({ id: 't', op: 'args' }) })])]);
+call('JSON.stringify toJSON and replacer', 'JSON.stringify', [obj({ a: obj({ toJSON: fnx({ id: 't', rets: [7] }) }) }), fnx({ id: 'r', op: 'tag' })]);
+call('JSON.stringify host', 'JSON.stringify', [hostx('h', [['a', 1], ['b', hostx('g', [['c', U]])], ['toJSON', U]])]);
+call('JSON.stringify host with toJSON', 'JSON.stringify', [hostx('h', [['toJSON', fnx({ id: 't', rets: ['x'] })]])]);
+call('JSON.stringify BigInt', 'JSON.stringify', [obj({ a: big(1) })]);
+call('JSON.stringify BigInt replaced', 'JSON.stringify', [obj({ a: big(1) }), fnx({ id: 'r', rets: [obj({ a: big(1) }), 'one'] })]);
+// circular structures
+const circular = [
+  ['self', [objp([['a', 1], ['self', ref('x')]], { id: 'x' })]],
+  ['two', [objp([['b', objp([['back', ref('x')]])]], { id: 'x' })]],
+  ['long', [objp([['a', obj({ b: obj({ c: obj({ d: obj({ e: objp([['f', ref('x')]]) }) }) }) })]], { id: 'x' })]],
+  ['inner', [objp([['a', obj({ b: objp([['c', obj({ d: obj({ e: ref('y') }) })]], { id: 'y' }) })]], { id: 'x' })]],
+  ['array', [arr([1, ref('x')], { id: 'x' })]],
+  ['array in object', [objp([['list', arr([0, obj({ up: ref('x') })])]], { id: 'x' })]],
+  ['empty key', [objp([['', ref('x')]], { id: 'x' })]],
+  ['three', [objp([['a', obj({ b: objp([['c', ref('x')]]) })]], { id: 'x' })]],
+  ['four', [objp([['a', obj({ b: obj({ c: objp([['d', ref('x')]]) }) })]], { id: 'x' })]],
+];
+for (const [n, vals] of circular) {
+  calls.push({ name: 'JSON.stringify circular ' + n, fn: 'JSON.stringify', vals, args: [ref('x')] });
+  calls.push({ name: 'jsonStringifySafe circular ' + n, fn: 'jsonStringifySafe', vals, args: [ref('x')] });
+  calls.push({ name: 'jsonStringifySafe circular space ' + n, fn: 'jsonStringifySafe', vals, args: [ref('x'), null, 2] });
+  calls.push({ name: 'fastSafeStringify circular ' + n, fn: 'fastSafeStringify', vals, args: [ref('x')] });
+  calls.push({ name: 'fastSafeStringify.stable circular ' + n, fn: 'fastSafeStringify.stable', vals, args: [ref('x')] });
+}
+calls.push({ name: 'JSON.stringify shared not circular', fn: 'JSON.stringify', vals: [obj({ v: 1 }, { id: 's' })],
+  args: [obj({ a: ref('s'), b: arr([ref('s'), ref('s')]) })] });
+for (const fn of ['jsonStringifySafe', 'fastSafeStringify', 'fastSafeStringify.stable']) {
+  for (const v of JSON_VALUES) call(fn, fn, [v]);
+  calls.push({ name: fn + ' shared not circular', fn, vals: [obj({ v: 1 }, { id: 's' })],
+    args: [obj({ a: ref('s'), b: arr([ref('s'), ref('s')]) })] });
+  call(fn + ' replacer', fn, [NESTED, fnx({ id: 'r', op: 'tag' })]);
+  call(fn + ' replacer array', fn, [NESTED, arr(['a', 'b'])]);
+  call(fn + ' space', fn, [NESTED, null, '\t']);
+  call(fn + ' replacer throws', fn, [NESTED, fnx({ id: 'r', throw: 'stop' })]);
+  call(fn + ' BigInt', fn, [obj({ a: big(1) })]);
+  call(fn + ' toJSON', fn, [obj({ a: obj({ toJSON: fnx({ id: 't', rets: ['T'] }), z: 1 }), b: date(0) })]);
+  calls.push({ name: fn + ' toJSON makes a circle', fn, vals: [objp([['a', obj({ toJSON: fnx({ id: 't', rets: [ref('x')] }) })]], { id: 'x' })],
+    args: [ref('x')] });
+  calls.push({ name: fn + ' circular with replacer', fn, vals: [objp([['a', 1], ['self', ref('x')], ['b', obj({ c: ref('x') })]], { id: 'x' })],
+    args: [ref('x'), fnx({ id: 'r', op: 'arg0' })] });
+  calls.push({ name: fn + ' host circular', fn, vals: [objp([['h', hostx('h', [['a', 1], ['up', ref('x')], ['b', obj({ c: 2 })]])]], { id: 'x' })],
+    args: [ref('x')] });
+  calls.push({ name: fn + ' circular in array of objects', fn,
+    vals: [objp([['items', arr([obj({ n: 1 }), objp([['parent', ref('x')]]), obj({ n: 3 })])]], { id: 'x' })], args: [ref('x')] });
+}
+call('jsonStringifySafe no arguments', 'jsonStringifySafe', []);
+for (const cr of [fnx({ id: 'cr', rets: ['CYCLE'] }), fnx({ id: 'cr', rets: ['one', U, 3] }), 5, null, 'x', obj({})]) {
+  calls.push({ name: 'jsonStringifySafe cycleReplacer', fn: 'jsonStringifySafe',
+    vals: [objp([['a', obj({ b: ref('x') })], ['c', ref('x')]], { id: 'x' })], args: [ref('x'), null, null, cr] });
+}
+for (const r of [5, 'x', obj({}), true]) call('jsonStringifySafe replacer not a function', 'jsonStringifySafe', [obj({ a: 1 }), r]);
+programs.push({ name: 'jsonStringifySafe getSerialize', pkg: 'jsonStringifySafe',
+  vals: [obj({ k: 1 }, { id: 'o' }), obj({ k: 2 }, { id: 'p' }), obj({ k: 3 }, { id: 'q' })], ops: [
+    ['call', 'getSerialize', [], 's'],
+    ['apply', 's', U, ['', ref('o')]],
+    ['apply', 's', ref('o'), ['a', ref('p')]],
+    ['apply', 's', ref('p'), ['b', ref('o')]],
+    ['apply', 's', ref('p'), ['c', ref('p')]],
+    ['apply', 's', ref('o'), ['d', ref('q')]],
+    ['apply', 's', ref('q'), ['e', ref('o')]],
+    ['apply', 's', ref('q'), ['f', ref('q')]],
+    ['apply', 's', ref('p'), ['g', 1]],
+    ['call', 'getSerialize', [fnx({ id: 'r', op: 'args' }), fnx({ id: 'c', rets: ['C'] })], 't'],
+    ['apply', 't', U, ['', ref('o')]],
+    ['apply', 't', ref('o'), ['x', ref('o')]],
+    ['apply', 't', ref('o'), ['y', 2]],
+  ] });
+for (const opts of [obj({ depthLimit: 1 }), obj({ depthLimit: 2 }), obj({ edgesLimit: 1 }), obj({ edgesLimit: 2 }),
+  obj({ depthLimit: 2, edgesLimit: 1 }), obj({}), obj({ depthLimit: '2' }), obj({ depthLimit: U }), obj({ depthLimit: null }),
+  obj({ depthLimit: num('NaN') }), obj({ edgesLimit: 0 }), obj({ depthLimit: big(2) }),
+  hostx('opts', [['depthLimit', 2], ['edgesLimit', 2]]), null, U, 1]) {
+  for (const fn of ['fastSafeStringify', 'fastSafeStringify.stable']) {
+    call(fn + ' options', fn, [obj({ a: obj({ b: obj({ c: 1 }), d: arr([1, obj({}), arr([])]) }), e: 2, f: obj({ g: 3 }) }), null, null, opts]);
+  }
+}
+for (const fn of ['fastSafeStringify', 'fastSafeStringify.stable']) {
+  call(fn + ' depth 0 at the top', fn, [obj({ a: 1 }), null, null, obj({ depthLimit: 0 })]);
+  call(fn + ' depth 0 of a primitive', fn, ['s', null, null, obj({ depthLimit: 0 })]);
+  call(fn + ' edges 0 at the top', fn, [obj({ a: 1 }), null, null, obj({ edgesLimit: 0 })]);
+  calls.push({ name: fn + ' limited, then restored', fn, vals: [obj({ a: obj({ b: obj({ c: 1 }) }) }, { id: 'x' })],
+    args: [ref('x'), null, null, obj({ depthLimit: 2 })] });
+  call(fn + ' sorted keys', fn, [obj({ b: 1, a: obj({ z: 1, y: arr([obj({ d: 1, c: 2 })]) }), 'é': 1, B: 2, 10: 3, 9: 4, '': 5 })]);
+  call(fn + ' __proto__ key', fn, [objp([['__proto__', obj({ x: 1 })], ['b', obj({ c: 1 })]], { own: true })]);
+}
+calls.push({ name: 'fastSafeStringify.stable nested objects restored', fn: 'fastSafeStringify.stable',
+  vals: [obj({ b: obj({ y: 1, x: 2 }, { id: 'inner' }), a: arr([obj({ d: 1, c: 2 }, { id: 'el' })]) }, { id: 'x' })], args: [ref('x')] });
+calls.push({ name: 'fastSafeStringify.stable nested objects replacer', fn: 'fastSafeStringify.stable',
+  vals: [obj({ b: obj({ y: 1, x: 2 }, { id: 'inner' }) }, { id: 'x' })], args: [ref('x'), fnx({ id: 'r', op: 'tag' })] });
+calls.push({ name: 'fastSafeStringify.stable a Date in an object', fn: 'fastSafeStringify.stable',
+  vals: [obj({ when: date(0), also: obj({ b: 1, a: date(1) }) }, { id: 'x' })], args: [ref('x')] });
+
 // ---- @emotion/memoize -------------------------------------------------------------------------------------------------
 
 programs.push({ name: 'memoize upper', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'upper' })], ops: [

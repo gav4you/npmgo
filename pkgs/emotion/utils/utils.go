@@ -59,7 +59,9 @@ func GetRegisteredStyles(registered, registeredStyles, classNames any) string {
 }
 
 // RegisterStyles is registerStyles(cache, serialized, isStringTag) of Default.
-func RegisterStyles(cache, serialized, isStringTag any) { Default.RegisterStyles(cache, serialized, isStringTag) }
+func RegisterStyles(cache, serialized, isStringTag any) {
+	Default.RegisterStyles(cache, serialized, isStringTag)
+}
 
 // InsertStyles is insertStyles(cache, serialized, isStringTag) of Default.
 func InsertStyles(cache, serialized, isStringTag any) any {

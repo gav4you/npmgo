@@ -23,10 +23,11 @@ func init() {
 		"jestRegexUtil.escapePathForRegex", "jestRegexUtil.escapeStrForRegex", "jestRegexUtil.replacePathSepForRegex",
 		"jestRegexUtil.replacePathSepForRegexEach", "jestRegexUtil.escapePathForRegexEach",
 		"emotion.getRegisteredStyles", "emotion.registerStyles", "emotion.insertStyles", "domelementtype.isTag",
+		"JSON.stringify", "jsonStringifySafe", "fastSafeStringify", "fastSafeStringify.stable",
 	} {
 		tested[f] = true
 	}
-	for _, p := range []string{"emotionMemoize", "domelementtype"} {
+	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe"} {
 		testedPrograms[p] = true
 	}
 }

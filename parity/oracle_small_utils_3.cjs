@@ -674,6 +674,11 @@ async function runCases() {
     },
     stripJsonComments: lib['strip-json-comments'],
     'domelementtype.isTag': both(lib.domelementtype.isTag, esm.domelementtype.isTag),
+    // JSON.stringify itself (internal/jsjson), json-stringify-safe, fast-safe-stringify
+    'JSON.stringify': (value, replacer, space) => JSON.stringify(value, replacer, space),
+    jsonStringifySafe: lib['json-stringify-safe'],
+    fastSafeStringify: lib['fast-safe-stringify'],
+    'fastSafeStringify.stable': lib['fast-safe-stringify'].stable,
     // bs58, and base-x of an alphabet
     'bs58.encode': lib.bs58.encode,
     'bs58.decode': lib.bs58.decode,
@@ -720,6 +725,7 @@ async function runCases() {
   const MODULES = {
     emotionMemoize: { memoize: lib['@emotion/memoize'].default },
     domelementtype: both(det(lib.domelementtype), det(esm.domelementtype)),
+    jsonStringifySafe: { getSerialize: lib['json-stringify-safe'].getSerialize },
   };
   const programs = [];
   for (const p of cases.programs) {
