@@ -151,6 +151,11 @@ function build(spec, st) {
       const f = { [fname]: function (...args) {
         st.log.push(['call', spec.id === undefined ? null : spec.id, describe(this, st), args.map(a => describe(a, st))]);
         calls++;
+        for (const op of spec.do || []) {
+          if (!st.module) throw new CaseError('a scripted function with ops outside a program');
+          const out = runOp(st, op, st.module);
+          if (out.throw) throw new CaseError('an op of a scripted function threw: ' + JSON.stringify(out));
+        }
         if (spec.throw !== undefined) throw new Error(spec.throw);
         if (spec.op !== undefined) {
           if (!OPS[spec.op]) throw new CaseError('unknown op ' + spec.op);
@@ -359,8 +364,14 @@ function runCall(c, fn) {
 // runProgram runs a program's ops: {"ops": [{"ret"} | {"throw"}...], "log", "after"}.
 function runProgram(p, module) {
   const st = newState();
+  st.module = module;
   for (const v of p.vals || []) build(v, st);
-  const ops = p.ops.map(op => {
+  const ops = p.ops.map(op => runOp(st, op, module));
+  return { ops, log: st.log, after: after(st) };
+}
+
+// runOp runs one op of a program: {"ret"} or {"throw"}.
+function runOp(st, op, module) {
     try {
       switch (op[0]) {
         case 'call': {
@@ -398,8 +409,6 @@ function runProgram(p, module) {
       if (e instanceof CaseError) throw e;
       return { throw: errorOf(e) };
     }
-  });
-  return { ops, log: st.log, after: after(st) };
 }
 
 // exportsOf lists a module's own enumerable keys with their typeof (and length and name for a function), after the

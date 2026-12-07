@@ -427,6 +427,181 @@ programs.push({ name: 'wrappy', pkg: 'wrappy', ops: [
   ['apply', 'w6w', obj({ self: 0 }), [null]],
 ] });
 
+
+// ---- fast-json-stable-stringify ---------------------------------------------------------------------------------------
+
+each('stableStringify', 'stableStringify value', VALUES.filter(v => v !== FN || true), v => [v]);
+each('stableStringify', 'stableStringify json', [
+  obj({ b: 1, a: 2, c: obj({ z: 1, y: arr([3, obj({ q: 1, p: 2 })]) }) }), obj({ '10': 1, '9': 2, b: 3, B: 4, 'é': 5, '': 6 }),
+  arr([U, FN, sym('s'), num('NaN'), num('Infinity'), null, num('-0')]), obj({ u: U, f: FN, s: sym('x'), n: null }),
+  obj({ d: date(0), bad: date(8640000000000001), far: date(8640000000000000), neg: date(-62198755200000), old: date(-1e14) }),
+  objp([['toJSON', fnx({ id: 't', rets: [obj({ b: 1, a: 1 })] })]]), objp([['toJSON', fnx({ id: 't', rets: [U] })]]),
+  objp([['toJSON', 5]]), arr([objp([['toJSON', fnx({ id: 't', rets: ['x'] })]])]), obj({ k: big(1) }),
+  'a"b\c\n\u0001\u2028😀', obj({ '"q"': 1, 'a\nb': 2 }), map([[1, 2]]), set([1]), re('x'), err('e'), u8([3, 1]),
+  arr([arr([]), obj({})]), host('h', [['toJSON', fnx({ id: 'hj', rets: [1] })]]),
+  hostx('hx', [['b', 1], ['a', 2], ['toJSON', U]]), date(1e12),
+], v => [v]);
+for (const o of [U, null, 0, '', false, num('NaN'), true, 5, 'x', obj({}), obj({ cycles: true }), obj({ cycles: 1 }),
+  obj({ cmp: 0 }), obj({ cmp: null }), obj({ cmp: '' }), obj({ cmp: 5 }), obj({ cmp: false }), obj({ cmp: num('NaN') }),
+  obj({ cmp: 'x' }), host('o', [['cycles', true], ['cmp', U]])]) {
+  call('stableStringify opts ' + JSON.stringify(o), 'stableStringify', [obj({ b: 1, a: 2 }), o]);
+}
+calls.push({ name: 'stableStringify cycle', fn: 'stableStringify', vals: [obj({ a: 1 }, { id: 'x' })], args: [objp([['x', ref('x')]])] });
+calls.push({ name: 'stableStringify cycle self', fn: 'stableStringify', vals: [obj({ a: 1 }, { id: 'x' })], args: [ref('x')] });
+{
+  const cyc = obj({ a: 1 }, { id: 'c' });
+  calls.push({ name: 'stableStringify cycles', fn: 'stableStringify', vals: [cyc], args: [ref('c'), obj({ cycles: true })] });
+  calls.push({ name: 'stableStringify shared', fn: 'stableStringify', vals: [obj({ v: 1 }, { id: 's' })], args: [arr([ref('s'), ref('s')])] });
+}
+calls.push({ name: 'stableStringify array cycle', fn: 'stableStringify', vals: [arr([1], { id: 'a' })], args: [ref('a')], overflow: true });
+for (const [name, cmp] of [['cmpkey', fnx({ id: 'c', op: 'cmpkey' })], ['cmpkeyrev', fnx({ id: 'c', op: 'cmpkeyrev' })],
+  ['opts cmpkeyrev', obj({ cmp: fnx({ id: 'c', op: 'cmpkeyrev' }) })], ['throws', fnx({ id: 'c', throw: 'no' })],
+  ['symbol', fnx({ id: 'c', rets: [sym('r')] })], ['bigint', fnx({ id: 'c', rets: [big(1)] })],
+  ['strings', fnx({ id: 'c', rets: ['1', '-1', 'x', ''] })]]) {
+  call('stableStringify cmp ' + name, 'stableStringify', [obj({ c: 1, a: 2, b: 3, d: obj({ y: 1, x: 2 }) }), cmp]);
+}
+{
+  const r = rng(2026);
+  const RESULTS = [-1, 0, 1, 0.5, -2, num('NaN'), '1', '-1', null, true, U, 1e300, num('-0')];
+  for (const n of [2, 3, 4, 5, 8, 13, 31, 32, 33, 63, 64, 65, 100, 127, 128, 129, 200, 257]) {
+    const props = [];
+    const used = new Set();
+    while (props.length < n) {
+      const k = randomString(r, 'abcdefghij', 4);
+      if (used.has(k) || String(Number(k)) === k) continue;
+      used.add(k);
+      props.push([k, props.length]);
+    }
+    for (const kind of ['cmpkey', 'cmpkeyrev', 'random']) {
+      const cmp = kind === 'random'
+        ? fnx({ id: 'c', rets: Array.from({ length: 4000 }, () => pick(r, RESULTS)) })
+        : fnx({ id: 'c', op: kind });
+      call(`stableStringify sort ${n} ${kind}`, 'stableStringify', [objp(props), cmp]);
+    }
+    call(`stableStringify sort ${n} default`, 'stableStringify', [objp(props)]);
+  }
+}
+
+
+// ---- deepmerge --------------------------------------------------------------------------------------------------------
+
+const DM = [
+  [obj({ a: 1 }), obj({ b: 2 })], [obj({ a: obj({ x: 1 }) }), obj({ a: obj({ y: 2 }) })], [obj({ a: arr([1]) }), obj({ a: arr([2]) })],
+  [arr([1, obj({ a: 1 })]), arr([2])], [arr([1]), obj({ a: 1 })], [obj({ a: 1 }), arr([1])], [obj({ a: obj({}) }), obj({ a: 5 })],
+  [obj({ a: 5 }), obj({ a: obj({ b: 1 }) })], [obj({ d: date(0), r: re('x') }), obj({ d: date(5), r: re('y') })],
+  [obj({}), obj({ d: date(5), r: re('y'), m: map([[1, 2]]), s: set([1]), u8: u8([1]), e: err('x') })],
+  [obj({}), objx([['k', 1], [symx('s', { id: 'S' }), obj({ deep: 1 })]])],
+  [objx([[symx('s', { id: 'S' }), obj({ a: 1 })]]), objx([[ref('S'), obj({ b: 2 })]])],
+  [obj({}), objp([['__proto__', obj({ polluted: 1 })]], { own: true })], [obj({}), obj({ toString: 1, constructor: 2 })],
+  [obj({ toString: 1 }), obj({ toString: 2 })], [5, obj({ a: 1 })], [null, obj({ a: 1 })], [obj({ a: 1 }), null],
+  [obj({ a: 1 }), U], [obj({ a: 1 }), 'ab'], ['ab', obj({ '0': 'x' })], [obj({ a: 1 }), 5], [U, U], [null, null],
+  [obj({ a: objx([[symx('r', { for: true }), 1]]) }), obj({ a: objx([['$$typeof', symx('react.element', { for: true })], ['p', 1]]) })],
+  [obj({}), obj({ el: objp([['$$typeof', symx('react.element', { for: true })], ['p', 1]]) })],
+  [obj({ '2': 1, b: 1 }), obj({ '1': 2, a: 2 })], [fnx({ id: 'ft', props: [['p', 1]] }), obj({ q: 2 })],
+  [obj({}), fnx({ id: 'fs', props: [['p', obj({ z: 1 })]] })], [hostx('ht', [['a', obj({ x: 1 })]]), obj({ a: obj({ y: 1 }), b: 2 })],
+  [obj({ a: obj({ x: 1 }) }), hostx('hs', [['a', obj({ y: 1 })], ['b', 2]])], [arr([]), arr([])], [arr([U, null]), arr([arr([1])])],
+  [obj({ a: obj({ b: obj({ c: arr([1, obj({ d: 1 })]) }) }) }), obj({ a: obj({ b: obj({ c: arr([obj({ e: 2 })]) }) }) })],
+];
+DM.forEach((args, i) => {
+  call('deepmerge ' + i, 'deepmerge', args);
+  call('deepmerge clone false ' + i, 'deepmerge', [...args, obj({ clone: false }, { id: 'o' })]);
+});
+const DM_OPTIONS = [
+  obj({ arrayMerge: fnx({ id: 'am', rets: [arr(['merged'])] }) }, { id: 'o' }),
+  obj({ arrayMerge: fnx({ id: 'am', op: 'arg0' }) }, { id: 'o' }),
+  obj({ isMergeableObject: fnx({ id: 'im', rets: [true, false, true, true, false] }) }, { id: 'o' }),
+  obj({ isMergeableObject: fnx({ id: 'im', rets: [0] }) }, { id: 'o' }),
+  obj({ customMerge: fnx({ id: 'cm', rets: [U, fnx({ id: 'merger', rets: ['custom'] }), 5] }) }, { id: 'o' }),
+  obj({ customMerge: fnx({ id: 'cm', throw: 'cm' }) }, { id: 'o' }),
+  obj({ arrayMerge: 5 }, { id: 'o' }), obj({ isMergeableObject: 'x' }, { id: 'o' }), obj({ clone: 0 }, { id: 'o' }),
+  hostx('ho', [['clone', true]]), 5, 'opts', true, null, U, obj({ arrayMerge: null, isMergeableObject: 0 }, { id: 'o' }),
+];
+DM_OPTIONS.forEach((o, i) => {
+  call('deepmerge options ' + i, 'deepmerge', [obj({ a: arr([1]), b: obj({ x: 1 }), c: 1 }), obj({ a: arr([2]), b: obj({ y: 2 }), d: obj({ z: 1 }) }), o]);
+  call('deepmerge options arrays ' + i, 'deepmerge', [arr([obj({ p: 1 })]), arr([obj({ q: 1 })]), o]);
+});
+for (const a of [arr([]), arr([obj({ a: 1 }), obj({ b: 2 }), obj({ a: obj({ c: 3 }) })]), arr([arr([1]), arr([2])]),
+  arr([obj({ a: 1 }), null]), arr([5, obj({ a: 1 })]), obj({}), 'abc', null, U, arr([obj({ a: arr([1]) }), obj({ a: arr([2]) })])]) {
+  call('deepmerge.all ' + JSON.stringify(a), 'deepmerge.all', [a]);
+  call('deepmerge.all clone ' + JSON.stringify(a), 'deepmerge.all', [a, obj({ clone: false }, { id: 'o' })]);
+}
+calls.push({ name: 'deepmerge cycle', fn: 'deepmerge', vals: [obj({ a: 1 }, { id: 'c' })], args: [obj({}), objp([['c', ref('c')]])] });
+calls[calls.length - 1].vals[0].props.push(['self', ref('c')]);
+calls[calls.length - 1].overflow = true;
+calls.push({ name: 'deepmerge shared', fn: 'deepmerge', vals: [obj({ v: 1 }, { id: 's' })], args: [obj({ x: ref('s') }), obj({ y: ref('s') }), obj({ clone: false }, { id: 'o' })] });
+calls.push({ name: 'deepmerge options cloneUnlessOtherwiseSpecified called', fn: 'deepmerge', args: [arr([1]), arr([obj({ k: 1 })]),
+  obj({ arrayMerge: fnx({ id: 'am', rets: ['from custom'] }) }, { id: 'o' })] });
+
+
+// ---- eventemitter3 ----------------------------------------------------------------------------------------------------
+
+const EE = 'eventemitter3';
+const ee = (name, ops, vals) => programs.push({ name: 'eventemitter3 ' + name, pkg: EE, vals, ops: [['new', 'EventEmitter', [], 'e'], ...ops] });
+const L = (id, extra = {}) => fnx({ id, ...extra });
+const M = (method, ...args) => ['method', 'e', method, args];
+ee('basic', [
+  M('eventNames'), M('on', 'a', L('f1')), M('on', 'a', L('f2'), obj({ ctx: 1 }, { id: 'ctx' })),
+  M('emit', 'a', 1, 2), M('listeners', 'a'), M('listenerCount', 'a'),
+  M('eventNames'), M('emit', 'b'), M('off', 'a', ref('f1')),
+  M('emit', 'a', 3), M('listeners', 'a'), M('removeAllListeners', 'a'),
+  M('eventNames'), M('listeners', 'a'), M('listenerCount', 'a'), M('emit', 'a'),
+]);
+ee('arguments', [
+  M('on', 'x', L('f')),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => M('emit', 'x', ...Array.from({ length: n }, (_, i) => i))),
+  M('on', 'x', L('g')),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => M('emit', 'x', ...Array.from({ length: n }, (_, i) => i))),
+  M('emit', 'x', U),
+]);
+ee('once', [
+  M('once', 'a', L('f')), M('once', 'b', L('g')), M('on', 'b', L('h')), M('once', 'b', L('k')), M('emit', 'a', 1),
+  M('emit', 'a', 2), M('emit', 'b', 3), M('listeners', 'b'), M('emit', 'b', 4), M('eventNames'),
+]);
+ee('names', [
+  ...['b', '2', 1, 'a', '10', '01', sym('s'), symx('t', { for: true }), U, null, true, 1.5, num('-0'), '', obj({}), arr([1, 2]), big(3)]
+    .map((n, i) => M('on', n, L('f' + i))),
+  M('eventNames'), M('emit', 2), M('emit', '1,2'), M('emit', U), M('emit', 'undefined'), M('emit', symx('t', { for: true })),
+  M('emit', sym('s')), M('listenerCount', '[object Object]'), M('removeAllListeners', 0), M('eventNames'),
+  M('on', '__proto__', L('p')), M('on', 'constructor', L('c')), M('eventNames'), M('emit', '__proto__', 'x'),
+  M('listenerCount', 'toString'), M('emit', 'hasOwnProperty'),
+]);
+ee('removeListener', [
+  M('on', 'a', L('f')), M('on', 'a', L('g')), M('on', 'a', ref('f'), obj({}, { id: 'c1' })), M('once', 'a', ref('f')),
+  M('on', 'a', ref('g'), ref('c1')), M('removeListener', 'a', ref('f'), U, true), M('listeners', 'a'),
+  M('removeListener', 'a', ref('f'), ref('c1')), M('listeners', 'a'), M('removeListener', 'a', ref('g'), obj({})),
+  M('listeners', 'a'), M('removeListener', 'a', ref('g')), M('listeners', 'a'), M('listenerCount', 'a'),
+  M('removeListener', 'a', L('other')), M('removeListener', 'a', ref('f'), obj({})), M('removeListener', 'a', ref('f'), U, true),
+  M('listeners', 'a'), M('removeListener', 'a', ref('f')), M('eventNames'), M('removeListener', 'zz', ref('f')),
+  M('on', 'b', ref('f')), M('on', 'c', ref('f')), M('removeListener', 'b'), M('eventNames'), M('removeListener', 'c', 0),
+  M('eventNames'), M('on', 'd', ref('f')), M('once', 'd', ref('g')), M('removeListener', 'd', ref('f'), U, 1),
+  M('listeners', 'd'), M('off', 'd', ref('g'), U, 1), M('eventNames'),
+]);
+ee('context', [
+  M('on', 'a', L('f'), 0), M('on', 'a', ref('f'), ''), M('on', 'a', ref('f'), 'str'), M('on', 'a', ref('f'), 5),
+  M('on', 'a', ref('f'), null), M('addListener', 'a', ref('f'), obj({ k: 1 })), M('emit', 'a', 'x'),
+  M('removeListener', 'a', ref('f'), 'str'), M('listenerCount', 'a'), M('removeListener', 'a', ref('f'), 5), M('listenerCount', 'a'),
+]);
+ee('errors', [
+  M('on', 'a', 5), M('on', 'a'), M('once', 'a', obj({})), M('on', 'a', 'f'), M('eventNames'),
+  M('once', 't', L('thrower', { throw: 'boom' })), M('emit', 't'), M('eventNames'), M('on', 'u', L('t1', { throw: 'first' })),
+  M('on', 'u', L('t2')), M('emit', 'u'), M('listenerCount', 'u'), M('on', 'v', FN), M('emit', 'v', 1),
+]);
+ee('changes during emit', [
+  M('on', 'a', L('adder', { do: [M('on', 'a', fnx({ name: 'added' }))] })), M('on', 'a', L('second')), M('emit', 'a', 1), M('listeners', 'a'),
+  M('emit', 'a', 2),
+  M('on', 'b', L('remover', { do: [M('off', 'b', ref('victim'))] })), M('on', 'b', L('victim')), M('emit', 'b'), M('listeners', 'b'),
+  M('on', 'c', L('clearer', { do: [M('removeAllListeners')] })), M('on', 'c', L('after')), M('emit', 'c'), M('eventNames'),
+  M('once', 'd', L('reonce', { do: [M('emit', 'd', 'inner')] })), M('emit', 'd', 'outer'),
+  M('on', 'f', L('f1')), M('on', 'f', L('adder2', { do: [M('off', 'f', ref('f1')), M('on', 'f', fnx({ name: 'late' }))] })),
+  M('on', 'f', L('f3')), M('emit', 'f'), M('listeners', 'f'), M('emit', 'f'),
+]);
+ee('two emitters', [
+  ['new', 'EventEmitter', [], 'e2'], M('on', 'a', L('f')), ['method', 'e2', 'on', ['a', ref('f')]],
+  ['method', 'e2', 'emit', ['a']], M('emit', 'a'), ['method', 'e2', 'once', ['a', ref('f'), ref('e')]],
+  ['method', 'e2', 'emit', ['a', 9]], ['method', 'e2', 'removeAllListeners', []], ['method', 'e2', 'eventNames', []],
+  ['method', 'e2', 'emit', ['a']],
+]);
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [

@@ -1,8 +1,9 @@
 // Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017,
 // 2018 Python Software Foundation; All Rights Reserved. Under the PSF License Agreement (see LICENSE, the license file
 // of V8's third_party/v8/builtins, byte for byte).
-// Translated to Go by the npmgo contributors from V8 14.1.146.11 (Node v25.9.0), third_party/v8/builtins/array-sort.tq
-// (V8's TimSort, itself based on CPython's Objects/listobject.c).
+// Translated to Go by the npmgo contributors from V8 14.1.146.11 (Node v25.9.0, deps/v8), third_party/v8/builtins/
+// array-sort.tq (V8's TimSort, itself based on CPython's Objects/listobject.c): ArrayTimSort, which sorts fewer than 8
+// elements by binary insertion alone, and ArrayTimSortImpl with what it calls.
 
 // Package jssort is Array.prototype.sort as V8 runs it (Node v25.9.0): the same TimSort, so that a comparator a
 // program gives is called with the same pairs, in the same order, as V8 calls it, and an inconsistent comparator leaves
@@ -43,7 +44,12 @@ func (s *state) cmp(x, y any) float64 {
 // a number (negative when x is to come first). items holds no hole and no undefined (see the package comment).
 func Sort(items []any, compare func(x, y any) float64) {
 	s := &state{work: items, compare: compare, minGallop: minGallopWins}
-	s.timSort(len(items))
+	if len(items) < 8 {
+		// Faster for small arrays.
+		s.binaryInsertionSort(0, 0, len(items))
+	} else {
+		s.timSort(len(items))
+	}
 }
 
 func (s *state) temp(n int) []any {

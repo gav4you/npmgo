@@ -12,7 +12,8 @@
 //     message, or gives its k-th value at its k-th call (its last one after them; undefined with none), or, with an
 //     op, what the op computes from its arguments: "cmpkey" (the comparator of fast-json-stable-stringify: -1, 0 or 1
 //     as a.key is before, at or after b.key, by UTF-16 code units), "cmpkeyrev" (the reverse), "sub" (a - b of two
-//     numbers), "arg0" (its first argument);
+//     numbers), "arg0" (its first argument); with "do": [op...], it first runs those ops of the program it is called in
+//     (see Program), each of which must not throw;
 //   - {"$": "symx", "id"?, "d", "for"?: true}: a symbol, Symbol(d) or Symbol.for(d), named when it has an id;
 //   - {"$": "objx", "id"?, "props": [[key, spec]...]}: a plain object whose keys are strings or symbol specs (symx, ref);
 //   - {"$": "hostx", "id", "props": [[key, spec, spec...]...]}: a host object as smallutilsspec's host, which also logs
@@ -129,7 +130,8 @@ func Load(t testing.TB) (*Cases, *Expected) {
 // State is the state of a case: smallutilsspec's, with this batch's kinds of value.
 type State struct {
 	*su.State
-	ext *ext
+	ext    *ext
+	module *Module // the module of the program that is running, for scripted functions with ops
 }
 
 // Describer describes a value of a package's own type as the oracle describes the JavaScript value it stands for (its
@@ -194,6 +196,7 @@ func (e *ext) Build(st *su.State, kind string, raw json.RawMessage) (any, bool) 
 		Rets  []json.RawMessage   `json:"rets"`
 		Throw *string             `json:"throw"`
 		Op    string              `json:"op"`
+		Do    [][]json.RawMessage `json:"do"`
 		D     string              `json:"d"`
 		For   bool                `json:"for"`
 	}
@@ -228,6 +231,14 @@ func (e *ext) Build(st *su.State, kind string, raw json.RawMessage) (any, bool) 
 			}
 			e.st.Log("call", id, e.st.Describe(this), described)
 			calls++
+			for _, op := range spec.Do {
+				if e.st.module == nil {
+					Fail("a scripted function with ops outside a program")
+				}
+				if out := runOp(e.st, op, *e.st.module, nil); out["throw"] != nil {
+					Fail("an op of a scripted function threw: " + JSON(out))
+				}
+			}
 			if spec.Throw != nil {
 				panic(&jsvalue.Error{Message: *spec.Throw})
 			}
@@ -546,6 +557,7 @@ func RunPrograms(t *testing.T, pkg string, m Module, own func(any) []any) int {
 // RunProgram runs one program and gives its record.
 func RunProgram(p *Program, m Module, own func(any) []any) map[string]any {
 	st := NewState()
+	st.module = &m
 	for _, v := range p.Vals {
 		st.Build(v)
 	}
