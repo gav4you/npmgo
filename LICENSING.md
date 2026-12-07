@@ -145,6 +145,19 @@ for the whole repository:
   licence, kept as `LICENSE-V8`; its `tables.go` is generated from Node by `tools/gen_camelcase.cjs`. The rest of it is
   written for this project.
 - `internal/jsfunc` and `internal/smallutils2spec` are written for this project (the last item below).
+- `pkgs/smithy/types`, `is-array-buffer`, `util-buffer-from`, `util-utf8` (with `browser`), `util-base64` (with
+  `browser`), `util-middleware`, `property-provider`, `protocol-http`, `querystring-parser` and `url-parser` translate
+  @smithy/types 4.13.0, @smithy/is-array-buffer 4.2.2, @smithy/util-buffer-from 4.2.2, @smithy/util-utf8 4.2.2,
+  @smithy/util-base64 4.3.2, @smithy/util-middleware 4.2.11, @smithy/property-provider 4.2.11, @smithy/protocol-http
+  5.3.11, @smithy/querystring-parser 4.2.11 and @smithy/url-parser 4.2.11, which are under the Apache License 2.0
+  (Copyright Amazon.com, Inc. or its affiliates; the years differ by package). None of the ten tarballs ships a
+  `NOTICE` file. Each directory has its package's `LICENSE` byte for byte (the browser subpackages a copy of theirs),
+  and, as Apache-2.0 §4(b) requires for modified files, every Go file carries the package's copyright line and SPDX
+  identifier and states that it was translated to Go by the npmgo contributors, from which original files.
+- `internal/nodebuf/` translates parts of Node.js v25.9.0 (`lib/buffer.js`, `lib/internal/encoding.js`,
+  `src/string_bytes.cc`, `src/encoding_binding.cc` and `deps/nbytes`, which Node's licence covers) and is distributed
+  under the Node.js licence in `internal/nodebuf/LICENSE`; its `units.go` is written for this project (the last item
+  below).
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -163,7 +176,9 @@ for the whole repository:
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
-  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `internal/smallutils2spec/`, `internal/jsfunc/`, `pkgs/dequal/internal/jsops/`, docs)
+  `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `internal/smallutils2spec/`, `internal/jsfunc/`,
+  `internal/jsx/`, `internal/nodeurl/` (written from the algorithms of the WHATWG URL Standard; no text of it is copied),
+  `internal/smithyspec/`, `internal/nodebuf/units.go`, `pkgs/dequal/internal/jsops/`, docs)
   are released under the MIT licence:
 
   > Copyright (c) 2026 npmgo contributors

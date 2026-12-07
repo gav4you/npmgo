@@ -26,7 +26,11 @@ nullthrows, invariant, escape-html, base64-js, is-glob, is-extglob, string-width
 jest-get-type, extend and flow-enums-runtime) are ported and verified; the small utilities of batch 2
 (fast-deep-equal, content-type, once, wrappy, encodeurl, classnames, isarray, statuses, comma-separated-tokens,
 space-separated-tokens, punycode, deepmerge, normalize-path, ieee754, escape-string-regexp, object-assign, range-parser,
-fast-json-stable-stringify, camelcase, pathe and eventemitter3) are ported and verified; see `PROGRESS.md`).
+fast-json-stable-stringify, camelcase, pathe and eventemitter3) are ported and verified; ten packages of the AWS SDK's
+foundation, `@smithy/types` 4.13.0 with `is-array-buffer` 4.2.2, `util-buffer-from` 4.2.2, `util-utf8` 4.2.2,
+`util-base64` 4.3.2, `util-middleware` 4.2.11, `property-provider` 4.2.11, `protocol-http` 5.3.11, `querystring-parser`
+4.2.11 and `url-parser` 4.2.11, are ported and verified, with the parts of Node's `Buffer` and `URL` they need; see
+`PROGRESS.md`).
 
 ---
 

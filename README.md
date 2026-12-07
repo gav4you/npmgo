@@ -99,6 +99,7 @@ go test ./...
 | [`camelcase`](pkgs/camelcase) | 6.3.0 | 3,463 calls, 22 locales, 158 language tags |
 | [`pathe`](pkgs/pathe) | 2.0.3 (with `pathe/utils`) | 4,730 calls in two processes through both builds, 18,406 glob matches |
 | [`eventemitter3`](pkgs/eventemitter3) | 5.0.4 | 41 programs, 1,376 ops |
+| [`@smithy/types`](pkgs/smithy/types), [`is-array-buffer`](pkgs/smithy/is-array-buffer), [`util-buffer-from`](pkgs/smithy/util-buffer-from), [`util-utf8`](pkgs/smithy/util-utf8), [`util-base64`](pkgs/smithy/util-base64) (both with their browser builds), [`util-middleware`](pkgs/smithy/util-middleware), [`property-provider`](pkgs/smithy/property-provider), [`protocol-http`](pkgs/smithy/protocol-http), [`querystring-parser`](pkgs/smithy/querystring-parser), [`url-parser`](pkgs/smithy/url-parser) | 4.13.0, 4.2.2, 4.2.2, 4.2.2, 4.3.2, 4.2.11, 4.2.11, 5.3.11, 4.2.11, 4.2.11 | 6,070 cases with every call, read and promise settlement traced: Buffer.from over every encoding, both builds of util-utf8 and util-base64, the provider promises, 1,704 URLs through Node's WHATWG parser (IDNA domains excepted) |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
@@ -122,6 +123,9 @@ ported in order of how many other packages depend on each one.
 | `internal/smallutils2spec/` | the small-utils-2 batch's parity cases: internal/smallutilsspec's value language extended (scripted functions, symbol keys, hosts that log their keys and assignments, programs of ops), run in Go |
 | `internal/jsfunc/`, `internal/jssort/`, `internal/jslocale/` | a function object with own properties; Array.prototype.sort as V8 runs it (TimSort); toLocaleLowerCase and toLocaleUpperCase as V8 and ICU run them |
 | `internal/tomarkdownspec/` | the mdast-util-to-markdown batch's parity cases: the value language of `parity/oracle_mdast_to_markdown.cjs` (values built and described, host objects that log every `in` check, own-property check and read), run in Go |
+| `internal/nodebuf/`, `internal/nodeurl/` | parts of Node's `Buffer` (Buffer.from of strings and ArrayBuffers, toString), `TextEncoder` and `TextDecoder`, and Node's `URL` parser (the WHATWG basic URL parser, without IDNA), for the @smithy ports |
+| `internal/jsx/` | JavaScript operations the @smithy ports need beyond `internal/js` and `internal/jsop`: typed-array properties, strict-mode assignment, method calls, the typed-array constructors |
+| `internal/smithyspec/` | the @smithy batch's parity cases: the value language of `parity/oracle_smithy.cjs` (values built and described, scripted functions, logged objects, promise programs), run in Go |
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
 | `tools/` | generators that derive data tables from Node, and the mutation checks of the parity tests (`mutate_*.cjs`) |
 
