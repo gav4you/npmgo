@@ -87,10 +87,10 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | unist-util-stringify-position (`pkgs/unist-util-stringify-position`) | 4.0.0 | MIT | ✅ match (reviewed) | 73 cases: nodes, positions and points, lines and columns of every kind, host objects with every `in` check and read |
 | unist-util-stringify-position | 3.0.3 | MIT | ✅ as 4.0.0: its `lib/index.js` differs from 4.0.0's in JSDoc type comments only, and `index.js` is the same (its package.json has `main` where 4.0.0 has `exports`), so `pkgs/unist-util-stringify-position` is its port | through 4.0.0's checks |
 | @types/mdast | 4.0.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty) | - |
-| zwitch (`pkgs/zwitch`) | 2.0.4 | MIT | ✅ match | 16 cases, 114 calls: values of every kind against the key `type`, index keys of strings, arrays and typed arrays (past the end, of non-ASCII strings), `length`, a function's `name`, symbol types and inherited names; handlers that are no functions or null, no options, `this` and parameters, the switch's properties set between calls; every handler call with its `this` and arguments, every read and own-property check of host objects |
-| longest-streak (`pkgs/longest-streak`) | 3.1.0 | MIT | ✅ match | 47 cases: streaks of one and more units, astral characters, values and substrings of every kind (undefined, null, numbers, booleans, symbols, BigInts, objects, arrays, functions, bytes) and the errors, in the order of the conversions; the empty substring, which never returns, in a child process |
-| mdast-util-phrasing (`pkgs/mdast-util-phrasing`) | 4.1.0 | MIT | ✅ match | 45 cases: each of the 16 types and types near them (case, spaces, inherited names), values that are no node, host objects with every read |
-| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,228 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 196 with scripted handlers, peeks, joins and maps (55 of which call the state's functions or change the state), 32 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
+| zwitch (`pkgs/zwitch`) | 2.0.4 | MIT | ✅ match (reviewed) | 16 cases, 114 calls: values of every kind against the key `type`, index keys of strings, arrays and typed arrays (past the end, of non-ASCII strings), `length`, a function's `name`, symbol types and inherited names; handlers that are no functions or null, no options, `this` and parameters, the switch's properties set between calls; every handler call with its `this` and arguments, every read and own-property check of host objects |
+| longest-streak (`pkgs/longest-streak`) | 3.1.0 | MIT | ✅ match (reviewed) | 47 cases: streaks of one and more units, astral characters, values and substrings of every kind (undefined, null, numbers, booleans, symbols, BigInts, objects, arrays, functions, bytes) and the errors, in the order of the conversions; the empty substring, which never returns, in a child process |
+| mdast-util-phrasing (`pkgs/mdast-util-phrasing`) | 4.1.0 | MIT | ✅ match (reviewed) | 45 cases: each of the 16 types and types near them (case, spaces, inherited names), values that are no node, host objects with every read |
+| mdast-util-to-markdown (`pkgs/mdast-util-to-markdown`) | 2.1.2 | MIT | ✅ match (reviewed) | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets (one as JSON text, four hashed) and of its 2,000 random documents under 2; 2,228 cases (600 seeded random trees): every node type, escapes, attention, options and their invalid values, extensions, handlers, join functions and unsafe patterns from callers, 196 with scripted handlers, peeks, joins and maps (55 of which call the state's functions or change the state), 32 with host objects that log every `in` check, own-property check and read; see the mdast-util-to-markdown section |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
@@ -3246,3 +3246,179 @@ a panic, for unexpected (see the review notes).
   it needs it: that is done under a lock of the package's, so that calls on several goroutines can share one set of
   options, an extension's patterns among them; a program that reads or writes `Compiled` itself while calls run is not
   guarded.
+
+### Review notes
+- Pre-push review (Fable 5.2, 2026-12-03 and 2026-12-07; Opus 5.5 carried it on in between, on 2026-12-06, and its
+  part is marked "Opus:") against a fresh extraction of 38 tarballs (the 36 of the oracle's list, @types/mdast 4.0.4
+  and @types/unist 3.0.3), each downloaded into its own empty directory and extracted into another; their SHA-512 are
+  the npm registry's integrity values, the four LICENSE files are the tarballs' byte for byte, and the two @types
+  packages have `index.d.ts` and an empty `main`. Read line by line against the originals: the eight Go files of the
+  ports, the oracle, `internal/tomarkdownspec`, the generator, the tests and the mutation tool; the 40 default unsafe
+  patterns, the 20 default handlers and the 11 messages of the 10 option checks were compared one for one, and the Go
+  types with `lib/types.d.ts` (the 17 named options and the four lists, the 18 fields of the state, the 27 construct
+  names). Before any change the generator reproduced the cases and the oracle, re-run with Node v25.9.0 on that
+  extraction, reproduced the recording byte for byte (also with `NODE_OPTIONS=--conditions=development`, `DEBUG`,
+  `FORCE_COLOR`, `NO_COLOR`, `TZ`, `NODE_ENV`, `NODE_DEBUG` and a Turkish locale set, from another directory, and with
+  a relative root). What `b1b6e21` says of Postiz's lockfile was checked against the lockfile at `c0fee9e` alone: 3,972
+  packages (every package of the ranking among them), core 2.11.0 once with api 1.9.0 and once with api 1.9.1, which
+  the @sentry packages bring; its importers are the apps that `ea2ba5d` names. LICENSING.md's paragraph agrees with the
+  files (the copyright lines, the translated files' headers, `strings.go` and `internal/tomarkdownspec` written for
+  the project).
+- Checked outside the recording, against the originals in Node. The cases were made in the case language by
+  generators kept outside the repository, recorded by the repository's oracle and replayed by a test file given to
+  `go test -overlay`, which compares each record strictly (which lone surrogate a string holds, too). On the final
+  code, under both builds, 394,490 cases (25,590 throw) and 69,216 documents give 1 difference, a stated limit (a
+  caller's negated classes on both sides of an astral character):
+  - 63,000 random trees with odd values in every field, options, scripted handlers, peeks, joins and maps, astral
+    characters and callers' unsafe patterns; 15,000 with host objects; 20,000 misshapen trees (children that are no
+    arrays or no nodes, odd and inherited types); 4,680 changes of the state by a handler (65 changes at 3 placements
+    in each of 24 nodes); 60 cases written by hand for what the reading asked;
+  - sweeps of every short sequence of tokens, and random longer ones: 202,510 cases over inline code, texts, code,
+    attention and the nodes' fields;
+  - the unsafe patterns of the extensions (see below): 20,000 random cases, and 69,240 that cut texts into adjacent
+    nodes at every position;
+  - documents round-tripped through mdast-util-from-markdown, each result compared as its exact JSON text: 8,000
+    random ones and, locally only, the 652 examples of the CommonMark specification, under 8 option sets.
+  The options that take "*" get it explicitly in 61,162 of those cases and in 5 of the 8 option sets (the committed
+  cases leave it to the default, to keep a string that equals an example out of the recording). The harness is
+  sensitive: on the code as it was (`b038d79`) the sweep of inline code gives 39 differences and the extensions'
+  sweep 39. Beside that corpus: 6,000 cases of callers' expressions that RE2 reads otherwise (negated classes, `.`,
+  `\S`, `\W`, `\D`) give 1 difference, the stated limit of `\s` (U+00A0); zwitch (12,000 cases with 66,057 calls),
+  longestStreak (40,000) and phrasing (12,000) give none (a first run of zwitch had 40 in 6,000 cases, all from two
+  shapes that the value model cannot hold: an object given a property named `__proto__`, and a handler that is
+  null). Without the packages: how V8 names 35 kinds of value in its messages, which the design notes had left to a
+  reading of V8, and how Node writes a lone surrogate as UTF-8.
+- Six defects were found in the ports and fixed, each with cases or Go tests that fail on the code before, and with
+  mutations:
+  - exec's indices (`6c06bec`). A search that starts between the two halves of an astral character was counted from
+    the wrong unit: with the default patterns, the inline code "a", CR LF, "#", U+1F600, LF, "#b" kept a line ending
+    and lost the character. And a lone surrogate was given to Go's regexp as three invalid bytes: with a caller's
+    negated class before the character (mdast-util-directive 3.0.0's `[^:]` before a colon) the wrong character was
+    escaped, and with a `before` of `.` safe never returned;
+  - the count that `repeat`'s RangeError names is the value as it was given, not its number (`1bd04c8`);
+  - V8's names for a Map, a Set, an ArrayBuffer, a DataView and an error where it cannot read a property of
+    undefined, and its shortening of a symbol longer than 128 units, there and in the message of `in` (`96a9c15`);
+  - a nil pattern that a caller's CompilePattern takes was a Go nil dereference in inline code, and is V8's TypeError
+    now (`be1d96f`);
+  - zwitch read a function's name as undefined, where JavaScript has "" (`222eb48`);
+  - a data race: compilePattern wrote the expression of a caller's pattern without a lock, so calls on several
+    goroutines that shared one set of options raced. TestConcurrent shows it under `-race` (`57b8e61`).
+- Found and fixed in the oracle and the tests:
+  - the parity test compared every lone surrogate as U+FFFD, so a port that wrote U+FFFD too early passed. It
+    compares which surrogate now, in the 23 cases whose records hold one (`7549659`);
+  - the oracle did not set back the expression that indentLines keeps between calls. It does, and records the case
+    after which it was not at 0, with two cases (`dc78fad`).
+- The mutation tool. At `b038d79` it reported 427 of 427 caught, counting every run that ended with an error, and six
+  of those runs were known to have ended with no failed test (five by the tests' timeout, one by the watchdog). Run
+  again at `b038d79` by overlay, on a copy of that tree, under a verdict that asks for a failed test, ten of the 427
+  have none: those six (the five hang at one check, of an expression that matches the empty string at the end of an
+  inline code's value, which inline code's loop then finds for ever; the sixth is indentLines finding the first line
+  ending of its value again and again); two that a stack overflow ends (the default handlers shared, so that a
+  handler that calls the default one of its type calls itself; the depth of nested extensions not counted, where
+  TestMaxDepth went on to an extension that holds itself); `repeat` without its bound, whose test built strings of
+  512 MB, which the watchdog ended in this run and in an earlier one of the review's, but not in the tool's full run
+  at `b038d79`; and one that stops the package when it starts.
+  - `d1d58ae` and `57b8e61`: TestEolExec, TestInlineCodeLoop and TestExec check the loops by themselves, with values
+    that a wrong loop still leaves, before the tests that it would not leave; TestRepeat and TestMaxDepth stop at
+    their first failed check. The tool takes a run that its timeout ends, or that ends with neither a failed test nor
+    a panic, for unexpected; its output buffer is 64 MB; and `MUTATE_CHECK` says how many changes apply, where it said
+    that all were caught.
+  - Opus: the first full run under those verdicts, at `2893e16`, left 2 of 452 unexpected: the stack overflow of the
+    shared defaults, which the review had not found, and a slice from the start, which `d1d58ae`'s test of inline
+    code's loop had turned from a failed test of results into a value twice as long at each turn (the watchdog ended
+    it). `0bd46b9` gives TestDefaultHandlers a check that a call adds a caller's handlers to a copy of the defaults,
+    and puts TestSliceOf before the loop's test. Fable read both against the original (its `{...handlers}` and
+    `Object.assign`, and inline code's two slices), ran the check's tree through the oracle (the original gives the
+    same result, and the call after it has the default handlers again), and saw each of the two mutations fail its
+    test within seconds.
+  - Opus: the full run at `2c2494e`: 452 of 452 caught, the 10 claimed equivalents survive, 0 unexpected, no timeout
+    and no watchdog kill; and a run of every mutation with no test, which showed the one that stops the package when
+    it starts (`fa84aa2`).
+  - Fable, at `fa84aa2`: every mutation by overlay with the tests of the four packages under the default build: 451
+    have a failed test, that one has its panic, and the 10 claimed equivalents pass.
+  - The 10 claimed equivalents hold against the original by reading, and each, applied by overlay, replays the corpus
+    above with no other difference than the stated one.
+- The docs. The numbers of the porter's commit messages and mutation logs were recounted, and are right. Three in
+  README and in this section were wrong at `b038d79`: 31 cases with host objects (32), zwitch's "114 calls" (110
+  calls and 4 changes of the switch's properties), and "191 scripted cases whose handlers call the state's functions"
+  (191 cases had scripts, and in 50 of them a script called or changed the state). `2893e16` brought the Known limits
+  up to date with what the review found. Opus: `2c2494e` gave the verification paragraph (from Fable's draft), the
+  ledger and README the counts of HEAD, and `fa84aa2` corrected a sentence of it. Fable read both on 2026-12-07 and
+  recounted every number from the files: right, but for the count of the mutations that no test had caught (above),
+  which `b567850` corrects. `bae34f3` words three limits to what was checked (the extensions' patterns, strings and
+  depth), and `e022ca6` does the same for MaxDepth's comment, whose depths were the ends of two bisections of the
+  design notes' probe, not bounds.
+- The unsafe patterns of the extensions. The review's generators hold the patterns of the to-markdown extensions
+  (GFM's five, math, MDX's two, directive, frontmatter) as Fable wrote them from memory, and `2893e16` said of all of
+  them that they mean the same in RE2, which nothing had checked against a source. Checked since, field for field,
+  against the published sources: equal for mdast-util-gfm-strikethrough 2.0.0, -task-list-item 2.0.0,
+  -autolink-literal 2.0.1, -table 2.0.0 and -footnote 2.1.0, mdast-util-math 3.0.0, mdast-util-mdx-jsx 3.2.0 and
+  -mdx-expression 2.0.1, the versions of Postiz's lockfile (Opus: with the tarballs of Postiz's local store; Fable:
+  with tarballs from the registry, whose SHA-512 are the registry's values and the lockfile's); mdast-util-mdxjs-esm
+  2.0.1 and mdast-util-gfm 3.1.0 have none. mdast-util-directive and mdast-util-frontmatter are not in that lockfile.
+  Read from the registry's tarballs all the same: frontmatter 2.0.1 computes its patterns from each matter's fence,
+  which gives the generators' two for its yaml and toml presets; directive 3.0.0 and 3.1.0 have the generators' four,
+  and 3.1.1 and 3.2.1 have others, with fields that this version of the original does not read (`unicode`,
+  `afterNode`) and a source with `\s` (3.2.0 and 3.2.1 depend on mdast-util-to-markdown ^2.2.0; the registry's latest
+  is 2.2.6, and the port is of 2.1.2, the lockfile's).
+- The design decisions were judged:
+  - the package's own expressions as Go regexps with JavaScript's meaning: kept. Their atoms are ASCII; they have no
+    `.`, `\s`, `\w` or `\b`, and a negated class only where a whole value is tested; the one `i` flag (the protocol
+    of an autolink) is written out as classes, since Go's would fold U+017F and U+212A in. Of the 40 default patterns
+    16 have a before or an after, none negated. The two defects of `6c06bec` were in exec's offsets, not in an
+    expression;
+  - a caller's `Before` and `After` in RE2 syntax: kept, as OpenTelemetry's `UrlMatches` takes a Go regexp. The
+    differences are stated, and no pattern of the extensions in Postiz's tree meets one;
+  - exec loops that search the rest of the text from a lastIndex that each loop keeps: kept. What is lost is `^`,
+    `\b` and `\B` at the start of a search, which no default pattern and none of those extensions has. The original
+    leaves a lastIndex behind only when a loop's body throws (an inline code's value that is no string, a caller's
+    pattern without its group, a caller's map function), and sharing it would race between goroutines;
+  - lone surrogates held as generalized UTF-8 while the port works, and U+FFFD in the result: kept. Nothing else lets
+    the port classify and encode half a character as the original does, and a result with the three bytes would be
+    invalid UTF-8 to every Go caller;
+  - `MaxDepth` 25,000: kept, as dequal's; the open question in HANDOFF.md covers it;
+  - the API, shaped as the original's and typed where its TypeScript declares a shape, with zwitch's `Switch` generic
+    over its handlers: kept for Phase 1. Everything that the extensions of Postiz's tree use of the state is exported
+    (read in their sources: containerPhrasing, containerFlow, createTracker, enter, associationId, indentLines, safe,
+    compilePattern, unsafe, handle, indexStack, stack, bulletLastUsed, and the default handlers of list items and
+    inline code). Two gaps are left for when they are ported: mdast-util-math's inline math runs its own exec loop
+    over `state.compilePattern(pattern)`, and the port's exec and UTF-16 helpers are unexported; a `Map` gets its line
+    as `any`;
+  - what is not modelled (a result with a split of its own that returns something, a peek's result whose charAt
+    gives no string): kept. Each panics with an error that says so, and needs a value with methods of its own where
+    mdast has a string.
+- Does a limit hide a difference that a real caller meets with the default handlers and patterns? Two can be met,
+  and their limits say where:
+  - a lone surrogate in the original's result, which is U+FFFD in the port's. With the asterisk markers it takes a
+    tree that the original parser does not make, such as an emoji before a strong that starts with punctuation, which
+    a program that converts HTML can build (in 11 such trees the port holds the half that the original holds): none
+    of the 43,260 round trips of documents under those markers gave one, and 4 of the 25,956 under an underscore
+    marker did. Written as UTF-8 the two results are the same bytes; a JavaScript program that reads units, or writes
+    JSON, sees the half;
+  - a tree nested deeper than V8's stack allows, which Node cannot serialize and the port can: four kilobytes of
+    block quote or list markers parse to one. Of 22 such documents the 11 that Node serialized are the same in Go,
+    and the port returned the markdown of the 11 at which Node threw.
+  The other limits need what such a caller does not give: a value that is no string where mdast has one (which is
+  what leaves a lastIndex behind), a caller's own expression, map function or handler, a host object, or a value
+  with no JavaScript counterpart (a byte that is not UTF-8).
+- Left as they are. The message of `2c2494e` counts the slice among the mutations that no test had caught until the
+  review, as its paragraph did. compilePattern takes the package's lock for each pattern of each text, about 40 a
+  text: if a profile ever shows goroutines waiting there, the default patterns, which nothing writes once the package
+  has started, could be read without it. How to record the recording's five short strings that are whole examples of
+  the specification (below) is the owner's to decide.
+- Spec text. Over the 36 commits from 2701c2c to `b567850`: spec_history.py finds no example, and history_scan.py no
+  problem in 14,661 added lines. In the two JSON files spec_deep.py finds none in the cases and, in the recording,
+  the five short whole strings that the section names above (examples 130, 239, 284, 330 and 332, which the
+  serializer makes of trivial trees). Opus: the same for the two files at each of the 12 commits that changed them.
+- Verified on `e022ca6`, the last commit that changes a Go file (those after it change this file alone): `gofmt`;
+  `go vet` and the whole suite with and without the `npmgo_development` tag (64 packages with tests, 24 without);
+  `go test -race -p 1` under both builds on the batch's four packages and `internal/tomarkdownspec`; those five as
+  32-bit binaries under both builds, built, vetted and tested; the generator and the oracle reproduce the cases and
+  the recording byte for byte; the mutation tool's 462 changes apply, and it catches the 54 mutations whose names
+  are those of `tomarkdown.go`'s, the one equivalent among them surviving. Opus: the same gate on `2c2494e`, and the
+  generator and the oracle on both extractions.
+- Not checked: the date of `c0fee9e`, which the lockfile does not hold; the oracle under another Node than v25.9.0 or
+  on another system than win32-x64; the depths on a worker thread; the later versions of the original (2.1.3 to
+  2.2.6). The mutation tool was not run in full after `e022ca6`, which changes a comment: its last full run is
+  Opus's at `2c2494e`, read in its log, and Fable's run of every mutation at `fa84aa2` was by overlay, under the
+  default build.
