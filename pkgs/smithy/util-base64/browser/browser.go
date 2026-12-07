@@ -177,29 +177,12 @@ func ToBase64(_input any) string {
 		bits <<= jsnum.ToUint32(bitClusterCount*bitsPerLetter-bitLength) & 31
 		for k := 1.0; k <= bitClusterCount; k++ {
 			offset := jsnum.ToUint32((bitClusterCount-k)*bitsPerLetter) & 31
-			str += letter((bits & (maxLetterValue << offset)) >> offset)
+			// (bits & (maxLetterValue << offset)) >> offset is always 0 to 63: the mask's top bit is never the sign bit.
+			str += alphabetByValue[(bits&(maxLetterValue<<offset))>>offset]
 		}
-		str += sliceTo("==", 4-bitClusterCount)
+		// "==".slice(0, 4 - bitClusterCount): bitLength is 8 to 24 (the loop above runs at least once, as
+		// i < input.length), so bitClusterCount is 2 to 4.
+		str += "=="[:4-int(bitClusterCount)]
 	}
 	return str
-}
-
-// letter is alphabetByValue[index], whose string is "undefined" outside the table.
-func letter(index int32) string {
-	if index < 0 || int(index) >= len(alphabetByValue) {
-		return "undefined"
-	}
-	return alphabetByValue[index]
-}
-
-// sliceTo is s.slice(0, end) for an ASCII s: end is ToIntegerOrInfinity'd, a negative one counts from the end.
-func sliceTo(s string, end float64) string {
-	if math.IsNaN(end) {
-		return ""
-	}
-	e := math.Trunc(end)
-	if e < 0 {
-		e = math.Max(float64(len(s))+e, 0)
-	}
-	return s[:int(math.Min(e, float64(len(s))))]
 }

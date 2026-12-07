@@ -192,6 +192,7 @@ for (const [b, pkg] of UTF8) {
     ['object with no buffer', obj([['byteOffset', 0], ['byteLength', 2]])],
     ['object with an array buffer', obj([['byteOffset', 0], ['byteLength', 2], ['buffer', arr(1, 2)]])],
     ['object with string offsets', obj([['byteOffset', '0'], ['byteLength', 2]])],
+    ['object with a string byteLength', obj([['byteOffset', 0], ['byteLength', '2'], ['buffer', ab([0x61, 0x62])]])],
     ['object with NaN offsets', obj([['byteOffset', NaN_], ['byteLength', NaN_], ['buffer', ab([0x61, 0x62])]])],
     ['logged object', log('o', [['byteOffset', 0], ['byteLength', 1], ['buffer', ab([0x7A])]])]]) {
     call(`${b} toUtf8 of ${n}`, `${pkg}/toUtf8`, [v], { fns: FNS });
@@ -216,7 +217,8 @@ for (const [b, pkg] of B64) {
     ['array with numbers', arr(0, 1, 2, 3)], ['array with a symbol', arr(sym('x'), 'A', 'A', 'A')], ['short array', arr('Q', 'Q')],
     ['array with undefined', arr('Q', U, 'Q', 'Q')], ['Uint8Array', u8([65, 65, 65, 65])], ['empty array', arr()],
     ['object with slice', obj([['length', 4], ['slice', fn('sl')], ['0', 'Q'], ['1', 'Q'], ['2', '='], ['3', '=']])],
-    ['object with a BigInt length', obj([['length', big(4)]])], ['ArrayBuffer', ab([1])], ['DataView', dv(ab([1]), 0)],
+    ['object with a BigInt length', obj([['length', big(4)]])], ['object with a length of 4/3', obj([['length', 4 / 3]])],
+    ['ArrayBuffer', ab([1])], ['DataView', dv(ab([1]), 0)],
     ['logged string-like', log('o', [['length', 4], ['slice', fn('sl')], ['0', 'Q'], ['1', 'U'], ['2', 'J'], ['3', 'D']])]]) {
     call(`${b} fromBase64 of ${n}`, `${pkg}/fromBase64`, [v], { fns: Object.assign({ sl: { seq: [ret('=='), ret('=')] } }, FNS) });
   }
@@ -685,7 +687,7 @@ const URLS = ['http://a/^x^', 'http://a/x y?q r#f g', 'a:b ?x', 'a:b  ?x', 'a:b 
   'http://.a/', 'http://a./', 'http://./', 'http://../', 'http://a:/', 'http://a:00000000000000000000080/', 'http://a:0/',
   'sc://:1/', 'sc://a:1x/', 'sc://@/', 'sc://u@/', 'sc://a/?\'', 'sc:/?x', 'sc:?x', 'sc:#x', 'sc:', 'sc://a b@c/',
   'http://a/`{}|^<>"', 'sc://a/`{}', 'http://a?`{}|<>"\'', 'http://a#`{}|<>" ', 'http://a/%zz%2', 'http://a/\u007f\u0001',
-  'http://a/ab%2Fc', 'tel:+1 555', 'urn:isbn:0', 'http://u:p@[::1]:8080/x?y#z', 'https://x/y?q=a+b&r=%2B'];
+  'http://a/ab%2Fc', 'http://a/%2E/b', 'http://256.1.1.1/', 'http://[1:0:0:1:0:0:2:3]/', 'tel:+1 555', 'urn:isbn:0', 'http://u:p@[::1]:8080/x?y#z', 'https://x/y?q=a+b&r=%2B'];
 for (const s of URLS) {
   if (!accept(s)) throw new Error('URL case needs IDNA: ' + s);
   const a = s.isWellFormed() ? s : units(Array.from({ length: s.length }, (_, i) => s.charCodeAt(i)));

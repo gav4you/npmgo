@@ -35,6 +35,9 @@ func TestUnits(t *testing.T) {
 			}
 		}
 	}
+	if got := FromUnits([]uint16{0xD83D, 0xDE00}); got != string(rune(0x1F600)) {
+		t.Errorf("a surrogate pair is its character: %q", got)
+	}
 	// FromUnits joins pairs and writes lone surrogates as WTF-8; Units reads them back.
 	rng := rand.New(rand.NewSource(1))
 	for i := 0; i < 2000; i++ {
@@ -155,7 +158,7 @@ func TestUint8View(t *testing.T) {
 	if v.ByteOffset() != 1 || v.Length() != 2 {
 		t.Errorf("fractions are truncated: offset %d, length %d", v.ByteOffset(), v.Length())
 	}
-	inf := math.Inf(1)
+	inf, zero, fourAndAHalf := math.Inf(1), 0.0, 4.5
 	for _, c := range []struct {
 		off    float64
 		length *float64
@@ -165,6 +168,9 @@ func TestUint8View(t *testing.T) {
 		{5, nil, "Start offset 5 is outside the bounds of the buffer"},
 		{math.Inf(-1), &inf, "Start offset -Infinity is outside the bounds of the buffer"},
 		{0, &inf, "Invalid typed array length: Infinity"},
+		{5.5, nil, "Start offset 5.5 is outside the bounds of the buffer"},
+		{1e300, &zero, "Start offset 1e+300 is outside the bounds of the buffer"},
+		{1, &fourAndAHalf, "Invalid typed array length: 4.5"},
 	} {
 		func() {
 			defer func() {
