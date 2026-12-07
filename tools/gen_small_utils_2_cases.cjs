@@ -875,6 +875,27 @@ call('pathe.utils.reverseResolveAlias two reversed', 'pathe.utils.reverseResolve
 call('regex.test \\s', 'regex.test', ['^\\s$', arr([String.fromCharCode(0xfeff), ' ', 'x'])]);
 for (const src of ['b', 'a|^b', '{2}', 'a|{1}', 'x{1}{', '$a|b']) call('regex.test ' + src, 'regex.test', [src, arr(['ab', 'b', 'xa', 'a', '{', ''])]);
 
+
+// ---- cases that the second mutation run asked for ---------------------------------------------------------------------
+
+call('classNames toString that gives an array', 'classNames',
+  [objp([['toString', objp([['toString', fnx({ id: 't', rets: [arr(['[native code]'])] })]])], ['q', 1]])]);
+call('punycode.toUnicode two bad labels', 'punycode.toUnicode', ['xn--a!.xn--99999999999']);
+calls.push({ name: 'stableStringify cycles of an object', fn: 'stableStringify',
+  vals: [objp([['a', 1], ['self', ref('x')]], { id: 'x' })], args: [ref('x'), obj({ cycles: true })] });
+{
+  // run lengths for which TimSort's second invariant check decides a merge (found by a search over random lengths)
+  const items = [];
+  let v = 0;
+  [291, 375, 429, 125, 116, 154, 230, 441].forEach((n, k) => {
+    for (let i = 0; i < n; i++) items.push(k % 2 ? 1000000 - (v++) : v++);
+  });
+  call('sort runs of the second invariant', 'sort', [arr(items), 'sub']);
+}
+for (const g of ['!![\n**]', '{01..03}', '{001..10}', '{10..001}']) {
+  call(`pathe.matchesGlobEach ${JSON.stringify(g)}`, 'pathe.matchesGlobEach', [arr(['\n', '!!\n', 'x', '01', '1', '003', '010', '10', '*']), g]);
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [

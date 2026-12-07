@@ -33,8 +33,9 @@
 //   - camelCase: locale false is a locale: toLocaleLowerCase(false) reads an empty list (a Boolean object has no
 //     length) and maps as toLowerCase does;
 //   - camelCase: options of a string not spread: a string's keys are indices, and camelCase reads none;
-//   - camelCase: lone surrogates mapped: a lone surrogate's string is U+FFFD here, which maps to itself in both cases,
-//     so the unit is neither lower nor upper case either way (the mapping is still called once);
+//   - tostring: Object.prototype.toString not recognized: its source text holds "[native code]", so the check
+//     that follows gives false too (only a host object could read differently, and none holds that function);
+//   - zeptomatch: slashes not collapsed: the path has been normalized, which leaves no run of slashes;
 //   - path: join always with a slash: the extra slash makes a run of slashes, which normalize collapses (and a leading
 //     run keeps its two-slash UNC reading);
 //   - zeptomatch: negation not lazy: .*? and .* before $ both match the rest of the path, and test asks only whether;
@@ -208,7 +209,6 @@ const MUTATIONS = [
   ['dedupe: numbers dropped', CD, '\t} else if argType == "number" {\n\t\t// \'130\'\n\t\tparseNumber(resultSet, arg)', '\t} else if argType == "number" {\n\t\t// \'130\''],
   ['dedupe: own toString ignored', CD, '\tif tostring.Custom(object, "object") {', '\tif false && tostring.Custom(object, "object") {'],
   ['dedupe: falsy names listed', CD, '\t\tif jsvalue.Truthy(classSet.Get(k)) {', '\t\tif true {'],
-  ['tostring: Object.prototype.toString not recognized', TS, '\tif ts == ObjectToString {\n\t\treturn false\n\t}', '\t_ = ts'],
   ['tostring: Go functions are native', TS, '\t\treturn "function () {}"', '\t\treturn "function () { [native code] }"'],
   ['tostring: a Map\'s toString is native', TS, '\tcase *jsvalue.Map, *jsvalue.Set:\n\t\treturn ObjectToString', '\tcase *jsvalue.Map, *jsvalue.Set:\n\t\treturn builtinToString["Date"]'],
   ['tostring: the toString read once', TS, 'return !includesNative(callToString(Get(arg), expr+".toString"), expr+".toString.toString(...).includes")', 'return !includesNative(callToString(ts, expr+".toString"), expr+".toString.toString(...).includes")'],
@@ -447,7 +447,6 @@ const MUTATIONS = [
   ['zeptomatch: a cache of their own per glob', ZM, '\t\tif ok {\n\t\t\treturn v\n\t\t}\n\t\tif js.ObjectPrototypeNames', '\t\tif ok && false {\n\t\t\treturn v\n\t\t}\n\t\tif js.ObjectPrototypeNames'],
   ['zeptomatch: Object\'s source text', ZM, '\t\treturn "function Object() { [native code] }"', '\t\treturn "function constructor() { [native code] }"'],
   ['zeptomatch: a trailing slash always kept', ZM, '\tif strings.HasSuffix(o, "/") && !t {', '\tif strings.HasSuffix(o, "/") && !t && false {'],
-  ['zeptomatch: slashes not collapsed', ZM, '\t\t\tif !slash {\n\t\t\t\tb.WriteByte(\'/\')\n\t\t\t}', '\t\t\tif !slash || true {\n\t\t\t\tb.WriteByte(\'/\')\n\t\t\t}'],
   ['zeptomatch: an empty list matches', ZM, '\tif len(n) == 0 {\n\t\treturn false\n\t}', '\tif len(n) == 0 {\n\t\treturn true\n\t}'],
   ['zeptomatch: halves of astral characters lost', ZM, '\t\tif i+5 < len(s) && s[i] == 0xED', '\t\tif false && s[i] == 0xED'],
   ['zeptomatch: line terminators any', ZM, 'func isLineTerminator(u uint16) bool { return u == \'\\n\' || u == \'\\r\' || u == 0x2028 || u == 0x2029 }', 'func isLineTerminator(u uint16) bool { return u == \'\\n\' }'],
@@ -463,9 +462,12 @@ const MUTATIONS = [
   ['jsre: a search only at 0', ZR, '\tfor start := 0; start <= len(m.input); start++ {', '\tfor start := 0; start <= 0; start++ {'],
   ['jsre: \\w without _', ZR, '\treturn u >= \'a\' && u <= \'z\' || u >= \'A\' && u <= \'Z\' || u >= \'0\' && u <= \'9\' || u == \'_\'', '\treturn u >= \'a\' && u <= \'z\' || u >= \'A\' && u <= \'Z\' || u >= \'0\' && u <= \'9\''],
   ['jsre: { quantifies nothing', ZR, '\t\tif _, _, _, ok := p.quantifierAt(); ok {\n\t\t\tp.fail("Nothing to repeat")\n\t\t}', ''],
+  ['camelCase: lone surrogates mapped', CC, '\tif utf16.IsSurrogate(rune(u)) {\n\t\tf("")\n\t\treturn []uint16{u}\n\t}', ''],
 ];
 
 const EQUIVALENT = [
+  ['zeptomatch: slashes not collapsed', ZM, '\t\t\tif !slash {\n\t\t\t\tb.WriteByte(\'/\')\n\t\t\t}', '\t\t\tif !slash || true {\n\t\t\t\tb.WriteByte(\'/\')\n\t\t\t}'],
+  ['tostring: Object.prototype.toString not recognized', TS, '\tif ts == ObjectToString {\n\t\treturn false\n\t}', '\t_ = ts'],
   ['wrappy: the properties copied onto the callback itself', WR, 'if js.IsFunction(ret) && !js.Same(ret, cb) {', 'if js.IsFunction(ret) {'],
   ['encodeUrl: # encoded', EU, 'strings.IndexByte("-_.!~*\'();/?:@&=+$,#", c) >= 0', 'strings.IndexByte("-_.!~*\'();/?:@&=+$,", c) >= 0'],
   ['normalizePath: positions in bytes', NP, '\tif length > 4 && unitAt(p, 3) == `\\` {', '\tif length > 4 && len(p) > 3 && p[3] == \'\\\\\' {'],
@@ -473,7 +475,6 @@ const EQUIVALENT = [
   ['objectAssign: no +256 in ToUint8', OA, 'return byte(int64(math.Mod(math.Trunc(f), 256)+256) % 256)', 'return byte(int64(math.Mod(math.Trunc(f), 256)) % 256)'],
   ['camelCase: locale false is a locale', CC, '\tif locale == false {', '\tif false {'],
   ['camelCase: options of a string not spread', CC, '\tcase string:\n\t\tfor i, u := range utf16.Encode([]rune(x)) {', '\tcase []string:\n\t\tfor i, u := range utf16.Encode([]rune(x[0])) {'],
-  ['camelCase: lone surrogates mapped', CC, '\tif utf16.IsSurrogate(rune(u)) {\n\t\tf("")\n\t\treturn []uint16{u}\n\t}', ''],
   ['path: join always with a slash', PP, '\t\t\t} else if pathTrailing || segLeading {\n\t\t\t\tpath = jsop.Add(ps, seg)', '\t\t\t} else if false {\n\t\t\t\tpath = jsop.Add(ps, seg)'],
   ['zeptomatch: negation not lazy', ZM, 'return str("(?!^" + stringOf(compileL(*g[0])) + "$).*?")', 'return str("(?!^" + stringOf(compileL(*g[0])) + "$).*")'],
   ['zeptomatch: ^ escaped in classes', ZM, '\tcrr := regexRule(one(func(u uint16) bool { return in(u, `$.*+?^(){}[|`) }), escape)', '\tcrr := regexRule(one(func(u uint16) bool { return in(u, `$.*+?(){}[|`) }), escape)'],
