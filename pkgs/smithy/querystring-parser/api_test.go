@@ -1,0 +1,44 @@
+package querystringparser_test
+
+import (
+	"testing"
+
+	"github.com/gav4you/npmgo/internal/js"
+	"github.com/gav4you/npmgo/internal/jsvalue"
+	querystringparser "github.com/gav4you/npmgo/pkgs/smithy/querystring-parser"
+)
+
+// "__proto__" makes the result's prototype an array, which `in` and the reads then go through.
+func TestPrototype(t *testing.T) {
+	q := querystringparser.ParseQueryString("__proto__=a&__proto__=b&length=c&x=1")
+	proto, ok := q.Proto().(*jsvalue.Array)
+	if !ok || proto.Len() != 3 || proto.At(0) != querystringparser.ObjectPrototype || proto.At(2) != "b" {
+		t.Fatalf("the prototype: %v", q.Proto())
+	}
+	if !js.Has(q, "push") || !js.Has(q, "2") || js.Has(q, "3") || !js.Has(q, "hasOwnProperty") {
+		t.Errorf("`in` through the prototype array")
+	}
+	if m, ok := js.Get(q, "map").(*querystringparser.ArrayMethod); !ok || m.Name != "map" {
+		t.Errorf("an Array.prototype method: %v", js.Get(q, "map"))
+	}
+	length := q.Own().Get("length").(*jsvalue.Array)
+	if length.At(0) != 3.0 || length.At(1) != "c" {
+		t.Errorf("length was read through the prototype: %v", length.Items())
+	}
+	if keys := q.Keys(); len(keys) != 2 || keys[0] != "length" {
+		t.Errorf("own keys: %v", keys)
+	}
+	plain := querystringparser.ParseQueryString("?a")
+	if plain.Proto() != querystringparser.ObjectPrototype || plain.Own().Get("a") != nil {
+		t.Errorf("a plain query: %v", plain.Own().Keys())
+	}
+}
+
+func TestMalformed(t *testing.T) {
+	defer func() {
+		if e, ok := recover().(*jsvalue.URIError); !ok || e.Message != "URI malformed" {
+			t.Errorf("a malformed escape: %v", e)
+		}
+	}()
+	querystringparser.ParseQueryString("a=%E0%A4%A")
+}
