@@ -425,6 +425,121 @@ calls.push({ name: 'fastSafeStringify.stable nested objects replacer', fn: 'fast
 calls.push({ name: 'fastSafeStringify.stable a Date in an object', fn: 'fastSafeStringify.stable',
   vals: [obj({ when: date(0), also: obj({ b: 1, a: date(1) }) }, { id: 'x' })], args: [ref('x')] });
 
+// ---- universalify -----------------------------------------------------------------------------------------------------
+
+const prom = (v, extra = {}) => ({ $: 'promise', fulfill: v, ...extra });
+const rejected = (v, extra = {}) => ({ $: 'promise', reject: v, ...extra });
+programs.push({ name: 'fromCallback', pkg: 'universalify', vals: [fnx({ id: 'f', name: 'myFn', callLast: [null, 'res'], rets: ['ignored'] })], ops: [
+  ['call', 'fromCallback', [ref('f')], 'w'],
+  ['get', 'w', 'name'],
+  ['get', 'w', 'length'],
+  ['apply', 'w', U, ['a', fnx({ id: 'cb' })]],
+  ['apply', 'w', obj({ me: 1 }), ['a', 'b'], 'p'],
+  ['settle', 'p'],
+  ['drain'],
+  ['apply', 'w', U, [], 'p2'],
+  ['settle', 'p2'],
+] });
+for (const [n, cbArgs] of [['error', ['boom']], ['error object', [err('bad'), 'res']], ['undefined error', [U, 7]],
+  ['zero error', [0, 7]], ['false error', [false, 7]], ['empty string error', ['', 7]], ['no arguments', []], ['null and a promise', [null, prom('inner')]]]) {
+  for (const later of [false, true]) {
+    programs.push({ name: 'fromCallback ' + n + (later ? ' later' : ''), pkg: 'universalify',
+      vals: [fnx({ id: 'f', callLast: cbArgs, later })], ops: [
+        ['call', 'fromCallback', [ref('f')], 'w'],
+        ['apply', 'w', U, [1], 'p'],
+        ['settle', 'p'],
+        ['drain'],
+        ['apply', 'w', U, [1, fnx({ id: 'cb' })]],
+        ['drain'],
+      ] });
+  }
+}
+programs.push({ name: 'fromCallback throws', pkg: 'universalify', vals: [fnx({ id: 'f', throw: 'sync' })], ops: [
+  ['call', 'fromCallback', [ref('f')], 'w'],
+  ['apply', 'w', U, [1], 'p'],
+  ['settle', 'p'],
+  ['apply', 'w', U, [1, fnx({ id: 'cb' })]],
+] });
+programs.push({ name: 'fromCallback callback called twice', pkg: 'universalify',
+  vals: [fnx({ id: 'f', callLast: [null, 1], do: [], rets: [] })], ops: [
+    ['call', 'fromCallback', [ref('f')], 'w'],
+    ['apply', 'w', U, [], 'p'],
+    ['settle', 'p'],
+    ['drain'],
+  ] });
+for (const f of [U, null]) {
+  programs.push({ name: 'fromCallback of nothing', pkg: 'universalify', ops: [['call', 'fromCallback', [f], 'w']] });
+  programs.push({ name: 'fromPromise of nothing', pkg: 'universalify', ops: [['call', 'fromPromise', [f], 'w']] });
+}
+for (const f of [5, 'str', obj({ name: 'named' }), obj({ name: 7, apply: 1 }), arr([])]) {
+  programs.push({ name: 'fromCallback of no function', pkg: 'universalify', ops: [
+    ['call', 'fromCallback', [f], 'w'],
+    ['get', 'w', 'name'],
+    ['apply', 'w', U, [1], 'p'],
+    ['settle', 'p'],
+    ['apply', 'w', U, [fnx({ id: 'cb' })]],
+  ] });
+}
+programs.push({ name: 'fromCallback own apply', pkg: 'universalify',
+  vals: [fnx({ id: 'f', name: 'g', props: [['apply', fnx({ id: 'ap', rets: ['applied'] })]] })], ops: [
+    ['call', 'fromCallback', [ref('f')], 'w'],
+    ['apply', 'w', obj({ t: 1 }), [1, fnx({ id: 'cb' })]],
+  ] });
+programs.push({ name: 'fromPromise', pkg: 'universalify', vals: [fnx({ id: 'f', name: 'pf', rets: [prom('one'), prom('two'), prom('three')] })], ops: [
+  ['call', 'fromPromise', [ref('f')], 'w'],
+  ['get', 'w', 'name'],
+  ['get', 'w', 'length'],
+  ['apply', 'w', U, [1, 2, fnx({ id: 'cb' })]],
+  ['drain'],
+  ['apply', 'w', obj({ me: 2 }), [1, 2], 'p'],
+  ['settle', 'p'],
+  ['apply', 'w', U, [3, 'not a callback']],
+  ['drain'],
+] });
+programs.push({ name: 'fromPromise rejected', pkg: 'universalify', vals: [fnx({ id: 'f', rets: [rejected('no')] })], ops: [
+  ['call', 'fromPromise', [ref('f')], 'w'],
+  ['apply', 'w', U, [fnx({ id: 'cb', rets: ['cb result'] })]],
+  ['drain'],
+] });
+programs.push({ name: 'fromPromise rejected with undefined', pkg: 'universalify', vals: [fnx({ id: 'f', rets: [rejected(U)] })], ops: [
+  ['call', 'fromPromise', [ref('f')], 'w'],
+  ['apply', 'w', U, [fnx({ id: 'cb' })]],
+  ['drain'],
+] });
+programs.push({ name: 'fromPromise callback throws', pkg: 'universalify',
+  vals: [fnx({ id: 'f', rets: [prom('v'), rejected('r')] }), fnx({ id: 'cb', throw: 'in callback' })], ops: [
+    ['call', 'fromPromise', [ref('f')], 'w'],
+    ['apply', 'w', U, [ref('cb')]],
+    ['apply', 'w', U, [ref('cb')]],
+    ['drain'],
+  ] });
+for (const r of [5, U, null, 'x', obj({}), obj({ then: 1 })]) {
+  programs.push({ name: 'fromPromise result with no then', pkg: 'universalify', vals: [fnx({ id: 'f', rets: [r] })], ops: [
+    ['call', 'fromPromise', [ref('f')], 'w'],
+    ['apply', 'w', U, [fnx({ id: 'cb' })]],
+    ['apply', 'w', U, []],
+  ] });
+}
+programs.push({ name: 'fromPromise thenable', pkg: 'universalify',
+  vals: [fnx({ id: 'f', rets: [obj({ then: fnx({ id: 'then', rets: ['then result'] }) })] })], ops: [
+    ['call', 'fromPromise', [ref('f')], 'w'],
+    ['apply', 'w', U, ['x', fnx({ id: 'cb' })]],
+    ['drain'],
+  ] });
+programs.push({ name: 'fromPromise throws', pkg: 'universalify', vals: [fnx({ id: 'f', throw: 'sync' })], ops: [
+  ['call', 'fromPromise', [ref('f')], 'w'],
+  ['apply', 'w', U, [fnx({ id: 'cb' })]],
+  ['apply', 'w', U, []],
+] });
+for (const f of [5, obj({ name: 'n' })]) {
+  programs.push({ name: 'fromPromise of no function', pkg: 'universalify', ops: [
+    ['call', 'fromPromise', [f], 'w'],
+    ['get', 'w', 'name'],
+    ['apply', 'w', U, [1]],
+    ['apply', 'w', U, [fnx({ id: 'cb' })]],
+  ] });
+}
+
 // ---- @emotion/memoize -------------------------------------------------------------------------------------------------
 
 programs.push({ name: 'memoize upper', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'upper' })], ops: [

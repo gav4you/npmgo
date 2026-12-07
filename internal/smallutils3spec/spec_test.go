@@ -27,7 +27,7 @@ func init() {
 	} {
 		tested[f] = true
 	}
-	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe"} {
+	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify"} {
 		testedPrograms[p] = true
 	}
 }

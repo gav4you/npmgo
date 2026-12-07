@@ -188,6 +188,11 @@ function build(spec, st) {
           const out = runOpSync(st, op, st.module);
           if (out.throw) throw new CaseError('an op of a scripted function threw: ' + JSON.stringify(out));
         }
+        if (spec.callLast !== undefined) {
+          const cb = args[args.length - 1];
+          if (spec.later) queueMicrotask(() => cb(...cbArgs));
+          else cb(...cbArgs);
+        }
         if (spec.throw !== undefined) throw new Error(spec.throw);
         if (spec.op !== undefined) {
           if (!OPS[spec.op]) throw new CaseError('unknown op ' + spec.op);
@@ -199,7 +204,13 @@ function build(spec, st) {
       if (spec.id !== undefined) name(st, spec.id, f);
       for (const [k, v] of spec.props || []) f[k] = build(v, st);
       const rets = (spec.rets || []).map(r => build(r, st));
+      const cbArgs = (spec.callLast || []).map(r => build(r, st));
       return f;
+    }
+    case 'promise': {
+      const p = spec.reject !== undefined ? Promise.reject(build(spec.reject, st)) : Promise.resolve(build(spec.fulfill, st));
+      if (spec.id !== undefined) name(st, spec.id, p);
+      return p;
     }
     case 'u8':
       return new Uint8Array(spec.items);
@@ -477,6 +488,9 @@ async function runProgram(p, module) {
 // runOpSync runs one op of a program: {"ret"} or {"throw"}.
 function runOpSync(st, op, module) {
   const args = i => op[i].map(a => build(a, st));
+  if (['apply', 'method', 'get', 'set', 'keys', 'iter', 'json', 'settle', 'describe'].includes(op[0]) && !st.named.has(op[1])) {
+    throw new CaseError('no value named ' + op[1]);
+  }
   try {
     switch (op[0]) {
       case 'call': {
@@ -726,6 +740,7 @@ async function runCases() {
     emotionMemoize: { memoize: lib['@emotion/memoize'].default },
     domelementtype: both(det(lib.domelementtype), det(esm.domelementtype)),
     jsonStringifySafe: { getSerialize: lib['json-stringify-safe'].getSerialize },
+    universalify: { fromCallback: lib.universalify.fromCallback, fromPromise: lib.universalify.fromPromise },
   };
   const programs = [];
   for (const p of cases.programs) {

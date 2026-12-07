@@ -17,7 +17,11 @@
 //     the properties is-stream reads, as the recording lists them for each kind;
 //   - {"$": "ab", "id"?, "items": [byte...]}: an ArrayBuffer of those bytes (*jsvalue.ArrayBuffer);
 //   - {"$": "view", "id"?, "kind", "buffer": spec, "offset"?, "length"?}: new kind(buffer, offset, length): a typed
-//     array (*jsvalue.TypedArray, or a []byte for a Uint8Array over a whole buffer) or a DataView (*jsvalue.DataView).
+//     array (*jsvalue.TypedArray, or a []byte for a Uint8Array over a whole buffer) or a DataView (*jsvalue.DataView);
+//   - {"$": "promise", "id"?, "fulfill": spec} and {"$": "promise", "id"?, "reject": spec}: Promise.resolve(value) and
+//     Promise.reject(reason), on the program's queue (Module.Queue);
+//   - {"$": "fnx", ..., "callLast": [spec...], "later"?: true}: a scripted function that also calls its last argument
+//     with those values (this undefined), at once or, with later, in a microtask of the program's queue.
 //
 // A value is described as smallutils2spec describes it, and: an Error that is not a plain Error has "n", its name; a
 // typed array that is no Uint8Array over its whole buffer is {"$": "view", "kind", "offset", "items", "buffer": the
@@ -38,6 +42,7 @@ import (
 	"testing"
 
 	"github.com/gav4you/npmgo/internal/jsfunc"
+	"github.com/gav4you/npmgo/internal/jsloop"
 	"github.com/gav4you/npmgo/internal/jsop"
 	"github.com/gav4you/npmgo/internal/jspromise"
 	"github.com/gav4you/npmgo/internal/jsvalue"
@@ -275,9 +280,14 @@ func (e *ext) Build(st *su.State, kind string, raw json.RawMessage) (any, bool) 
 		Buffer json.RawMessage     `json:"buffer"`
 		Offset *int                `json:"offset"`
 		Length *int                `json:"length"`
+		// CallLast and Later: a scripted function that calls its last argument with these (in a microtask, later)
+		CallLast []json.RawMessage `json:"callLast"`
+		Later    bool              `json:"later"`
+		Fulfill  json.RawMessage   `json:"fulfill"`
+		Reject   json.RawMessage   `json:"reject"`
 	}
 	switch kind {
-	case "fnx", "symx", "objx", "hostx", "ctor", "stream", "ab", "view":
+	case "fnx", "symx", "objx", "hostx", "ctor", "stream", "ab", "view", "promise":
 	default:
 		return nil, false
 	}
@@ -295,7 +305,7 @@ func (e *ext) Build(st *su.State, kind string, raw json.RawMessage) (any, bool) 
 	case "fnx":
 		var f *jsfunc.Func
 		calls := 0
-		var rets []any
+		var rets, cbArgs []any
 		f = jsfunc.New(spec.Name, 0, func(this any, args ...any) any {
 			described := make([]any, len(args))
 			for i, a := range args {
@@ -313,6 +323,20 @@ func (e *ext) Build(st *su.State, kind string, raw json.RawMessage) (any, bool) 
 				}
 				if out := runOp(e.st, op, *e.st.module, nil); out["throw"] != nil {
 					Fail("an op of a scripted function threw: " + JSON(out))
+				}
+			}
+			if spec.CallLast != nil {
+				var cb any = jsvalue.Undefined{}
+				if len(args) > 0 {
+					cb = args[len(args)-1]
+				}
+				if spec.Later {
+					if e.st.module == nil || e.st.module.Queue == nil {
+						Fail("a scripted function that calls later outside a program with a queue")
+					}
+					e.st.module.Queue.QueueMicrotask(func() { jsop.Call(cb, jsvalue.Undefined{}, "cb", cbArgs...) })
+				} else {
+					jsop.Call(cb, jsvalue.Undefined{}, "cb", cbArgs...)
 				}
 			}
 			if spec.Throw != nil {
@@ -335,7 +359,22 @@ func (e *ext) Build(st *su.State, kind string, raw json.RawMessage) (any, bool) 
 		for _, r := range spec.Rets {
 			rets = append(rets, st.Build(r))
 		}
+		for _, a := range spec.CallLast {
+			cbArgs = append(cbArgs, st.Build(a))
+		}
 		return f, true
+	case "promise":
+		if e.st.module == nil || e.st.module.Queue == nil {
+			Fail("a promise outside a program with a queue")
+		}
+		var p *jspromise.Promise
+		if spec.Reject != nil {
+			p = jspromise.Reject(e.st.module.Queue, st.Build(spec.Reject))
+		} else {
+			p = jspromise.Resolve(e.st.module.Queue, st.Build(spec.Fulfill))
+		}
+		e.name(spec.ID, p)
+		return p, true
 	case "objx":
 		o := jsvalue.NewObject()
 		if spec.ID != nil {
@@ -795,6 +834,7 @@ type Module struct {
 	JSON   func(v any) any
 	Settle func(p any, fulfilled, rejected func(any))
 	Drain  func() []any
+	Queue  jsloop.Microtasks // the queue of the promises the cases build and the calls that scripted functions make later
 }
 
 // RunPrograms runs the programs of pkg through m and compares each record with the recording.
