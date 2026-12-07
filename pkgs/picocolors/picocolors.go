@@ -166,7 +166,7 @@ func CreateColors(enabled ...any) *Colors { return Default.CreateColors(enabled.
 func formatter(open, close, replace string) Formatter {
 	return func(input any) string {
 		str := jsop.Add("", input).(string)
-		index := indexFrom(str, close, len16(open))
+		index := indexFrom(str, close, len(open)) // open is ASCII: its length in code units is its length in bytes
 		if index != -1 {
 			return open + replaceClose(str, close, replace, index) + close
 		}
@@ -209,18 +209,6 @@ func indexFrom(str, search string, position int) int {
 		return -1
 	}
 	return start + i
-}
-
-// len16 is s's length in UTF-16 code units (a byte that is not part of valid UTF-8 is one).
-func len16(s string) int {
-	n := 0
-	for _, c := range s {
-		n++
-		if c > 0xFFFF {
-			n++
-		}
-	}
-	return n
 }
 
 // stringFormatter is the formatter of disabled colours: String itself (a symbol is "Symbol(description)").

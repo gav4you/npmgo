@@ -123,7 +123,6 @@ const MUTATIONS = [
   ['picocolors: a close replaced by itself', PC, 'result += str[cursor:index] + replace', 'result += str[cursor:index] + close'],
   ['picocolors: the rest after the last close dropped', PC, 'return result + str[cursor:]', 'return result'],
   ['picocolors: astral characters one unit in indexFrom', PC, '\t\tunits++\n\t\tif c > 0xFFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index', '\t\tunits++\n\t\tif c > 0x10FFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index'],
-  ['picocolors: astral characters one unit in len16', PC, '\t\tn++\n\t\tif c > 0xFFFF {\n\t\t\tn++\n\t\t}', '\t\tn++\n\t\tif c > 0x10FFFF {\n\t\t\tn++\n\t\t}'],
   ['picocolors: disabled formatter adds to ""', PC, 'func stringFormatter(input any) string { return jsvalue.String(input) }', 'func stringFormatter(input any) string { return jsop.Add("", input).(string) }'],
   ['picocolors: enabled formatter is String', PC, 'str := jsop.Add("", input).(string)', 'str := jsop.Add("", jsvalue.String(input)).(string)'],
   ['picocolors: isColorSupported made a boolean', PC, 'IsColorSupported: on,', 'IsColorSupported: jsvalue.Truthy(on),'],
