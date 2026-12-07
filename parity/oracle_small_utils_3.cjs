@@ -583,6 +583,17 @@ function runCallBuilds(c, fn) {
   return JSON.stringify(runCall(c, fn));
 }
 
+// runProgramBuilds runs a program through its module, or through each build of a module that has two (both(a, b)),
+// failing unless their records agree.
+async function runProgramBuilds(p, module) {
+  if (module[BOTH]) {
+    const [a, b] = [JSON.stringify(await runProgram(p, module[BOTH][0])), JSON.stringify(await runProgram(p, module[BOTH][1]))];
+    if (a !== b) throw new Error(p.name + ': the require and import builds differ: ' + a + ' / ' + b);
+    return a;
+  }
+  return JSON.stringify(await runProgram(p, module));
+}
+
 // ---- the child of the cases ---------------------------------------------------------------------------------------
 
 async function loadAll() {
@@ -662,6 +673,7 @@ async function runCases() {
       }
     },
     stripJsonComments: lib['strip-json-comments'],
+    'domelementtype.isTag': both(lib.domelementtype.isTag, esm.domelementtype.isTag),
     // bs58, and base-x of an alphabet
     'bs58.encode': lib.bs58.encode,
     'bs58.decode': lib.bs58.decode,
@@ -700,7 +712,15 @@ async function runCases() {
     return runCallBuilds(c, fn);
   });
 
-  const MODULES = {};
+  identities['@emotion/memoize import default is require default'] = esm['@emotion/memoize'].default === lib['@emotion/memoize'].default;
+  identities['@emotion/utils import is require'] = ['getRegisteredStyles', 'registerStyles', 'insertStyles']
+    .every(k => esm['@emotion/utils'][k] === lib['@emotion/utils'][k]);
+
+  const det = m => ({ isTag: m.isTag, enum: () => m.ElementType });
+  const MODULES = {
+    emotionMemoize: { memoize: lib['@emotion/memoize'].default },
+    domelementtype: both(det(lib.domelementtype), det(esm.domelementtype)),
+  };
   const programs = [];
   for (const p of cases.programs) {
     if (ROW_PKGS.includes(p.pkg)) {
@@ -708,7 +728,7 @@ async function runCases() {
       continue;
     }
     if (!MODULES[p.pkg]) throw new CaseError('no module ' + p.pkg);
-    programs.push(JSON.stringify(await runProgram(p, MODULES[p.pkg])));
+    programs.push(await runProgramBuilds(p, MODULES[p.pkg]));
   }
 
   return { exports: exportsRec, identities, calls, programs };
@@ -746,8 +766,62 @@ async function runRow(row) {
       });
       break;
     }
+    case 'emotion': {
+      if (row.document) globalThis.document = {};
+      const utils = rootRequire('@emotion/utils');
+      const memoize = rootRequire('@emotion/memoize');
+      const rel = (pkg, file) => path.relative(nm(...pkg.split('/')), file).split(path.sep).join('/');
+      const utilsImport = await importFile('@emotion/utils', ...importTarget('@emotion/utils', row.conditions || []).split('/'));
+      const memoizeImport = await importFile('@emotion/memoize', ...importTarget('@emotion/memoize', row.conditions || []).split('/'));
+      const loaded = Object.keys(require.cache).filter(f => f.startsWith(nm('@emotion'))).map(f => rel('@emotion', f)).sort();
+      out.exports = { '@emotion/utils': exportsOf(utils), '@emotion/memoize': exportsOf(memoize) };
+      out.facts = {
+        'utils require file': rel('@emotion/utils', rootRequire.resolve('@emotion/utils')),
+        'utils import file': importTarget('@emotion/utils', row.conditions || []),
+        'utils import is require': ['getRegisteredStyles', 'registerStyles', 'insertStyles'].every(k => utilsImport[k] === utils[k]),
+        'memoize require file': rel('@emotion/memoize', rootRequire.resolve('@emotion/memoize')),
+        'memoize import file': importTarget('@emotion/memoize', row.conditions || []),
+        'memoize import default is require default': memoizeImport.default === memoize.default,
+        'files loaded': loaded,
+      };
+      out.calls = runCalls({
+        'emotion.getRegisteredStyles': utils.getRegisteredStyles,
+        'emotion.registerStyles': utils.registerStyles,
+        'emotion.insertStyles': utils.insertStyles,
+      });
+      out.programs = await runPrograms({ emotionMemoize: { memoize: memoize.default } }, row.pkgs || []);
+      break;
+    }
     default:
       throw new CaseError('unknown row ' + row.kind);
+  }
+  return out;
+}
+
+// importTarget is the file that the "import" condition of a package's "." export gives under conditions (the
+// package's exports object read in order, as Node reads it, with "node", "import" and "default" and the conditions).
+function importTarget(pkg, conditions) {
+  const pj = JSON.parse(fs.readFileSync(nm(...pkg.split('/'), 'package.json'), 'utf8'));
+  const active = new Set(['node', 'import', 'default', ...conditions]);
+  let target = pj.exports['.'];
+  while (typeof target === 'object') {
+    const key = Object.keys(target).find(k => active.has(k));
+    if (key === undefined) throw new Error('no export of ' + pkg + ' for ' + conditions);
+    target = target[key];
+  }
+  return target.replace(/^\.\//, '');
+}
+
+// runPrograms runs the programs of the packages pkgs through their modules (null for the others).
+async function runPrograms(modules, pkgs) {
+  const out = [];
+  for (const p of cases.programs) {
+    if (!pkgs.includes(p.pkg)) {
+      out.push(null);
+      continue;
+    }
+    if (!modules[p.pkg]) throw new CaseError('no module ' + p.pkg);
+    out.push(JSON.stringify(await runProgram(p, modules[p.pkg])));
   }
   return out;
 }

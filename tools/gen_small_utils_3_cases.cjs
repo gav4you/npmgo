@@ -279,11 +279,180 @@ for (const fn of ['jestRegexUtil.escapePathForRegex', 'jestRegexUtil.escapeStrFo
   }
 }
 
+// ---- domelementtype ---------------------------------------------------------------------------------------------------
+
+each('domelementtype.isTag', 'domelementtype.isTag value', VALUES, v => [v]);
+for (const t of ['tag', 'script', 'style', 'text', 'root', 'directive', 'comment', 'cdata', 'doctype', 'Tag', 'TAG', '', U,
+  null, 1, obj({}), arr(['tag'])]) {
+  call('domelementtype.isTag type', 'domelementtype.isTag', [obj({ type: t })]);
+}
+call('domelementtype.isTag no argument', 'domelementtype.isTag', []);
+call('domelementtype.isTag host', 'domelementtype.isTag', [host('h', [['type', 'text']])]);
+call('domelementtype.isTag host script second', 'domelementtype.isTag', [host('h', [['type', 'text', 'script']])]);
+call('domelementtype.isTag host style third', 'domelementtype.isTag', [host('h', [['type', 'x', 'y', 'style']])]);
+call('domelementtype.isTag host tag', 'domelementtype.isTag', [host('h', [['type', 'tag', 'x']])]);
+programs.push({ name: 'domelementtype enum changed', pkg: 'domelementtype', ops: [
+  ['call', 'enum', [], 'ET'],
+  ['keys', 'ET'],
+  ['call', 'isTag', [obj({ type: 'tag' })]],
+  ['set', 'ET', 'Tag', 'x'],
+  ['call', 'isTag', [obj({ type: 'tag' })]],
+  ['call', 'isTag', [obj({ type: 'x' })]],
+  ['set', 'ET', 'Script', 'tag'],
+  ['call', 'isTag', [obj({ type: 'tag' })]],
+  ['set', 'ET', 'Tag', 'tag'],
+  ['set', 'ET', 'Script', 'script'],
+  ['call', 'isTag', [obj({ type: 'script' })]],
+] });
+
+// ---- @emotion/memoize -------------------------------------------------------------------------------------------------
+
+programs.push({ name: 'memoize upper', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'upper' })], ops: [
+  ['call', 'memoize', [ref('f')], 'm'],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['b']],
+  ['apply', 'm', U, [1]],
+  ['apply', 'm', U, ['1']],
+  ['apply', 'm', U, [true]],
+  ['apply', 'm', U, ['true']],
+  ['apply', 'm', U, [obj({})]],
+  ['apply', 'm', U, ['[object Object]']],
+  ['apply', 'm', U, [arr([1, 2])]],
+  ['apply', 'm', U, ['1,2']],
+  ['apply', 'm', U, []],
+  ['apply', 'm', U, ['undefined']],
+  ['apply', 'm', U, [null]],
+  ['apply', 'm', U, ['__proto__']],
+  ['apply', 'm', U, ['__proto__']],
+  ['apply', 'm', U, ['constructor']],
+  ['apply', 'm', U, ['toString']],
+  ['apply', 'm', U, [big(5)]],
+  ['apply', 'm', U, ['5']],
+  ['apply', 'm', U, [num('-0')]],
+  ['apply', 'm', U, ['0']],
+  ['apply', 'm', obj({ this: 1 }), ['a']],
+  ['get', 'm', 'length'],
+  ['get', 'm', 'name'],
+] });
+programs.push({ name: 'memoize symbols', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', rets: [1, 2, 3, 4] }),
+  symx('s', { id: 's' }), symx('s', { id: 't' })], ops: [
+  ['call', 'memoize', [ref('f')], 'm'],
+  ['apply', 'm', U, [ref('s')]],
+  ['apply', 'm', U, [ref('s')]],
+  ['apply', 'm', U, [ref('t')]],
+  ['apply', 'm', U, ['Symbol(s)']],
+  ['apply', 'm', U, [ref('t')]],
+] });
+programs.push({ name: 'memoize undefined results', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', rets: [U, U, null, 0] })], ops: [
+  ['call', 'memoize', [ref('f')], 'm'],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['b']],
+] });
+programs.push({ name: 'memoize throws', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', throw: 'boom' })], ops: [
+  ['call', 'memoize', [ref('f')], 'm'],
+  ['apply', 'm', U, ['a']],
+  ['apply', 'm', U, ['a']],
+] });
+for (const f of [U, null, 1, 'f', obj({}), arr([])]) {
+  programs.push({ name: 'memoize no function', pkg: 'emotionMemoize', ops: [
+    ['call', 'memoize', [f], 'm'],
+    ['apply', 'm', U, ['a']],
+  ] });
+}
+programs.push({ name: 'memoize symbol to a string key', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'arg0' })], ops: [
+  ['call', 'memoize', [ref('f')], 'm'],
+  ['apply', 'm', U, [sym('x')]],
+] });
+programs.push({ name: 'memoize recursive', pkg: 'emotionMemoize', vals: [fnx({ id: 'f', op: 'arg0', do: [['apply', 'm', U, ['inner']]] })], ops: [
+  ['call', 'memoize', [ref('f')], 'm'],
+] });
+
+// ---- @emotion/utils (in the emotion rows) -----------------------------------------------------------------------------
+
+{
+  const reg = (props, id = 'reg') => obj(props, { id });
+  call('emotion.getRegisteredStyles', 'emotion.getRegisteredStyles', [reg({ a: 'color:red', b: 'x' }), arr([], { id: 'rs' }), 'a b c']);
+  for (const names of ['', ' ', 'a  b', 'c', 'a a', ' a', 'a ', 'c d', 'b', 'é a']) {
+    call('emotion.getRegisteredStyles names', 'emotion.getRegisteredStyles', [reg({ a: 'color:red', b: 'x', '': 'empty' }), arr([1], { id: 'rs' }), names]);
+  }
+  call('emotion.getRegisteredStyles values', 'emotion.getRegisteredStyles',
+    [reg({ a: 1, b: null, c: U, d: obj({}), e: arr([1, 2]), f: true, g: big(3) }), arr([], { id: 'rs' }), 'a b c d e f g h']);
+  call('emotion.getRegisteredStyles symbol', 'emotion.getRegisteredStyles', [reg({ a: sym('s') }), arr([], { id: 'rs' }), 'a']);
+  call('emotion.getRegisteredStyles host', 'emotion.getRegisteredStyles',
+    [host('h', [['a', 'x'], ['b', U]]), arr([], { id: 'rs' }), 'a b c']);
+  call('emotion.getRegisteredStyles push host', 'emotion.getRegisteredStyles',
+    [reg({ a: 'x' }), host('rs', [['push', fnx({ id: 'push', rets: [9] })]]), 'a b a']);
+  call('emotion.getRegisteredStyles push object', 'emotion.getRegisteredStyles',
+    [reg({ a: 'x' }), obj({ push: fnx({ id: 'push' }) }, { id: 'rs' }), 'a']);
+  for (const rs of [U, null, obj({}), 1, 'x']) {
+    call('emotion.getRegisteredStyles registeredStyles', 'emotion.getRegisteredStyles', [reg({ a: 'x' }), rs, 'a']);
+    call('emotion.getRegisteredStyles registeredStyles unused', 'emotion.getRegisteredStyles', [reg({ a: 'x' }), rs, 'b']);
+  }
+  for (const r of [U, null, 1, 'abc', arr(['x'])]) {
+    call('emotion.getRegisteredStyles registered', 'emotion.getRegisteredStyles', [r, arr([], { id: 'rs' }), 'a 0 length']);
+  }
+  for (const v of VALUES.filter(v => typeof v !== 'string')) {
+    call('emotion.getRegisteredStyles classNames', 'emotion.getRegisteredStyles', [reg({}), arr([], { id: 'rs' }), v]);
+  }
+
+  // the cache and the serialized styles; insert logs its calls (with this) and gives rets
+  const cache = (extra = {}, rets = ['ssr;']) => obj(Object.assign({
+    key: 'css', registered: obj({}, { id: 'registered' }), inserted: obj({}, { id: 'inserted' }),
+    sheet: obj({ sheet: 1 }), insert: fnx({ id: 'insert', rets }) }, extra), { id: 'cache' });
+  const ser = (name, styles, next) => objp([['name', name], ['styles', styles], ...(next ? [['next', next]] : [])]);
+  for (const fn of ['emotion.registerStyles', 'emotion.insertStyles']) {
+    for (const tag of [false, true, U, 0, null, 'false']) {
+      call(fn + ' tag', fn, [cache(), ser('abc', 'color:red'), tag]);
+      call(fn + ' tag compat', fn, [cache({ compat: true }), ser('abc', 'color:red'), tag]);
+      call(fn + ' tag compat false', fn, [cache({ compat: false }), ser('abc', 'color:red'), tag]);
+    }
+    call(fn + ' registered already', fn, [cache({ registered: obj({ 'css-abc': 'old' }, { id: 'registered' }) }), ser('abc', 'color:red'), false]);
+    call(fn + ' registered null', fn, [cache({ registered: null }), ser('abc', 'color:red'), false]);
+    call(fn + ' registered a string', fn, [cache({ registered: 'str' }), ser('abc', 'color:red'), false]);
+    call(fn + ' registered a number', fn, [cache({ registered: 7 }), ser('abc', 'color:red'), false]);
+    call(fn + ' registered a host', fn, [cache({ registered: hostx('registered', []) }), ser('abc', 'color:red'), false]);
+    call(fn + ' host cache', fn, [hostx('cache', [['key', 'css'], ['registered', hostx('registered', [['css-x', U]])],
+      ['inserted', hostx('inserted', [])], ['sheet', 's'], ['insert', fnx({ id: 'insert', rets: ['a', U, 'c'] })],
+      ['compat', true]]), ser('x', 'y', ser('n1', 's1', ser('n2', 's2'))), true]);
+    call(fn + ' host serialized', fn, [cache(), hostx('ser', [['name', 'q'], ['styles', 's'], ['next', U]]), false]);
+    for (const c of [U, null, 1, obj({}), obj({ key: 'k' })]) call(fn + ' cache', fn, [c, ser('a', 'b'), false]);
+    call(fn + ' serialized null', fn, [cache(), null, false]);
+    call(fn + ' key and name of other kinds', fn, [cache({ key: 1 }), ser(null, 2), false]);
+    call(fn + ' key a symbol', fn, [cache({ key: sym('k') }), ser('a', 'b'), false]);
+  }
+  call('emotion.insertStyles chain', 'emotion.insertStyles', [cache({}, ['one;', U, 3]),
+    ser('a', 's0', ser('b', 's1', ser('c', 's2', ser('d', 's3')))), true]);
+  call('emotion.insertStyles chain compat', 'emotion.insertStyles', [cache({ compat: true }, ['one;', 'two;']),
+    ser('a', 's0', ser('b', 's1')), true]);
+  call('emotion.insertStyles no styles', 'emotion.insertStyles', [cache({}, [U]), ser('a', 's0', ser('b', 's1')), false]);
+  call('emotion.insertStyles empty styles', 'emotion.insertStyles', [cache({}, ['', '']), ser('a', 's0', ser('b', 's1')), false]);
+  call('emotion.insertStyles styles of other kinds', 'emotion.insertStyles', [cache({}, [1, null, obj({}), true]),
+    ser('a', 's0', ser('b', 's1', ser('c', 's2', ser('d', 's3')))), false]);
+  call('emotion.insertStyles inserted already', 'emotion.insertStyles', [cache({ inserted: obj({ abc: true }) }), ser('abc', 'x'), false]);
+  call('emotion.insertStyles inserted falsy', 'emotion.insertStyles', [cache({ inserted: obj({ abc: false }) }), ser('abc', 'x'), false]);
+  call('emotion.insertStyles insert not a function', 'emotion.insertStyles', [cache({ insert: 5 }), ser('abc', 'x'), false]);
+  call('emotion.insertStyles insert throws', 'emotion.insertStyles', [cache({ insert: fnx({ id: 'insert', throw: 'no' }) }), ser('abc', 'x'), false]);
+  call('emotion.insertStyles next null', 'emotion.insertStyles', [cache(), ser('a', 's0', null), false]);
+  call('emotion.insertStyles symbol styles', 'emotion.insertStyles', [cache({}, [sym('s')]), ser('a', 's0'), false]);
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const rows = [
   { name: 'path posix', kind: 'path', sep: '/', fns: ['jestRegexUtil.', 'moduleDetails'] },
   { name: 'path win32', kind: 'path', sep: '\\', fns: ['jestRegexUtil.', 'moduleDetails'] },
+  { name: 'emotion default', kind: 'emotion', fns: ['emotion.'], pkgs: ['emotionMemoize'] },
+  { name: 'emotion document', kind: 'emotion', document: true, fns: ['emotion.'], pkgs: [] },
+  { name: 'emotion production', kind: 'emotion', env: { NODE_ENV: 'production' }, fns: ['emotion.'], pkgs: ['emotionMemoize'] },
+  { name: 'emotion browser', kind: 'emotion', conditions: ['browser'], fns: ['emotion.'], pkgs: ['emotionMemoize'] },
+  { name: 'emotion edge-light', kind: 'emotion', conditions: ['edge-light'], fns: ['emotion.'], pkgs: [] },
+  { name: 'emotion worker', kind: 'emotion', conditions: ['worker'], fns: ['emotion.'], pkgs: [] },
+  { name: 'emotion workerd', kind: 'emotion', conditions: ['workerd'], fns: ['emotion.'], pkgs: [] },
+  { name: 'emotion module', kind: 'emotion', conditions: ['module'], fns: ['emotion.'], pkgs: ['emotionMemoize'] },
 ];
 
 calls.forEach((c, i) => {

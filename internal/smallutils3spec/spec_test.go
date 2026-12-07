@@ -22,10 +22,11 @@ func init() {
 		"baseX.make", "baseX.encode", "baseX.decode", "baseX.decodeUnsafe", "moduleDetails",
 		"jestRegexUtil.escapePathForRegex", "jestRegexUtil.escapeStrForRegex", "jestRegexUtil.replacePathSepForRegex",
 		"jestRegexUtil.replacePathSepForRegexEach", "jestRegexUtil.escapePathForRegexEach",
+		"emotion.getRegisteredStyles", "emotion.registerStyles", "emotion.insertStyles", "domelementtype.isTag",
 	} {
 		tested[f] = true
 	}
-	for _, p := range []string{} {
+	for _, p := range []string{"emotionMemoize", "domelementtype"} {
 		testedPrograms[p] = true
 	}
 }
