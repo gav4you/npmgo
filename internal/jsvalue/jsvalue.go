@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+	"unsafe"
 
 	"github.com/gav4you/npmgo/internal/jsnum"
 )
@@ -265,6 +266,10 @@ const funcSource = "function () { [native code] }"
 // that is being joined already: such an array gives "" where it is met again ([1, itself, 2] is "1,,2"), and an array
 // met again after its join has ended is joined again ([b, b] is b's string twice). A []byte is a Uint8Array: its bytes
 // joined with commas, also as an element of an array.
+//
+// The arrays being joined are known to one call of ToString. V8 knows them across calls, so there an element whose own
+// toString joins the array it is in gets "" for that array. Here such a toString (an *Object's, or a String method)
+// starts a join of its own, which meets the same element again and never returns.
 func ToString(v any) string { return toString(v, nil) }
 
 // toString is ToString with the arrays that are being joined.
@@ -389,9 +394,10 @@ func JoinArray(v any, sep string) string {
 }
 
 // arrayID tells an array from the others while it is joined: an *Array by its address, a Go slice by its first
-// element's address and its length, as Identical tells arrays apart.
+// element's address and its length, as Identical tells arrays apart. The address is held as a pointer, which keeps
+// the array alive while it is being joined, so that no other array can get its address meanwhile.
 type arrayID struct {
-	pointer uintptr
+	pointer unsafe.Pointer
 	length  int
 }
 
@@ -399,7 +405,7 @@ type arrayID struct {
 // Array.prototype.join gives it.
 func joinArray(v any, sep string, joining []arrayID) string {
 	rv := reflect.ValueOf(v)
-	id := arrayID{rv.Pointer(), -1}
+	id := arrayID{rv.UnsafePointer(), -1}
 	if rv.Kind() == reflect.Slice {
 		id.length = rv.Len()
 	}
