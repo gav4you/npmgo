@@ -1390,6 +1390,132 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   }
 }
 
+// ---- internal/jsre, json-schema and its lib/links.js ------------------------------------------------------------------
+
+{
+  const STRS = arr(['', 'a', 'abc', 'ABC', 'a\nb', 'a\rb', 'a b', '\n', 'x.y', '1.234', '12', '{3,}', 'a{NaN,}', 'é',
+    '😀', 'aaa', 'ab12cd', ' ', '-', '_']);
+  for (const [source, flags] of [['a', ''], ['^a', ''], ['a$', ''], ['a.b', ''], ['a.b', 's'], ['.', ''], ['^.$', ''], ['^.$', 's'],
+    ['\\d+', ''], ['^\\w+$', ''], ['\\s', ''], ['[a-c]', ''], ['[^a-z]', ''], ['a|b', 'g'], ['b', 'y'], ['a', 'y'], ['^a', 'gy'],
+    ['x', 'd'], ['\\.[0-9]{3,}', ''], ['\\.[0-9]{NaN,}', ''], ['\\.[0-9]{-4,}', ''], ['\\.[0-9]{Infinity,}', ''], ['\\.[0-9]{1.5,}', ''],
+    ['(a)(b)?', ''], ['(?:ab)+', ''], ['a(?=b)', ''], ['a(?!b)', ''], ['\\bab', ''], ['\\u00e9', ''], ['\\x41', ''], ['[\\d.]+', ''],
+    ['(', ''], ['[', ''], ['a**', ''], ['?', ''], [')', ''], ['a{2,1}', ''], ['\\', ''], ['a', 'gg'], ['a', 'z'],
+    ['[z-a]', ''], ['\\c', ''], ['a{,2}', ''], ['^$', ''], ['\\B', ''], ['[\\b]', ''], ['\\0', ''], ['\\8', '']]) {
+    call('jsre.test', 'jsre.test', [source, flags, STRS]);
+  }
+
+  // json-schema
+  const ST = (props) => obj(props);
+  const V = ['', 'abc', 0, 1, 1.5, -2, num('NaN'), true, null, U, obj({}), arr([]), arr([1, 'a']), sym('s'), big(1)];
+  const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array', 'null', 'any', 'date', 'undefined', 'function', 'bigint', 'nope',
+    arr(['string', 'number']), arr([]), arr(['null', obj({ type: 'number', minimum: 1 })]), obj({ type: 'string' }), obj({ type: obj({ type: 'number' }) })];
+  for (const t of TYPES) for (const v of V) call('jsonSchema', 'jsonSchema', [v, ST({ type: t })]);
+  for (const [n, schema, values] of [
+    ['required', ST({ required: true }), [U, 1]],
+    ['properties', ST({ type: 'object', properties: ST({ a: ST({ type: 'number' }), b: ST({ required: true }), c: ST({ type: 'string', default: 'dflt' }) }) }),
+      [obj({}), obj({ a: 'x' }), obj({ a: 1, b: 2 }), obj({ a: 1, b: 2, c: 3, d: 4 }), 'str', arr([1]), null, 5, obj({ __proto__x: 1 })]],
+    ['additionalProperties false', ST({ properties: ST({ a: ST({}) }), additionalProperties: false }),
+      [obj({ a: 1 }), obj({ a: 1, b: 2, __c: 3, _d: 4 }), obj({ toString: 1, constructor: 2 })]],
+    ['additionalProperties schema', ST({ properties: ST({ a: ST({}) }), additionalProperties: ST({ type: 'number' }) }),
+      [obj({ a: 'x', b: 2, c: 'y' }), obj({})]],
+    ['additionalProperties only', ST({ additionalProperties: ST({ type: 'string' }) }), [obj({ a: 'x', b: 2 }), arr(['x', 1]), 'str']],
+    ['requires', ST({ properties: ST({ a: ST({ requires: 'b' }), b: ST({}) }) }), [obj({ a: 1 }), obj({ a: 1, b: 2 }), obj({ b: 1 })]],
+    ['items', ST({ items: ST({ type: 'number' }), minItems: 2, maxItems: 3 }), [arr([]), arr([1, 'a']), arr([1, 2, 3, 4]), arr([1, 2])]],
+    ['items tuple', ST({ items: arr([ST({ type: 'string' }), ST({ type: 'number' })]) }), [arr(['a', 1]), arr([1, 'a', true])]],
+    ['pattern', ST({ pattern: '^[a-z]+$' }), ['abc', 'ABC', '', 5, 'a\nb']],
+    ['pattern regexp', ST({ pattern: re('^a.c$', 's') }), ['abc', 'a\nc', 'xbc']],
+    ['pattern regexp global', ST({ pattern: re('b', 'g') }), ['abc', 'xyz']],
+    ['pattern number', ST({ pattern: 5 }), ['a5', 'abc']],
+    ['pattern invalid', ST({ pattern: '(' }), ['abc', 1]],
+    ['pattern dot', ST({ pattern: 'a.c' }), ['a\nc', 'abc']],
+    ['lengths', ST({ maxLength: 3, minLength: 2 }), ['a', 'ab', 'abcd', 5, arr([1, 2, 3, 4])]],
+    ['minimum maximum', ST({ minimum: 1, maximum: 3 }), [0, 1, 3, 4, '0', num('NaN')]],
+    ['minimum string', ST({ minimum: 'b', maximum: 'd' }), ['a', 'c', 'e', 1]],
+    ['enum', ST({ enum: arr([1, 'a', null, obj({})]) }), [1, 'a', null, 2, obj({}), U]],
+    ['enum string', ST({ enum: 'abc' }), ['a', 'x']],
+    ['maxDecimal', ST({ maxDecimal: 2 }), [1.5, 1.234, 10, '1.999', 'x.12345', true, arr([1.234])]],
+    ['maxDecimal odd', ST({ maxDecimal: num('NaN') }), [1.23456, 'a{NaN,}']],
+    ['maxDecimal negative', ST({ maxDecimal: -5 }), [1.2]],
+    ['disallow', ST({ disallow: 'string' }), ['a', 1]],
+    ['disallow union', ST({ disallow: arr(['number', 'boolean']) }), [1, true, 'a']],
+    ['extends', ST({ type: 'number', extends: ST({ minimum: 5 }) }), [1, 7, 'a']],
+    ['readonly', ST({ readonly: true }), [1]],
+    ['constructor schema', ctor('String'), ['a', 1]],
+    ['constructor Date', ctor('Date'), [date(0), 'x']],
+    ['constructor Array', ctor('Array'), [arr([]), 'x']],
+    ['constructor Object', ctor('Object'), [obj({}), 1]],
+    ['function schema', fnx({ id: 'F', name: 'Thing' }), [obj({})]],
+    ['invalid schema', 5, [1]],
+    ['invalid schema string', 'abc', [1]],
+    ['invalid schema array', arr([1, 2]), [1]],
+    ['property constructor', ST({ properties: ST({ a: ctor('Number'), b: ctor('Array'), c: fnx({ name: 'C' }), d: 'x', e: arr([1]) }) }),
+      [obj({ a: 1, b: arr([]), c: 1, d: 1, e: 1 })]],
+    ['$schema', ST({ properties: ST({ a: ST({}) }) }), [obj({ a: obj({ $schema: ST({ type: 'string' }) }) })]],
+  ]) {
+    for (const v of values) {
+      call('jsonSchema ' + n, 'jsonSchema', [v, schema]);
+      call('jsonSchema.checkPropertyChange ' + n, 'jsonSchema.checkPropertyChange', [v, schema, 'prop']);
+    }
+  }
+  call('jsonSchema instance $schema', 'jsonSchema', [obj({ $schema: ST({ type: 'object', properties: ST({ a: ST({ type: 'number' }) }) }), a: 'x' })]);
+  call('jsonSchema no schema', 'jsonSchema', [5]);
+  call('jsonSchema.checkPropertyChange no property', 'jsonSchema.checkPropertyChange', [1, ST({ readonly: true, type: 'string' })]);
+  for (const opts of [U, null, obj({}), obj({ changing: 'p' }), obj({ filter: true }), obj({ existingOnly: true }),
+    obj({ coerce: fnx({ id: 'co', op: 'args' }) }), obj({ coerce: fnx({ id: 'co', rets: ['coerced'] }), filter: 1 })]) {
+    call('jsonSchema._validate', 'jsonSchema._validate',
+      [obj({ a: 1, x: 2, arr: arr([1, 2]) }, { id: 'inst' }), ST({ properties: ST({ a: ST({ type: 'string' }), b: ST({ default: 'B' }),
+        arr: ST({ items: ST({ type: 'number' }) }) }), additionalProperties: false }), opts]);
+  }
+  call('jsonSchema._validate coerce additional', 'jsonSchema._validate',
+    [obj({ a: 1 }, { id: 'inst' }), ST({ additionalProperties: ST({ type: 'string' }) }), obj({ coerce: fnx({ id: 'co', rets: ['s'] }) })]);
+  call('jsonSchema._validate coerce primitive', 'jsonSchema._validate',
+    ['str', ST({ properties: ST({ a: ST({}) }) }), obj({ coerce: fnx({ id: 'co' }) })]);
+  call('jsonSchema._validate default on a primitive', 'jsonSchema._validate', [5, ST({ properties: ST({ length: ST({ default: 3 }) }) })]);
+  call('jsonSchema._validate host schema', 'jsonSchema._validate',
+    [obj({ a: 1 }), host('hs', [['type', 'object'], ['properties', U], ['additionalProperties', U], ['pattern', U], ['maxLength', U],
+      ['minLength', U], ['minimum', U], ['maximum', U], ['enum', U], ['maxDecimal', U], ['disallow', U], ['extends', U], ['readonly', U], ['required', U], ['name', U]])]);
+  call('jsonSchema host instance', 'jsonSchema', [host('hi', [['$schema', U], ['x', 1]]), ST({ type: 'object', properties: ST({ a: ST({}) }) })]);
+  call('jsonSchema host maxDecimal', 'jsonSchema', [host('hi', [['$schema', U]]), ST({ maxDecimal: 1 })]);
+  call('jsonSchema symbol message', 'jsonSchema', [sym('s'), ST({ type: 'string' })]);
+  call('jsonSchema BigInt integer', 'jsonSchema', [big(2), ST({ type: 'integer' })]);
+  for (const r of [obj({ valid: true, errors: arr([]) }), obj({ valid: false, errors: arr([obj({ property: 'a', message: 'm' }), obj({ property: '', message: 'n' })]) }),
+    obj({ valid: false, errors: arr([null]) }), obj({ valid: false, errors: 'x' }), obj({ valid: 0, errors: arr([]) }), null]) {
+    call('jsonSchema.mustBeValid', 'jsonSchema.mustBeValid', [r]);
+  }
+  call('jsonSchema.mustBeValid of a validation with null', 'jsonSchema.mustBeValidOf',
+    [obj({ a: obj({ $schema: ST({}) }) }), ST({ properties: ST({ a: ST({}) }) })]);
+  programs.push({ name: 'jsonSchema Integer', pkg: 'jsonSchema', ops: [['call', 'Integer', [], 'I'], ['call', 'validate', [1.5, ref('I')]],
+    ['call', 'validate', [2, ref('I')]], ['set', 'I', 'type', 'string'], ['call', 'validate', [2, ref('I')]], ['set', 'I', 'type', 'integer']] });
+
+  // lib/links.js
+  const schemaL = (id) => obj({ links: arr([obj({ rel: 'self', href: '/item/{id}' }), obj({ rel: 'list', href: '/t/{ids}/{a%20b}' }),
+    obj({ rel: 'odd', href: '{x}{y}{' }), obj({ rel: 'bad', href: '/{%E0%A4%A}' }), obj({ rel: 'none', href: '' }), obj({ rel: 'num', href: 5 })]) }, { id });
+  for (const rel of ['self', 'list', 'odd', 'bad', 'none', 'missing', 'num', 'constructor', '__proto__']) {
+    calls.push({ name: 'links.getLink ' + rel, fn: 'links.getLink', vals: [schemaL('s')],
+      args: [rel, obj({ id: 7, ids: arr([4, 5, 8]), 'a b': 'space', x: U, y: obj({}) }), ref('s')] });
+  }
+  for (const schema of [obj({}), obj({ links: 'x' }), obj({ links: arr([]) }), obj({ __linkTemplates: obj({ self: '{a}' }) }), 'str', null, U,
+    obj({ links: arr([null]) })]) {
+    call('links.getLink schema', 'links.getLink', ['self', obj({ a: 1 }), schema]);
+  }
+  for (const t of ['', '{a}', '{}', '{{a}}', 'x{a}y{b}z', '{a', 'a}', '{é}', '{%C3%A9}', '{%}', '{😀}', '{a}{a}']) {
+    call('links.substitute', 'links.substitute', [t, obj({ a: arr([1, 2]), b: null, 'é': 'e', '': 'empty', '😀': 'smile' })]);
+  }
+  for (const t of [5, null, U, arr(['{a}'])]) call('links.substitute template', 'links.substitute', [t, obj({})]);
+  call('links.substitute instance null', 'links.substitute', ['{a}', null]);
+  call('links.substitute symbol', 'links.substitute', ['{a}', obj({ a: sym('s') })]);
+  programs.push({ name: 'links cacheLinks', pkg: 'links', vals: [obj({ links: arr([obj({ rel: 'r', href: 'one' })]) }, { id: 's' })], ops: [
+    ['call', 'getLink', ['r', obj({}), ref('s')]],
+    ['get', 's', '__linkTemplates'],
+    ['set', 's', 'links', arr([obj({ rel: 'r', href: 'two' })])],
+    ['call', 'getLink', ['r', obj({}), ref('s')]],
+    ['call', 'setCacheLinks', [false]],
+    ['call', 'getLink', ['r', obj({}), obj({ links: arr([obj({ rel: 'r', href: 'three' })]) }, { id: 't' })]],
+    ['get', 't', '__linkTemplates'],
+    ['call', 'setCacheLinks', [true]],
+  ] });
+}
+
 // ---- cases that never return, each run in a child process of its own ------------------------------------------------
 
 const hangs = [];

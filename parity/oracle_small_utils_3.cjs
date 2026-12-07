@@ -703,6 +703,21 @@ async function runCases(hang) {
     // domhandler's cloneNode of each build, which differ for an own __proto__ of attribs
     'domhandler.cloneNode': lib.domhandler.cloneNode,
     'domhandler.cloneNodeImport': esm.domhandler.cloneNode,
+    // the RegExp constructor and test from lastIndex 0 of each string of a list (internal/jsre)
+    'jsre.test': (source, flags, list) => {
+      const re = new RegExp(source, flags);
+      return list.map(x => {
+        re.lastIndex = 0;
+        return re.test(x);
+      });
+    },
+    jsonSchema: lib['json-schema'],
+    'jsonSchema.checkPropertyChange': lib['json-schema'].checkPropertyChange,
+    'jsonSchema._validate': lib['json-schema']._validate,
+    'jsonSchema.mustBeValid': lib['json-schema'].mustBeValid,
+    'jsonSchema.mustBeValidOf': (instance, schema) => lib['json-schema'].mustBeValid(lib['json-schema'](instance, schema)),
+    'links.getLink': lib['json-schema/lib/links'].getLink,
+    'links.substitute': lib['json-schema/lib/links'].substitute,
   };
   // @floating-ui/utils and its ./dom, through both builds
   for (const k of Object.keys(lib['@floating-ui/utils'])) {
@@ -780,6 +795,8 @@ async function runCases(hang) {
       }
       return out;
     })),
+    jsonSchema: { Integer: () => lib['json-schema'].Integer, validate: lib['json-schema'].validate },
+    links: { getLink: lib['json-schema/lib/links'].getLink, setCacheLinks: v => { lib['json-schema/lib/links'].cacheLinks = v; } },
     istanbul: (() => {
       const ilc = lib['istanbul-lib-coverage'];
       const fcLib = rootRequire('istanbul-lib-coverage/lib/file-coverage');

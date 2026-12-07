@@ -38,11 +38,12 @@ func init() {
 		"fuidom.getContainingBlock", "fuidom.isWebKit", "fuidom.isLastTraversableNode", "fuidom.getNodeScroll",
 		"fuidom.getParentNode", "fuidom.getNearestOverflowAncestor", "fuidom.getFrameElement", "fuidom.getComputedStyle",
 		"fuidom.isOverflowElement", "fuidom.isContainingBlock", "fuidom.getOverflowAncestors",
-		"domhandler.cloneNode", "domhandler.cloneNodeImport",
+		"domhandler.cloneNode", "domhandler.cloneNodeImport", "jsre.test", "jsonSchema", "jsonSchema.checkPropertyChange",
+		"jsonSchema._validate", "jsonSchema.mustBeValid", "jsonSchema.mustBeValidOf", "links.getLink", "links.substitute",
 	} {
 		tested[f] = true
 	}
-	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify", "yallist", "floatingUi", "istanbul", "domhandler"} {
+	for _, p := range []string{"emotionMemoize", "domelementtype", "jsonStringifySafe", "universalify", "yallist", "floatingUi", "istanbul", "domhandler", "jsonSchema", "links"} {
 		testedPrograms[p] = true
 	}
 }
