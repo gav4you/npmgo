@@ -143,7 +143,7 @@ func mapDomain(domain any, callback func(string) string) string {
 		d = parts[1]
 	}
 	// Avoid `split(regex)` for IE8 compatibility. See #17.
-	d = strings.NewReplacer("。", ".", "．", ".", "｡", ".").Replace(d)
+	d = strings.NewReplacer(string(rune(0x3002)), ".", string(rune(0xFF0E)), ".", string(rune(0xFF61)), ".").Replace(d)
 	labels := strings.Split(d, ".")
 	encoded := strings.Join(mapLabels(labels, callback), ".")
 	return result + encoded

@@ -392,7 +392,7 @@ func ToLocaleLowerCase(s string, locales any) string {
 func ToLocaleUpperCase(s string, locales any) string {
 	switch lang := Language(locales); lang {
 	case "tr", "az":
-		return jsvalue.ToUpperCase(strings.ReplaceAll(s, "i", "İ"))
+		return jsvalue.ToUpperCase(strings.ReplaceAll(s, "i", string(rune(0x130))))
 	case "lt":
 		return toUpperLithuanian(s)
 	case "el":
@@ -503,13 +503,13 @@ func toLowerLithuanian(s string) string {
 	for i, c := range rs {
 		switch {
 		case (c == 0x49 || c == 0x4a || c == 0x12e) && isFollowedByMoreAbove(rs, i):
-			b.WriteString(jsvalue.ToLowerCase(string(c)) + "̇")
+			b.WriteString(jsvalue.ToLowerCase(string(c)) + string(rune(0x307)))
 		case c == 0xcc:
-			b.WriteString("i̇̀")
+			b.WriteString("i" + string(rune(0x307)) + string(rune(0x300)))
 		case c == 0xcd:
-			b.WriteString("i̇́")
+			b.WriteString("i" + string(rune(0x307)) + string(rune(0x301)))
 		case c == 0x128:
-			b.WriteString("i̇̃")
+			b.WriteString("i" + string(rune(0x307)) + string(rune(0x303)))
 		default:
 			b.WriteRune(c)
 		}

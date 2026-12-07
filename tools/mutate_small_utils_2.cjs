@@ -231,7 +231,7 @@ const MUTATIONS = [
   ['punycode: toUnicode keeps case', PC, 'return Decode(jsvalue.ToLowerCase(s[4:]))', 'return Decode(s[4:])'],
   ['punycode: toASCII of ASCII', PC, '\t\t\tif r > 0x7F {\n\t\t\t\treturn "xn--" + Encode(s)', '\t\t\tif r > 0x7E {\n\t\t\t\treturn "xn--" + Encode(s)'],
   ['punycode: email local part encoded', PC, '\tif len(parts) > 1 {\n\t\t// In email', '\tif len(parts) > 9 {\n\t\t// In email'],
-  ['punycode: ideographic full stop not a separator', PC, 'strings.NewReplacer("\\u3002", ".", ', 'strings.NewReplacer('],
+  ['punycode: ideographic full stop not a separator', PC, 'strings.NewReplacer(string(rune(0x3002)), ".", ', 'strings.NewReplacer('],
   ['punycode: pairs not combined', PC, '\t\t\tif (extra & 0xFC00) == 0xDC00 { // Low surrogate.', '\t\t\tif false { // Low surrogate.'],
   ['punycode: code points above U+10FFFF', PC, 'n < 0 || n > 0x10FFFF ||', 'n < 0 ||'],
   ['punycode: labels mapped from the first', PC, '\tfor length > 0 {\n\t\tlength--\n\t\tresult[length] = callback(array[length])\n\t}', '\tfor i := range array {\n\t\tresult[i] = callback(array[i])\n\t}'],
@@ -345,9 +345,11 @@ const MUTATIONS = [
   ['jslocale: the dot after I kept', JL, '\t\tcase c == 0x307 && isPrecededByI(rs, i):\n', ''],
   ['jslocale: accents skipped as any mark', JL, '\t\tif dotType(rs[j]) != otherAccent {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn false\n}\n\n// isPrecededByI', '\t\tif dotType(rs[j]) == noDot {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn false\n}\n\n// isPrecededByI'],
   ['jslocale: Lithuanian I never dotted', JL, '\t\tcase (c == 0x49 || c == 0x4a || c == 0x12e) && isFollowedByMoreAbove(rs, i):', '\t\tcase false:'],
-  ['jslocale: Lithuanian Ì as root', JL, '\t\tcase c == 0xcc:\n\t\t\tb.WriteString("i\\u0307\\u0300")\n', ''],
+  ['jslocale: Lithuanian Ì as root', JL, '		case c == 0xcc:
+			b.WriteString("i" + string(rune(0x307)) + string(rune(0x300)))
+', ''],
   ['jslocale: Lithuanian dot kept in upper case', JL, '\t\tif c == 0x307 && isPrecededBySoftDotted(rs, i) {\n\t\t\tcontinue\n\t\t}', ''],
-  ['jslocale: Turkish i upper as root', JL, 'return jsvalue.ToUpperCase(strings.ReplaceAll(s, "i", "\\u0130"))', 'return jsvalue.ToUpperCase(s)'],
+  ['jslocale: Turkish i upper as root', JL, 'return jsvalue.ToUpperCase(strings.ReplaceAll(s, "i", string(rune(0x130))))', 'return jsvalue.ToUpperCase(s)'],
   ['jslocale: Greek upper as root', JL, '\tcase "el":\n\t\treturn toUpperGreek(s)', '\tcase "el":\n\t\treturn jsvalue.ToUpperCase(s)'],
   ['jslocale: no dialytika added', JL, '\t\t\t\t(upper == 0x399 || upper == 0x3A5) {', '\t\t\t\t(upper == 0x399) {'],
   ['jslocale: iota subscript dropped', JL, '\t\t\tfor numYpogegrammeni > 0 {\n\t\t\t\tdest = append(dest, 0x399)', '\t\t\tfor numYpogegrammeni > 0 {\n\t\t\t\tdest = append(dest, 0x345)'],
