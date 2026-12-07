@@ -345,9 +345,7 @@ const MUTATIONS = [
   ['jslocale: the dot after I kept', JL, '\t\tcase c == 0x307 && isPrecededByI(rs, i):\n', ''],
   ['jslocale: accents skipped as any mark', JL, '\t\tif dotType(rs[j]) != otherAccent {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn false\n}\n\n// isPrecededByI', '\t\tif dotType(rs[j]) == noDot {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn false\n}\n\n// isPrecededByI'],
   ['jslocale: Lithuanian I never dotted', JL, '\t\tcase (c == 0x49 || c == 0x4a || c == 0x12e) && isFollowedByMoreAbove(rs, i):', '\t\tcase false:'],
-  ['jslocale: Lithuanian Ì as root', JL, '		case c == 0xcc:
-			b.WriteString("i" + string(rune(0x307)) + string(rune(0x300)))
-', ''],
+  ['jslocale: Lithuanian Ì as root', JL, '\t\tcase c == 0xcc:\n\t\t\tb.WriteString("i" + string(rune(0x307)) + string(rune(0x300)))\n', ''],
   ['jslocale: Lithuanian dot kept in upper case', JL, '\t\tif c == 0x307 && isPrecededBySoftDotted(rs, i) {\n\t\t\tcontinue\n\t\t}', ''],
   ['jslocale: Turkish i upper as root', JL, 'return jsvalue.ToUpperCase(strings.ReplaceAll(s, "i", string(rune(0x130))))', 'return jsvalue.ToUpperCase(s)'],
   ['jslocale: Greek upper as root', JL, '\tcase "el":\n\t\treturn toUpperGreek(s)', '\tcase "el":\n\t\treturn jsvalue.ToUpperCase(s)'],
