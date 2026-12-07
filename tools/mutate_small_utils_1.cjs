@@ -119,7 +119,7 @@ const MUTATIONS = [
   ['picocolors: TERM=dumb coloured', PC, 'e["TERM"] != "dumb"', 'true'],
   ['picocolors: CI ignored', PC, 'e["CI"] != "")', 'false)'],
   ['picocolors: always a TTY', PC, '(env.StdoutTTY && ', '(true && '],
-  ['picocolors: close searched from 0', PC, 'index := indexFrom(str, close, len16(open))', 'index := indexFrom(str, close, 0)'],
+  ['picocolors: close searched from 0', PC, 'index := indexFrom(str, close, len(open))', 'index := indexFrom(str, close, 0)'],
   ['picocolors: a close replaced by itself', PC, 'result += str[cursor:index] + replace', 'result += str[cursor:index] + close'],
   ['picocolors: the rest after the last close dropped', PC, 'return result + str[cursor:]', 'return result'],
   ['picocolors: astral characters one unit in indexFrom', PC, '\t\tunits++\n\t\tif c > 0xFFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index', '\t\tunits++\n\t\tif c > 0x10FFFF {\n\t\t\tunits++\n\t\t}\n\t}\n\ti := strings.Index'],
