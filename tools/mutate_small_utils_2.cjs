@@ -206,7 +206,7 @@ const MUTATIONS = [
   ['status: radix 0', ST, 'n := jsnum.ParseIntRadix(str, 10)', 'n := jsnum.ParseInt(str)'],
   ['status: no TypeError', ST, '\tstr, ok := code.(string)\n\tif !ok {', '\tstr, ok := code.(string)\n\tif !ok && false {'],
   ['status: 308 does not redirect', ST, '"307", true, "308", true)', '"307", true)'],
-  ['status: tables read when initialized', ST, '\tif !Message.Has(jsnum.String(code)) {', '\tif !createStatusCodeListHas(code) {'],
+  ['status: the message table not read', ST, '\tif !Message.Has(jsnum.String(code)) {', '\tif !Redirect.Has(jsnum.String(code)) {'],
 
   // comma-separated-tokens, space-separated-tokens
   ['commaTokens: tokens not trimmed', CST, '\t\ttoken := jsvalue.Trim(input[start:index])', '\t\ttoken := input[start:index]'],
