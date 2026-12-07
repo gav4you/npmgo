@@ -1,0 +1,70 @@
+package smallutils3spec
+
+import (
+	"testing"
+
+	"github.com/gav4you/npmgo/internal/js"
+)
+
+// tested are the functions of the call cases, each run by a package's parity test. A case of a function not listed
+// here would be skipped by every test: this test fails for it, so that it gets one.
+var tested = map[string]bool{}
+
+// testedPrograms are the packages of the programs, each run by a package's parity test.
+var testedPrograms = map[string]bool{}
+
+func init() {
+	for _, f := range []string{
+		"isStream", "isStream.writable", "isStream.readable", "isStream.duplex", "isStream.transform",
+		"cursor.to", "cursor.move", "cursor.up", "cursor.down", "cursor.forward", "cursor.backward", "cursor.nextLine",
+		"cursor.prevLine", "scroll.up", "scroll.down", "erase.up", "erase.down", "erase.lines", "erase.lines detached",
+	} {
+		tested[f] = true
+	}
+	for _, p := range []string{} {
+		testedPrograms[p] = true
+	}
+}
+
+// TestEveryCaseIsRun checks that every call case and program belongs to a function or a module that a test runs.
+func TestEveryCaseIsRun(t *testing.T) {
+	c, _ := Load(t)
+	for _, k := range c.Calls {
+		if !tested[k.Fn] {
+			t.Errorf("no test runs %s (%s)", k.Name, k.Fn)
+		}
+	}
+	for _, p := range c.Programs {
+		if !testedPrograms[p.Pkg] {
+			t.Errorf("no test runs the programs of %s", p.Pkg)
+		}
+	}
+}
+
+// TestStreams checks the model of each kind of Node stream against the recording: the typeof of each property
+// is-stream reads, and the value of a boolean one.
+func TestStreams(t *testing.T) {
+	_, e := Load(t)
+	var rec map[string][][3]any
+	Identity(t, e, "is-stream streams", &rec)
+	if len(rec) != len(streamKinds) {
+		t.Fatalf("%d kinds recorded, %d modelled", len(rec), len(streamKinds))
+	}
+	for kind, props := range rec {
+		s := &Stream{Kind: kind, props: streamKinds[kind]}
+		if s.props == nil {
+			t.Errorf("kind %q is not modelled", kind)
+			continue
+		}
+		for _, p := range props {
+			key := p[0].(string)
+			v := s.Get(key)
+			if js.TypeOf(v) != p[1] {
+				t.Errorf("%s.%s: typeof %s, recorded %s", kind, key, js.TypeOf(v), p[1])
+			}
+			if p[2] != nil && v != p[2] {
+				t.Errorf("%s.%s: %v, recorded %v", kind, key, v, p[2])
+			}
+		}
+	}
+}
