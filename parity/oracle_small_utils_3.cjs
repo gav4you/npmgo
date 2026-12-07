@@ -769,6 +769,15 @@ async function runCases(hang) {
     universalify: { fromCallback: lib.universalify.fromCallback, fromPromise: lib.universalify.fromPromise },
     floatingUi: both(...[lib['@floating-ui/utils'], esm['@floating-ui/utils']].map(m => ({ getOppositeAxisPlacements: m.getOppositeAxisPlacements,
       sides: () => m.sides, placements: () => m.placements, alignments: () => m.alignments }))),
+    istanbul: (() => {
+      const ilc = lib['istanbul-lib-coverage'];
+      const fcLib = rootRequire('istanbul-lib-coverage/lib/file-coverage');
+      return { createFileCoverage: ilc.createFileCoverage, createCoverageMap: ilc.createCoverageMap,
+        createCoverageSummary: ilc.createCoverageSummary, FileCoverage: ilc.classes.FileCoverage,
+        CoverageMap: rootRequire('istanbul-lib-coverage/lib/coverage-map').CoverageMap,
+        CoverageSummary: rootRequire('istanbul-lib-coverage/lib/coverage-summary').CoverageSummary,
+        findNearestContainer: fcLib.findNearestContainer, addHits: fcLib.addHits, addNearestContainerHits: fcLib.addNearestContainerHits };
+    })(),
     yallist: { Yallist: lib.yallist, Node: lib.yallist.Node, create: lib.yallist.create, call: (...a) => lib.yallist(...a),
       node: (...a) => lib.yallist.Node(...a) },
   };

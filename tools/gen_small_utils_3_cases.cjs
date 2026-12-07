@@ -1007,6 +1007,214 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   calls.push({ name: 'fuidom.getOverflowAncestors no body', fn: 'fuidom.getOverflowAncestors', vals: page(), args: [obj({ body: ref('body') })] });
 }
 
+// ---- istanbul-lib-coverage --------------------------------------------------------------------------------------------
+
+{
+  const loc = (sl, sc, el, ec) => obj({ start: obj({ line: sl, column: sc }), end: obj({ line: el, column: ec }) });
+  const data = (path, s, extra = {}) => obj(Object.assign({
+    path,
+    statementMap: obj({ 0: loc(1, 0, 1, 10), 1: loc(2, 0, 2, 5), 2: loc(2, 6, 2, 9), 3: loc(10, 0, 12, 1) }),
+    fnMap: obj({ 0: obj({ name: 'f', decl: loc(1, 0, 1, 3), loc: loc(1, 0, 3, 1), line: 1 }) }),
+    branchMap: obj({ 0: obj({ loc: loc(2, 0, 2, 9), type: 'if', locations: arr([loc(2, 0, 2, 4), loc(2, 5, 2, 9)]), line: 2 }),
+      1: obj({ loc: loc(10, 0, 10, 9), type: 'cond', locations: arr([loc(10, 0, 10, 4), loc(10, 5, 10, 9)]) }) }),
+    s: obj(s), f: obj({ 0: 2 }), b: obj({ 0: arr([1, 0]), 1: arr([0, 0]) }),
+  }, extra));
+  const ip = (name, ops, vals = []) => programs.push({ name: 'istanbul ' + name, pkg: 'istanbul', vals, ops });
+  ip('empty file coverage', [
+    ['call', 'createFileCoverage', ['a.js'], 'fc'],
+    ['describe', 'fc'],
+    ['get', 'fc', 'path'], ['get', 'fc', 'bT'], ['get', 'fc', 'all'],
+    ['new', 'FileCoverage', ['b.js', true], 'fc2'],
+    ['describe', 'fc2'],
+    ['new', 'FileCoverage', ['c.js', 0], 'fc3'],
+    ['get', 'fc3', 'bT'],
+    ['method', 'fc', 'toSummary', [], 'sum'],
+    ['describe', 'sum'],
+    ['method', 'sum', 'isEmpty', []],
+    ['json', 'fc'],
+    ['keys', 'fc'],
+    ['call', 'createFileCoverage', [ref('fc')], 'same'],
+    ['new', 'FileCoverage', [ref('fc')], 'other'],
+    ['describe', 'other'],
+  ]);
+  ip('a file coverage', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1, 1: 0, 2: 3, 3: 0 })], 'fc'],
+    ['method', 'fc', 'getLineCoverage', []],
+    ['method', 'fc', 'getUncoveredLines', []],
+    ['method', 'fc', 'getBranchCoverageByLine', []],
+    ['method', 'fc', 'toSummary', [], 'sum'],
+    ['describe', 'sum'],
+    ['get', 'sum', 'lines'], ['get', 'sum', 'branchesTrue'],
+    ['method', 'sum', 'isEmpty', []],
+    ['method', 'fc', 'computeSimpleTotals', ['s']],
+    ['method', 'fc', 'computeBranchTotals', ['b']],
+    ['method', 'fc', 'resetHits', []],
+    ['describe', 'fc'],
+    ['method', 'fc', 'toSummary', []],
+  ]);
+  ip('line coverage keys and counts', [
+    ['call', 'createFileCoverage', [data('a.js', { 3: 5, 0: 1, 1: 'x', 2: null, 9: 7 }, {
+      statementMap: obj({ 0: loc(10, 0, 10, 1), 1: loc(2, 0, 2, 1), 2: loc(1, 0, 1, 1), 3: loc(2, 3, 2, 4), 9: obj({ start: obj({ line: 'L' }) }) }) })], 'fc'],
+    ['method', 'fc', 'getLineCoverage', [], 'lc'],
+    ['describe', 'lc'],
+    ['get', 'lc', 'toString'],
+    ['method', 'fc', 'getUncoveredLines', []],
+    ['method', 'fc', 'toSummary', []],
+  ]);
+  ip('line coverage of a statement with no start', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { statementMap: obj({ 0: obj({}) }) })], 'fc'],
+    ['method', 'fc', 'getLineCoverage', []],
+  ]);
+  ip('branch coverage of no branch data', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { b: obj({ 0: arr([1]) }) })], 'fc'],
+    ['method', 'fc', 'getBranchCoverageByLine', []],
+  ]);
+  ip('branch coverage of a number', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { b: obj({ 0: 5, 1: arr([1]) }) })], 'fc'],
+    ['method', 'fc', 'getBranchCoverageByLine', []],
+  ]);
+  ip('branch coverage of a string and an object', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { b: obj({ 0: 'ab', 1: obj({}) }) })], 'fc'],
+    ['method', 'fc', 'getBranchCoverageByLine', []],
+  ]);
+  ip('branch totals of no array', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { b: obj({ 0: 5 }) })], 'fc'],
+    ['method', 'fc', 'computeBranchTotals', ['b']],
+    ['method', 'fc', 'resetHits', []],
+  ]);
+  ip('merge', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1, 1: 0, 2: 3, 3: 0 })], 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 2, 1: 5, 2: 0, 3: 1 })], 'b'],
+    ['method', 'a', 'merge', [ref('b')]],
+    ['describe', 'a'],
+    ['method', 'a', 'toSummary', []],
+  ]);
+  ip('merge nested ranges', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { statementMap: obj({ 0: loc(1, 0, 5, 0) }) })], 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 0, 1: 0, 2: 4 }, { statementMap: obj({ 0: loc(2, 0, 2, 5), 1: loc(7, 0, 8, 0), 2: loc(1, 0, 5, 0) }) })], 'b'],
+    ['method', 'a', 'merge', [ref('b')]],
+    ['describe', 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 0, 1: 0 }, { statementMap: obj({ 0: loc(2, 1, 2, 3), 1: loc(1, 0, 9, 9) }) })], 'c'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 6, 1: 2, 2: 1 }, { statementMap: obj({ 0: loc(1, 0, 9, 9), 1: loc(2, 0, 2, 5), 2: loc(1, 5, 3, 0) }) })], 'd'],
+    ['method', 'c', 'merge', [ref('d')]],
+    ['describe', 'c'],
+  ]);
+  ip('merge all', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { all: true })], 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 2 })], 'b'],
+    ['method', 'b', 'merge', [ref('a')]],
+    ['describe', 'b'],
+    ['method', 'a', 'merge', [ref('b')]],
+    ['describe', 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { all: true })], 'c'],
+    ['method', 'c', 'merge', [obj({ data: 'raw data' })]],
+    ['describe', 'c'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { all: 'true' })], 'd'],
+    ['method', 'd', 'merge', [ref('b')]],
+  ]);
+  ip('merge bT', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { bT: obj({ 0: arr([1, 1]), 1: arr([0, 2]) }) })], 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 }, { bT: obj({ 0: arr([0, 3]) }) })], 'b'],
+    ['method', 'a', 'merge', [ref('b')]],
+    ['describe', 'a'],
+    ['method', 'a', 'toSummary', []],
+    ['method', 'a', 'resetHits', []],
+    ['describe', 'a'],
+  ]);
+  ip('merge of no locations', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1, 5: 2 })], 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 1 })], 'b'],
+    ['method', 'a', 'merge', [ref('b')]],
+  ]);
+  ip('merge hits of other kinds', [
+    ['call', 'createFileCoverage', [data('a.js', { 0: '1', 1: null, 2: arr([1, 2]) })], 'a'],
+    ['call', 'createFileCoverage', [data('a.js', { 0: 2, 1: 3, 2: arr([4]) })], 'b'],
+    ['method', 'a', 'merge', [ref('b')]],
+    ['describe', 'a'],
+  ]);
+  for (const v of [U, null, 0, '', false, 5, true, sym('s'), FN, obj({}), obj({ path: 'p' }), arr([]), hostx('h', [['path', 'p'], ['s', 1]])]) {
+    ip('file coverage of a value', [['call', 'createFileCoverage', [v]]]);
+    ip('file coverage of a value by new', [['new', 'FileCoverage', [v]]]);
+  }
+  ip('a host as data', [
+    ['call', 'createFileCoverage', [hostx('d', [['path', 'h.js'], ['statementMap', obj({ 0: loc(1, 0, 1, 1) })], ['fnMap', obj({})],
+      ['branchMap', obj({})], ['s', hostx('s', [['0', 4]])], ['f', obj({})], ['b', obj({})]])], 'fc'],
+    ['method', 'fc', 'getLineCoverage', []],
+    ['method', 'fc', 'toSummary', []],
+    ['method', 'fc', 'resetHits', []],
+  ]);
+  ip('coverage map', [
+    ['call', 'createCoverageMap', [obj({ 'a.js': data('a.js', { 0: 1, 1: 0, 2: 3, 3: 0 }), 'b.js': data('b.js', { 0: 0 }) })], 'm'],
+    ['describe', 'm'],
+    ['method', 'm', 'files', []],
+    ['method', 'm', 'fileCoverageFor', ['a.js'], 'fa'],
+    ['method', 'm', 'fileCoverageFor', ['x.js']],
+    ['method', 'm', 'fileCoverageFor', ['__proto__']],
+    ['method', 'm', 'fileCoverageFor', ['toString']],
+    ['method', 'm', 'addFileCoverage', [data('a.js', { 0: 5, 1: 5, 2: 5, 3: 5 })]],
+    ['method', 'm', 'addFileCoverage', [data('c.js', { 0: 1 })]],
+    ['method', 'm', 'files', []],
+    ['method', 'm', 'getCoverageSummary', [], 'sum'],
+    ['describe', 'sum'],
+    ['method', 'm', 'filter', [fnx({ id: 'keep', rets: [true, false, 1] })]],
+    ['method', 'm', 'files', []],
+    ['json', 'm'],
+    ['call', 'createCoverageMap', [ref('m')], 'same'],
+    ['new', 'CoverageMap', [ref('m')], 'shared'],
+    ['method', 'shared', 'files', []],
+    ['call', 'createCoverageMap', [], 'empty'],
+    ['describe', 'empty'],
+    ['method', 'empty', 'merge', [ref('m')]],
+    ['method', 'empty', 'files', []],
+    ['method', 'empty', 'merge', [obj({ 'z.js': data('z.js', { 0: 9 }) })]],
+    ['method', 'empty', 'files', []],
+    ['method', 'empty', 'getCoverageSummary', []],
+  ]);
+  for (const v of [null, 0, '', 'str', obj({ 'a.js': 5 }), obj({ 'a.js': null })]) {
+    ip('coverage map of a value', [['call', 'createCoverageMap', [v]]]);
+  }
+  ip('coverage map filter not a function', [['call', 'createCoverageMap', [obj({ 'a.js': data('a.js', { 0: 1 }) })], 'm'],
+    ['method', 'm', 'filter', [5]]]);
+  ip('coverage summaries', [
+    ['call', 'createCoverageSummary', [], 's'],
+    ['describe', 's'],
+    ['method', 's', 'isEmpty', []],
+    ['call', 'createCoverageSummary', [obj({ lines: obj({ total: 10, covered: 5, skipped: 0, pct: 50 }), statements: obj({ total: 4, covered: 4, skipped: 1, pct: 100 }),
+      functions: obj({ total: 0, covered: 0, skipped: 0, pct: 100 }), branches: obj({ total: 3, covered: 1, skipped: 0, pct: 33.33 }) })], 't'],
+    ['method', 's', 'merge', [ref('t')]],
+    ['describe', 's'],
+    ['method', 's', 'merge', [obj({ lines: obj({ total: '2', covered: 1, skipped: 0 }) })]],
+    ['describe', 's'],
+    ['method', 't', 'merge', [ref('s')]],
+    ['method', 's', 'isEmpty', []],
+    ['call', 'createCoverageSummary', [ref('t')], 'same'],
+    ['new', 'CoverageSummary', [ref('t')], 'shared'],
+    ['method', 's', 'toJSON', []],
+    ['json', 's'],
+  ]);
+  for (const v of [obj({}), obj({ lines: 1 }), obj({ lines: 1, statements: 1, functions: 1, branches: 0 }), 5, 'x', null, arr([1])]) {
+    ip('coverage summary of a value', [['call', 'createCoverageSummary', [v]]]);
+  }
+  ip('summary percent', [
+    ['call', 'createCoverageSummary', [], 's'],
+    ['method', 's', 'merge', [obj({ lines: obj({ total: 3, covered: 1, skipped: 0 }), statements: obj({ total: 7, covered: 7, skipped: 0 }),
+      functions: obj({ total: 0, covered: 0, skipped: 2 }), branches: obj({ total: -1, covered: 1, skipped: 0 }),
+      branchesTrue: obj({ total: 1e9, covered: 333333333, skipped: 0 }) })]],
+    ['describe', 's'],
+    ['method', 's', 'merge', [obj({ lines: obj({ total: big(1), covered: 0, skipped: 0 }) })]],
+  ]);
+  for (const [a, b] of [[loc(2, 0, 2, 5), obj({ 0: loc(1, 0, 3, 0), 1: loc(2, 0, 2, 9), 2: loc(2, 0, 2, 5) })],
+    [loc(2, 0, 2, 5), obj({ 0: loc(3, 0, 4, 0) })], [obj({ loc: loc(5, 1, 5, 2) }), obj({ a: obj({ loc: loc(1, 0, 9, 0) }), b: loc(4, 0, 6, 0) })],
+    [obj({}), obj({ 0: loc(1, 0, 2, 0) })], [loc(1, 1, 1, 2), obj({ 0: 5, 1: null, 2: obj({ start: 1 }) })],
+    [loc(2, 3, 2, 4), obj({ 0: loc(2, 0, 2, 9), 1: loc(1, 9, 2, 9), 2: loc(2, 3, 3, 0) })]]) {
+    ip('findNearestContainer', [['call', 'findNearestContainer', [a, b]], ['call', 'addNearestContainerHits', [a, 7, b, obj({ 0: 1, 1: 2, 2: 3, a: 4, b: 5 })]]]);
+  }
+  ip('findNearestContainer of null', [['call', 'findNearestContainer', [null, obj({})]]]);
+  for (const [a, b] of [[1, 2], [arr([1, null, U]), arr([2, 3])], [arr([1]), arr([])], [1, arr([1])], ['1', 2], [arr(['a']), arr(['b'])], [null, null]]) {
+    ip('addHits', [['call', 'addHits', [a, b]]]);
+  }
+}
+
 // ---- cases that never return, each run in a child process of its own ------------------------------------------------
 
 const hangs = [];
