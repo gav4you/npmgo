@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.tgz binary
+pkgs/json-schema/LICENSE -text
+pkgs/json-schema/links/LICENSE -text
