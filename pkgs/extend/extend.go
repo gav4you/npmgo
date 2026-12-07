@@ -15,8 +15,9 @@
 //
 // Not modelled (Extend panics with an *Error that says so): an assignment to a target that cannot hold the property
 // (a function, a Map, a Set, a Date, a RegExp, an error, a typed array, a host object, a name that is no index on an
-// array, an index past the end of a *jsvalue.Array, which would leave holes in it, or past the end of a []any), and the
-// __proto__ of a source that is not a *jsvalue.Object.
+// array, an index more than MaxGap past the end of a *jsvalue.Array, an index past the end of a []any), and the
+// __proto__ of a source that is not a *jsvalue.Object. An index past the end of a *jsvalue.Array leaves undefined
+// elements before it, where JavaScript leaves holes (which read as undefined, but which for-in and Object.keys skip).
 package extend
 
 import (
@@ -40,6 +41,11 @@ type (
 // size exceeded", as the original runs out of stack on a source that holds itself (V8 does at a depth of some
 // thousands, by what it has compiled).
 const MaxDepth = 25000
+
+// MaxGap is the greatest number of elements that an assignment past the end of an array adds before the one it
+// assigns (as undefined elements; JavaScript leaves holes there): a greater gap, which only an object with an index far
+// past its other keys asks for, is not modelled.
+const MaxGap = 1 << 16
 
 // objectConstructor is Object, the constructor every plain object inherits (internal/js's function value), and
 // objectPrototype Object.prototype, which has an own isPrototypeOf.
@@ -146,7 +152,7 @@ func setProperty(target any, name string, newValue any) {
 		}
 		return
 	case *jsvalue.Array:
-		if n, ok := jsvalue.ArrayIndex(name); ok && n <= uint64(t.Len()) {
+		if n, ok := jsvalue.ArrayIndex(name); ok && n <= uint64(t.Len())+MaxGap {
 			t.SetAt(int(n), newValue)
 			return
 		}

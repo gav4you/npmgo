@@ -7,6 +7,22 @@ import (
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
 
+// inherited is a host object whose for-in lists an inherited key ("b") after its own one ("a"), as a JavaScript
+// object with an enumerable property on its prototype does.
+type inherited struct{}
+
+func (inherited) Keys() []string                 { return []string{"a", "b"} }
+func (inherited) Get(key string) any             { return key + "!" }
+func (inherited) HasOwnProperty(key string) bool { return key == "a" }
+
+// TestInheritedKeys checks that Enum takes the own keys of what for-in lists only.
+func TestInheritedKeys(t *testing.T) {
+	e := New(inherited{})
+	if names := e.OwnPropertyNames(); len(names) != 1 || names[0] != "a" || e.Get("a") != "a!" {
+		t.Fatalf("names %v", names)
+	}
+}
+
 func TestGoValues(t *testing.T) {
 	e := New(jsvalue.NewObject("A", 1, "B", 2))
 	isValid, ok := e.Get("isValid").(func(any) bool)

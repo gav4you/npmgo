@@ -36,8 +36,6 @@
 //   - extend: a falsy second argument after a boolean replaced only when it is null or undefined: every falsy value is
 //     a primitive, which the check after it replaces with a new object too; the check of a source that is null or
 //     undefined dropped: a for-in loop over them visits nothing;
-//   - flow-enums-runtime: the hasOwnProperty check of a key that for-in lists dropped: for-in over the model's values
-//     lists own keys only (a host object lists none);
 //   - base64-js: a write past the end of the array allowed: the loop and the placeholder branches never write past
 //     byteLength's length (for a validLen of 4k + r they write 3k, 3k + 1 or 3k + 2 bytes, as many as byteLength gives,
 //     and with 4 placeholders 3k - 3 of 3k - 1; a validLen that is no integer gives fewer); a code past the end of a
@@ -270,6 +268,7 @@ const MUTATIONS = [
   ['extend: no isPrototypeOf', EX, 'hasIsPrototypeOf = hasOwn(get(get(obj, "constructor"), "prototype"), "isPrototypeOf")', 'hasIsPrototypeOf = false'],
   ['extend: an own constructor makes no plain object', EX, 'if jsvalue.Truthy(get(obj, "constructor")) && !hasOwnConstructor && !hasIsPrototypeOf {', 'if jsvalue.Truthy(get(obj, "constructor")) && (!hasOwnConstructor || true) && !hasIsPrototypeOf {'],
   ['extend: the last key not own', EX, 'return hasOwn(obj, keys[len(keys)-1])', 'return false'],
+  ['extend: no gap past the end of an array', EX, 'ok && n <= uint64(t.Len())+MaxGap {', 'ok && n <= uint64(t.Len()) {'],
   ['extend: a shallow MaxDepth', EX, 'if depth > MaxDepth {', 'if depth > 2 {'],
   ['extend: host objects are not plain', EX, 'case js.Getter:\n\t\treturn !js.IsFunction(v)', 'case js.Getter:\n\t\treturn false'],
   ['extend: Object.prototype not known', EX, 'if key == "prototype" && v == objectConstructor {', 'if false {'],
@@ -286,6 +285,7 @@ const MUTATIONS = [
   ['enums: no cast on the prototype', FE, '\tcase "cast":\n\t\treturn func(x any) any { return e.Cast(x) }\n', ''],
   ['enums: a mirrored element read once', FE, '\t\tvalue := jsop.Get(members, js.Number(i))', '\t\tvalue := key'],
   ['enums: the last mirrored element dropped', FE, 'for i := 0.0; jsop.Less(i, length); i++ {', 'for i := 0.0; jsop.Less(i+1, length); i++ {'],
+  ['enums: no hasOwnProperty check', FE, '\t\tif hasOwnProperty(members, k) {', '\t\tif true {'],
   ['enums: getName of an enum is its value', FE, '\treturn e.getReverseMap().Get(value)', '\treturn value'],
 
   // jsregexp
@@ -309,7 +309,6 @@ const EQUIVALENT = [
   ['isFullwidthCodePoint: no NaN check', FW, '\tif jsvalue.IsNumber(codePoint) && math.IsNaN(jsvalue.Float(codePoint)) {\n\t\treturn false\n\t}\n', ''],
   ['extend: a falsy target replaced when null or undefined only', EX, '\t\tif !jsvalue.Truthy(target) {\n\t\t\ttarget = jsvalue.NewObject()', '\t\tif jsvalue.IsNullish(target) {\n\t\t\ttarget = jsvalue.NewObject()'],
   ['extend: null and undefined sources read', EX, '\t\tif !jsvalue.IsNullish(options) {', '\t\tif true {'],
-  ['enums: no hasOwnProperty check', FE, '\t\tif hasOwnProperty(members, k) {', '\t\tif true {'],
   ['base64: writes past the end', B64, 'if curByte < len(arr) {', 'if curByte <= len(arr) {'],
   ['base64: a code past the end of a string is 0', B64, '\t\t\treturn math.NaN()\n\t\t}\n\t}', '\t\t\treturn 0.0\n\t\t}\n\t}'],
   ['jsregexp: a negative lastIndex kept', JR, 'lastIndex = max(r.LastIndex, 0)', 'lastIndex = r.LastIndex'],

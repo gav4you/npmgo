@@ -25,11 +25,19 @@ func TestGoValues(t *testing.T) {
 	}
 }
 
+// TestGap assigns past the end of an array: the elements before are undefined, up to MaxGap of them.
+func TestGap(t *testing.T) {
+	a := Extend(jsvalue.NewArray(), jsvalue.NewObject("65536", 1)).(*jsvalue.Array)
+	if a.Len() != MaxGap+1 || a.At(MaxGap) != 1 || a.At(0) != (Undefined{}) {
+		t.Fatalf("length %d", a.Len())
+	}
+}
+
 func TestNotModelled(t *testing.T) {
 	for name, f := range map[string]func(){
 		"function target":    func() { Extend(func() {}, jsvalue.NewObject("a", 1)) },
 		"name on an array":   func() { Extend(jsvalue.NewArray(), jsvalue.NewObject("a", 1)) },
-		"hole in an array":   func() { Extend(jsvalue.NewArray(), jsvalue.NewObject("3", 1)) },
+		"gap past MaxGap":    func() { Extend(jsvalue.NewArray(), jsvalue.NewObject("65537", 1)) },
 		"past a []any's end": func() { Extend([]any{}, []any{1}) },
 		"map target":         func() { Extend(jsvalue.NewMap(), "a") },
 	} {
