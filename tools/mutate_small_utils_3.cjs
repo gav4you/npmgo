@@ -25,6 +25,11 @@
 //   - dom: isNode past its window check: with no window (the module as it runs in Node, the only one ported) the check
 //     returns false first, and what follows it is never reached (the same holds for isElement, isHTMLElement and
 //     isShadowRoot);
+//   - log: i >= 0 for i > 0: i is (hx - 0x6147a) | (0x6b851 - hx), which is 0 only where both are, and they cannot
+//     both be (0x6147a != 0x6b851), so the two tests agree for every x;
+//   - jsonSchema: a host an Object: instanceOf(value, Object) is never reached: checkProp applies instanceof only to a
+//     function schema for which getType gives nothing, and getType(Object) is "object" (Object is one of
+//     primitiveConstructors, whose names are compared with ==), so the global Object is always a type;
 //   - jsre: lazy quantifiers greedy: Test asks only whether a match exists, which the order of the tries cannot change
 //     (no caller reads a capture);
 //   - sisteransi: erase.lines by the general loop for every finite count: the fast path of erase builds the same string
@@ -178,11 +183,11 @@ const MUTATIONS = [
   ['base-x: array elements not modulo 256', BX, 'return byte(int64(math.Mod(math.Trunc(f), 256)) & 0xff)', 'return byte(int64(math.Trunc(f)) % 255)'],
   ['base-x: a view from its start', BX, '[s.ByteOffset() : s.ByteOffset()+s.ByteLength()]', '[:s.ByteLength()]'],
   ['base-x: ambiguous characters accepted', BX, 'if xc > 255 || c.baseMap[xc] != 255 {', 'if xc > 255 {'],
-  ['log: the small-f branch narrowed', LG, 'if (0x000fffff & (2 + hx)) < 3 {', 'if (0x000fffff & (2 + hx)) < 2 {'],
-  ['log: the i > 0 branch', LG, '\tif i > 0 {\n\t\thfsq', '\tif i >= 0 {\n\t\thfsq'],
+  ['log: the small-f polynomial', LG, 'R := f * f * (0.5 - float64(0.33333333333333333*f))', 'R := f * f * (0.25 - float64(0.33333333333333333*f))'],
+  ['log: the i > 0 branch never taken', LG, '\tif i > 0 {\n\t\thfsq', '\tif i > 0 && false {\n\t\thfsq'],
   ['log: subnormal scaling', LG, 'k -= 54', 'k -= 53'],
-  ['log: Lg7', LG, 'lg7   = 1.479819860511658591e-01', 'lg7   = 1.479819860511e-01'],
-  ['log: ln2Lo', LG, 'ln2Lo = 1.90821492927058770002e-10', 'ln2Lo = 1.908214929e-10'],
+  ['log: Lg7', LG, 'lg7   = 1.479819860511658591e-01', 'lg7   = 1.479819860511658591e-02'],
+  ['log: ln2Lo', LG, 'ln2Lo = 1.90821492927058770002e-10', 'ln2Lo = 1.90821492927058770002e-09'],
   ['log: f == 0 with k', LG, '\t\t\treturn float64(dk*ln2Hi) + float64(dk*ln2Lo)', '\t\t\treturn float64(dk * ln2Hi)'],
   // bs58
   ['bs58: alphabet', BS, '"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"', '"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxzy"'],
@@ -408,7 +413,6 @@ const MUTATIONS = [
   ['jsonSchema: filter deletes nothing', JS, '\t\t\t\tremove(instance, i)', '\t\t\t\t_ = i'],
   ['jsonSchema: one underscore', JS, '!(charAt(i, 0) == "_" && charAt(i, 1) == "_")', '!(charAt(i, 0) == "_")'],
   ['jsonSchema: no null of $schema', JS, '\t\t\tv.errors = concat(prior, v.checkProp(value, get(value, "$schema"), path, i))', '\t\t\tv.checkProp(value, get(value, "$schema"), path, i)\n\t\t\t_ = prior'],
-  ['jsonSchema: a host an Object', JS, '\t\treturn obj || fn || !host', '\t\treturn true || obj || fn || !host'],
   ['jsonSchema: constructors never types', JS, '\tif !js.Loose(ctor, schema) {', '\tif _ = ctor; true {'],
   ['jsonSchema: the mustBeValid prefix', JS, '"for property "', '"for "'],
   ['jsonSchema: default not assigned', JS, '\t\t\t\t\tvalue = get(propDef, "default")\n\t\t\t\t\tassign(instance, i, value)', '\t\t\t\t\tvalue = get(propDef, "default")'],
@@ -425,6 +429,8 @@ const MUTATIONS = [
 ];
 
 const EQUIVALENT = [
+  ['jsonSchema: a host an Object', JS, '\t\treturn obj || fn || !host', '\t\treturn true || obj || fn || !host'],
+  ['log: i >= 0 for i > 0', LG, '\tif i > 0 {\n\t\thfsq', '\tif i >= 0 {\n\t\thfsq'],
   ['stripJsonComments: CRLF as LF', SJ, 'insideComment == singleComment && pair(s, i, \'\\r\', \'\\n\')', 'false && pair(s, i, \'\\r\', \'\\n\')'],
   ['jestRegexUtil: dot matches line terminators', JR, 'if !lineTerminator(s[i]) && i+1 < len(s)', 'if i+1 < len(s)'],
   ['links: no match stops the scan', LK, '\t\t\tcontinue // no closing brace: no match here', '\t\t\tbreak'],

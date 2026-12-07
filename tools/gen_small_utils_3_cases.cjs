@@ -690,7 +690,9 @@ yp('head and tail of a node that names another list', [
   ['set', 't', 'list', ref('b')],
   ['method', 'a', 'unshiftNode', [ref('h')]],
   ['method', 'a', 'pushNode', [ref('t')]],
-  ['method', 'a', 'toArray', []], ['method', 'b', 'toArray', []],
+  // the links are read, not walked (a change that links a node to itself would make a walk run for ever)
+  ['get', 'h', 'next'], ['get', 'h', 'prev'], ['get', 't', 'prev'], ['get', 't', 'next'], ['get', 'h', 'list'],
+  ['get', 'a', 'head'], ['get', 'a', 'tail'], ['method', 'b', 'toArray', []],
   ['get', 'a', 'length'], ['get', 'b', 'length'],
 ]);
 yp('node constructor', [
@@ -894,6 +896,11 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
   call('fde.react host', 'fde.react', [hostx('a', [['$$typeof', 1], ['_owner', 2], ['k', 3]]), hostx('b', [['$$typeof', 1], ['_owner', 3], ['k', 3]])]);
   call('fde.es6react host', 'fde.es6react', [hostx('a', [['$$typeof', 0], ['_owner', 2]]), hostx('b', [['$$typeof', 0], ['_owner', 2]])]);
   call('fde.es6 Map of hosts', 'fde.es6', [map([[1, hostx('a', [['x', 1]])]]), map([[1, hostx('b', [['x', 1]])]])]);
+  // other keys whose values are undefined (b.get of a missing key is undefined too): unequal by b.has
+  for (const fn of ['fde.es6', 'fde.es6react']) {
+    call(fn + ' Maps of other keys', fn, [map([[1, U]]), map([[2, U]])]);
+    call(fn + ' Maps of other keys, more', fn, [map([['a', U], ['b', 1]]), map([['c', U], ['b', 1]])]);
+  }
 }
 
 // ---- @floating-ui/utils and its ./dom ---------------------------------------------------------------------------------
@@ -1028,16 +1035,19 @@ yp('iterator stops at a falsy node', [['new', 'Yallist', [arr([1, 2, 3])], 'l'],
     ['parent with a frame, traverse 0', frameExtra, 0, frame], ['parent host', { parent: host('p', []), frameElement: 'never read' }, U],
     ['visual viewport falsy', { visualViewport: 0 }, U], ['body not overflowing', {}, U, [], { overflow: 'visible' }]]) {
     calls.push({ name: 'fuidom.getOverflowAncestors ' + n, fn: 'fuidom.getOverflowAncestors', vals: page(style, winExtra, before),
-      args: [obj({ ownerDocument: ref('doc') }), arr(['first'], { id: 'list' }), traverse] });
+      args: [obj({ ownerDocument: ref('doc'), parentNode: obj({}) }), arr(['first'], { id: 'list' }), traverse] });
     calls.push({ name: 'fuidom.getOverflowAncestors ' + n + ', no list', fn: 'fuidom.getOverflowAncestors', vals: page(style, winExtra, before),
       args: [obj({ ownerDocument: ref('doc'), parentNode: obj({}) })] });
     calls.push({ name: 'fuidom.getFrameElement ' + n, fn: 'fuidom.getFrameElement', vals: page(style, winExtra, before), args: [ref('win')] });
   }
   calls.push({ name: 'fuidom.getOverflowAncestors a body elsewhere', fn: 'fuidom.getOverflowAncestors',
-    vals: page(), args: [obj({ ownerDocument: obj({ body: 'other', defaultView: ref('win') }) }), U] });
+    vals: page(), args: [obj({ ownerDocument: obj({ body: 'other', defaultView: ref('win') }), parentNode: obj({}) }), U] });
   calls.push({ name: 'fuidom.getOverflowAncestors list not an array', fn: 'fuidom.getOverflowAncestors',
-    vals: page(), args: [obj({ ownerDocument: ref('doc') }), obj({})] });
-  calls.push({ name: 'fuidom.getOverflowAncestors no body', fn: 'fuidom.getOverflowAncestors', vals: page(), args: [obj({ body: ref('body') })] });
+    vals: page(), args: [obj({ ownerDocument: ref('doc'), parentNode: obj({}) }), obj({})] });
+  calls.push({ name: 'fuidom.getOverflowAncestors no body', fn: 'fuidom.getOverflowAncestors', vals: page(), args: [obj({ body: ref('body'), parentNode: obj({}) })] });
+  // with no parent node, getParentNode falls back to the global window's document
+  calls.push({ name: 'fuidom.getOverflowAncestors no parent node', fn: 'fuidom.getOverflowAncestors', vals: page(),
+    args: [obj({ ownerDocument: ref('doc') })] });
 }
 
 // ---- istanbul-lib-coverage --------------------------------------------------------------------------------------------
@@ -1455,7 +1465,7 @@ for (const v of [U, null, true, 1, num('-0'), num('NaN'), 'a', big(1), sym('s'),
     ['\\d+', ''], ['^\\w+$', ''], ['\\s', ''], ['[a-c]', ''], ['[^a-z]', ''], ['a|b', 'g'], ['b', 'y'], ['a', 'y'], ['^a', 'gy'],
     ['x', 'd'], ['\\.[0-9]{3,}', ''], ['\\.[0-9]{NaN,}', ''], ['\\.[0-9]{-4,}', ''], ['\\.[0-9]{Infinity,}', ''], ['\\.[0-9]{1.5,}', ''],
     ['(a)(b)?', ''], ['(?:ab)+', ''], ['a(?=b)', ''], ['a(?!b)', ''], ['\\bab', ''], ['\\u00e9', ''], ['\\x41', ''], ['[\\d.]+', ''],
-    ['(', ''], ['(', 'g'], ['[', 'sy'], ['a**', 'd'], ['a**', ''], ['?', ''], [')', ''], ['a{2,1}', ''], ['\\', ''], ['a', 'gg'], ['a', 'z'],
+    ['(', ''], ['(', 'g'], ['[', ''], ['[', 'sy'], ['a**', 'd'], ['a**', ''], ['?', ''], [')', ''], ['a{2,1}', ''], ['\\', ''], ['a', 'gg'], ['a', 'z'],
     ['[z-a]', ''], ['\\c', ''], ['a{,2}', ''], ['^$', ''], ['\\B', ''], ['[\\b]', ''], ['\\0', ''], ['\\8', '']]) {
     call('jsre.test', 'jsre.test', [source, flags, STRS]);
   }
@@ -1504,7 +1514,10 @@ for (const v of [U, null, true, 1, num('-0'), num('NaN'), 'a', big(1), sym('s'),
     ['constructor schema', ctor('String'), ['a', 1]],
     ['constructor Date', ctor('Date'), [date(0), 'x']],
     ['constructor Array', ctor('Array'), [arr([]), 'x']],
-    ['constructor Object', ctor('Object'), [obj({}), 1]],
+    ['constructor Object', ctor('Object'), [obj({}), 1, host('h', [['a', 1]]), arr([]), map([]), date(0)]],
+    // the global Object as a property's schema is the type "object" (it is one of primitiveConstructors), not instanceof
+    ['property constructor Object', ST({ properties: ST({ a: ctor('Object') }) }),
+      [obj({ a: host('h', [['x', 1]]) }), obj({ a: obj({}) }), obj({ a: arr([]) }), obj({ a: 1 }), obj({ a: map([]) })]],
     ['function schema', fnx({ id: 'F', name: 'Thing' }), [obj({})]],
     ['invalid schema', 5, [1]],
     ['invalid schema string', 'abc', [1]],
