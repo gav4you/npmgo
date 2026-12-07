@@ -3444,7 +3444,11 @@ port's tests and mutation checks run again. All five are fixed, each against V8 
 design notes of the fixes). A review of the fixes on 2026-12-07 found a sixth difference, the number of a function,
 and made the changes that are marked as the review's below:
 
-- **One identity** (`jsvalue.Identical`, `e41ff18`). jsvalue's `ObjectIs` sits behind `===`, `Object.is`,
+The commits named in this section are as rebased onto `90b7e13` on 2026-12-07. The runs below it were made at the same
+commits before the rebase, on `fa84aa2`; between the two bases only docs and one comment in `tomarkdown.go` changed, and
+the tests, `check_tools.cjs` and the to-markdown tool were run again after the rebase.
+
+- **One identity** (`jsvalue.Identical`, `39aeb6e`). jsvalue's `ObjectIs` sits behind `===`, `Object.is`,
   `SameValueZero`, and an `*Array`'s `indexOf` and `includes`. It compared Go funcs by their code, so the closures of
   one func literal were one function. A JavaScript function expression gives a function of its own each time it is
   evaluated. internal/js's `Same` and jsvalue's Map and Set keys already compared the function object.
@@ -3463,13 +3467,13 @@ and made the changes that are marked as the review's below:
 
     A struct value that holds a slice is therefore the same as itself, and as a copy of it, as a comparable struct
     value's copy already was.
-  - The review (`232e207`) found three more things in the comparison part by part:
+  - The review (`b767f77`) found three more things in the comparison part by part:
     - a func reached through an interface field that is not exported was compared by its code, so two struct values
       that held two closures of one func literal there were the same. Its closure is read now, wherever the func is;
     - a struct or array value that holds a NaN was not the same as itself, since Go's `==` tells a NaN from itself.
       A NaN in such a value is now the same as a NaN in the other. `+0` and `-0` stay the same there, as `==` has them;
     - a blank field was compared, which `==` does not compare. It is no part of the value now.
-- **The join of an array that holds itself** (`570debf`). jsvalue's join had no check for an array it is joining
+- **The join of an array that holds itself** (`2389327`). jsvalue's join had no check for an array it is joining
   already, so `ToString`, `String`, `ToNumber` and `Join` of an array that holds itself never returned: a Go stack
   overflow, which a program does not survive.
   - V8 keeps a stack of the arrays it is joining. It gives "" for an array met again while that array is being joined,
@@ -3481,17 +3485,17 @@ and made the changes that are marked as the review's below:
   - `ToString` now keeps that stack. The new `JoinArray(v, sep)` knows the array it joins; `Join(items, sep)` does not,
     so an item that is that very array is joined once more before the check meets it.
   - The review made two changes. The stack holds each array by pointer, which keeps it alive while it is joined
-    (`f5344cf`). And OpenTelemetry's `extract`, which joined a tracestate header array from its items, calls
-    `JoinArray` (`cd2da5b`): a header that holds itself between two members was joined once more than V8 joins it,
+    (`3bfe8a0`). And OpenTelemetry's `extract`, which joined a tracestate header array from its items, calls
+    `JoinArray` (`5b7b04b`): a header that holds itself between two members was joined once more than V8 joins it,
     and the member after it could be left out of the trace state for want of room.
-- **The string of a `[]byte`** (`570debf`). A `[]byte` is a Uint8Array to the ports, but its string was
+- **The string of a `[]byte`** (`2389327`). A `[]byte` is a Uint8Array to the ports, but its string was
   "[object Object]".
   - Its string is now its bytes joined with commas ("1,2,255"), also as an element of an array.
   - Its number follows from that string: 5 for one byte of 5, 0 for none, NaN for more.
   - internal/jsop's own join, which had both of these fixes, is now jsvalue's.
   - micromark's compiler still makes a `*TypedArray` of bytes before it converts them (`typedArray`). That is redundant
     now, and kept, since its mutations name it.
-- **A long symbol in V8's TypeErrors** (`8c9bda3`). V8 writes a symbol whose description is longer than 128 UTF-16 code
+- **A long symbol in V8's TypeErrors** (`dfd4a52`). V8 writes a symbol whose description is longer than 128 UTF-16 code
   units as its first 56 and its last 56 units, with "...<omitted>..." between them. It does this in the `in`
   operator's TypeError and in "Cannot create property".
   - internal/js's `Describe` wrote such a symbol whole, so `js.Has`'s message differed from Node's. It shortens it now.
@@ -3499,13 +3503,13 @@ and made the changes that are marked as the review's below:
     itself before.
   - mdast-util-to-markdown has a copy of its own, which stays until that package can change.
   - @babel/types has copies of the two messages too, which wrote the symbol whole. The review made them call
-    `Describe` (`8641de9`): the original gives the shortened messages from `addComment` and `getFunctionName` of a
+    `Describe` (`a92b9dd`): the original gives the shortened messages from `addComment` and `getFunctionName` of a
     symbol of 129 units.
-- **The number of a function** (`cb6dff8`, found by the review). A function is an object, and its number is the number
+- **The number of a function** (`ae0b115`, found by the review). A function is an object, and its number is the number
   of its string: in V8 `Number(f)` is 5 for a function whose own `toString` returns "5", and NaN for one without,
   whose string is its source text. jsvalue's `ToNumber` gave NaN for every function, whatever its string. It
   converts a function through `ToString` now, as it converts any object.
-  - This is what `8bd9a5e` had missed when it called from-markdown's own conversion in minusOne redundant: a Go func
+  - This is what `3810588` had missed when it called from-markdown's own conversion in minusOne redundant: a Go func
     with a `String` method that returns "5" was 4 there and NaN without it. With the fix the two agree, and the
     mutation is equivalent.
 
@@ -3538,17 +3542,17 @@ Verification:
   - the mdast tool's 4 mutations of the cut follow it into internal/js;
   - the to-markdown tool's mutation that put `js.Describe` in place of its `describe` became equivalent. It puts
     jsvalue's `String` there now.
-- **Full runs.** Each of the 12 tools ran in full at `fab0286` on 2026-12-07, after the review's fixes, one at a time
+- **Full runs.** Each of the 12 tools ran in full at `a86dc65` on 2026-12-07, after the review's fixes, one at a time
   and under a watchdog that ends a test binary above 2 GB (it ended none). Every mutation of every tool was caught,
   and every claimed equivalent survived:
   - babel/types 58; devlop 153; to-markdown 452 (10 equivalent); micromark 40;
   - micromark-lists 115 (19); micromark-parse 266 (7); micromark-util 117; OpenTelemetry 43; preact 187; unist 141 (12);
-  - mdast 207 (11) and micromark-compile 204 (9). On 2026-12-06 these two had run only before `8bd9a5e` moved to
+  - mdast 207 (11) and micromark-compile 204 (9). On 2026-12-06 these two had run only before `3810588` moved to
     their equivalent lists the five mutations that survived there: micromark's `typedArray` before plusOne,
     lessThanTwo, aboveZero and headingRank, and from-markdown's own conversion of an object in minusOne. The first
-    four were equivalent then. The fifth became so with `cb6dff8` (above).
+    four were equivalent then. The fifth became so with `ae0b115` (above).
 
-  Every entry that the runs of 2026-12-06 also had (at `8c9bda3`, `8bd9a5e` and `cafbd02`) was caught, or survived,
+  Every entry that the runs of 2026-12-06 also had (at `dfd4a52`, `3810588` and `158a8cf`) was caught, or survived,
   there as it was here.
 
   On 2026-12-06 a first attempt at micromark-lists was voided: the machine ran out of memory while a mutated test
