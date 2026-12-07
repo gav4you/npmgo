@@ -472,11 +472,12 @@ async function runCase(c, mods) {
   };
 
   for (const [id, spec] of c.vals || []) name(id, build(spec));
-  for (let i = 0; i < c.steps.length; i++) {
-    const s = c.steps[i];
-    const label = s.as || String(i);
+  // exec runs one step (a group runs its steps in one macrotask, with no microtask between them).
+  function exec(s, label) {
     let result;
-    if (s.call) {
+    if (s.group) {
+      s.group.forEach((g, k) => exec(g, g.as || `${label}.${k}`));
+    } else if (s.call) {
       const { f, self } = fnOf(s.call);
       result = record(label, () => f.apply(self, s.args.map(build)));
     } else if (s.new) {
@@ -503,6 +504,9 @@ async function runCase(c, mods) {
       throw new Error(`${c.name}: bad step ${JSON.stringify(s)}`);
     }
     if (s.as && result !== undefined) name(s.as, result);
+  }
+  for (let i = 0; i < c.steps.length; i++) {
+    exec(c.steps[i], c.steps[i].as || String(i));
     await new Promise(r => setImmediate(r));
   }
   for (const id of c.show || []) trace.push(['show', id, desc(named.get(id))]);

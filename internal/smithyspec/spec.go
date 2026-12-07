@@ -20,7 +20,9 @@
 //   - {"poke": id, "index": i, "value": n}: sets a byte of a named ArrayBuffer or Uint8Array;
 //   - {"assign": id, "key": k, "value": spec}: obj[k] = value (strict mode);
 //   - {"same": [id, id]}: Object.is of two named values;
-//   - {"show": id}: describes a named value.
+//   - {"show": id}: describes a named value;
+//   - {"group": [step, ...]}: runs its steps in one macrotask, with no microtask between them (a step of a group without
+//     "as" is labelled by the group's label, a dot and its index).
 //
 // A call's outcome goes to the trace: ["ret", label, desc] or ["throw", label, desc], where label is the step's "as" or
 // its index; a promise result is followed, and its settlement traced when it comes (["fulfilled", label, desc] or
@@ -104,6 +106,7 @@ type Step struct {
 	Assign string            `json:"assign"`
 	Key    string            `json:"key"`
 	Same   []string          `json:"same"`
+	Group  []Step            `json:"group"`
 	ShowID string            `json:"show"`
 }
 
@@ -211,7 +214,11 @@ func Run(c *Case, api *API) json.RawMessage {
 		r.name(id, r.build(kv[1]))
 	}
 	for i := range c.Steps {
-		r.step(i, &c.Steps[i])
+		label := c.Steps[i].As
+		if label == "" {
+			label = strconv.Itoa(i)
+		}
+		r.step(label, &c.Steps[i])
 		r.loop.Run()
 	}
 	for _, id := range c.Show {
@@ -257,11 +264,7 @@ func (r *run) idOf(v any) (string, bool) {
 	return "", false
 }
 
-func (r *run) step(i int, s *Step) {
-	label := s.As
-	if label == "" {
-		label = strconv.Itoa(i)
-	}
+func (r *run) step(label string, s *Step) {
 	args := func() []any {
 		out := make([]any, len(s.Args))
 		for k, a := range s.Args {
@@ -271,6 +274,15 @@ func (r *run) step(i int, s *Step) {
 	}
 	var result any = jsvalue.Undefined{}
 	switch {
+	case s.Group != nil:
+		for k := range s.Group {
+			g := &s.Group[k]
+			l := g.As
+			if l == "" {
+				l = label + "." + strconv.Itoa(k)
+			}
+			r.step(l, g)
+		}
 	case s.Call != "":
 		f := r.api.Funcs[s.Call]
 		if f == nil {
@@ -320,7 +332,7 @@ func (r *run) step(i int, s *Step) {
 	case s.Same != nil:
 		r.trace = append(r.trace, []any{"same", s.Same[0], s.Same[1], js.Is(r.value(s.Same[0]), r.value(s.Same[1]))})
 	default:
-		r.fail("bad step %d", i)
+		r.fail("bad step %s", label)
 	}
 	if s.As != "" && !jsvalue.IsUndefined(result) {
 		r.name(s.As, result)

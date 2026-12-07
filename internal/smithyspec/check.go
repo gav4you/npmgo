@@ -52,8 +52,12 @@ func packageOf(name string) string {
 
 // Touches reports whether a case calls an export or a class of the package pkg.
 func Touches(c *Case, pkg string) bool {
-	for _, s := range c.Steps {
-		if (s.Call != "" && packageOf(s.Call) == pkg) || (s.New != "" && packageOf(s.New) == pkg) {
+	return touches(c.Steps, pkg)
+}
+
+func touches(steps []Step, pkg string) bool {
+	for _, s := range steps {
+		if (s.Call != "" && packageOf(s.Call) == pkg) || (s.New != "" && packageOf(s.New) == pkg) || touches(s.Group, pkg) {
 			return true
 		}
 	}

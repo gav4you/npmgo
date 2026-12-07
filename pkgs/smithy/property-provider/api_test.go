@@ -20,8 +20,16 @@ func TestError(t *testing.T) {
 	if pe.TryNextLink() != false || pe.Name() != "CredentialsProviderError" {
 		t.Errorf("fields: %v %v", pe.TryNextLink(), pe.Name())
 	}
-	if e := propertyprovider.NewProviderError(jsvalue.Undefined{}); e.HasOwnMessage() || e.Message() != "" {
+	e := propertyprovider.NewProviderError(jsvalue.Undefined{})
+	if e.HasOwnMessage() || e.Message() != "" {
 		t.Errorf("no own message reads Error.prototype's")
+	}
+	// `in`: the own properties, message and stack (own or Error.prototype's), what every object inherits
+	for name, want := range map[string]bool{"name": true, "tryNextLink": true, "message": true, "stack": true,
+		"toString": true, "code": false} {
+		if got := e.Has(name); got != want {
+			t.Errorf("%q in error = %v", name, got)
+		}
 	}
 }
 

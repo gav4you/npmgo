@@ -81,7 +81,7 @@ for (const [n, v] of [...OTHER, ['ArrayBuffer', ab([1, 2])], ['empty ArrayBuffer
 }
 
 // ---- @smithy/util-buffer-from ------------------------------------------------------
-const OFFSETS = [['none'], ['undefined', U], ['0', 0], ['1', 1], ['2', 2], ['4', 4], ['5', 5], ['-1', -1], ['-1.5', -1.5],
+const OFFSETS = [['none'], ['undefined', U], ['0', 0], ['1', 1], ['2', 2], ['4', 4], ['5', 5], ['-1', -1], ['-1.5', -1.5], ['-0.5', -0.5],
   ['1.5', 1.5], ['NaN', NaN_], ['"1"', '1'], ['"x"', 'x'], ['null', null], ['true', true], ['Infinity', INF],
   ['-Infinity', NINF], ['-0', NZERO], ['bigint', big(1)], ['symbol', sym('o')], ['object', obj([])], ['array [2]', arr(2)]];
 const LENGTHS = [['none'], ['undefined', U], ['0', 0], ['1', 1], ['2', 2], ['3', 3], ['4', 4], ['5', 5], ['-1', -1],
@@ -202,6 +202,14 @@ for (const [b, pkg] of UTF8) {
     const v = [];
     for (let j = 0; j < n; j++) v.push(rnd(3) ? [0xEF, 0xBB, 0xBF, 0xE0, 0xED, 0xF0, 0xF4, 0x80, 0xBF, 0xA0, 0x90, 0x8F, 0xC2, 0xC0, 0x41, 0xFF][rnd(16)] : rnd(256));
     call(`${b} toUtf8 random ${i}`, `${pkg}/toUtf8`, [u8(v)]);
+  }
+  // each bound of the UTF-8 decoder's byte ranges, just inside and just outside
+  for (const v of [[0x7F], [0x80], [0xC1, 0xBF], [0xC2, 0x80], [0xDF, 0xBF], [0xE0, 0x9F, 0xBF], [0xE0, 0xA0, 0x80],
+    [0xEC, 0xBF, 0xBF], [0xED, 0x9F, 0xBF], [0xED, 0xA0, 0x80], [0xEE, 0x80, 0x80], [0xEF, 0xBF, 0xBF],
+    [0xF0, 0x8F, 0xBF, 0xBF], [0xF0, 0x90, 0x80, 0x80], [0xF3, 0xBF, 0xBF, 0xBF], [0xF4, 0x8F, 0xBF, 0xBF],
+    [0xF4, 0x90, 0x80, 0x80], [0xF5, 0x80, 0x80, 0x80], [0xE1, 0x80], [0xE1, 0x80, 0xC0], [0xF1, 0x80, 0x80],
+    [0xF1, 0x80, 0x80, 0x41], [0xC2], [0xC2, 0x41], [0xE1, 0x41, 0x80], [0xFE], [0xFF, 0x80]]) {
+    call(`${b} toUtf8 bytes ${v.map(x => x.toString(16)).join(' ')}`, `${pkg}/toUtf8`, [u8(v)]);
   }
 }
 
@@ -442,6 +450,32 @@ MEM('refresh rejecting', [fn('p'), fn('exp')], { p: { seq: [ret('A'), ret(ref('d
   [inv('r1'), inv('r2'), { settle: 'd1', how: 'reject', with: 'E' }, inv('r3')]);
 MEM('concurrent first calls with isExpired', [fn('p'), fn('exp')], { p: { seq: [ret(ref('d1')), ret(ref('d2')), ret('C')] }, exp: { seq: [ret(true), ret(false)] } },
   [inv('r1'), inv('r2'), inv('r3'), { settle: 'd1', how: 'resolve', with: 'D1' }, { settle: 'd2', how: 'resolve', with: 'D2' }, inv('r4')]);
+// several calls in one macrotask: the microtask turns each await costs decide the order of their settlements
+for (const [n, fns, group] of [
+  ['chain and fromStatic', { a: { seq: [ret('A')] } }, [{ invoke: 'c', args: [], as: 'r1' }, { invoke: 's', args: [], as: 'r2' }]],
+  ['fromStatic and chain', { a: { seq: [ret('A')] } }, [{ invoke: 's', args: [], as: 'r1' }, { invoke: 'c', args: [], as: 'r2' }]],
+  ['chain of a promise and fromStatic of a thenable', { a: { seq: [ret(ref('d1'))] }, then: { seq: [{ callArg: 0, args: ['T'] }] } },
+    [{ invoke: 'c', args: [], as: 'r1' }, { invoke: 't', args: [], as: 'r2' }]],
+  ['memoize, chain and fromStatic', { a: { seq: [ret('A')] }, p: { seq: [ret('P'), ret('Q')] } },
+    [{ invoke: 'm', args: [], as: 'r1' }, { invoke: 'c', args: [], as: 'r2' }, { invoke: 's', args: [], as: 'r3' },
+      { invoke: 'm', args: [], as: 'r4' }]],
+  ['memoize with a falsy pending value twice', { a: { seq: [ret('A')] }, p: { seq: [ret(0), ret('')] } },
+    [{ invoke: 'm', args: [], as: 'r1' }, { invoke: 'm', args: [], as: 'r2' }, { invoke: 'm', args: [], as: 'r3' }]],
+  ['memoize with isExpired twice', { a: { seq: [ret('A')] }, p: { seq: [ret('P'), ret('Q'), ret('R')] }, exp: { seq: [ret(true), ret(false)] } },
+    [{ invoke: 'mx', args: [], as: 'r1' }, { invoke: 'mx', args: [], as: 'r2' }, { invoke: 's', args: [], as: 'r3' }]],
+]) {
+  add({
+    name: `one macrotask: ${n}`,
+    vals: [['d1', deferred('d1')]],
+    fns: Object.assign({ then: { seq: [{ callArg: 0, args: ['T'] }] } }, fns),
+    steps: [{ settle: 'd1', how: 'resolve', with: 'D' },
+      { call: 'property-provider/chain', args: [fn('a')], as: 'c' }, { call: 'property-provider/fromStatic', args: ['S'], as: 's' },
+      { call: 'property-provider/fromStatic', args: [thenable('then')], as: 't' },
+      { call: 'property-provider/memoize', args: [fn(fns.p ? 'p' : 'a')], as: 'm' },
+      ...(fns.exp ? [{ call: 'property-provider/memoize', args: [fn('p'), fn('exp')], as: 'mx' }] : []),
+      { group }],
+  });
+}
 MEM('thenable value', [fn('p')], { p: { seq: [ret(thenable('then'))] }, then: { seq: [{ callArg: 0, args: ['T'] }] } }, [inv('r1'), inv('r2')]);
 
 // ---- @smithy/protocol-http ---------------------------------------------------------
@@ -462,6 +496,7 @@ for (const [n, values, steps] of [
   ['toString with arrays', arr(arr('a,b'), arr(','), arr(' ', 'x'), 'q'), [{ method: 'f', name: 'toString', args: [] }]],
   ['toString with null', arr('a', null), [{ method: 'f', name: 'toString', args: [] }]],
   ['toString with a number', arr(5), [{ method: 'f', name: 'toString', args: [] }]],
+  ['toString of one-character values', arr(',', ' ', 'x', ''), [{ method: 'f', name: 'toString', args: [] }]],
   ['toString of a string', 'ab', [{ method: 'f', name: 'toString', args: [] }]],
   ['toString empty', arr(), [{ method: 'f', name: 'toString', args: [] }]],
   ['toString of a typed array', u8([1]), [{ method: 'f', name: 'toString', args: [] }]],
@@ -625,6 +660,7 @@ for (const [n, v, fns] of [['undefined', U, {}], ['null', null, {}], ['number', 
   ['split returning pairs', obj([['replace', fn('r')]]), { r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret(arr('a=1', 'b', obj([['split', fn('p')]])))] }, p: { seq: [ret(arr('k', 'v', 'w'))] } }],
   ['split returning a number', obj([['replace', fn('r')]]), { r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret(5)] } }],
   ['split returning a string', obj([['replace', fn('r')]]), { r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret('ab')] } }],
+  ['split returning an astral string', obj([['replace', fn('r')]]), { r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret('a\u{1F600}b')] } }],
   ['pair split returning non-iterables', obj([['replace', fn('r')]]), { r: { seq: [ret(obj([['split', fn('s')]]))] },
     s: { seq: [ret(arr(obj([['split', fn('p')]]), obj([['split', fn('p')]]), obj([['split', fn('p')]]), obj([['split', fn('p')]])))] },
     p: { seq: [ret(arr()), ret('xy'), ret(set('k', 'v')), ret(map(['m', 1])), ret(7)] } }],
@@ -687,7 +723,7 @@ const URLS = ['http://a/^x^', 'http://a/x y?q r#f g', 'a:b ?x', 'a:b  ?x', 'a:b 
   'http://.a/', 'http://a./', 'http://./', 'http://../', 'http://a:/', 'http://a:00000000000000000000080/', 'http://a:0/',
   'sc://:1/', 'sc://a:1x/', 'sc://@/', 'sc://u@/', 'sc://a/?\'', 'sc:/?x', 'sc:?x', 'sc:#x', 'sc:', 'sc://a b@c/',
   'http://a/`{}|^<>"', 'sc://a/`{}', 'http://a?`{}|<>"\'', 'http://a#`{}|<>" ', 'http://a/%zz%2', 'http://a/\u007f\u0001',
-  'http://a/ab%2Fc', 'http://a/%2E/b', 'http://256.1.1.1/', 'http://[1:0:0:1:0:0:2:3]/', 'tel:+1 555', 'urn:isbn:0', 'http://u:p@[::1]:8080/x?y#z', 'https://x/y?q=a+b&r=%2B'];
+  'http://a/ab%2Fc', 'http://a/%2E/b', 'http://1.2.3.4.0/', 'http://[::1.2.3]/', 'http://1.2.3.4.0.0/', 'http://256.1.1.1/', 'http://[1:0:0:1:0:0:2:3]/', 'tel:+1 555', 'urn:isbn:0', 'http://u:p@[::1]:8080/x?y#z', 'https://x/y?q=a+b&r=%2B'];
 for (const s of URLS) {
   if (!accept(s)) throw new Error('URL case needs IDNA: ' + s);
   const a = s.isWellFormed() ? s : units(Array.from({ length: s.length }, (_, i) => s.charCodeAt(i)));

@@ -20,9 +20,15 @@
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
-//   - nodebuf.FromArrayBuffer without its NaN offset made 0: Uint8View takes ToIntegerOrInfinity of the offset, which
-//     is 0 for NaN, and maxLength is then NaN, which neither comparison with it (< 0, n > maxLength) holds for, as
-//     Node's 0 would not either for a length within the buffer: the same view, or the same error from Uint8View;
+//   - nodebuf's getEncodingOps switching on the name's length in bytes, not in UTF-16 units: the two differ only for a
+//     name with a code point past U+007F, and no such name is an encoding (lower-casing gives ASCII only for U+212A,
+//     KELVIN SIGN, which gives "k", a letter of no encoding name), so it is unknown under either switch;
+//   - nodebuf's write limits (fromStringFast sizing a long string by byteLength, base64ByteLength's "=" and its
+//     ratio, write cutting at the limit, nbytes' Base64DecodedSize): the limit is never below what the writers give
+//     (UTF-8, UCS-2, latin1 and hex give their exact byteLength at most; base64 gives at most floor(3m/4) bytes for m
+//     characters of the alphabet before the first "=", which base64ByteLength's floor(3n/4) bounds), and the decoded
+//     size only steers which groups nbytes decodes fast, whose bytes the slow path gives alike. Node's limits decide
+//     the size of the Buffer's own memory, which is not observable here (see the pool limit);
 //   - util-buffer-from's FromString giving Buffer.from its encoding even when falsy: Node's fromString takes a falsy
 //     encoding as utf8 itself (`!encoding ||`), which is what Buffer.from(input) gives;
 //   - util-utf8's FromUtf8 viewing from offset 0: the Buffer nodebuf.FromString gives always has a buffer of its own at
@@ -70,14 +76,10 @@ const MUTATIONS = [
   ['getEncodingOps: HEX not lower-cased', NB, 'if name == "hex" || lower() == "hex" {', 'if name == "hex" {'],
   ['getEncodingOps: no binary', NB, 'if name == "latin1" || name == "binary" {', 'if name == "latin1" {', 'if name == "latin1" || name == "binary" {', 'if name == "latin1" {'],
   ['getEncodingOps: base64url is base64', NB, 'return encBase64URL, true', 'return encBase64, true'],
-  ['getEncodingOps: lengths in bytes', NB, 'switch len(Units(name)) {', 'switch len(name) {'],
   ['FromString: a falsy string encoding looked up', NB, 'jsvalue.Truthy(encoding) && name != "utf8"', 'name != "utf8"'],
-  ['fromStringFast: a long string not sized', NB, '\tif length >= poolHalf {\n\t\tlength = byteLength(units, op)\n\t}', ''],
-  ['base64ByteLength: one "=" dropped only', NB, '\tif n > 1 && units[n-1] == \'=\' {\n\t\tn--\n\t}\n', ''],
-  ['base64ByteLength: four bytes a group', NB, 'return int(uint32(n*3) >> 2)', 'return int(uint32(n*4) >> 2)'],
   ['write: UCS-2 big-endian', NB, 'b = append(b, byte(u), byte(u>>8))', 'b = append(b, byte(u>>8), byte(u))'],
   ['write: latin1 drops the top bit', NB, 'b[i] = byte(u) // V8', 'b[i] = byte(u) & 0x7F // V8'],
-  ['write: no limit', NB, '\tif len(b) > limit {\n\t\tb = b[:limit]\n\t}\n', ''],
+  ['FromArrayBuffer: a NaN offset kept', NB, '\t\tif math.IsNaN(offset) {\n\t\t\toffset = 0\n\t\t}\n', ''],
   ['FromArrayBuffer: maxLength 0 is out of bounds', NB, 'if maxLength < 0 {', 'if maxLength <= 0 {'],
   ['FromArrayBuffer: a length equal to maxLength is out of bounds', NB, 'if n > maxLength {', 'if n >= maxLength {'],
   ['FromArrayBuffer: a negative length kept', NB, '\t} else {\n\t\tn = 0\n\t}', '\t}'],
@@ -105,8 +107,6 @@ const MUTATIONS = [
   ['base64Decode: no tail', NC, '\tif i < srclen && len(dst) < dstlen {\n\t\tbase64DecodeGroupSlow', '\tif false {\n\t\tbase64DecodeGroupSlow'],
   ['base64DecodeGroupSlow: = does not stop', NC, "if c == '=' || *i >= srclen {", 'if *i >= srclen {'],
   ['base64DecodeGroupSlow: units clamped, not cut', NC, 'c := byte(units[*i])', 'c := byte(min(units[*i], 0xFF))'],
-  ['base64DecodedSize: no byte for a pair left over', NC, 'return size/4*3 + (size%4+1)/2', 'return size/4*3 + size%4/2'],
-  ['base64DecodedSize: = not dropped', NC, "\tif units[size-1] == '=' {\n\t\tsize--\n\t\tif units[size-1] == '=' {\n\t\t\tsize--\n\t\t}\n\t}\n", ''],
   ['hexDecode: a bad second digit decoded', NC, 'if a < 0 || b < 0 {', 'if a < 0 {'],
   ['hexDecode: an odd digit read', NC, 'i*2+1 < len(units)', 'i*2 < len(units)'],
   ['TextDecoderDecode: the byte order mark kept', NC, '\tif len(b) >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF {\n\t\tb = b[3:]\n\t}\n', ''],
@@ -147,7 +147,7 @@ const MUTATIONS = [
   ['authority: a second @ not escaped', UR, '\t\t\t\t\tbuffer = append([]rune("%40"), buffer...)\n', ''],
   ['authority: every : separates', UR, "if cp == ':' && !passwordTokenSeen {", "if cp == ':' {"],
   ['authority: an empty host after @ accepted', UR, '\t\t\t\tif atSignSeen && len(buffer) == 0 {\n\t\t\t\t\treturn fail()\n\t\t\t\t}\n', ''],
-  ['host: a colon in brackets is a port', UR, "case c == ':' && !insideBrackets:", "case c == ':':"],
+  ['host: a colon in brackets is a port', UR, "case c == ':' && !insideBrackets:", "case c == ':' && (insideBrackets || !insideBrackets):"],
   ['port: 65536 taken', UR, 'if port > 65535 {', 'if port > 65536 {'],
   ['port: the default kept', UR, 'if def, ok := specialPorts[u.scheme]; ok && def == port {', 'if false {'],
   ['file host: localhost kept', UR, '\t\t\t\t\tif h.kind == hostDomain && h.domain == "localhost" {\n\t\t\t\t\t\th = host{kind: hostEmpty}\n\t\t\t\t\t}\n', ''],
@@ -160,7 +160,7 @@ const MUTATIONS = [
   ['specialQuerySet: no apostrophe', UR, "return querySet(c) || c == '\\''", 'return querySet(c)'],
   ['pathSet: no ^', UR, "c == '?' || c == '^' || c == '`'", "c == '?' || c == '`'"],
   ['fragmentSet: no backtick', UR, "c == '>' || c == '`'\n}", "c == '>'\n}"],
-  ['userinfoSet: no @', UR, "c == '=' || c == '@'", "c == '='"],
+  ['userinfoSet: no :', UR, "c == '/' || c == ':' || c == ';'", "c == '/' || c == ';'"],
   ['percentEncode: lower-case hex', UR, 'b.WriteString("%" + strings.ToUpper(strconv.FormatUint(uint64(x)>>4, 16)) + strings.ToUpper(strconv.FormatUint(uint64(x)&15, 16)))', 'b.WriteString("%" + strconv.FormatUint(uint64(x)>>4, 16) + strconv.FormatUint(uint64(x)&15, 16))'],
   ['percentDecode: an escape at the end kept', UR, "if s[i] == '%' && i+2 < len(s)", "if s[i] == '%' && i+3 < len(s)"],
   ['isForbiddenHost: no ^', UR, "case 0, '\\t', '\\n', '\\r', ' ', '#', '/', ':', '<', '>', '?', '@', '[', '\\\\', ']', '^', '|':", "case 0, '\\t', '\\n', '\\r', ' ', '#', '/', ':', '<', '>', '?', '@', '[', '\\\\', ']', '|':"],
@@ -172,7 +172,7 @@ const MUTATIONS = [
   ['parseIPv4Number: 0x alone fails', UR, '\tif s == "" {\n\t\treturn 0, true\n\t}\n\tvar v uint64', '\tif s == "" {\n\t\treturn 0, false\n\t}\n\tvar v uint64'],
   ['parseIPv4Number: digits past the radix', UR, '\t\tif d >= radix {\n\t\t\treturn 0, false\n\t\t}\n', ''],
   ['parseIPv4: five parts', UR, 'if len(parts) > 4 {', 'if len(parts) > 5 {'],
-  ['parseIPv4: a first part past 255', UR, '\t\tif n > 255 {\n\t\t\treturn 0, false\n\t\t}\n', ''],
+  ['parseIPv4: a first part past 255', UR, '\t\tif n > 255 {\n\t\t\treturn 0, false\n\t\t}\n', '\t\t_ = n\n'],
   ['parseIPv4: the limit itself taken', UR, 'if last >= limit {', 'if last > limit {'],
   ['parseIPv4: parts shifted one byte less', UR, 'ipv4 += n << (8 * (3 - i))', 'ipv4 += n << (8 * (2 - i))'],
   ['parseIPv6: three IPv4 numbers', UR, 'if numbersSeen != 4 {', 'if numbersSeen < 3 {'],
@@ -186,7 +186,7 @@ const MUTATIONS = [
   ['usv: lone surrogates kept', UR, '\t\t\tout[i] = 0xFFFD\n', ''],
 
   // is-array-buffer
-  ['IsArrayBuffer: a nil buffer is one', IAB, 'return ok && b != nil', 'return ok'],
+  ['IsArrayBuffer: a nil buffer is one', IAB, 'return ok && b != nil', 'return ok && (b != nil || true)'],
   // util-buffer-from
   ['FromArrayBuffer: no default offset', BF, '\tif jsvalue.IsUndefined(offset) {\n\t\toffset = 0.0\n\t}\n', ''],
   ['FromArrayBuffer: the length after the check', BF, '\tif jsvalue.IsUndefined(length) {\n\t\tlength = jsx.Sub(jsx.Get(input, "byteLength"), offset)\n\t}\n\tif !isarraybuffer.IsArrayBuffer(input) {\n\t\tpanic(&jsvalue.TypeError{Message: `The "input" argument must be ArrayBuffer. Received type ` +\n\t\t\tjsvalue.TypeOf(input) + " (" + jsvalue.ToString(input) + ")"})\n\t}', '\tif !isarraybuffer.IsArrayBuffer(input) {\n\t\tpanic(&jsvalue.TypeError{Message: `The "input" argument must be ArrayBuffer. Received type ` +\n\t\t\tjsvalue.TypeOf(input) + " (" + jsvalue.ToString(input) + ")"})\n\t}\n\tif jsvalue.IsUndefined(length) {\n\t\tlength = jsx.Sub(jsx.Get(input, "byteLength"), offset)\n\t}'],
@@ -194,7 +194,7 @@ const MUTATIONS = [
   ['FromString: another message', BF, 'must be of type string. Received type ', 'must be a string. Received type '],
   // util-utf8
   ['ToUint8Array: a string as a length', U8, '\tif _, ok := data.(string); ok {\n\t\treturn FromUtf8(data)\n\t}\n', ''],
-  ['viewOf: from the buffer\'s start', U8, 'return jsx.Uint8ArrayOf(buffer, byteOffset, byteLength/1)', 'return jsx.Uint8ArrayOf(buffer, 0.0, byteLength/1)'],
+  ['viewOf: from the buffer\'s start', U8, 'return jsx.Uint8ArrayOf(buffer, byteOffset, byteLength/1)', '_ = byteOffset\n\treturn jsx.Uint8ArrayOf(buffer, 0.0, byteLength/1)'],
   ['ToUtf8: byteLength unchecked', U8, ' ||\n\t\tjsvalue.TypeOf(jsx.Get(input, "byteLength")) != "number" {', ' {'],
   ['ToUtf8: the buffer read last', U8, '\tbuffer := jsx.Get(input, "buffer")\n\tbyteOffset := jsx.Get(input, "byteOffset")\n\tbyteLength := jsx.Get(input, "byteLength")', '\tbyteOffset := jsx.Get(input, "byteOffset")\n\tbyteLength := jsx.Get(input, "byteLength")\n\tbuffer := jsx.Get(input, "buffer")'],
   ['browser ToUtf8: no check', U8B, '\tif jsvalue.TypeOf(input) != "object" || jsvalue.TypeOf(jsx.Get(input, "byteOffset")) != "number" ||', '\tif false && jsvalue.TypeOf(jsx.Get(input, "byteOffset")) != "number" ||'],
@@ -203,14 +203,14 @@ const MUTATIONS = [
   ['FromBase64: the length itself checked', B64, 'return math.Mod(n*3, 4) == 0', 'return math.Mod(n, 4) == 0'],
   ['isBase64: three =', B64, 'n < 2', 'n < 3'],
   ['isAlphabet: no /', B64, " || c == '+' || c == '/'", " || c == '+'"],
-  ['ToBase64: strings not encoded first', B64, '\tif _, ok := input.(string); ok {\n\t\tinput = utilutf8.FromUtf8(input)\n\t}\n', ''],
+  ['ToBase64: strings not encoded first', B64, '\tif _, ok := input.(string); ok {\n\t\tinput = utilutf8.FromUtf8(input)', '\tif _, ok := input.(string); ok && false {\n\t\tinput = utilutf8.FromUtf8(input)'],
   ['numeric: a BigInt length multiplied', B64, '\tif b, ok := length.(*big.Int); ok && b != nil {\n\t\tpanic(', '\tif b, ok := length.(*big.Int); ok && b == nil {\n\t\tpanic('],
   ['browser FromBase64: == drops one', B64B, '\t\ttotalByteLength -= 2\n', '\t\ttotalByteLength--\n'],
   ['browser FromBase64: = does not shift', B64B, '\t\t\t\tbits >>= bitsPerLetter\n', ''],
   ['browser FromBase64: the byte after', B64B, 'jsx.SetUint8(dataView, chunkOffset+k,', 'jsx.SetUint8(dataView, chunkOffset+k+1,'],
   ['browser slice: an array\'s slice not found', B64B, '\tif jsvalue.IsArray(input) {\n\t\treturn input\n\t}\n\treturn jsx.CallMethod(input, "slice"', '\treturn jsx.CallMethod(input, "slice"'],
   ['browser slice: a string\'s first units', B64B, 'start := max(len(units)+n, 0)\n\t\treturn nodebuf.FromUnits(units[start:])', 'return nodebuf.FromUnits(units[:min(-n, len(units))])'],
-  ['browser ToBase64: arrays refused', B64B, 'if !isArrayLike && !isUint8Array {', 'if !isUint8Array {'],
+  ['browser ToBase64: arrays refused', B64B, 'if !isArrayLike && !isUint8Array {', 'if !isUint8Array && (isArrayLike || !isArrayLike) {'],
   ['browser ToBase64: no padding', B64B, '\t\tstr += "=="[:4-int(bitClusterCount)]\n', ''],
   ['browser ToBase64: the next byte over', B64B, '(limit-j-1)*bitsPerByte)', '(limit-j)*bitsPerByte)'],
   // types
@@ -242,7 +242,7 @@ const MUTATIONS = [
   // property-provider: providers
   ['await: a turn more', PP, '\tjspromise.Resolve(q, v).Then(\n', '\tjspromise.Resolve(q, v).Then(func(x any) any { return x }, nil).Then(\n'],
   ['Chain: no next link', PP, 'if !jsvalue.IsNullish(err) && jsvalue.Truthy(jsx.Get(err, "tryNextLink")) {', 'if false {'],
-  ['Chain: the last error lost', PP, '\t\t\t\t\tthrow(lastProviderError)\n', '\t\t\t\t\tthrow(jsvalue.Undefined{})\n'],
+  ['Chain: the last error lost', PP, '\t\t\t\t\tthrow(lastProviderError)\n', '\t\t\t\t\t_ = lastProviderError\n\t\t\t\t\tthrow(jsvalue.Undefined{})\n'],
   ['Chain: another message', PP, 'NewProviderError("No providers in chain")', 'NewProviderError("No providers")'],
   ['Chain: a synchronous throw not caught', PP, '\t\t\t\tif err, threw := try(func() { v = js.Call(provider, "provider") }); threw {\n\t\t\t\t\tcatch(i, err)\n\t\t\t\t\treturn\n\t\t\t\t}', '\t\t\t\tv = js.Call(provider, "provider")'],
   ['Memoize: a falsy pending call shared', PP, 'if !jsvalue.Truthy(pending) {', 'if jsvalue.IsUndefined(pending) {'],
@@ -253,7 +253,7 @@ const MUTATIONS = [
   ['Memoize: a null isExpired is none', PP, 'if jsvalue.IsUndefined(isExpired) {', 'if jsvalue.IsNullish(isExpired) {'],
   ['Memoize: constant not reset', PP, '\t\t\t\tisConstant = false\n', ''],
   // protocol-http
-  ['NewField: no default kind', HF, '\t\tf.Kind = float64(types.FieldPosition_HEADER)\n', '\t\tf.Kind = jsvalue.Undefined{}\n'],
+  ['NewField: no default kind', HF, '\t\tf.Kind = float64(types.FieldPosition_HEADER)\n', '\t\tf.Kind = jsvalue.Undefined{}\n\t\t_ = types.FieldPosition_HEADER\n'],
   ['Field.Add: a Go slice left as it is', HF, '\t\tf.Values = jsvalue.NewArray(append(append([]any(nil), jsvalue.Items(f.Values)...), value)...)\n', '\t\t_ = value\n'],
   ['Field.Remove: loose equality', HF, 'notValue := func(v any) bool { return !js.Same(v, value) }', 'notValue := func(v any) bool { return !js.Loose(v, value) }'],
   ['Field.String: spaces not quoted', HF, ' || jsvalue.Truthy(includes(v, " "))', ''],
@@ -290,14 +290,20 @@ const MUTATIONS = [
   ['notIterable: null as object', QS, '\tcase nil:\n\t\treturn "object null"\n', '\tcase nil:\n\t\treturn "object"\n'],
   ['iterate: a string by units', QS, '\t\t\tif units[i] >= 0xD800 && units[i] <= 0xDBFF && i+1 < len(units)', '\t\t\tif false && i+1 < len(units)'],
   // url-parser
-  ['ParseUrl: the port by Number', UP, 'portValue = jsnum.ParseInt(jsvalue.ToString(port))', 'portValue = jsvalue.ToNumber(port)'],
+  ['ParseUrl: the port by Number', UP, 'portValue = jsnum.ParseInt(jsvalue.ToString(port))', 'portValue = jsvalue.ToNumber(port)\n\t\t_ = jsnum.ParseInt'],
   ['ParseUrl: an empty search parsed', UP, 'if jsvalue.Truthy(search) {', 'if !jsvalue.IsUndefined(search) {'],
   ['ParseUrl: pathname read first', UP, '\thostname := jsx.Get(url, "hostname")\n\tpathname := jsx.Get(url, "pathname")', '\tpathname := jsx.Get(url, "pathname")\n\thostname := jsx.Get(url, "hostname")'],
   ['ParseUrl: another message', UP, "of 'url' as it is null.", "of 'url' as it is undefined."],
 ];
 
 const EQUIVALENT = [
-  ['FromArrayBuffer: a NaN offset kept', NB, '\t\tif math.IsNaN(offset) {\n\t\t\toffset = 0\n\t\t}\n', ''],
+  ['getEncodingOps: lengths in bytes', NB, 'switch len(Units(name)) {', 'switch len(name) {'],
+  ['fromStringFast: a long string not sized', NB, '\tif length >= poolHalf {\n\t\tlength = byteLength(units, op)\n\t}', ''],
+  ['base64ByteLength: one "=" dropped only', NB, '\tif n > 1 && units[n-1] == \'=\' {\n\t\tn--\n\t}\n', ''],
+  ['base64ByteLength: four bytes a group', NB, 'return int(uint32(n*3) >> 2)', 'return int(uint32(n*4) >> 2)'],
+  ['write: no limit', NB, '\tif len(b) > limit {\n\t\tb = b[:limit]\n\t}\n', ''],
+  ['base64DecodedSize: no byte for a pair left over', NC, 'return size/4*3 + (size%4+1)/2', 'return size/4*3 + size%4/2'],
+  ['base64DecodedSize: = not dropped', NC, "\tif units[size-1] == '=' {\n\t\tsize--\n\t\tif units[size-1] == '=' {\n\t\t\tsize--\n\t\t}\n\t}\n", ''],
   ['FromString: a falsy encoding given to Buffer.from', BF, '\tif jsvalue.Truthy(encoding) {\n\t\treturn nodebuf.FromString(s, encoding)\n\t}\n\treturn nodebuf.FromString(s, jsvalue.Undefined{})', '\treturn nodebuf.FromString(s, encoding)'],
   ['FromUtf8: from offset 0', U8, 'return jsx.Uint8ArrayOf(buf.Buffer(), float64(buf.ByteOffset()), float64(buf.ByteLength())/1)', 'return jsx.Uint8ArrayOf(buf.Buffer(), 0.0, float64(buf.ByteLength())/1)'],
   ['browser propertyKey: a symbol made a string', B64B, '\tif _, ok := v.(jsvalue.Symbol); ok {\n\t\treturn "\\x00symbol"', '\tif _, ok := v.(jsvalue.Symbol); ok && false {\n\t\treturn "\\x00symbol"'],

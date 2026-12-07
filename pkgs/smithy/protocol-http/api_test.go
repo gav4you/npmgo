@@ -16,6 +16,9 @@ func TestHttpRequest(t *testing.T) {
 		t.Errorf("defaults: %+v", r)
 	}
 	c := r.Clone()
+	if c.Headers == r.Headers {
+		t.Errorf("clone shares the headers object")
+	}
 	q := c.Query.(*jsvalue.Object)
 	a := q.Get("a").(*jsvalue.Array)
 	a.Push("3") // the clone's arrays are copies

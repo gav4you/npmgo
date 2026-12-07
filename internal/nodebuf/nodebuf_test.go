@@ -86,6 +86,12 @@ func TestFromStringOwnBuffer(t *testing.T) {
 	if b.ByteOffset() != 0 || b.Buffer().ByteLength() != 3 || b.Kind() != jsvalue.Uint8Array {
 		t.Errorf("FromString: offset %d, buffer %d", b.ByteOffset(), b.Buffer().ByteLength())
 	}
+	// a falsy encoding, or one that is no string, is utf8 (the @smithy ports never pass a falsy one)
+	for _, enc := range []any{"", 0.0, false, nil, jsvalue.Undefined{}, 1.0, jsvalue.NewObject()} {
+		if got := FromString("é", enc); got.Length() != 2 {
+			t.Errorf("FromString with the encoding %#v: %d bytes", enc, got.Length())
+		}
+	}
 	if e := FromString("", "utf8"); e.Length() != 0 {
 		t.Errorf("empty string gave %d bytes", e.Length())
 	}
