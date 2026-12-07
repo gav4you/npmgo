@@ -76,7 +76,7 @@ go test ./...
 | [`emoji-regex`](pkgs/emoji-regex) | 8.0.0 | the matches in all 4,270 strings of its language, 1,158 prefixes, 303 suffixes and 2,000 mixtures, every code point alone, 3 RegExp programs |
 | [`is-fullwidth-code-point`](pkgs/is-fullwidth-code-point) | 3.0.0 | 144 calls: every bound of every range, strings, BigInts |
 | [`jest-get-type`](pkgs/jest-get-type) | 29.6.3 | 78 calls |
-| [`extend`](pkgs/extend) | 3.0.2 | 47 calls: shallow and deep, arrays, `__proto__`, own constructors, host objects, cycles, with every value after the call |
+| [`extend`](pkgs/extend) | 3.0.2 | 50 calls: shallow and deep, arrays, `__proto__`, own constructors, host objects, cycles, with every value after the call |
 | [`flow-enums-runtime`](pkgs/flow-enums-runtime) | 0.0.6 | 40 enums, 2,428 calls of their methods |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).

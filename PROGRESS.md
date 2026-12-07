@@ -228,7 +228,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @types/semver | 7.7.1 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/uuid | 8.3.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 
-| slash (`pkgs/slash`) | 3.0.0 | MIT | ✅ match | 52 calls: backslash, extended-length and non-ASCII paths, values of every kind and V8's TypeErrors; 167/167 mutations caught, 14 changes equivalent (with the 16 packages below and internal/jsregexp) |
+| slash (`pkgs/slash`) | 3.0.0 | MIT | ✅ match | 52 calls: backslash, extended-length and non-ASCII paths, values of every kind and V8's TypeErrors; 169/169 mutations caught, 13 changes equivalent (with the 16 packages below and internal/jsregexp) |
 | picocolors (`pkgs/picocolors`) | 1.1.1 | ISC | ✅ match (the Node build; the browser build is not ported) | 24 pinned environments (NO_COLOR, FORCE_COLOR, TERM, CI, --color, --no-color, platform, stdout's TTY): isColorSupported, the keys and the 41 formatters over 27 inputs each (26,568 outputs); createColors with 14 arguments (15,498 outputs) |
 | clsx (`pkgs/clsx`, with `clsx/lite` in `pkgs/clsx/lite`) | 2.1.1 | MIT | ✅ match (both entry points, both builds) | 409 calls (205 of `clsx`, 204 of `clsx/lite`), each through the require and the import build, which the oracle requires to agree: strings, numbers, falsy values, objects and their key order, nested arrays, values of every kind, an array that holds itself, 150 seeded random calls |
 | strip-ansi (`pkgs/strip-ansi`) | 6.0.1 | MIT | ✅ match | 114 calls |
@@ -244,7 +244,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | emoji-regex (`pkgs/emoji-regex`) | 8.0.0 | MIT | ✅ match (its "main"; `text.js` and the `es2015` builds are not ported) | the matches of the expression in all 4,270 strings of its language, 1,158 prefixes and 303 suffixes of them, 2,000 seeded mixtures; every code point alone (1,102 matched, in 84 runs); 3 RegExp programs; the source |
 | is-fullwidth-code-point (`pkgs/is-fullwidth-code-point`) | 3.0.0 | MIT | ✅ match | 144 calls: every bound of every range and its neighbours, fractions, numeric strings, BigInts, values of every kind |
 | jest-get-type (`pkgs/jest-get-type`) | 29.6.3 | MIT | ✅ match | 78 calls of getType and isPrimitive, host objects with every read of constructor |
-| extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match | 47 calls: shallow and deep, arrays into objects and back, string sources, `__proto__` as an own key, own constructors, host objects, values of every kind, a source that holds itself; every named value after the call |
+| extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match | 50 calls: shallow and deep, arrays into objects and back, arrays with undefined elements and indices past the end, string sources, `__proto__` as an own key, own constructors, host objects, values of every kind, a source that holds itself; every named value after the call |
 | flow-enums-runtime (`pkgs/flow-enums-runtime`) | 0.0.6 | MIT | ✅ match | 40 enums (18 `Enum`, 22 `Enum.Mirrored`) and 2,428 calls of their methods: duplicate values, NaN and -0, index keys, members named like the methods, redefinitions, host objects |
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
@@ -3825,9 +3825,10 @@ Per package:
   extend; past it they panic with V8's RangeError, where Node runs out of stack at some thousands (the open question of
   dequal's MaxDepth, in HANDOFF.md, covers these bounds too). A cyclic case compares only the error. extend cannot
   assign to a target that the model cannot hold a property on (a function, a Map, a Set, a Date, a RegExp, an error, a
-  typed array, a host object, a name that is no index on an array, an index past the end of an array, which would leave
-  holes, or past the end of a `[]any`), nor read the own `__proto__` of a value that is no plain object: it panics with
-  an Error that says so. A for-in over a host object lists no keys (the oracle's Proxies have none of their own).
+  typed array, a host object, a name that is no index on an array, an index more than `MaxGap` (65,536) past the end
+  of an array, an index past the end of a `[]any`), nor read the own `__proto__` of a value that is no plain object: it
+  panics with an Error that says so. An index past the end of an array leaves undefined elements before it, where
+  JavaScript leaves holes (which read as undefined, but which a later for-in skips). A for-in over a host object lists no keys (the oracle's Proxies have none of their own).
 - **base64-js.** A Uint8Array longer than 2^32 (which only an object with a forged length asks for) panics with an Error
   that says it is not modelled; V8 makes it, memory permitting.
 - **jest-get-type.** A value's constructor is the model's: a RegExp, a Map, a Set and a Date have theirs; no other value
@@ -3842,10 +3843,13 @@ Per package:
   properties, a nil pointer null. Two empty slices of no backing array are one value to the model's identity (the
   cases build theirs with one).
 
-Verification: 0 mismatches against the recording in both builds; the oracle and the generators (cases, emoji-regex's
-`regex.go`) reproduce their outputs byte for byte. `tools/mutate_small_utils_1.cjs` (167 mutations of the 17 ports and
+### Verification
+0 mismatches against the recording in both builds; the oracle and the generators (cases, emoji-regex's
+`regex.go`) reproduce their outputs byte for byte. `tools/mutate_small_utils_1.cjs` (169 mutations of the 17 ports and
 internal/jsregexp, each run in both builds with the tests of the mutated package and of the batch's packages that
-import it) caught every mutation, and each of its 14 claimed equivalents survived, with no timeout and no binary ended
+import it) caught every mutation, and each of its 13 claimed equivalents survived, with no timeout and no binary ended
 by the 2 GB watchdog (2026-12-07). The first full run found 17 mutations that did not build, 2 more equivalents and 5
 that wanted a case or a test, which were added; the second, picocolors' UTF-16 length of the ASCII opening codes, which
-became their length in bytes.
+became their length in bytes. A review of the equivalents against Go-only values then found one that was not
+(flow-enums-runtime's hasOwnProperty of a key that a host's Keys lists, now an API test and a mutation), and extend's
+assignment past the end of an array, which panicked as not modelled, now leaves undefined elements (3 cases added).
