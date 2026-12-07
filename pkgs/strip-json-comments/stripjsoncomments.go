@@ -32,7 +32,7 @@ const (
 	multiComment
 )
 
-// stripWithoutWhitespace is () => ''.
+// stripWithoutWhitespace is the original's () => "": nothing.
 func stripWithoutWhitespace(string []uint16, start, end int) []uint16 { return nil }
 
 // stripWithWhitespace is (string, start, end) => string.slice(start, end).replace(/\S/g, ' '); end -1 is no end.
