@@ -602,6 +602,66 @@ ee('two emitters', [
   ['method', 'e2', 'emit', ['a']],
 ]);
 
+
+// ---- camelcase --------------------------------------------------------------------------------------------------------
+
+const CAMEL = ['foo', 'foo-bar', 'foo-bar-baz', 'foo--bar', '--foo-bar', '__foo__bar__', 'foo.bar', 'foo bar', '  foo  ',
+  'Foo-Bar', 'fooBar', 'FooBar', 'FOOBAR', 'FOO-BAR', 'fooBAR', 'FOObar', 'XMLHttpRequest', 'ajaxXMLHttpRequest', 'h2w',
+  'foo-2-bar', 'foo2bar', 'foo-bar2', '123', '1a2b3c', 'a1-2', 'b2b_registration_request', 'b2b-registration', '-', '--',
+  '_', 'F', 'f', 'É', 'ß', 'ǅ', 'İstanbul', 'ISTANBUL', 'istanbul', 'ıi', 'Iı', 'Σ', 'ΣΑΣ', 'σας', 'ΆΣΣΟΣ', 'άσσος',
+  'Ήρθε ή όχι', 'ή', 'Ή', 'ΐ', 'Θες', 'ΔΙΑΣΤΗΜΑ', 'αυτόματος', 'ἀϋλία', 'ᾳ', 'ᾼ', 'Ἀ', 'Ω', 'Ω', 'IJ', 'Ì', 'İa', 'iI',
+  'i̇X', 'JJ', 'Į', 'ǰ', 'ﬃ', 'ŉ', 'Ǆa', 'ǅa', 'ǆa', '😀', 'a😀b', '😀A', '𝐀𝐁c', '𝐚-𝐛', 'a-😀', 'foo-!bar', 'a-_!b',
+  'a__!', 'a.-_.-x', 'a-.!', 'foo_1st', '1st_foo', '42-foo', 'x²y', 'a-²', '٣-a', 'foo-ⅷ', 'Δ-δ', 'FOO_bar-BAZ', 'a b',
+  'a\tb', 'Ǳ', 'ǲabc', 'a-ǳ', 'ÀÉÎ', 'ÄpfelÖl', 'café-noir', 'été-Été', 'mañana-MAÑANA', 'foo-ß', 'x-ﬁ', 'x-ŉ', 'abcDEF-GHI',
+  'ABC1DEF', 'A1b', 'àB', 'a-̀', 'Ab', 'aB', 'AB', 'ABc', 'aBC', 'aBc'];
+for (const s of CAMEL) {
+  call('camelCase ' + JSON.stringify(s), 'camelCase', [s]);
+  call('camelCase pascal ' + JSON.stringify(s), 'camelCase', [s, obj({ pascalCase: true })]);
+  call('camelCase consecutive ' + JSON.stringify(s), 'camelCase', [s, obj({ preserveConsecutiveUppercase: true })]);
+  call('camelCase pascal consecutive ' + JSON.stringify(s), 'camelCase', [s, obj({ pascalCase: true, preserveConsecutiveUppercase: true })]);
+  call('camelCase no locale ' + JSON.stringify(s), 'camelCase', [s, obj({ locale: false })]);
+}
+const LOCALE_STRINGS = ['İstanbul', 'ISTANBUL', 'istanbul-ırmak', 'Iİiı', 'İa', 'Ì̇x', 'İ̖',
+  'Iİiıİ̇İJį̇Ì', 'JJ̀', 'Į́', 'ÌÍĨ', 'i̇́', 'i̖̇', 'ΆΣΣΟΣ', 'άσσος', 'Ήρθε ή όχι',
+  'ή', 'ὈΔΥΣΣΕΎΣ', 'άι', 'άϊ', 'ᾳ', 'ᾼ', 'ᾈ', 'άι', 'ή-ή', 'x-ή', 'Ω', 'aἐ', 'ΐ', 'ΐ', 'ῥ', 'ϋ̈́',
+  'ά̈', 'ἀΐ', 'Θες-ήΤ', 'ὴ', 'ῌ', 'ᾟ', 'ᾴ', 'ϐϑ', 'abc', 'foo-bar', 'ß-ß', 'ǰ-ǰ', 'i', 'I', 'ı', 'ü', 'σ'];
+const LOCALES = ['tr', 'az', 'lt', 'el', 'en', 'en-US', 'TR', 'tr-TR', 'tur', 'aze', 'azj', 'lit', 'ell', 'gre', 'az-Latn',
+  'el-polyton', 'de', 'und', 'zh-Hant-TW', 'lt-x-tr', 'tr-u-co-trad', 'en-t-tr'];
+for (const loc of LOCALES) {
+  for (const s of LOCALE_STRINGS) {
+    call(`camelCase locale ${loc} ${JSON.stringify(s)}`, 'camelCase', [s, obj({ locale: loc })]);
+    call(`camelCase locale pascal ${loc} ${JSON.stringify(s)}`, 'camelCase', [s, obj({ locale: loc, pascalCase: true })]);
+  }
+}
+const BAD_LOCALES = ['', 'x', 'root', 'Latn', 'tr_TR', 'en-u', 'en-u-c-x', 'x-tr', 'en-variant-variant', 'en-a-x-a-x',
+  'en-a-b-a-c', 'en-US-US', 'en-x', 'en--US', '-en', 'en-', 'abcdefghi', 'de-1996-1996', 'i-klingon', 'en-gb-oed',
+  'sgn-be-fr', 'en-u-a', 'zh-min', 'i-default', 'en-1234', 'en-12345', 'en-123', 'en-t-tr', 'en-t-a1-foo', 'en-u-ca',
+  'abcde', 'art-lojban', 'cel-gaulish', 'en-u-attr-ca-buddhist', 'en-u-ca-x-a', 'en-a-bbb-x-a-ccc', 'en-t-a1', 'en-t',
+  'en-t-tr-t0-abc', 'en-t-tr-tr', 'tr-Latn-TR-1996-abcdef-u-co-trad-t-de-x-q', 'EL-gr', 'ÉN', 'en ', ' en', 'en-Latn-Latn',
+  'en-a-ab', 'en-a-abcdefghi', 'en-u-ab-abcdefghi', 'en-x-abcdefghi', 'en-x-a-b', '1en', 'e1', 'en-t-a1-ab', 'en-u-1a',
+  'en-u-a1', 'en-u-a1-ab', 'en-0abc', 'en-0ab', 'en-abcde-ABCDE'];
+for (const loc of BAD_LOCALES) {
+  call('camelCase validity ' + JSON.stringify(loc), 'camelCase', ['ii-II', obj({ locale: loc })]);
+}
+for (const loc of [U, null, 5, true, sym('l'), big(1), arr([]), arr(['tr', 'en']), arr(['en', 'tr']), arr([5]), arr([null]),
+  arr([arr(['tr'])]), arr(['x!']), arr([obj({})]), obj({ length: 1, '0': 'tr' }), obj({ length: '1', '0': 'el' }),
+  obj({ length: 2, '1': 'tr' }), obj({ length: -1, '0': 'tr' }), map([[1, 2]]), 'tr', host('loc', [['length', 1], ['0', 'tr']]),
+  host('loc', [['length', 2], ['0', 'lt']]), u8([1])]) {
+  call('camelCase locale value ' + JSON.stringify(loc), 'camelCase', ['Iİ-ii-σΣ', obj({ locale: loc })]);
+  call('camelCase locale value short ' + JSON.stringify(loc), 'camelCase', ['I', obj({ locale: loc })]);
+  call('camelCase locale value empty ' + JSON.stringify(loc), 'camelCase', ['--', obj({ locale: loc, pascalCase: true })]);
+}
+each('camelCase', 'camelCase input', VALUES, v => [v]);
+for (const a of [arr([]), arr(['foo', 'bar']), arr([' foo ', '', '  ', 'Bar']), arr(['FOO', 'BAR']), arr([null]), arr([U]),
+  arr([5]), arr(['a', 5]), arr([arr(['x'])]), arr([obj({})]), arr(['a-b', 'c_d'])]) {
+  call('camelCase array ' + JSON.stringify(a), 'camelCase', [a]);
+}
+for (const o of [U, null, 5, 'xy', true, obj({}), obj({ pascalCase: 1 }), obj({ pascalCase: '' }), obj({ locale: 0 }),
+  obj({ preserveConsecutiveUppercase: 'yes' }), hostx('opts', [['pascalCase', true], ['locale', 'tr']]), arr([true]),
+  objp([['__proto__', obj({ pascalCase: true })]], { own: true })]) {
+  call('camelCase options ' + JSON.stringify(o), 'camelCase', ['foo-BAR-baz', o]);
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [
