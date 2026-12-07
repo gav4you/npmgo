@@ -1,8 +1,10 @@
 // © 2016 and later: Unicode, Inc. and others. Unicode License V3 (see LICENSE, ICU's license file).
 // The language-sensitive case mappings and the Greek uppercasing are translated to Go by the npmgo contributors from
 // ICU 78.2 (the ICU of Node v25.9.0), icu4c/source/common/ucase.cpp (ucase_toFullLower, ucase_toFullUpper and their
-// context functions) and ustrcase.cpp (namespace GreekUpper); the rest is written for this project (MIT, Copyright (c)
-// 2026 npmgo contributors).
+// context functions) and ustrcase.cpp (namespace GreekUpper). The checks of language tags follow V8 14.1.146.11's
+// src/objects/js-locale.cc (StartsWithUnicodeLanguageId) and intl-objects.cc (CanonicalizeLocaleList,
+// ValidateAndCanonicalizeUnicodeLocaleId), Copyright the V8 project authors, BSD-style (see LICENSE-V8). The rest is
+// written for this project (MIT, Copyright (c) 2026 npmgo contributors).
 
 // Package jslocale is String.prototype.toLocaleLowerCase and toLocaleUpperCase as V8 runs them (Node v25.9.0), for the
 // camelcase port: the locales argument read as the ECMA-402 CanonicalizeLocaleList reads it, with V8's errors, and the

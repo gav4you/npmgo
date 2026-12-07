@@ -15,7 +15,7 @@ func TestGoListeners(t *testing.T) {
 		t.Error("Emit's result")
 	}
 	e.Emit("x", 3)
-	if len(got) != 6 || got[2] != "once" || got[5] != 3 {
+	if len(got) != 5 || got[2] != "once" || got[3] != 1 || got[4] != 3 {
 		t.Errorf("calls %v", got)
 	}
 	keys, values := e.Events()

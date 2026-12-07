@@ -3,12 +3,13 @@
 // of V8's third_party/v8/builtins, byte for byte).
 // Translated to Go by the npmgo contributors from V8 14.1.146.11 (Node v25.9.0, deps/v8), third_party/v8/builtins/
 // array-sort.tq (V8's TimSort, itself based on CPython's Objects/listobject.c): ArrayTimSort, which sorts fewer than 8
-// elements by binary insertion alone, and ArrayTimSortImpl with what it calls.
+// elements by binary insertion alone, and ArrayTimSortImpl with what it calls. V8's own licence (Copyright 2014 the
+// V8 project authors, BSD-style) is in LICENSE-V8.
 
 // Package jssort is Array.prototype.sort as V8 runs it (Node v25.9.0): the same TimSort, so that a comparator a
 // program gives is called with the same pairs, in the same order, as V8 calls it, and an inconsistent comparator leaves
 // the same order as in V8. The ports call it where the original sorts with a comparator of the caller's
-// (fast-json-stable-stringify) or with one of its own (range-parser, pathe).
+// (fast-json-stable-stringify) or with one of its own (pathe/utils).
 //
 // Only the sort of the elements themselves is translated: Array.prototype.sort first takes the elements that are
 // neither holes nor undefined into a work array (undefined elements are moved to the end without being compared), and

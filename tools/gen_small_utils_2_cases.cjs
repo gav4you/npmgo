@@ -837,6 +837,44 @@ calls.push({ name: 'pathe.utils.normalizeAliases twice', fn: 'pathe.utils.normal
   }
 }
 
+
+// ---- cases that the first mutation run asked for ----------------------------------------------------------------------
+
+call('contentType.parse a parameter after text', 'contentType.parse', ['a/b; x=1 junk; y=2']);
+call('classNames toString a Map', 'classNames', [objp([['toString', map([[1, 2]])]])]);
+call('classNamesDedupe toString a Map', 'classNamesDedupe', [objp([['toString', map([[1, 2]])]])]);
+call('punycode.decode not basic', 'punycode.decode', ['\u00e9-abc']);
+call('punycode.toUnicode upper case', 'punycode.toUnicode', ['xn--Bcher-kva.de']);
+call('punycode.toASCII DEL', 'punycode.toASCII', [String.fromCharCode(0x61, 0x7f) + '.com']);
+call('deepmerge own __proto__ target', 'deepmerge', [objp([['__proto__', obj({ x: 1 })], ['a', 1]], { own: true }), obj({ b: 2 })]);
+for (const [mLen, nBytes] of [[23, 8], [10, 8], [3, 6]]) {
+  for (const isLE of [true, false]) {
+    call(`ieee754.write 1.5 ${mLen}/${nBytes} ${isLE}`, 'ieee754.write', [zeros(nBytes), 1.5, 0, isLE, mLen, nBytes]);
+    call(`ieee754.read ${mLen}/${nBytes} ${isLE}`, 'ieee754.read', [u8([63, 248, 1, 2, 3, 4, 5, 6].slice(0, nBytes)), 0, isLE, mLen, nBytes]);
+  }
+}
+call('rangeParser combine index', 'rangeParser', [1000, 'bytes=2-3,10-11,0-1', obj({ combine: true })]);
+call('camelCase array of other white space', 'camelCase', [arr(['\tfoo\n', 'bar'])]);
+call('camelCase host locale astral', 'camelCase', ['a\ud83d\ude00B', obj({ locale: host('loc', [['length', 1], ['0', 'en']]) })]);
+for (const tag of ['en-a-bbb-a-ccc', 'EN-A-BBB-A-CCC', 'en-b-bbb-b-ccc']) call('camelCase validity ' + tag, 'camelCase', ['ii-II', obj({ locale: tag })]);
+{
+  // runs of lengths that drive TimSort's merges through each branch of its invariant
+  const lengths = [300, 120, 90, 70, 65, 200, 64, 500, 66, 80, 150, 64, 64, 300, 70];
+  const items = [];
+  let v = 0;
+  lengths.forEach((n, k) => {
+    for (let i = 0; i < n; i++) items.push(k % 2 ? 100000 - (v++) : v++);
+  });
+  for (const kind of ['sub', 'rev', 'random']) call('sort varied runs ' + kind, 'sort', [arr(items), kind]);
+  for (const kind of ['sub', 'rev']) call('sort varied runs reversed ' + kind, 'sort', [arr(items.slice().reverse()), kind]);
+}
+for (const p of ['C:/x', 'c:\\x', 'D:']) call('pathe.dirname ' + p, 'pathe.dirname', [p]);
+call('pathe.basename NaN length', 'pathe.basename', ['a5', 5]);
+call('pathe.utils.reverseResolveAlias two', 'pathe.utils.reverseResolveAlias', ['/x/y/z', obj({ b: '/x/y', a: '/x' })]);
+call('pathe.utils.reverseResolveAlias two reversed', 'pathe.utils.reverseResolveAlias', ['/x/y/z', obj({ a: '/x', b: '/x/y' })]);
+call('regex.test \\s', 'regex.test', ['^\\s$', arr([String.fromCharCode(0xfeff), ' ', 'x'])]);
+for (const src of ['b', 'a|^b', '{2}', 'a|{1}', 'x{1}{', '$a|b']) call('regex.test ' + src, 'regex.test', [src, arr(['ab', 'b', 'xa', 'a', '{', ''])]);
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [

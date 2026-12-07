@@ -110,6 +110,8 @@ for (const a of letters) {
 locale += '// specialLanguages are the language subtags of 2 and 3 letters that V8 canonicalizes to one of the four languages\n';
 locale += '// whose case mapping it makes its own, with that language.\n';
 locale += 'var specialLanguages = map[string]string{\n';
-for (const [k, v] of Object.entries(special)) locale += `\t${JSON.stringify(k)}: ${JSON.stringify(v)},\n`;
+// the keys padded as gofmt aligns them
+const width = Math.max(...Object.keys(special).map(k => JSON.stringify(k).length)) + 1;
+for (const [k, v] of Object.entries(special)) locale += `\t${(JSON.stringify(k) + ':').padEnd(width)} ${JSON.stringify(v)},\n`;
 locale += '}\n';
 fs.writeFileSync(localeOut, locale);
