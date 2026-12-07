@@ -246,7 +246,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | jest-get-type (`pkgs/jest-get-type`) | 29.6.3 | MIT | ✅ match (reviewed) | 78 calls of getType and isPrimitive, host objects with every read of constructor |
 | extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match (reviewed) | 64 calls: shallow and deep, arrays into objects and back, arrays with undefined elements and indices past the end, an array value before a plain object, string sources, `__proto__` as an own key (also onto an array, a function, a typed array and a host object), own constructors (with prototypes that are no objects), host objects (one whose constructor is a function), values of every kind, a source that holds itself; every named value after the call |
 | flow-enums-runtime (`pkgs/flow-enums-runtime`) | 0.0.6 | MIT | ✅ match (reviewed) | 51 enums (19 `Enum`, 32 `Enum.Mirrored`) and 3,101 calls of their methods: duplicate values, NaN, 0 and -0, index keys, members named like the methods, symbol members, redefinitions (of a symbol whose description V8 shortens too), host objects |
-| fast-deep-equal (`pkgs/fast-deep-equal`, with `es6`, `react` and `es6/react`) | 3.1.3 | MIT | ✅ match (every build: its "main", and since batch 3 `es6/index.js`, `react.js` and `es6/react.js`) | 2,964 calls: every ordered pair of 52 values (primitives, NaN, objects, arrays, RegExps, Dates, Maps, Sets, errors, Uint8Arrays, own valueOf and toString, own constructors, host objects), 7 more (shared values, hosts), 250 random values against changed copies of themselves, 3 that hold themselves; host objects' keys and the kinds only Go builds by API tests; 460/460 mutations caught, 11 changes equivalent (with the 20 packages below and internal/jsfunc, jssort and jslocale); reviewed; batch 3: 5,929 calls of `es6` (ordered pairs of values of every kind, with Maps, Sets, typed arrays and DataViews), 149 of `react` and 149 of `es6/react` (React elements with owners), 148 of the "main" beside them, and 4 calls of `es6` and `es6/react` that never return (two DataViews) |
+| fast-deep-equal (`pkgs/fast-deep-equal`, with `es6`, `react` and `es6/react`) | 3.1.3 | MIT | ✅ match (every build: its "main", and since batch 3 `es6/index.js`, `react.js` and `es6/react.js`) | 2,964 calls: every ordered pair of 52 values (primitives, NaN, objects, arrays, RegExps, Dates, Maps, Sets, errors, Uint8Arrays, own valueOf and toString, own constructors, host objects), 7 more (shared values, hosts), 250 random values against changed copies of themselves, 3 that hold themselves; host objects' keys and the kinds only Go builds by API tests; 460/460 mutations caught, 11 changes equivalent (with the 20 packages below and internal/jsfunc, jssort and jslocale); reviewed; batch 3: 5,931 calls of `es6` (ordered pairs of values of every kind, with Maps, Sets, typed arrays and DataViews), 149 of `react` and 151 of `es6/react` (React elements with owners), 148 of the "main" beside them, and 4 calls of `es6` and `es6/react` that never return (two DataViews) |
 | content-type (`pkgs/content-type`) | 1.0.5 | MIT | ✅ match | 427 calls: headers of every shape, request- and response-like objects, format of objects and their parameters, values of every kind, 300 random headers and objects; reviewed |
 | once (`pkgs/once`) | 1.4.0 | ISC | ✅ match | 7 programs, 68 ops: once and strict, calls with and without this (globalThis), the properties of the function and of the last argument, values of every kind; reviewed |
 | wrappy (`pkgs/wrappy`) | 1.0.2 | ISC | ✅ match | 1 program, 24 ops: wrapper and callback properties, both arguments, callbacks of every kind (those only Go builds by API tests); reviewed |
@@ -277,29 +277,29 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @smithy/protocol-http (`pkgs/smithy/protocol-http`) | 5.3.11 | Apache-2.0 | ✅ match (reviewed) | 473 cases: Field and its methods (over arrays, typed arrays, collections and host objects), Fields (inherited names, a "__proto__" field), HttpRequest over options of every kind with clone and isInstance, HttpResponse, the handler extension configuration, isValidHostname |
 | @smithy/querystring-parser (`pkgs/smithy/querystring-parser`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 535 cases: query strings (inherited names, "__proto__" and the prototype it makes, malformed escapes, lone surrogates), values used through their methods (what replace and split return, of every kind), random strings, and clones of HttpRequest that read queries |
 | @smithy/url-parser (`pkgs/smithy/url-parser`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 3,092 cases: 5,406 URLs (each also through `new URL(s)`, Node's parser, ported as `internal/nodeurl`; domains that need IDNA are not ported), values destructured |
-| json-schema (`pkgs/json-schema`, with `lib/links.js` in `pkgs/json-schema/links`) | 0.4.0 | AFL-2.1 OR BSD-3-Clause (ported under BSD-3-Clause) | ✅ match | 496 calls of validate, checkPropertyChange and mustBeValid: every keyword of the early drafts, union types, constructors as types, tuples, additionalProperties, coercion, existingOnly, filtering, patterns (internal/jsre, checked on 48 expressions), host objects; 35 calls and 1 program of links (getLink, substitute, the cache); MUTATIONS_ROW |
+| json-schema (`pkgs/json-schema`, with `lib/links.js` in `pkgs/json-schema/links`) | 0.4.0 | AFL-2.1 OR BSD-3-Clause (ported under BSD-3-Clause) | ✅ match | 560 calls of validate, checkPropertyChange and mustBeValid: every keyword of the early drafts, union types, constructors as types, tuples, additionalProperties, coercion, existingOnly, filtering, patterns (internal/jsre, checked on 51 expressions), host objects; 35 calls and 1 program of links (getLink, substitute, the cache); 267/267 mutations caught, 9 changes equivalent (with the 21 packages below and internal/jsjson, jsglobal and jsre) |
 | @standard-schema/spec | 1.1.0 | MIT | N/A: exports nothing at run time (its require build only `__esModule`, its import build nothing; both recorded); the rest is TypeScript types | - |
 | domelementtype (`pkgs/domelementtype`) | 2.3.0 | BSD-2-Clause | ✅ match (both builds) | 50 calls of isTag, the enum and its constants, 1 program that changes the enum |
 | domhandler (`pkgs/domhandler`) | 5.0.3 | BSD-2-Clause | ✅ match (both builds; they differ in cloneNode, both ported) | 10 programs, 254 ops: every parser event, options of every kind, callbacks and elementCB with their this, errors, nodes made and changed, the node classes' getters and setters, cloneNode deep and shallow (5 calls through each build) |
 | @tokenizer/token | 0.3.0 | MIT | N/A: types only (`index.d.ts`; "main" is empty, so its require fails with MODULE_NOT_FOUND, recorded); the tarball has no licence file | - |
-| istanbul-lib-coverage (`pkgs/istanbul-lib-coverage`) | 3.2.2 | BSD-3-Clause | ✅ match | 72 programs, 194 ops: coverage maps, file coverages and summaries made from data of every kind, merged (with branch-true counts), filtered, reset, line and branch coverage, the nearest containers, host objects |
-| is-stream (`pkgs/is-stream`) | 2.0.1 | MIT | ✅ match | 270 calls of the five checks: stream shapes, states of every type, host objects |
+| istanbul-lib-coverage (`pkgs/istanbul-lib-coverage`) | 3.2.2 | BSD-3-Clause | ✅ match | 75 programs, 203 ops: coverage maps, file coverages and summaries made from data of every kind, merged (with branch-true counts), filtered, reset, line and branch coverage, the nearest containers, host objects |
+| is-stream (`pkgs/is-stream`) | 2.0.1 | MIT | ✅ match | 280 calls of the five checks: stream shapes, states of every type, host objects |
 | bs58 (`pkgs/bs58`) | 5.0.0 | MIT | ✅ match | 585 calls of encode, decode and decodeUnsafe |
-| base-x (`pkgs/base-x`) | 4.0.1 | MIT | ✅ match | 737 calls: alphabets of every kind and length (ambiguous, too long, non-strings), encode of arrays, typed arrays and views, decode of strings of every kind; Math.log (fdlibm's, as V8's) on 900 and more numbers and the ratio of every base |
-| yallist (`pkgs/yallist`) | 4.0.0 | ISC | ✅ match | 65 programs, 431 ops: every method, with and without new, lists made from arrays, Maps and iterables, nodes and lengths a program changes, thisp of every kind |
-| fast-safe-stringify (`pkgs/fast-safe-stringify`) | 2.1.1 | MIT | ✅ match | 177 calls of stringify and stable: circles, depth and edge limits, replacers, toJSON, sorted keys, values that cannot be serialized, host objects with every assignment logged; internal/jsjson's JSON.stringify on 125 calls |
-| natural-compare (`pkgs/natural-compare`) | 1.4.0 | MIT (no licence file: the notice of its index.js is kept in the Go file) | ✅ match | 2,173 calls: strings of letters and numbers, alphabets (`String.alphabet`), values of every kind; 4 calls that never return, as in the original |
+| base-x (`pkgs/base-x`) | 4.0.1 | MIT | ✅ match | 737 calls: alphabets of every kind and length (ambiguous, too long, non-strings), encode of arrays, typed arrays and views, decode of strings of every kind; Math.log (fdlibm's, as V8's) on 900 and more numbers, the ratio of every base and 20,000 bit patterns around its branches |
+| yallist (`pkgs/yallist`) | 4.0.0 | ISC | ✅ match | 66 programs, 449 ops: every method, with and without new, lists made from arrays, Maps and iterables, nodes and lengths a program changes, thisp of every kind |
+| fast-safe-stringify (`pkgs/fast-safe-stringify`) | 2.1.1 | MIT | ✅ match | 177 calls of stringify and stable: circles, depth and edge limits, replacers, toJSON, sorted keys, values that cannot be serialized, host objects with every assignment logged; internal/jsjson's JSON.stringify on 129 calls |
+| natural-compare (`pkgs/natural-compare`) | 1.4.0 | MIT (no licence file: the notice of its index.js is kept in the Go file) | ✅ match | 2,175 calls: strings of letters and numbers, alphabets (`String.alphabet`), values of every kind; 4 calls that never return, as in the original |
 | jest-regex-util (`pkgs/jest-regex-util`) | 29.6.3 | MIT | ✅ match | 211 calls, in processes with `/` and with `\` as `path.sep` |
 | @emotion/memoize (`pkgs/emotion/memoize`) | 0.9.0 | MIT | ✅ match (both builds) | 12 programs, 56 ops: keys of every kind (symbols, Object.prototype's names), results cached and not |
-| @emotion/utils (`pkgs/emotion/utils`) | 1.4.2 | MIT | ✅ match (every build: default, browser, edge-light, worker, workerd, import) | 133 calls of getRegisteredStyles, registerStyles and insertStyles in each of 8 processes (the export conditions, a global document, NODE_ENV production), caches of every kind with every insert logged |
-| uint8array-extras (`pkgs/uint8array-extras`) | 1.5.0 | MIT | ✅ match | 1,129 calls of its 18 functions: checks of every kind of value, concatenation, comparison, 4 encodings with every label, Base64 (URL-safe, padding, invalid input), hex |
+| @emotion/utils (`pkgs/emotion/utils`) | 1.4.2 | MIT | ✅ match (every build: default, browser, edge-light, worker, workerd, import) | 137 calls of getRegisteredStyles, registerStyles and insertStyles in each of 8 processes (the export conditions, a global document, NODE_ENV production), caches of every kind with every insert logged |
+| uint8array-extras (`pkgs/uint8array-extras`) | 1.5.0 | MIT | ✅ match | 1,138 calls of its 18 functions: checks of every kind of value, concatenation, comparison, 4 encodings with every label, Base64 (URL-safe, padding, invalid input), hex |
 | universalify (`pkgs/universalify`) | 2.0.1 | MIT | ✅ match | 43 programs, 195 ops on a microtask queue: fromCallback and fromPromise with and without callbacks, resolutions and rejections, callbacks that throw (the unhandled rejection), this, names and own apply methods |
 | web-namespaces (`pkgs/web-namespaces`) | 2.0.1 | MIT | ✅ match (both builds) | the object, in key order |
 | module-details-from-path (`pkgs/module-details-from-path`) | 1.0.4 | MIT | ✅ match | 53 calls, in processes with `/` and with `\` as `path.sep` |
 | strip-json-comments (`pkgs/strip-json-comments`) | 3.1.1 | MIT | ✅ match | 125 calls: comments of both kinds, in and out of strings, escapes, CRLF, whitespace option |
 | sisteransi (`pkgs/sisteransi`) | 1.0.5 | MIT | ✅ match | 1,071 calls of the cursor, scroll and erase codes with counts and positions of every kind (BigInts, huge and infinite counts, V8's RangeErrors) |
 | json-stringify-safe (`pkgs/json-stringify-safe`) | 5.0.1 | ISC | ✅ match | 85 calls and 1 program of stringify and getSerialize: circles, replacers and cycle replacers with their this (sloppy code), spaces |
-| @floating-ui/utils (`pkgs/floating-ui/utils`, with `./dom` in `pkgs/floating-ui/utils/dom`) | 0.2.11 | MIT | ✅ match (both builds of both entry points; `./dom`: Node behaviour only, no window) | 963 calls of the main entry point's functions (placements, sides, alignments, rects, padding, clamps of every kind), 1 program; 382 calls of `./dom` as it runs in Node (no window: its checks false, the window fallbacks' ReferenceError) on mock nodes, windows and styles |
+| @floating-ui/utils (`pkgs/floating-ui/utils`, with `./dom` in `pkgs/floating-ui/utils/dom`) | 0.2.11 | MIT | ✅ match (both builds of both entry points; `./dom`: Node behaviour only, no window) | 966 calls of the main entry point's functions (placements, sides, alignments, rects, padding, clamps of every kind), 1 program; 401 calls of `./dom` as it runs in Node (no window: its checks false, the window fallbacks' ReferenceError) on mock nodes, windows and styles |
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
@@ -4509,13 +4509,14 @@ New shared internal packages (no existing shared code changed):
 - `internal/jsjson`: JSON.stringify(value, replacer, space) as V8 runs it, over the model's values: a replacer
   function called with the holder as this, a replacer array, space, toJSON, V8's TypeErrors (BigInt; a circular
   structure, with V8's description of the circle) and RangeError past `MaxDepth`. (jsvalue.JSONStringify, the
-  replacer-less one of the React and preact ports, is unchanged.) Checked directly on 125 calls.
+  replacer-less one of the React and preact ports, is unchanged.) Checked directly on 129 calls.
 - `internal/jsglobal`: the global constructors (String, Number, Boolean, Object, Array, Date, RegExp, Map, Set, the
   typed arrays, ...) as values, a value's constructor as JavaScript reads it (`ConstructorOf`) and its
-  Object.prototype.toString tag (`Tag`), for uint8array-extras, fast-deep-equal's es6 builds and json-schema.
+  Object.prototype.toString tag (`Tag`), for uint8array-extras, fast-deep-equal's es6 builds and json-schema. Checked directly on 78 calls
+  (Object.prototype.toString and the constructor of 39 values of every kind).
 - `internal/jsre`: a JavaScript regular expression without the u flag, as V8 parses and matches it, for json-schema's
   `pattern`: a copy of pathe's zeptomatch matcher (which stays as it is), extended with the flags d, g, s and y.
-  Checked directly on 48 expressions.
+  Checked directly on 51 expressions.
 - `pkgs/fast-deep-equal/internal/variant`: the deep equality of the four builds of fast-deep-equal but "main" (es6:
   Maps, Sets and ArrayBuffer views; react: a React element's `_owner` skipped).
 
@@ -4579,11 +4580,12 @@ Per package (the Go API; the exports and their identities are checked against th
 - **base-x.** Math.log is fdlibm's `e_log.c` (V8's), translated in `log.go`, since Go's math.Log differs from V8's in
   the last bit for some alphabet lengths (14, 176, 185 and 220 among them), which changes the size of the output
   buffer. It was translated from memory of fdlibm's source, not from a local copy; the recording checks it against V8's
-  Math.log on 900 and more numbers of every range and on the ratio of every base from 0 to 255.
+  Math.log on 900 and more numbers of every range, on the ratio of every base from 0 to 255 and on 20,000 bit
+  patterns around its branches.
 - **uint8array-extras.** TextDecoder's encodings are utf-8, utf-16le, utf-16be and windows-1252 (with every WHATWG
   label of each); Node's other ICU encodings panic with an Error that says so. atob is WHATWG's forgiving Base64 with
   Node's DOMException, written from the specification as recalled, not from a local copy of Node's source; the cases
-  check it on 59 strings. new Uint8Array of a plain object (its elements) is not modelled.
+  check it on 62 strings. new Uint8Array of a plain object (its elements) is not modelled.
 - **fast-safe-stringify.** The parts for accessor properties are not ported: the model has no getters, so a replaced
   value is always assigned (replaceGetterValues is never called). Stringify and Stable share the module's lists, as
   the original does, and are not safe for use by several goroutines at once.
@@ -4605,8 +4607,19 @@ Per package (the Go API; the exports and their identities are checked against th
   replace, the require build's clone of an own `__proto__`, a Date's string in json-schema's messages.
 
 ### Verification
-0 mismatches against the recording in both builds (15,228 call cases, 207 programs of 1,177 ops, 10 rows in pinned
+0 mismatches against the recording in both builds (15,428 call cases, 211 programs of 1,204 ops, 10 rows in pinned
 processes, 8 calls that never return); every case's function and program is run by a test (`TestEveryCaseIsRun`,
 the hangs included); the oracle and the cases generator reproduce their outputs byte for byte, and the recording holds
 no local path; gofmt, vet and the module's tests in both builds; -race on the batch's packages in both builds.
-MUTATION_VERIFICATION
+`tools/mutate_small_utils_3.cjs` (267 mutations of the 22 ports, fast-deep-equal's variant and internal/jsjson, jsglobal
+and jsre, each run in both builds with the tests of the mutated package and of the batch's packages that import it)
+caught every mutation, and each of its 9 claimed equivalents survived (their reasons are in the tool's header), with no
+timeout and no binary ended by the 2 GB watchdog (2026-12-07, run 3). Run 1 found 21 mutations that did not build, 2
+that made natural-compare loop in the test process (its parity calls now fail after a minute), 5 equivalents, a claimed
+equivalent that a test catches, a change whose text hit a comment, 4 changes to fdlibm's log that its values did not
+tell apart, and 21 that wanted a case or a test: among them floating-ui/utils/dom's page mocks, whose body did not lead
+to its window (so getOverflowAncestors never got past it), React elements whose $$typeof was not one registered symbol
+(so the react builds never reached `_owner`), and internal/jsglobal, which had no cases of its own. Run 2 found 2 more
+equivalents (one of them in fdlibm's log), a yallist case that a change made cyclic, 2 cases that still did not reach
+their branch, and 2 log changes below the last bit, which were replaced (with ln2Lo's, which the new bit patterns did
+catch) by changes that move the result.
