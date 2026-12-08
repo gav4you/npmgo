@@ -4624,3 +4624,14 @@ to its window (so getOverflowAncestors never got past it), React elements whose 
 equivalents (one of them in fdlibm's log), a yallist case that a change made cyclic, 2 cases that still did not reach
 their branch, and 2 log changes below the last bit, which were replaced (with ln2Lo's, which the new bit patterns did
 catch) by changes that move the result.
+
+These runs were made before the batch was rebased onto main (the reviewed shared-code fixes and the reviewed batch 1,
+whose review changed internal/smallutilsspec: a symbol can be named) and onto the rebased batch 2. After the rebase
+(2026-12-07), at this batch's tip: gofmt, vet and the module's tests in both builds; at the end of the rebased chain,
+with batch 4 on top: the oracle reproduces the recording byte for byte, and the full run of
+`tools/mutate_small_utils_3.cjs` caught 267 of 268 mutations, with its 8 claimed equivalents surviving (batch 4 made
+one claimed equivalent, "jsre: lazy quantifiers greedy", a mutation that its tests catch) and no binary ended by the
+2 GB watchdog. The one left, "emotion: undefined styles added", ended after three seconds without a failing test, in
+the second in which Windows logged a low virtual memory condition (a test binary of other work on the machine used
+46 GB of virtual memory); run again alone four times, it was caught each time. No case of this batch gives a `sym` an
+id (the symbols it names are batch 2's `symx`), so batch 1's named symbols change none of its cases.
