@@ -3,7 +3,8 @@
 // serializers, with the getters the @smithy ports read.
 //
 // Written for npmgo (MIT, Copyright (c) 2026 npmgo contributors) from the algorithms of the WHATWG URL Standard
-// (https://url.spec.whatwg.org/), and checked against Node v25.9.0 by the smithy parity cases.
+// (https://url.spec.whatwg.org/), and checked against Node v25.9.0 by the smithy parity cases. Where Node's parser
+// (Ada) differs from the standard, Node is followed: one such place is known, shorten.
 //
 // A domain that is not all ASCII after percent-decoding, or that has a label starting with "xn--", needs the Unicode
 // IDNA processing of UTS #46 (its mapping table, Punycode and the validity rules), which is not ported: Parse panics with
@@ -426,9 +427,11 @@ func toLower(c rune) rune {
 	return c
 }
 
-// shorten is the URL Standard's shorten a URL's path.
+// shorten is shorten a URL's path, as Ada does it (Node v25.9.0 has Ada 3.4.4). The URL Standard keeps a file URL's
+// only segment when it is a normalized Windows drive letter ("C:"); Ada keeps it when it starts with one, so that
+// new URL("file:///C:x/..").href is "file:///C:x/" in Node, where the standard's steps give "file:///".
 func (u *URL) shorten() {
-	if u.scheme == "file" && len(u.path) == 1 && isNormalizedWindowsDriveLetter(u.path[0]) {
+	if u.scheme == "file" && len(u.path) == 1 && startsWithNormalizedWindowsDriveLetter(u.path[0]) {
 		return
 	}
 	if len(u.path) > 0 {
@@ -440,8 +443,10 @@ func isWindowsDriveLetter(b []rune) bool {
 	return len(b) == 2 && isAlpha(b[0]) && (b[1] == ':' || b[1] == '|')
 }
 
-func isNormalizedWindowsDriveLetter(s string) bool {
-	return len(s) == 2 && isAlpha(rune(s[0])) && s[1] == ':'
+// startsWithNormalizedWindowsDriveLetter is Ada's is_normalized_windows_drive_letter: a letter and ":", and
+// anything after them.
+func startsWithNormalizedWindowsDriveLetter(s string) bool {
+	return len(s) >= 2 && isAlpha(rune(s[0])) && s[1] == ':'
 }
 
 func isSingleDot(s string) bool { return s == "." || strings.EqualFold(s, "%2e") }

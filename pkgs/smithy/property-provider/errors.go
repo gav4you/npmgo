@@ -236,8 +236,10 @@ func (e *ProviderError) SymbolKeys() []jsvalue.Symbol { return e.props.SymbolKey
 // GetSymbol reads an own symbol-keyed property.
 func (e *ProviderError) GetSymbol(s jsvalue.Symbol) any { return e.props.GetSymbol(s) }
 
-// HasOwnMessage reports whether the error has an own message (Error's constructor sets one unless given undefined).
-func (e *ProviderError) HasOwnMessage() bool { return e.hasMessage }
+// HasOwnMessage reports whether the error has an own message: Error's constructor sets one (not enumerable) unless
+// given undefined, and From's Object.assign makes one (enumerable) on an error without it, when its source has a
+// message key.
+func (e *ProviderError) HasOwnMessage() bool { return e.hasMessage || e.props.Has("message") }
 
 func arg(args []any, i int) any {
 	if i < len(args) {

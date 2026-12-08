@@ -128,7 +128,7 @@ func method(recv any, name string, a []any) (any, bool) {
 		case "remove":
 			return undef(func() { x.Remove(arg(a, 0)) }), true
 		case "toString":
-			return x.String(), true
+			return x.ToString(), true
 		case "get":
 			return x.GetValues(), true
 		}
@@ -175,6 +175,10 @@ func builtin(v any) (any, bool) {
 		}
 	case *querystringparser.ArrayMethod:
 		return map[string]any{"$": "builtin", "of": "Array.prototype", "name": x.Name}, true
+	case *protocolhttp.Method:
+		if x.Of == "Array.prototype" { // the oracle names the functions of Object.prototype and Array.prototype only
+			return map[string]any{"$": "builtin", "of": x.Of, "name": x.Name}, true
+		}
 	}
 	return nil, false
 }

@@ -76,12 +76,17 @@ func TestArithmetic(t *testing.T) {
 }
 
 func TestConstructors(t *testing.T) {
-	// lengths past V8's are refused before anything is allocated
+	// lengths past the model's limit are refused, with V8's error for memory it cannot allocate, before anything is
+	// allocated
 	for _, c := range []struct {
 		f   func()
 		msg string
 	}{
-		{func() { NewUint8Array(float64(1 << 32)) }, "RangeError: Invalid array length"},
+		{func() { NewUint8Array(float64(1 << 32)) }, "RangeError: Array buffer allocation failed"},
+		{func() { NewUint8Array(float64(1<<53 - 1)) }, "RangeError: Array buffer allocation failed"},
+		{func() { NewUint8Array(float64(1 << 53)) }, "RangeError: Invalid typed array length: 9007199254740992"},
+		{func() { NewArrayBuffer(float64(1 << 32)) }, "RangeError: Array buffer allocation failed"},
+		{func() { NewArrayBuffer(float64(1 << 53)) }, "RangeError: Invalid array buffer length"},
 		{func() { NewUint8Array(-1.0) }, "RangeError: Invalid typed array length: -1"},
 		{func() { NewUint8Array(jsvalue.NewObject("length", float64(1<<32))) }, "RangeError: Array buffer allocation failed"},
 		{func() { NewArrayBuffer(float64(1 << 40)) }, "RangeError: Array buffer allocation failed"},
@@ -161,5 +166,32 @@ func TestOwnEnumerable(t *testing.T) {
 	o := Spread(jsvalue.NewObject("__proto__", 1.0))
 	if !o.Has("__proto__") {
 		t.Errorf("the spread defines __proto__ as an own property")
+	}
+}
+
+// counting is a host object that counts its reads.
+type counting struct{ reads int }
+
+func (c *counting) Get(name string) any { c.reads++; return name }
+func (c *counting) Keys() []string      { return []string{"b", "a"} }
+
+// Object.keys reads no value; the spread reads each once.
+func TestOwnKeys(t *testing.T) {
+	c := &counting{}
+	if keys := OwnKeys(c); len(keys) != 2 || keys[0] != "b" || c.reads != 0 {
+		t.Errorf("OwnKeys of a host object: %v, %d reads", keys, c.reads)
+	}
+	if o := Spread(c); o.Get("a") != "a" || c.reads != 2 {
+		t.Errorf("Spread of a host object: %d reads", c.reads)
+	}
+	for _, v := range []any{"a\xED\xA0\x80", []any{1, 2}, []byte{1, 2}, jsvalue.NewObject("x", 1, "y", 2)} {
+		if keys := OwnKeys(v); len(keys) != 2 {
+			t.Errorf("OwnKeys(%v) = %v", v, keys)
+		}
+	}
+	for _, v := range []any{nil, jsvalue.Undefined{}, 5.0, true, (*jsvalue.Object)(nil), (*counting)(nil)} {
+		if keys := OwnKeys(v); len(keys) != 0 {
+			t.Errorf("OwnKeys(%#v) = %v", v, keys)
+		}
 	}
 }

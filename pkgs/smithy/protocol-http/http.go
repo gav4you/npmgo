@@ -206,11 +206,11 @@ func CloneHttpRequest(request any) *HttpRequest {
 }
 
 // cloneQuery is cloneQuery(query): Object.keys(query).reduce((carry, paramName) => ({ ...carry, [paramName]:
-// Array.isArray(param) ? [...param] : param }), {}), each value read as query[paramName].
+// Array.isArray(param) ? [...param] : param }), {}), each value read once, as query[paramName] (Object.keys reads
+// none).
 func cloneQuery(query any) *jsvalue.Object {
-	keys, _, _, _ := jsx.OwnEnumerable(query)
 	carry := jsvalue.NewObject()
-	for _, paramName := range keys {
+	for _, paramName := range jsx.OwnKeys(query) {
 		param := jsx.Get(query, paramName)
 		next := carry.Clone()
 		if jsvalue.IsArray(param) {

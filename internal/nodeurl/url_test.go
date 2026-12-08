@@ -71,3 +71,27 @@ func TestIPv6Serializer(t *testing.T) {
 		}
 	}
 }
+
+// Node's parser (Ada) keeps a file URL's only segment when it starts with a drive letter; the URL Standard only when
+// it is one. Checked against Node v25.9.0.
+func TestShortenAsAda(t *testing.T) {
+	for in, want := range map[string]string{
+		"file:///C:x/..":         "file:///C:x/",
+		"file:///C:x/../y":       "file:///C:x/y",
+		"file:///a:b/%2e%2E/c":   "file:///a:b/c",
+		"file:///c:x/y/../../..": "file:///c:x/",
+		"file://host/C:x/..":     "file://host/C:x/",
+		"file:C:x/..":            "file:///C:x/",
+		"file:///C:/../..":       "file:///C:/",
+		"file:///C|x/..":         "file:///",
+		"file:///ab:/..":         "file:///",
+		"file:///1:x/..":         "file:///",
+		"file:///C%3Ax/..":       "file:///",
+		"http://h/C:x/..":        "http://h/",
+		"sc://h/C:x/..":          "sc://h/",
+	} {
+		if got := Parse(in).Href(); got != want {
+			t.Errorf("new URL(%q).href = %q, want %q", in, got, want)
+		}
+	}
+}

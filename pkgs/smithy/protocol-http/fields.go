@@ -25,7 +25,8 @@ type Field struct {
 
 // NewField is new Field({ name, kind = FieldPosition.HEADER, values = [] }): the three properties are read from
 // options in that order (a default when undefined; values a new *jsvalue.Array). Destructuring null or undefined panics
-// with V8's TypeError ("Cannot destructure property 'name' of 'undefined' as it is undefined.").
+// with V8's TypeError ("Cannot destructure property 'name' of 'undefined' as it is undefined."). An array, a typed
+// array, a Set and a Map inherit a values method, which is then the field's values (a *Method).
 func NewField(options any) *Field {
 	if jsvalue.IsUndefined(options) {
 		panic(js.TypeError("Cannot destructure property 'name' of 'undefined' as it is undefined."))
@@ -34,6 +35,9 @@ func NewField(options any) *Field {
 		panic(js.TypeError("Cannot destructure property 'name' of 'object null' as it is null."))
 	}
 	f := &Field{Name: jsx.Get(options, "name"), Kind: jsx.Get(options, "kind"), Values: jsx.Get(options, "values")}
+	if m := valuesMethod(options); m != nil && jsvalue.IsUndefined(f.Values) {
+		f.Values = m
+	}
 	if jsvalue.IsUndefined(f.Kind) {
 		f.Kind = float64(types.FieldPosition_HEADER)
 	}
@@ -42,10 +46,50 @@ func NewField(options any) *Field {
 	}
 	f.methods = map[string]any{
 		"add": func(value any) { f.Add(value) }, "set": func(values any) { f.Set(values) },
-		"remove": func(value any) { f.Remove(value) }, "toString": func() any { return f.String() },
+		"remove": func(value any) { f.Remove(value) }, "toString": func() any { return f.ToString() },
 		"get": func() any { return f.GetValues() },
 	}
 	return f
+}
+
+// Method is a function that a value inherits in JavaScript and that the model's property reads do not have: the
+// values method of an array (Of is "Array.prototype"), a typed array ("%TypedArray%.prototype"), a Set
+// ("Set.prototype") or a Map ("Map.prototype"), which new Field(collection) takes as the field's values. It is a
+// function to typeof, the same value at every read, and nothing calls it.
+type Method struct{ Of, Name string }
+
+// JSTypeOf reports "function".
+func (*Method) JSTypeOf() string { return "function" }
+
+var (
+	arrayValues      = &Method{"Array.prototype", "values"}
+	typedArrayValues = &Method{"%TypedArray%.prototype", "values"}
+	setValues        = &Method{"Set.prototype", "values"}
+	mapValues        = &Method{"Map.prototype", "values"}
+)
+
+// valuesMethod is the values method that options inherits, or nil.
+func valuesMethod(options any) *Method {
+	switch x := options.(type) {
+	case []byte:
+		return typedArrayValues
+	case *jsvalue.TypedArray:
+		if x != nil {
+			return typedArrayValues
+		}
+	case *jsvalue.Set:
+		if x != nil {
+			return setValues
+		}
+	case *jsvalue.Map:
+		if x != nil {
+			return mapValues
+		}
+	}
+	if jsvalue.IsArray(options) {
+		return arrayValues
+	}
+	return nil
 }
 
 // Add is field.add(value): this.values.push(value). A *jsvalue.Array is pushed onto; a Go slice, an array nothing else
@@ -70,8 +114,9 @@ func (f *Field) Add(value any) {
 func (f *Field) Set(values any) { f.Values = values }
 
 // Remove is field.remove(value): this.values = this.values.filter((v) => v !== value), a new *jsvalue.Array of the
-// elements that are not value (strict equality); a value that is no array is used through its filter method (V8's
-// TypeError, "this.values.filter is not a function", without one).
+// elements that are not value (strict equality), or, of a typed array (a []byte is a Uint8Array), a new typed array of
+// its kind over a buffer of its own; any other value is used through its filter method (V8's TypeError,
+// "this.values.filter is not a function", without one).
 func (f *Field) Remove(value any) {
 	notValue := func(v any) bool { return !js.Same(v, value) }
 	if items, ok := arrayItems(f.Values); ok {
@@ -84,7 +129,30 @@ func (f *Field) Remove(value any) {
 		f.Values = out
 		return
 	}
+	if a := typedArray(f.Values); a != nil {
+		size := a.Kind().BytesPerElement()
+		from := a.Buffer().Bytes()[a.ByteOffset() : a.ByteOffset()+a.ByteLength()]
+		kept := []byte{}
+		for i := 0; i < a.Length(); i++ {
+			if notValue(a.At(i)) {
+				kept = append(kept, from[i*size:(i+1)*size]...)
+			}
+		}
+		f.Values = jsvalue.NewTypedArray(a.Kind(), jsvalue.NewArrayBuffer(kept), 0)
+		return
+	}
 	f.Values = jsx.CallMethod(f.Values, "filter", "this.values.filter", func(v any) any { return notValue(v) })
+}
+
+// typedArray is v as a typed array (a []byte is a Uint8Array over its bytes), or nil.
+func typedArray(v any) *jsvalue.TypedArray {
+	switch x := v.(type) {
+	case []byte:
+		return jsvalue.NewTypedArray(jsvalue.Uint8Array, jsvalue.NewArrayBuffer(x), 0)
+	case *jsvalue.TypedArray:
+		return x
+	}
+	return nil
 }
 
 // arrayItems is the elements of an array value (an *jsvalue.Array or a Go slice).
@@ -95,12 +163,18 @@ func arrayItems(v any) ([]any, bool) {
 	return jsvalue.Items(v), true
 }
 
-// String is field.toString(): this.values.map((v) => (v.includes(",") || v.includes(" ") ? `"${v}"` : v)).join(", ").
+// String is the string of field.toString() (see ToString, which returns the original's value: a string, unless the
+// values are an object whose map and join give something else).
+func (f *Field) String() string { return jsvalue.ToString(f.ToString()) }
+
+// ToString is field.toString(): this.values.map((v) => (v.includes(",") || v.includes(" ") ? `"${v}"` : v)).join(", ").
 // A value that contains a comma or a space (String.prototype.includes of a string, Array.prototype.includes of an
-// array, the value's own includes otherwise) is quoted; a value with no includes method panics with V8's TypeError
-// ("v.includes is not a function"); null and undefined join as "". Values that are no array are used through their map
-// method, and the result through its join.
-func (f *Field) String() string {
+// array, the value's own includes otherwise; a typed array's includes finds neither) is quoted; a value with no
+// includes method panics with V8's TypeError ("v.includes is not a function"); null and undefined join as "". Values
+// that are no array are used through their map method, and what it returns through its join (Array.prototype.join of
+// an array, %TypedArray%.prototype.join of a typed array, the value's own otherwise), whose result is returned as it
+// is.
+func (f *Field) ToString() any {
 	quote := func(v any) any {
 		if jsvalue.Truthy(includes(v, ",")) || jsvalue.Truthy(includes(v, " ")) {
 			return `"` + jsvalue.ToString(v) + `"`
@@ -125,11 +199,21 @@ func (f *Field) String() string {
 		}
 	}
 	mapped := jsx.CallMethod(f.Values, "map", "this.values.map", func(v any) any { return quote(v) })
-	return jsvalue.ToString(jsx.CallMethod(mapped, "join", "this.values.map(...).join", ", "))
+	if items, ok := arrayItems(mapped); ok {
+		return jsvalue.Join(items, ", ")
+	}
+	if a := typedArray(mapped); a != nil {
+		parts := make([]any, a.Length())
+		for i := range parts {
+			parts[i] = a.At(i)
+		}
+		return jsvalue.Join(parts, ", ")
+	}
+	return jsx.CallMethod(mapped, "join", "this.values.map(...).join", ", ")
 }
 
 // includes is v.includes(s): a string's String.prototype.includes, an array's Array.prototype.includes (an element
-// that is s), or the method v has.
+// that is s), a typed array's %TypedArray%.prototype.includes (false: its elements are numbers), or the method v has.
 func includes(v any, s string) any {
 	if str, ok := v.(string); ok {
 		return jsop.IndexOf(str, "v.indexOf", s) != -1.0
@@ -142,6 +226,9 @@ func includes(v any, s string) any {
 		}
 		return false
 	}
+	if typedArray(v) != nil {
+		return false
+	}
 	return jsx.CallMethod(v, "includes", "v.includes", s)
 }
 
@@ -149,7 +236,8 @@ func includes(v any, s string) any {
 func (f *Field) GetValues() any { return f.Values }
 
 // Get reads the field's property name: name, kind and values, then the methods of Field.prototype (add, set, remove,
-// toString, get; constructor is not modelled and reads Object's), then what every object inherits.
+// toString, get; constructor is not modelled and reads Object's), then what every object inherits. (The method get is
+// GetValues, and toString is ToString.)
 func (f *Field) Get(name string) any {
 	switch name {
 	case "name":

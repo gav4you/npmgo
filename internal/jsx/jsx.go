@@ -187,11 +187,15 @@ func toIntegerOrInfinity(f float64) float64 {
 // maxIndex is 2^53-1, the greatest index ToIndex takes.
 const maxIndex = 1<<53 - 1
 
-// maxTypedArrayLength is the greatest length V8 (Node v25.9.0, 64-bit) gives a typed array made from a length or an
-// array-like object: new Uint8Array(2 ** 32 - 1) is made, new Uint8Array(2 ** 32) throws.
+// maxTypedArrayLength is the greatest length this package allocates for an ArrayBuffer or a typed array: 2^32-1. It
+// is the model's limit, not V8's: V8 (Node v25.9.0, 64-bit) takes any length up to 2^53-1 and throws its RangeError
+// "Array buffer allocation failed" when the memory is not to be had (new Uint8Array(2 ** 33) is made on a machine
+// with the memory, and new Uint8Array(2 ** 37) throws on one without). A longer one panics here with that error,
+// before anything is allocated.
 const maxTypedArrayLength = 1<<32 - 1
 
-// NewArrayBuffer is new ArrayBuffer(length): ToIndex(length), or V8's RangeError "Invalid array buffer length".
+// NewArrayBuffer is new ArrayBuffer(length): ToIndex(length), or V8's RangeError "Invalid array buffer length"; a
+// length past maxTypedArrayLength is not allocated ("Array buffer allocation failed").
 func NewArrayBuffer(length any) *jsvalue.ArrayBuffer {
 	n := toIntegerOrInfinity(ToNumber(length))
 	if n < 0 || n > maxIndex {
@@ -223,8 +227,8 @@ func Uint8ArrayOf(buffer *jsvalue.ArrayBuffer, byteOffset, length any) *jsvalue.
 //     above; a function's length is the parameters its Go func declares (see internal/js);
 //   - a primitive: ToIndex(v) zeros ("Invalid typed array length: -1" for a negative number).
 //
-// Lengths past 2^32-1, which V8 throws for (as "Invalid array length", or as "Array buffer allocation failed" or a
-// fatal out-of-memory error for an array-like), panic with V8's RangeError; a length below that is allocated.
+// A length past maxTypedArrayLength panics with V8's RangeError for memory it cannot allocate ("Array buffer
+// allocation failed"), whatever the memory; a length up to it is allocated.
 func NewUint8Array(v any) *jsvalue.TypedArray {
 	if !js.IsObject(v) {
 		number := ToNumber(v)
@@ -233,7 +237,7 @@ func NewUint8Array(v any) *jsvalue.TypedArray {
 			panic(&jsvalue.RangeError{Message: "Invalid typed array length: " + jsnum.String(number)})
 		}
 		if n > maxTypedArrayLength {
-			panic(&jsvalue.RangeError{Message: "Invalid array length"})
+			panic(&jsvalue.RangeError{Message: "Array buffer allocation failed"})
 		}
 		return bytesView(make([]byte, int(n)))
 	}
@@ -439,6 +443,22 @@ func OwnEnumerable(v any) (keys []string, values []any, syms []jsvalue.Symbol, s
 		}
 	}
 	return
+}
+
+// OwnKeys is Object.keys(v): the own enumerable string keys OwnEnumerable lists, without reading a value (a host
+// object's Get is not called).
+func OwnKeys(v any) []string {
+	switch x := v.(type) {
+	case *jsvalue.Object:
+		return x.Keys()
+	case js.Keyser:
+		if jsvalue.IsNull(v) {
+			return nil
+		}
+		return x.Keys()
+	}
+	keys, _, _, _ := OwnEnumerable(v)
+	return keys
 }
 
 // Spread is the object literal {...v}: a new object with v's own enumerable properties (see OwnEnumerable), defined

@@ -64,3 +64,17 @@ func TestGoFuncs(t *testing.T) {
 		t.Errorf("a throw of null: %v %v", st, v)
 	}
 }
+
+// An error made without a message has no own message until Object.assign gives it one.
+func TestHasOwnMessage(t *testing.T) {
+	if e := propertyprovider.From(jsvalue.NewObject("a", 1.0)); e.HasOwnMessage() || e.Message() != "" {
+		t.Errorf("no message: %v %v", e.HasOwnMessage(), e.Message())
+	}
+	e := propertyprovider.From(jsvalue.NewObject("message", jsvalue.Undefined{}))
+	if !e.HasOwnMessage() || !jsvalue.IsUndefined(e.Message()) || len(e.Keys()) != 3 || e.Keys()[2] != "message" {
+		t.Errorf("an assigned message: %v %v %v", e.HasOwnMessage(), e.Message(), e.Keys())
+	}
+	if e := propertyprovider.From(jsvalue.NewObject("message", "m")); !e.HasOwnMessage() || len(e.Keys()) != 2 {
+		t.Errorf("a constructed message is not enumerable: %v", e.Keys())
+	}
+}
