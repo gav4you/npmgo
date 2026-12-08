@@ -56,3 +56,32 @@ func TestProcess(t *testing.T) {
 		t.Fatalf("processEnv %v", env)
 	}
 }
+
+// TestNullFormats gives formats that are null: a nil pointer of any type is null, and reading its replace panics with
+// V8's TypeError.
+func TestNullFormats(t *testing.T) {
+	dev := Load(map[string]string{})
+	for _, format := range []any{nil, (*jsvalue.Object)(nil), (*jsvalue.Error)(nil), (*jsvalue.TypeError)(nil), (*jsvalue.RangeError)(nil)} {
+		r := panicOf(func() { dev(false, format) })
+		var e *TypeError
+		if err, ok := r.(error); !ok || !errors.As(err, &e) || e.Message != "Cannot read properties of null (reading 'replace')" {
+			t.Errorf("format %T: panicked with %#v", format, r)
+		}
+	}
+}
+
+// TestProcessEnv checks that processEnv reads NODE_ENV, and only it, from the environment.
+func TestProcessEnv(t *testing.T) {
+	t.Setenv("NODE_ENV", "production")
+	t.Setenv("NODE_ENW", "development")
+	if env := processEnv(); len(env) != 1 || env["NODE_ENV"] != "production" {
+		t.Fatalf("processEnv %v", env)
+	}
+	if r := panicOf(func() { Load(processEnv())(true, Undefined{}) }); r != nil {
+		t.Fatalf("production without format panicked with %v", r)
+	}
+	t.Setenv("NODE_ENV", "")
+	if env := processEnv(); len(env) != 1 || env["NODE_ENV"] != "" {
+		t.Fatalf("processEnv of an empty NODE_ENV %v", env)
+	}
+}

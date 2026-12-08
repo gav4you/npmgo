@@ -2,8 +2,10 @@ package picocolors
 
 import (
 	"os"
+	"os/exec"
 	"reflect"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -78,4 +80,78 @@ func TestConcurrent(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+// TestEnvironment checks process.env of environment strings: the value is what follows the first =, the names are
+// upper-cased on Windows only, and there the first of two names that differ in case only is kept.
+func TestEnvironment(t *testing.T) {
+	environ := []string{"Term=dumb", "no_color=", "FORCE_COLOR=a=b", "TERM=xterm", "CI", "=C:=C:\\x"}
+	want := map[string]string{"TERM": "dumb", "NO_COLOR": "", "FORCE_COLOR": "a=b", "CI": "", "": "C:=C:\\x"}
+	if got := environment(environ, "windows"); !reflect.DeepEqual(got, want) {
+		t.Errorf("windows: %q", got)
+	}
+	want = map[string]string{"Term": "dumb", "no_color": "", "FORCE_COLOR": "a=b", "TERM": "xterm", "CI": "", "": "C:=C:\\x"}
+	for _, goos := range []string{"linux", "darwin"} {
+		if got := environment(environ, goos); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: %q", goos, got)
+		}
+	}
+	t.Setenv("NPMGO_PICOCOLORS_TEST", "a=b")
+	if got := ProcessEnv().Env["NPMGO_PICOCOLORS_TEST"]; got != "a=b" {
+		t.Errorf("ProcessEnv: %q", got)
+	}
+}
+
+// TestProcessModule runs TestProcessModuleChild in two processes, with FORCE_COLOR and with NO_COLOR set: Default and
+// the package's CreateColors are the module of the process, which reads its environment when the package is
+// initialised.
+func TestProcessModule(t *testing.T) {
+	if os.Getenv("NPMGO_PICOCOLORS_CHILD") != "" {
+		t.Skip("in the child")
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ set, unset, want string }{{"FORCE_COLOR", "NO_COLOR", "true"}, {"NO_COLOR", "FORCE_COLOR", "false"}} {
+		cmd := exec.Command(exe, "-test.run=^TestProcessModuleChild$", "-test.count=1", "-test.v")
+		for _, kv := range os.Environ() {
+			if name, _, _ := strings.Cut(kv, "="); !strings.EqualFold(name, c.unset) {
+				cmd.Env = append(cmd.Env, kv)
+			}
+		}
+		cmd.Env = append(cmd.Env, c.set+"=1", "NPMGO_PICOCOLORS_CHILD="+c.want)
+		out, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "--- PASS: TestProcessModuleChild") {
+			t.Errorf("the child with %s failed (%v):\n%s", c.set, err, out)
+		}
+	}
+}
+
+// TestProcessModuleChild is the child of TestProcessModule.
+func TestProcessModuleChild(t *testing.T) {
+	want := os.Getenv("NPMGO_PICOCOLORS_CHILD")
+	if want == "" {
+		t.Skip("run by TestProcessModule")
+	}
+	on := want == "true"
+	if Default.IsColorSupported != on {
+		t.Errorf("Default.IsColorSupported = %v, want %v", Default.IsColorSupported, on)
+	}
+	if got := CreateColors().IsColorSupported; got != on {
+		t.Errorf("CreateColors().IsColorSupported = %v, want %v", got, on)
+	}
+	red := "x"
+	if on {
+		red = "\x1b[31mx\x1b[39m"
+	}
+	if got := Default.Red("x"); got != red {
+		t.Errorf("Default.Red = %q, want %q", got, red)
+	}
+	if got := CreateColors().Red("x"); got != red {
+		t.Errorf("CreateColors().Red = %q, want %q", got, red)
+	}
+	if got := CreateColors(Undefined{}).Red("x"); got != red {
+		t.Errorf("CreateColors(undefined).Red = %q, want %q", got, red)
+	}
 }

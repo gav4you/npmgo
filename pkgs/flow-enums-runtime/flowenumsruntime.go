@@ -56,12 +56,13 @@ func hasOwnProperty(v any, key string) bool {
 
 // defineProperty is Object.defineProperty(o, key, {value}) on the enum being made: a new property, or the same
 // value again (SameValue); another value panics with V8's TypeError, as a property defined without writable or
-// configurable cannot be redefined.
+// configurable cannot be redefined. The message names the key as V8 writes it: a string whole, and a symbol as
+// internal/js's Describe gives it (a description longer than 128 UTF-16 code units is shortened).
 func (e *Enum) defineProperty(key, value any) {
 	if s, ok := key.(jsvalue.Symbol); ok {
 		if old, exists := e.props.LookupSymbol(s); exists {
 			if !js.Is(old, value) {
-				panic(&TypeError{Message: "Cannot redefine property: " + s.String()})
+				panic(&TypeError{Message: "Cannot redefine property: " + js.Describe(s)})
 			}
 			return
 		}

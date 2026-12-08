@@ -42,6 +42,11 @@ func TestErrors(t *testing.T) {
 		{own, "slash: a replace method of the path's own is not modelled"},
 		{5, "path.replace is not a function"},
 		{nil, "Cannot read properties of null (reading 'replace')"},
+		// a nil pointer is null, of whatever type: Slash's own check answers for it
+		{(*jsvalue.Object)(nil), "Cannot read properties of null (reading 'replace')"},
+		{(*jsvalue.Error)(nil), "Cannot read properties of null (reading 'replace')"},
+		{(*jsvalue.TypeError)(nil), "Cannot read properties of null (reading 'replace')"},
+		{(*jsvalue.RangeError)(nil), "Cannot read properties of null (reading 'replace')"},
 		{Undefined{}, "Cannot read properties of undefined (reading 'replace')"},
 		{jsvalue.NewSymbol("x"), "Cannot convert a Symbol value to a string"},
 	} {

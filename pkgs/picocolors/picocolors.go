@@ -53,22 +53,29 @@ type Env struct {
 // ProcessEnv reads this process's state: os.Args, the environment (with the names upper-cased on Windows, where
 // Node's process.env ignores their case), runtime.GOOS as a Node platform name and whether stdout is a terminal.
 func ProcessEnv() Env {
+	return Env{
+		Argv:      os.Args,
+		Env:       environment(os.Environ(), runtime.GOOS),
+		Platform:  platform(runtime.GOOS),
+		StdoutTTY: term.IsTerminal(int(os.Stdout.Fd())),
+	}
+}
+
+// environment is process.env of a process on goos whose environment strings are environ ("NAME=value", the value
+// after the first =): on Windows the names are upper-cased, and of two names that differ in case only the first is
+// read.
+func environment(environ []string, goos string) map[string]string {
 	env := map[string]string{}
-	for _, kv := range os.Environ() {
+	for _, kv := range environ {
 		k, v, _ := strings.Cut(kv, "=")
-		if runtime.GOOS == "windows" {
+		if goos == "windows" {
 			k = strings.ToUpper(k)
 		}
 		if _, dup := env[k]; !dup {
 			env[k] = v
 		}
 	}
-	return Env{
-		Argv:      os.Args,
-		Env:       env,
-		Platform:  platform(runtime.GOOS),
-		StdoutTTY: term.IsTerminal(int(os.Stdout.Fd())),
-	}
+	return env
 }
 
 // platform maps runtime.GOOS to process.platform.

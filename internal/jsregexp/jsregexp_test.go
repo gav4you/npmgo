@@ -40,4 +40,11 @@ func TestExec(t *testing.T) {
 	if one.Test("xyz") || one.LastIndex != 4 {
 		t.Fatal("non-global failure changed lastIndex")
 	}
+	// only g is read of the flags
+	if other := New("b", "imsuy", regexp.MustCompile("b")); other.Global() || other.Flags() != "imsuy" || other.String() != "/b/imsuy" {
+		t.Fatalf("flags without g: global %v, %q", other.Global(), other.String())
+	}
+	if both := New("b", "gi", regexp.MustCompile("b")); !both.Global() {
+		t.Fatal("flags gi are not global")
+	}
 }

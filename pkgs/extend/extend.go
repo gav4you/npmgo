@@ -11,7 +11,9 @@
 // *jsvalue.Array (a []any is an array that cannot grow), a host object one with a Get (its properties are read through
 // it, and its own-property checks through HasOwnProperty). The sources' keys are those a for-in loop lists
 // (internal/jsop's ForIn: an object's own keys in JavaScript's order, the indices of an array, a string or a typed
-// array). The clones that a deep extend makes are a *jsvalue.Object and a *jsvalue.Array.
+// array). The clones that a deep extend makes are a *jsvalue.Object and a *jsvalue.Array. A Go func is a function
+// expression: where the original reads the prototype of an object's constructor, a Go func has one, an object without
+// an own isPrototypeOf (an arrow function, which has no prototype, has no Go form).
 //
 // Not modelled (Extend panics with an *Error that says so): an assignment to a target that cannot hold the property
 // (a function, a Map, a Set, a Date, a RegExp, an error, a typed array, a host object, a name that is no index on an
@@ -21,6 +23,7 @@
 package extend
 
 import (
+	"reflect"
 	"strconv"
 
 	"github.com/gav4you/npmgo/internal/js"
@@ -48,16 +51,24 @@ const MaxDepth = 25000
 const MaxGap = 1 << 16
 
 // objectConstructor is Object, the constructor every plain object inherits (internal/js's function value), and
-// objectPrototype Object.prototype, which has an own isPrototypeOf.
+// objectPrototype Object.prototype, which has an own isPrototypeOf. functionPrototype stands for the prototype of a Go
+// func: a function expression's own prototype object, which has no own isPrototypeOf.
 var (
 	objectConstructor = js.Get(jsvalue.NewObject(), "constructor")
 	objectPrototype   = &struct{ name string }{"Object.prototype"}
+	functionPrototype = &struct{ name string }{"a function's prototype"}
 )
 
-// get is v[key]: Object.prototype for Object's prototype, internal/jsop's read otherwise.
+// get is v[key]: Object.prototype for Object's prototype, a prototype object for a Go func's, internal/jsop's read
+// otherwise (a host object answers for its own prototype).
 func get(v any, key string) any {
-	if key == "prototype" && v == objectConstructor {
-		return objectPrototype
+	if key == "prototype" {
+		if v == objectConstructor {
+			return objectPrototype
+		}
+		if rv := reflect.ValueOf(v); rv.IsValid() && rv.Kind() == reflect.Func && !rv.IsNil() {
+			return functionPrototype
+		}
 	}
 	return jsop.Get(v, key)
 }

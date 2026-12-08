@@ -89,3 +89,22 @@ func TestNotModelled(t *testing.T) {
 	}()
 	ToByteArray(jsvalue.NewObject("length", float64(1<<36), "indexOf", func() float64 { return -1 }))
 }
+
+// TestWritesPastTheEnd gives an index of the first placeholder that is no integer, from an own indexOf: 4.5 makes
+// 3.5 placeholders and a byteLength of 2.5, so the array has 2 bytes, while the loop, whose bound is 0.5, takes one
+// turn and writes 3. The third write is past the end and does nothing, as a write past the end of a typed array does.
+func TestWritesPastTheEnd(t *testing.T) {
+	b64 := jsvalue.NewObject("length", 16.0, "indexOf", func(any) float64 { return 4.5 },
+		"charCodeAt", func(i float64) float64 { return 65 + i }) // "ABCD": 0, 1, 2, 3
+	if got := ByteLength(b64); got != 2.5 {
+		t.Errorf("ByteLength = %v, want 2.5", got)
+	}
+	if got, want := ToByteArray(b64), []byte{0x00, 0x10}; !bytes.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	// 8.5: 3.5 placeholders, 5.5 bytes (5), two turns (6 writes)
+	b64.Set("indexOf", func(any) float64 { return 8.5 })
+	if got, want := ToByteArray(b64), []byte{0x00, 0x10, 0x83, 0x10, 0x51}; !bytes.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
