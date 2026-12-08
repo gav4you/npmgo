@@ -4071,3 +4071,12 @@ watchdog (2026-12-07, run 3). Run 1 found 31 mutations that did not build, 15 eq
 run 2, 6 more cases (among them run lengths for TimSort's second invariant check, found by a search), 2 more
 equivalents, and one claimed equivalent that a host locale's reads catch. The change to internal/smallutilsspec (the
 Ext hook) was checked by running batch 1's tests and its mutation tool again: 169/169 caught, 13 equivalents survived.
+
+These runs were made before the batch was rebased onto main (the reviewed shared-code fixes and the reviewed batch 1,
+whose review changed internal/smallutilsspec: a symbol can be named). After the rebase (2026-12-07), at this batch's
+tip: gofmt, vet and the module's tests in both builds; at the end of the rebased chain, with batches 3 and 4 on top:
+the oracle reproduces the recording byte for byte, `tools/mutate_small_utils_2.cjs` caught 290 of 290 mutations with
+its 17 claimed equivalents surviving, and batch 1's tool, run again over the Ext hook on the reviewed
+internal/smallutilsspec, caught 221 of 221 with its 9 claimed equivalents surviving, with no binary ended by the 2 GB
+watchdog. No case of this batch gives a `sym` an id (the symbols it names are its own `symx`), so batch 1's named
+symbols change none of its cases.
