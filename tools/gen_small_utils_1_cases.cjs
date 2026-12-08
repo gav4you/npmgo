@@ -15,7 +15,7 @@ const { compile, language } = require('./gen_emoji_regex.cjs');
 const U = { $: 'undef' };
 const num = v => ({ $: 'num', v: String(v) });
 const big = v => ({ $: 'big', v: String(v) });
-const sym = d => ({ $: 'sym', d });
+const sym = (d, id) => (id ? { $: 'sym', d, id } : { $: 'sym', d });
 const FN = { $: 'fn' };
 const u8 = items => ({ $: 'u8', items });
 const obj = (props, id, own) => Object.assign({ $: 'obj', props }, id ? { id } : {}, own ? { own: true } : {});
@@ -165,6 +165,17 @@ const ansi = [
     ansi.push(s);
   }
 }
+// Added in review: every printable ASCII character, and a few others, at each place of the expression (after the
+// introducer, as a final, after digits and after a ;, in the parameters of each kind before the BEL, and alone before
+// it), and the counts of digits at their bounds. They join the ansi strings at the end of this script, after the calls
+// that take every n-th of those.
+const ansiClasses = [];
+for (const c of [...Array.from({ length: 0x7f - 0x20 }, (_, i) => String.fromCharCode(0x20 + i)), '\u0007', E, C, 'é', '\n']) {
+  ansiClasses.push(E + c, E + '[' + c, E + '[1' + c, E + '[1;' + c, E + '[1;2' + c, E + ';a' + c + '\u0007',
+    E + ';-' + c + '\u0007', E + 'a;' + c + '\u0007', E + 'a' + c + '\u0007', E + c + '\u0007', E + c + 'm', C + c);
+}
+ansiClasses.push(E + ';-;\u0007', E + ';:;\u0007', E + ';~\u0007', E + ';;\u0007', E + 'a;;\u0007', E + ';a;\u0007',
+  E + '[1234m', E + '[1;1234m', E + '[1;;2m', E + '[1;22222;3m', E + '[12;34;56;78;90m', E + '[1234;5678m', E + '[12345;5678m');
 for (const s of ansi.slice(0, 80)) call(JSON.stringify(s), 'stripAnsi', [s]);
 for (const [n, v] of ALL) call(n, 'stripAnsi', [v]);
 call('arity-0', 'stripAnsi', []);
@@ -272,6 +283,19 @@ const globs = ['', 'abc', '*', '*.js', '!foo', '!(foo)', '@(a|b)', '+(a)', '?(a)
   '!(a)\n', 'a\\\nb', '\\😀(a)', '😀*', '\\😀!', 'a\\(b)!', 'a[b]c\\d', '[\\a]', '{\\a}', '(a|\\b)', 'abc/def', 'a/(b|c)',
   'a/[b-c]', 'a/{b,c}', '(a|b', 'a|b)', '((a|b))', '[[a]]', '{{a}}', '\\a\\b\\c', 'x\\{y', 'x\\[y', 'x\\(y',
   '\\*(a)', '\\@(a|b)', 'a\\+(b)', '\\!(a)', '\\\\*(a)', '\\?(a)\\'];
+// Added in review, after the random ones below (so that the earlier calls keep their places): every line terminator
+// after a backslash and inside a group (is-extglob's `.`), escapes before characters that are not ASCII, and the
+// searches of the strict check from the places it keeps (a ) before the |, a (?: after a | with no ) after it).
+const globsMore = ['\\\r*(a)', '\\\u2028+(a)', '+(a\u2029)', '\\\r', 'a\\\r!', '\\\u2028!', '@(\\\r)', '\\\n+(a)', '+(a\\\n)',
+  '\\\u2029@(a)', '+(\\\u2028)', '\\\r\\\n!(a)', '!(a\r)', '?(\u2028)', '\\\r!', '\\\r(a|b)', '\\\u2028[a]', '\\\u2029{a,b}',
+  '*\r', '\r*', '\\+(a)\r+(b)', '+(a)\\', '\\\\+(a\r)', '\\😀+(a)', '\\😀\\+(a)', '\\😀\r+(a)', '+(😀)', '+(\\😀\r)',
+  '\\(\r)!', '\\[\u2028]!', '\\{\u2029}!', 'é\\é!', '\\é!', 'é!', '\\!é', '\\é\\!', 'é\\(é)!', 'é\\(é)é!', '\\\\!',
+  '\\\\\\!', 'a\\\\', '\\(', '\\()', '\\()!', '\\(x', '\\[', '\\[]!', '\\{}', '\\{}!', '\\{!', '\\{!}', '\\{!}!',
+  '(a)x|b)', '(a)|b)', '(a)(b|c)', '(a)x|b', '(a)|b\\)', '((?:a)|', '(x(?:a)|', '((?:a)|b', '(|(?:a)', '(a|(?:b)', '((?=a)|',
+  '(?:a)|', '(a(?!b)|', '{a[b]c\\d}', '{a\\b}[c]', '[a]{b\\}', '(a|b\\)[c]', '[a\\]b]', '[a]\\', '{a}\\', '(a|b)\\',
+  '(?:a)\\', '(?:a\\)', '(?:\\a)b)', '(a|b)(c|d\\)', '(a\\|b)(c|d)', '[[a]', '[a][b\\]', '{a}{b\\}', '{{a}', '(?:(?:a)',
+  // a backslash found after the | counts for a [ before it, though another is inside the brackets
+  '([\\a]|\\)', '(a[\\b]c|d\\)', '([\\a]|\\)x', '([\\a]|b)', '([\\a]|\\', '(x|\\)[\\a]'];
 {
   const r = rng(53);
   const alphabet = ['*', '?', '{', '}', '(', ')', '[', ']', '!', '|', '\\', '.', '+', '@', ':', '=', 'a', 'b', '/', '\n', '😀'];
@@ -282,6 +306,7 @@ const globs = ['', 'abc', '*', '*.js', '!foo', '!(foo)', '@(a|b)', '+(a)', '?(a)
     globs.push(s);
   }
 }
+globs.push(...globsMore);
 for (const s of globs) {
   call(JSON.stringify(s), 'isExtglob', [s]);
   call(JSON.stringify(s), 'isGlob', [s]);
@@ -366,6 +391,13 @@ call('arity-0', 'isPrimitive', []);
     ['deep date and regexp values', [o('t', [])], [true, ref('t'), obj([['d', date(5)], ['r', re('x', 'g')], ['m', map([])]])]],
     ['deep string onto array', [o('t', [['a', arr(['x', 'y', 'z'], 'ta')]])], [true, ref('t'), obj([['a', arr(['q'])]])]],
     ['two-level deep merge', [o('t', [['a', o('ta', [['b', o('tab', [['c', 1]])]])]])], [true, ref('t'), obj([['a', obj([['b', obj([['d', 2]])]])]])]],
+    // Added in review: a host whose constructor is a function (its prototype is read, so the constructor a third
+    // time), an array value before a plain object in one source and in two, and names that every object inherits.
+    ['deep host constructor fn', [o('t', [])], [true, ref('t'), obj([['h', host('h', [['constructor', FN]])]])]],
+    ['deep host constructor fn then undefined', [o('t', [])], [true, ref('t'), obj([['h', host('h', [['constructor', FN, FN, FN, U]])]])]],
+    ['deep array then object', [o('t', [])], [true, ref('t'), obj([['a', arr([1])], ['b', obj([['x', 1]])], ['c', arr([2])], ['d', obj([])]])]],
+    ['deep array then object in two sources', [o('t', [])], [true, ref('t'), obj([['a', arr([1])]]), obj([['b', obj([['x', 1]])]])]],
+    ['deep inherited names', [o('t', [])], [true, ref('t'), obj([['toString', obj([['a', 1]])], ['valueOf', 1], ['hasOwnProperty', arr([1])], ['constructor', obj([['c', 1]])]])]],
   ];
   for (const [n, vals, args] of cases) call(n, 'extend', args, { vals });
   call('deep source that holds itself', 'extend', [true, obj([]), ref('c')], { vals: [obj([['self', ref('c')]], 'c')], overflow: true });
@@ -423,6 +455,8 @@ call('arity-0', 'isPrimitive', []);
     ['plain big', arr([big(1)])], ['plain big middle', arr([1, big(1), 2])], ['plain sym', arr([sym('x')])],
     ['plain bool', arr([true, false, true])], ['plain objects', arr([obj([]), arr([5]), arr([300])])],
     ['plain huge', arr([2 ** 32 + 5, 2 ** 31, -(2 ** 31), 1e21])], ['plain infinity', arr([INF, NINF])],
+    ['plain one above 2^31', arr([2 ** 31 + 100])], ['plain two, the second above 2^31', arr([0, 2 ** 31 + 5120])],
+    ['plain one above 2^32', arr([2 ** 32 + 100])], ['plain one below -2^31', arr([-(2 ** 31) - 100])],
     ['string', 'abcd'], ['string 1', 'a'], ['string 2', '12'],
     ['host', host('h', [['length', 4], ['0', 1], ['1', 2], ['2', 3], ['3', 4]])],
     ['host length 2 strings', host('h', [['length', 2], ['0', '1'], ['1', '2']])],
@@ -443,7 +477,11 @@ call('arity-0', 'isPrimitive', []);
 const picoInputs = ['', 'a', 'x' + E + '[39my', E + '[39m inner ' + E + '[39m', 'x' + E + '[22my', E + '[22m' + E + '[22m',
   'x' + E + '[0my', 'é' + E + '[39m😀' + E + '[39m', '😀😀' + E + '[39m', 'a😀😀' + E + '[39m', '😀😀😀' + E + '[49m',
   E + '[39', E + '[3' + E + '[39m', 1, 0, NZ, null, U, true, big(3), sym('q'), arr(['a', 1]), obj([]), u8([1]), err('e'),
-  re('x', 'g'), map([])];
+  re('x', 'g'), map([]),
+  // Added in review: every closing code three times after the longest opening code's length, so that each formatter
+  // replaces more than one; two closes after an astral character and one before the opening code's length.
+  ['abcdef', 'x', 'é😀'].map(t => t + [22, 23, 24, 27, 28, 29, 39, 49, 0].map(n => E + '[' + n + 'm').join('')).join(''),
+  '😀' + E + '[39m' + E + '[39m😀' + E + '[39m', 'abcdef' + E + '[22m' + E + '[22m' + E + '[49m' + E + '[49m'];
 const env = [];
 const row = (name, e, more = {}) => env.push(Object.assign({ name, env: e, argv: ['node', '/app/index.js'], platform: 'linux', stdoutTTY: false }, more));
 row('nothing', {});
@@ -550,6 +588,21 @@ en('mirrored host', host('h', [['length', 2], ['0', 'p', 'q'], ['1', 'r']]), tru
 en('mirrored values', arr([null, true, U, big(1)]), true);
 en('mirrored objects', arr([obj([]), arr([1])]), true);
 en('mirrored no length', obj([]), true);
+// Added in review: 0 and -0 (one key, two values); a symbol named so that it is met again (a member twice, a key that
+// a host gives twice with two values, with a description that V8 shortens in its message); a symbol as a value.
+const LONG = 'x'.repeat(100) + 'é😀' + 'y'.repeat(100);
+const symOps = id => [...allOps(probes), ['get', ref(id)], ['isValid', ref(id)], ['cast', ref(id)], ['getName', ref(id)], ['get', sym('s')]];
+en('mirrored 0 and -0', arr([0, NZ]), true);
+en('mirrored -0 and 0', arr([NZ, 0]), true);
+en('mirrored -0 twice', arr([NZ, NZ]), true);
+en('mirrored symbol twice', arr([ref('S'), 'A', ref('S')]), true, symOps('S'), [sym('s', 'S')]);
+en('mirrored symbol redefined', host('h', [['length', 2], ['0', ref('S'), 'x'], ['1', ref('S'), 'y']]), true, symOps('S'), [sym('s', 'S')]);
+en('mirrored symbol defined again', host('h', [['length', 2], ['0', ref('S'), 'x'], ['1', ref('S'), 'x']]), true, symOps('S'), [sym('s', 'S')]);
+en('mirrored long symbol redefined', host('h', [['length', 2], ['0', ref('S'), 'x'], ['1', ref('S'), 'y']]), true, symOps('S'), [sym(LONG, 'S')]);
+en('mirrored symbol of 128 units redefined', host('h', [['length', 2], ['0', ref('S'), 1], ['1', ref('S'), 2]]), true, symOps('S'), [sym('z'.repeat(128), 'S')]);
+en('mirrored symbol of 129 units redefined', host('h', [['length', 2], ['0', ref('S'), 1], ['1', ref('S'), 2]]), true, symOps('S'), [sym('z'.repeat(129), 'S')]);
+en('mirrored long string redefined', host('h', [['length', 2], ['0', LONG, 'x'], ['1', LONG, 'y']]), true);
+en('symbol value', obj([['A', ref('S')], ['B', 1]]), false, symOps('S'), [sym('s', 'S')]);
 
 // ---- RegExp programs ----------------------------------------------------------------------------------------------
 const regex = [];
@@ -565,6 +618,12 @@ const s2 = 'x👍🏻y👨‍👩‍👧z🇺🇸#️⃣';
 prog('emoji exec loop', 'emoji', U, [['props'], ['exec', s2], ['exec', s2], ['exec', s2], ['exec', s2], ['exec', s2], ['props']]);
 prog('emoji lastIndex mid pair', 'emoji', U, [['lastIndex', 2], ['exec', s2], ['lastIndex', 6], ['exec', s2], ['lastIndex', 7], ['exec', s2]]);
 prog('emoji test', 'emoji', U, [['test', s2], ['props'], ['test', 'none'], ['props']]);
+// Added in review: emoji-regex's lastIndex at, past and just before the end, and a lastIndex kept from one string to
+// the next.
+prog('emoji end', 'emoji', U, [['lastIndex', s2.length], ['exec', s2], ['props'], ['lastIndex', s2.length + 1], ['exec', s2], ['props'], ['lastIndex', s2.length - 1], ['exec', s2], ['props']]);
+prog('emoji carry over', 'emoji', U, [['exec', s2], ['exec', 'a👍'], ['props'], ['exec', s2], ['exec', s2], ['exec', ''], ['props'], ['test', '👍'], ['test', '👍'], ['props']]);
+prog('ansi carry over', 'ansi', U, [['exec', s1], ['exec', E + '[1m'], ['props'], ['exec', s1], ['exec', ''], ['props']]);
 
+ansi.push(...ansiClasses);
 process.stdout.write(JSON.stringify({ calls, env, picoInputs, picoCreate, invariantCalls, enums, regex, emoji, ansi }, null, 0)
   .replace(/\},\{"name"/g, '},\n{"name"') + '\n');

@@ -121,9 +121,12 @@ function build(spec, st) {
       return Number(spec.v);
     case 'big':
       return BigInt(spec.v);
-    case 'sym':
+    case 'sym': {
       if (spec.d === null) throw new CaseError('a symbol without description');
-      return Symbol(spec.d);
+      const s = Symbol(spec.d);
+      if (spec.id !== undefined) name(st, spec.id, s);
+      return s;
+    }
     case 'fn':
       return function () {};
     case 'u8':

@@ -9,8 +9,8 @@
 // A value spec is a JSON value, a JSON primitive standing for itself (numbers are float64), or an object with a "$":
 //
 //   - {"$": "undef"}; {"$": "num", "v": "NaN" | "Infinity" | "-Infinity" | "-0" | digits}; {"$": "big", "v": digits};
-//     {"$": "sym", "d": description} (a new symbol); {"$": "fn"} (a new function that does nothing: a Go func() here,
-//     a closure of its own);
+//     {"$": "sym", "d": description, "id"?: id} (a new symbol; with an id it is named, and a ref gives the same
+//     symbol again); {"$": "fn"} (a new function that does nothing: a Go func() here, a closure of its own);
 //     {"$": "u8", "items": [byte...]} (a Uint8Array: a []byte here);
 //   - {"$": "obj", "id"?: id, "props": [[key, spec]...], "own"?: true}: a plain object (*jsvalue.Object), its
 //     properties assigned in order (with "own", defined: a key "__proto__" is then an own property, as JSON.parse
@@ -25,11 +25,11 @@
 //     and every read (["get", id, key]): the k-th read of a property gives its k-th value, and its last one after
 //     them. The oracle makes it a Proxy; here it is a Host.
 //
-// A value is described as a spec is written. A named value is described by reference ({"$": "ref", "id"}) where it is
-// met inside another value or as a result, and a case records the named values after the call ("after": [[id,
-// description]...], each described with its contents); an unnamed object or array inside itself is {"$": "cycle"}. A
-// named host is {"$": "host", "id"}. An error is [name, message], with error.framesToPop as a third element where the
-// error has one.
+// A value is described as a spec is written. A named object or array is described by reference ({"$": "ref", "id"})
+// where it is met inside another value or as a result, and a case records the named values after the call ("after":
+// [[id, description]...], each described with its contents); an unnamed object or array inside itself is {"$":
+// "cycle"}. A named symbol is described as any symbol is, by its description. A named host is {"$": "host", "id"}. An
+// error is [name, message], with error.framesToPop as a third element where the error has one.
 //
 // Written for the small-utils-1 batch (MIT, Copyright (c) 2026 npmgo contributors).
 package smallutilsspec
@@ -308,7 +308,11 @@ func (st *State) Build(raw json.RawMessage) any {
 		if spec.D == nil {
 			Fail("a symbol without description")
 		}
-		return jsvalue.NewSymbol(*spec.D)
+		s := jsvalue.NewSymbol(*spec.D)
+		if spec.ID != nil {
+			st.name(*spec.ID, s)
+		}
+		return s
 	case "fn":
 		// a closure of its own, as each evaluation of a JavaScript function expression is a function of its own
 		self := new(int)
