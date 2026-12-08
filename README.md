@@ -62,22 +62,22 @@ go test ./...
 | [`mdast-util-phrasing`](pkgs/mdast-util-phrasing) | 4.1.0 | 45 cases: each of its types and types near them, values that are no node, host objects |
 | [`mdast-util-to-markdown`](pkgs/mdast-util-to-markdown) | 2.1.2 | under both builds: the markdown of micromark's 786 corpus documents under 5 option sets and of 2,000 random ones under 2; 2,228 cases: every node type, escapes, attention, options, extensions, handlers, join functions and unsafe patterns from callers, 196 with scripted handlers (55 that call or change the state), host objects with every read logged |
 | [`slash`](pkgs/slash) | 3.0.0 | 52 calls: paths of every kind, values of every kind |
-| [`picocolors`](pkgs/picocolors) | 1.1.1 | 24 pinned environments × 41 formatters × 27 inputs, 14 `createColors` arguments |
+| [`picocolors`](pkgs/picocolors) | 1.1.1 | 24 pinned environments × 41 formatters × 30 inputs, 14 `createColors` arguments |
 | [`clsx`](pkgs/clsx) (with [`clsx/lite`](pkgs/clsx/lite)) | 2.1.1 | 409 calls through both the require and the import builds: strings, numbers, objects, nested arrays, values of every kind, 150 seeded random calls |
 | [`strip-ansi`](pkgs/strip-ansi) | 6.0.1 | 114 calls |
-| [`ansi-regex`](pkgs/ansi-regex) | 5.0.1 | 47 option values, 6 RegExp programs (exec, test, lastIndex), the matches in 668 strings |
+| [`ansi-regex`](pkgs/ansi-regex) | 5.0.1 | 47 option values, 7 RegExp programs (exec, test, lastIndex), the matches in 1,881 strings |
 | [`nullthrows`](pkgs/nullthrows) | 1.1.1 | 99 calls |
 | [`invariant`](pkgs/invariant) | 2.2.4 | 53 calls in each of 24 pinned environments (NODE_ENV) |
 | [`escape-html`](pkgs/escape-html) | 1.0.3 | 53 calls |
-| [`base64-js`](pkgs/base64-js) | 1.5.1 | 888 calls: valid, invalid and URL-safe strings, array-likes of every kind with JavaScript's operators on their elements, the 16,383-byte chunks |
-| [`is-glob`](pkgs/is-glob) | 4.0.3 | 3,247 calls: 1,584 patterns strict and relaxed, options of every kind |
-| [`is-extglob`](pkgs/is-extglob) | 2.1.1 | 1,618 calls |
+| [`base64-js`](pkgs/base64-js) | 1.5.1 | 892 calls: valid, invalid and URL-safe strings, array-likes of every kind with JavaScript's operators on their elements, the 16,383-byte chunks |
+| [`is-glob`](pkgs/is-glob) | 4.0.3 | 3,425 calls: 1,673 patterns strict and relaxed, options of every kind |
+| [`is-extglob`](pkgs/is-extglob) | 2.1.1 | 1,707 calls |
 | [`string-width`](pkgs/string-width) | 4.2.3 | 1,061 calls: control, combining, fullwidth, ANSI and emoji strings |
-| [`emoji-regex`](pkgs/emoji-regex) | 8.0.0 | the matches in all 4,270 strings of its language, 1,158 prefixes, 303 suffixes and 2,000 mixtures, every code point alone, 3 RegExp programs |
+| [`emoji-regex`](pkgs/emoji-regex) | 8.0.0 | the matches in all 4,270 strings of its language, 1,158 prefixes, 303 suffixes and 2,000 mixtures, every code point alone, 5 RegExp programs |
 | [`is-fullwidth-code-point`](pkgs/is-fullwidth-code-point) | 3.0.0 | 144 calls: every bound of every range, strings, BigInts |
 | [`jest-get-type`](pkgs/jest-get-type) | 29.6.3 | 78 calls |
-| [`extend`](pkgs/extend) | 3.0.2 | 50 calls: shallow and deep, arrays, `__proto__`, own constructors, host objects, cycles, with every value after the call |
-| [`flow-enums-runtime`](pkgs/flow-enums-runtime) | 0.0.6 | 40 enums, 2,428 calls of their methods |
+| [`extend`](pkgs/extend) | 3.0.2 | 55 calls: shallow and deep, arrays, `__proto__`, own constructors, host objects, cycles, with every value after the call |
+| [`flow-enums-runtime`](pkgs/flow-enums-runtime) | 0.0.6 | 51 enums, 3,101 calls of their methods |
 
 The full ledger is in [`PROGRESS.md`](PROGRESS.md) and the plan is in [`ROADMAP.md`](ROADMAP.md).
 The pilot is the dependency tree of [Postiz](https://github.com/gitroomhq/postiz-app) (3,972 packages),
