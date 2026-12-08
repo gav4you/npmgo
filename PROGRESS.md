@@ -228,7 +228,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @types/semver | 7.7.1 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/uuid | 8.3.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 
-| slash (`pkgs/slash`) | 3.0.0 | MIT | ✅ match (reviewed) | 52 calls: backslash, extended-length and non-ASCII paths, values of every kind and V8's TypeErrors; 211/211 mutations caught, 9 changes equivalent (with the 16 packages below and internal/jsregexp) |
+| slash (`pkgs/slash`) | 3.0.0 | MIT | ✅ match (reviewed) | 52 calls: backslash, extended-length and non-ASCII paths, values of every kind and V8's TypeErrors; 221/221 mutations caught, 9 changes equivalent (with the 16 packages below and internal/jsregexp) |
 | picocolors (`pkgs/picocolors`) | 1.1.1 | ISC | ✅ match (reviewed; the Node build; the browser build is not ported) | 24 pinned environments (NO_COLOR, FORCE_COLOR, TERM, CI, --color, --no-color, platform, stdout's TTY): isColorSupported, the keys and the 41 formatters over 30 inputs each (29,520 outputs; a closing code before the opening code's length, once after it and several times); createColors with 14 arguments (17,220 outputs) |
 | clsx (`pkgs/clsx`, with `clsx/lite` in `pkgs/clsx/lite`) | 2.1.1 | MIT | ✅ match (reviewed; both entry points, both builds) | 409 calls (205 of `clsx`, 204 of `clsx/lite`), each through the require and the import build, which the oracle requires to agree: strings, numbers, falsy values, objects and their key order, nested arrays, values of every kind, an array that holds itself, 150 seeded random calls |
 | strip-ansi (`pkgs/strip-ansi`) | 6.0.1 | MIT | ✅ match (reviewed) | 114 calls |
@@ -244,7 +244,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | emoji-regex (`pkgs/emoji-regex`) | 8.0.0 | MIT | ✅ match (reviewed; its "main"; `text.js` and the `es2015` builds are not ported) | the matches of the expression in all 4,270 strings of its language, 1,158 prefixes and 303 suffixes of them, 2,000 seeded mixtures; every code point alone (1,102 matched, in 84 runs); 5 RegExp programs; the source |
 | is-fullwidth-code-point (`pkgs/is-fullwidth-code-point`) | 3.0.0 | MIT | ✅ match (reviewed) | 144 calls: every bound of every range and its neighbours, fractions, numeric strings, BigInts, values of every kind |
 | jest-get-type (`pkgs/jest-get-type`) | 29.6.3 | MIT | ✅ match (reviewed) | 78 calls of getType and isPrimitive, host objects with every read of constructor |
-| extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match (reviewed) | 55 calls: shallow and deep, arrays into objects and back, arrays with undefined elements and indices past the end, an array value before a plain object, string sources, `__proto__` as an own key, own constructors, host objects (one whose constructor is a function), values of every kind, a source that holds itself; every named value after the call |
+| extend (`pkgs/extend`) | 3.0.2 | MIT | ✅ match (reviewed) | 64 calls: shallow and deep, arrays into objects and back, arrays with undefined elements and indices past the end, an array value before a plain object, string sources, `__proto__` as an own key (also onto an array, a function, a typed array and a host object), own constructors (with prototypes that are no objects), host objects (one whose constructor is a function), values of every kind, a source that holds itself; every named value after the call |
 | flow-enums-runtime (`pkgs/flow-enums-runtime`) | 0.0.6 | MIT | ✅ match (reviewed) | 51 enums (19 `Enum`, 32 `Enum.Mirrored`) and 3,101 calls of their methods: duplicate values, NaN, 0 and -0, index keys, members named like the methods, symbol members, redefinitions (of a symbol whose description V8 shortens too), host objects |
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
@@ -3860,7 +3860,7 @@ Per package:
 
 ### Verification
 0 mismatches against the recording in both builds; the oracle and the generators (cases, emoji-regex's
-`regex.go`) reproduce their outputs byte for byte. `tools/mutate_small_utils_1.cjs` (211 mutations of the 17 ports and
+`regex.go`) reproduce their outputs byte for byte. `tools/mutate_small_utils_1.cjs` (221 mutations of the 17 ports and
 internal/jsregexp, each run in both builds with the tests of the mutated package and of the batch's packages that
 import it) caught every mutation, and each of its 9 claimed equivalents survived, with no timeout and no binary ended
 by the 2 GB watchdog (2026-12-07, after the review below; before it the tool had 169 mutations and 13 claimed
@@ -3908,9 +3908,9 @@ assignment past the end of an array, which panicked as not modelled, now leaves 
   changes the first occurrence of each text: every text is found once in its file but two, of which one is meant
   (emoji-regex's first joiner) and one hid a gap (the relaxed check's escape had no mutation, as the strict check's
   was found first).
-- The cases were weaker than the tool showed. 117 mutations of the reviewer's own, run on a copy, left 42 uncaught: 23
-  real gaps (the four false claims among them) and 19 equivalent changes, each with its reason in the review's notes.
-  Cases, tests and mutations were added for each gap:
+- The cases were weaker than the tool showed. 117 mutations of the reviewer's own, run on a copy, left 42 uncaught: 24
+  real gaps (the four false claims among them) and 18 equivalent changes, each with its reason in the review's notes.
+  Cases, tests and mutations were added for each gap, and for the statements that no test ran:
   - picocolors: no input had two closing codes after the opening code's length, so the loop that replaces them took
     one turn in every test; the environment strings (names' case on Windows, the first of two names, values with an
     =) and the package's `CreateColors` had no test, and `Default` one that tells only where colours are on (its
@@ -3920,9 +3920,17 @@ assignment past the end of an array, which panicked as not modelled, now leaves 
     of each class);
   - is-glob: the strict check's searches from a place it keeps (a `)` before the `|`, a `(?:` after a `|` with no `)`
     after it, a backslash found after the `|` for a `[` before it);
-  - extend: the reset of copyIsArray (an array value before a plain object); MaxDepth's boundary, also in clsx;
-  - base64-js: ToInt32 of an element above 2^31; flow-enums-runtime: a symbol member read back, an own isValid that
-    returns a value that is no boolean; invariant: the variable it reads; jsregexp: a flag that is not g.
+  - extend: the reset of copyIsArray (an array value before a plain object); the `__proto__` that a target which is
+    no plain object does not have (an array, a function, a typed array, a host: the original reads undefined of
+    them, and assigns nothing when the source's is undefined or the target itself); a prototype that is a string, an
+    array or a typed array; MaxDepth's boundary, also in clsx;
+  - base64-js: ToInt32 of an element above 2^31; a code from an own charCodeAt that is a symbol, a boolean or an
+    array; flow-enums-runtime: a symbol member read back, an own isValid that returns a value that is no boolean;
+    invariant: the variable it reads; jsregexp: a flag that is not g.
+- Every statement of the ports and of internal/jsregexp runs in their tests but four, which nothing reaches: the
+  original's throw for a value of no type (jest-get-type), a string's code past its end (base64-js: every read is
+  before the first placeholder), and the `length` of a string and of an array as an own property (extend asks them
+  for `isPrototypeOf` and `__proto__` only).
 - The review's first full run of the tool, before any change, caught 165 of 169: two mutations did not build and two
   ended without a failing test, in the seconds in which the watchdog's log has the system's out-of-memory errors
   (other work ran on the machine). The tool rightly did not count them as caught; run again alone, the four were.
