@@ -140,7 +140,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @types/jsesc | 2.5.1 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/mute-stream | 0.0.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/node | 20.19.37 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
-| @types/wrap-ansi | 3.0.0 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
+| @types/wrap-ansi | 3.0.0 | MIT | N/A: types only (`index.d.ts`, which package.json does not name: it has no `types` field; `main` is empty; no JavaScript) | - |
 | @types/istanbul-reports | 3.0.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/yargs | 17.0.35 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/react-transition-group | 4.4.12 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
@@ -158,7 +158,7 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | @types/use-sync-external-store | 0.0.6 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/babel__generator | 7.27.0 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/babel__template | 7.4.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
-| @types/cache-manager | 5.0.0 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
+| @types/cache-manager | 5.0.0 | MIT | N/A: a deprecated stub of a types package (no declaration file and no `types` field: cache-manager has its own types, and is the stub's one dependency; `main` is empty; no JavaScript) | - |
 | @types/redis | 2.8.32 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/http-cache-semantics | 4.2.0 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
 | @types/keyv | 3.1.4 | MIT | N/A: types only (`index.d.ts`; `main` is empty; no JavaScript) | - |
@@ -230,7 +230,15 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
-and file list: each says MIT and holds no JavaScript, and each but @types/json5 0.0.29 has a licence file. Other versions of the chalk family in the ranking are not yet ported: chalk 5.6.2,
+and file list: each says MIT and holds no JavaScript, and each but @types/json5 0.0.29 has a licence file. A row quotes
+the package's `types` (or `typings`) field. Two packages have none: @types/wrap-ansi 3.0.0, whose `index.d.ts`
+TypeScript finds by default, and @types/cache-manager 5.0.0, a deprecated stub with no declaration file at all, since
+cache-manager (7.2.8 in the ranking) has its own types. The review of 2026-12-07 extracted the 136 tarballs and checked
+each row against its package.json and files: the name, version and licence, an empty `main`, no file but declarations
+(`.d.ts`, `.d.mts`), package.json, the README and the licence (and @types/json5's `types-metadata.json`), and every
+`exports` and `typesVersions` target a declaration file, `./package.json` or a pattern over those files (`./*`, and
+`ts4.8/*`, `ts5.0/*` and `ts5.6/*` in `typesVersions`). Other versions of the chalk family in the ranking are not yet
+ported: chalk 5.6.2,
 ansi-styles 5.2.0 and 6.2.3, supports-color 5.5.0 and 8.1.1, has-flag 3.0.0. Nor are the Babel 8 versions in the ranking:
 @babel/types 8.0.5, @babel/helper-validator-identifier 8.0.4, @babel/helper-string-parser 8.0.0. Nor are the 1.x
 micromark-util versions in the ranking: micromark-util-types 1.1.0, micromark-util-symbol 1.1.0, micromark-util-character
