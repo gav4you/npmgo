@@ -37,6 +37,9 @@ func TestGoValues(t *testing.T) {
 	if e.Cast(int8(1)) != int8(1) {
 		t.Fatal("a Go number is a number")
 	}
+	if cast := e.Get("cast").(func(any) any); cast(2.0) != 2.0 || cast(3.0) != (Undefined{}) {
+		t.Fatal("Get(cast)")
+	}
 	m := Mirrored([]any{"x", "y"})
 	if !m.IsValid("x") || m.Cast("z") != (Undefined{}) || m.Get(jsvalue.NewSymbol("s")) != (Undefined{}) {
 		t.Fatal("mirrored")

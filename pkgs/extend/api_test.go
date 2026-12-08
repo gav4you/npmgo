@@ -40,6 +40,9 @@ func TestNotModelled(t *testing.T) {
 		"gap past MaxGap":    func() { Extend(jsvalue.NewArray(), jsvalue.NewObject("65537", 1)) },
 		"past a []any's end": func() { Extend([]any{}, []any{1}) },
 		"map target":         func() { Extend(jsvalue.NewMap(), "a") },
+		"own __proto__ of a host": func() {
+			Extend(&counting{ownProto: true}, ownProto(Undefined{}))
+		},
 	} {
 		r := panicOf(f)
 		var e *Error
@@ -105,10 +108,63 @@ func TestFunctionConstructor(t *testing.T) {
 	}
 }
 
+// ownProto is an object with an own __proto__ property (as JSON.parse makes one).
+func ownProto(value any) *jsvalue.Object {
+	o := jsvalue.NewObject()
+	o.Set("__proto__", value)
+	return o
+}
+
+// TestProtoOntoOtherTargets gives a source with an own __proto__ to targets that are no plain object: they have no
+// __proto__ of their own, so the original reads undefined of them, and with a value that is undefined or the target
+// itself it assigns nothing.
+func TestProtoOntoOtherTargets(t *testing.T) {
+	fn := func() {}
+	array := jsvalue.NewArray("a")
+	slice := []any{"a"}
+	host := &counting{}
+	for name, target := range map[string]any{"a function": fn, "an array": array, "a []any": slice, "a []byte": []byte{1}, "a host": host} {
+		if got := Extend(target, ownProto(Undefined{})); !jsvalue.Identical(got, target) {
+			t.Errorf("%s: an undefined __proto__ gave %v", name, got)
+		}
+		if got := Extend(target, ownProto(target)); !jsvalue.Identical(got, target) {
+			t.Errorf("%s: a __proto__ that is the target gave %v", name, got)
+		}
+		if got := Extend(true, target, ownProto(Undefined{})); !jsvalue.Identical(got, target) {
+			t.Errorf("%s: a deep undefined __proto__ gave %v", name, got)
+		}
+	}
+	if array.Len() != 1 || len(slice) != 1 {
+		t.Errorf("the targets changed: %v %v", array.Items(), slice)
+	}
+}
+
+// TestPrototypesThatAreNoObjects gives host objects whose constructor is not their own and has a prototype that is
+// a string, an array or a typed array: none has an own isPrototypeOf (not even a string or an array that holds that
+// name), so the host is no plain object and is copied as it is. A prototype with an own isPrototypeOf makes it plain.
+func TestPrototypesThatAreNoObjects(t *testing.T) {
+	for name, prototype := range map[string]any{
+		"a string": "isPrototypeOf", "an array": jsvalue.NewArray("isPrototypeOf"), "a []any": []any{"isPrototypeOf"},
+		"a typed array": []byte{1}, "a number": 5.0, "a function": func() {},
+	} {
+		h := &counting{constructor: jsvalue.NewObject("prototype", prototype)}
+		got := Extend(true, jsvalue.NewObject(), jsvalue.NewObject("h", h)).(*jsvalue.Object)
+		if got.Get("h") != any(h) {
+			t.Errorf("a prototype that is %s: the host was cloned: %v", name, got.Get("h"))
+		}
+	}
+	h := &counting{constructor: jsvalue.NewObject("prototype", jsvalue.NewObject("isPrototypeOf", 1))}
+	got := Extend(true, jsvalue.NewObject(), jsvalue.NewObject("h", h)).(*jsvalue.Object)
+	if clone, ok := got.Get("h").(*jsvalue.Object); !ok || clone.Len() != 0 {
+		t.Errorf("a prototype with an own isPrototypeOf: the host was not cloned: %v", got.Get("h"))
+	}
+}
+
 // counting is a host object with a constructor, whose reads it counts.
 type counting struct {
 	constructor any
 	own         bool
+	ownProto    bool
 	reads       int
 }
 
@@ -120,4 +176,6 @@ func (h *counting) Get(key string) any {
 	return Undefined{}
 }
 
-func (h *counting) HasOwnProperty(key string) bool { return h.own && key == "constructor" }
+func (h *counting) HasOwnProperty(key string) bool {
+	return (h.own && key == "constructor") || (h.ownProto && key == "__proto__")
+}

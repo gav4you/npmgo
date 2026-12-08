@@ -108,3 +108,27 @@ func TestWritesPastTheEnd(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// TestCodesThatAreNoNumbers gives codes that an own charCodeAt returns and a string's never is: revLookup is read
+// with each as a property key. A symbol is no key of it; a boolean's string is none either; an array's string and a
+// string that spell an index are that index.
+func TestCodesThatAreNoNumbers(t *testing.T) {
+	for _, c := range []struct {
+		code any
+		want []byte
+	}{
+		{jsvalue.NewSymbol("c"), []byte{0, 0, 0}},
+		{true, []byte{0, 0, 0}},
+		{nil, []byte{0, 0, 0}},
+		{jsvalue.NewArray(66.0), []byte{0x04, 0x10, 0x41}}, // "66" is B, 1
+		{"66", []byte{0x04, 0x10, 0x41}},
+		{jsvalue.NewArray(66.0, 67.0), []byte{0, 0, 0}}, // "66,67"
+		{jsvalue.NewObject(), []byte{0, 0, 0}},          // "[object Object]"
+	} {
+		b64 := jsvalue.NewObject("length", 4.0, "indexOf", func(any) float64 { return -1 },
+			"charCodeAt", func(any) any { return c.code })
+		if got := ToByteArray(b64); !bytes.Equal(got, c.want) {
+			t.Errorf("codes %v: got %v, want %v", c.code, got, c.want)
+		}
+	}
+}

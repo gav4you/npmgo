@@ -398,6 +398,18 @@ call('arity-0', 'isPrimitive', []);
     ['deep array then object', [o('t', [])], [true, ref('t'), obj([['a', arr([1])], ['b', obj([['x', 1]])], ['c', arr([2])], ['d', obj([])]])]],
     ['deep array then object in two sources', [o('t', [])], [true, ref('t'), obj([['a', arr([1])]]), obj([['b', obj([['x', 1]])]])]],
     ['deep inherited names', [o('t', [])], [true, ref('t'), obj([['toString', obj([['a', 1]])], ['valueOf', 1], ['hasOwnProperty', arr([1])], ['constructor', obj([['c', 1]])]])]],
+    // a source's own __proto__ onto targets that are no plain object, which have none of their own: its value is
+    // undefined or the target itself, so that nothing is assigned
+    ['__proto__ undefined onto an array', [arr(['a'], 't')], [ref('t'), obj([['__proto__', U], ['0', 'b']], 's', true)]],
+    ['__proto__ that is the target onto an array', [arr(['a'], 't')], [ref('t'), obj([['__proto__', ref('t')]], 's', true)]],
+    ['deep __proto__ undefined onto an array', [arr([arr([1], 'in')], 't')], [true, ref('t'), obj([['__proto__', U]], 's', true)]],
+    ['__proto__ undefined onto a function', [], [FN, obj([['__proto__', U]], 's', true)]],
+    ['__proto__ undefined onto a typed array', [], [u8([1]), obj([['__proto__', U]], 's', true)]],
+    ['__proto__ undefined onto a host', [], [host('h', []), obj([['__proto__', U]], 's', true)]],
+    // a constructor of the value's own whose prototype is no object
+    ['deep constructor with a string prototype', [o('t', [])], [true, ref('t'), obj([['a', obj([['constructor', obj([['prototype', 'isPrototypeOf']])], ['x', 1]])]])]],
+    ['deep constructor with an array prototype', [o('t', [])], [true, ref('t'), obj([['a', obj([['constructor', obj([['prototype', arr(['isPrototypeOf'])]])], ['x', 1]])]])]],
+    ['deep constructor with a typed array prototype', [o('t', [])], [true, ref('t'), obj([['a', obj([['constructor', obj([['prototype', u8([1])]])], ['x', 1]])]])]],
   ];
   for (const [n, vals, args] of cases) call(n, 'extend', args, { vals });
   call('deep source that holds itself', 'extend', [true, obj([]), ref('c')], { vals: [obj([['self', ref('c')]], 'c')], overflow: true });
