@@ -20,7 +20,7 @@
 //   - {"poke": id, "index": i, "value": n}: sets a byte of a named ArrayBuffer or Uint8Array;
 //   - {"assign": id, "key": k, "value": spec}: obj[k] = value (strict mode);
 //   - {"same": [id, id]}: Object.is of two named values;
-//   - {"show": id}: describes a named value;
+//   - {"show": id}: describes a named value by what it holds (see Descriptions);
 //   - {"group": [step, ...]}: runs its steps in one macrotask, with no microtask between them (a step of a group without
 //     "as" is labelled by the group's label, a dot and its index).
 //
@@ -48,12 +48,14 @@
 //
 // # Descriptions
 //
-// Values are described as specs are written, with: {"$": "ref", id} for a named value; {"$": "promise", n} (n counts
+// Values are described as specs are written, with: {"$": "ref", id} for a named value (but the value a show step
+// describes is described by what it holds; a named value inside it is a reference, itself included); {"$": "promise", n} (n counts
 // the case's promises by first appearance); {"$": "fn"} for a function that is not named, {"$": "builtin", of, name}
 // for one of Object.prototype or Array.prototype; {"$": "Object.prototype"}; {"$": "seen", n} for an object described
 // again within one description; {"$": "ta", kind, v: the view's bytes, buf, off} (buf and off only for a view of a
 // named buffer: other buffers depend on Node's pool); {"$": "dv", ...} likewise; {"$": "ab", v}; {"$": "error", name,
-// message, code?}; {"$": "perr", class, keys, message, ownMessage, error} for @smithy/property-provider's errors;
+// message, code?, input?} (input is ERR_INVALID_URL's); {"$": "perr", class, keys, message, ownMessage, error} for
+// @smithy/property-provider's errors (class is the name of the prototype's constructor);
 // {"$": "inst", class, props} for protocol-http's classes; {"$": "url", href} for a URL; {"$": "regexp", source,
 // flags}; {"$": "obj", props, syms?, proto?} for any other object (proto when it is not Object.prototype). A property
 // key that is not well-formed UTF-16 is described by its units, as a string is.
@@ -222,7 +224,7 @@ func Run(c *Case, api *API) json.RawMessage {
 		r.loop.Run()
 	}
 	for _, id := range c.Show {
-		r.trace = append(r.trace, []any{"show", id, r.desc(r.value(id))})
+		r.trace = append(r.trace, []any{"show", id, r.descShown(r.value(id))})
 	}
 	out, err := json.Marshal(r.trace)
 	if err != nil {
@@ -315,7 +317,7 @@ func (r *run) step(label string, s *Step) {
 	case s.Settle != "":
 		r.settle(s.Settle, s.How, s.With)
 	case s.ShowID != "":
-		r.trace = append(r.trace, []any{"show", s.ShowID, r.desc(r.value(s.ShowID))})
+		r.trace = append(r.trace, []any{"show", s.ShowID, r.descShown(r.value(s.ShowID))})
 	case s.Poke != "":
 		switch t := r.values[s.Poke].(type) {
 		case *jsvalue.ArrayBuffer:
@@ -752,10 +754,19 @@ func Str(s string) any {
 	return nodebuf.FromUnits(u)
 }
 
-func (r *run) desc(v any) any {
+// desc describes a value: a named one as a reference.
+func (r *run) desc(v any) any { return r.describe(v, false) }
+
+// descShown describes the value of a show step: by what it holds, though it is named.
+func (r *run) descShown(v any) any { return r.describe(v, true) }
+
+func (r *run) describe(v any, shown bool) any {
 	seen := []any{}
+	top := shown
 	var d func(v any) any
 	d = func(v any) any {
+		isShown := top
+		top = false
 		switch x := v.(type) {
 		case jsvalue.Undefined:
 			return map[string]any{"$": "undef"}
@@ -777,7 +788,7 @@ func (r *run) desc(v any) any {
 		if jsvalue.IsNull(v) {
 			return nil
 		}
-		if id, ok := r.idOf(v); ok {
+		if id, ok := r.idOf(v); ok && !isShown {
 			return map[string]any{"$": "ref", "id": id}
 		}
 		if s, ok := v.(jsvalue.Symbol); ok {
@@ -826,7 +837,9 @@ func (r *run) desc(v any) any {
 		case *nodebuf.Error:
 			return errDesc(x.Name, x.Message, x.Code)
 		case *nodeurl.Error:
-			return errDesc(x.Name, x.Message, x.Code)
+			out := errDesc(x.Name, x.Message, x.Code).(map[string]any)
+			out["input"] = Str(x.Input)
+			return out
 		case *nodeurl.URL:
 			return map[string]any{"$": "url", "href": Str(x.Href())}
 		case *jsvalue.TypedArray:

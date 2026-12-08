@@ -273,14 +273,15 @@ async function runCase(c, mods) {
   // key describes a property key: itself when it is well-formed, otherwise its units.
   const key = k => (isWellFormed(k) ? k : { $: 'units', v: units(k) });
 
-  // desc describes a value (see spec.go, "Descriptions").
-  function desc(v, seen = new Map()) {
+  // desc describes a value (see spec.go, "Descriptions"). shown is the value a show step describes: it is described by
+  // what it holds, though it is named (a named value inside it is still a reference, itself included).
+  function desc(v, seen = new Map(), shown = false) {
     if (v === undefined) return { $: 'undef' };
     if (v === null || typeof v === 'boolean') return v;
     if (typeof v === 'number') return num(v);
     if (typeof v === 'string') return isWellFormed(v) ? v : { $: 'units', v: units(v) };
     if (typeof v === 'bigint') return { $: 'big', v: String(v) };
-    if (ids.has(v)) return { $: 'ref', id: ids.get(v) };
+    if (ids.has(v) && !shown) return { $: 'ref', id: ids.get(v) };
     if (typeof v === 'symbol') return { $: 'sym', d: v.description };
     if (v === Object.prototype) return { $: 'Object.prototype' };
     if (v instanceof Promise) {
@@ -301,7 +302,8 @@ async function runCase(c, mods) {
     const { ph, pp } = classes();
     if (v instanceof pp.ProviderError) {
       const d = {
-        $: 'perr', class: v.constructor.name, keys: Object.keys(v).map(k => [key(k), desc(v[k], seen)]),
+        // the class by the prototype: an own "constructor" key, which from() can copy, hides v.constructor
+        $: 'perr', class: Object.getPrototypeOf(v).constructor.name, keys: Object.keys(v).map(k => [key(k), desc(v[k], seen)]),
         message: desc(v.message, seen), ownMessage: Object.prototype.hasOwnProperty.call(v, 'message'),
         error: v instanceof Error,
       };
@@ -312,6 +314,7 @@ async function runCase(c, mods) {
     if (v instanceof Error) {
       const d = { $: 'error', name: v.name, message: desc(v.message, seen) };
       if (v.code !== undefined) d.code = v.code;
+      if (v.input !== undefined) d.input = desc(v.input, seen); // ERR_INVALID_URL's
       return d;
     }
     if (ArrayBuffer.isView(v)) {
@@ -492,7 +495,7 @@ async function runCase(c, mods) {
     } else if (s.settle) {
       settle(s.settle, s.how, s.with);
     } else if (s.show) {
-      trace.push(['show', s.show, desc(named.get(s.show))]);
+      trace.push(['show', s.show, desc(named.get(s.show), new Map(), true)]);
     } else if (s.poke) {
       const t = named.get(s.poke);
       (t instanceof ArrayBuffer ? new Uint8Array(t) : t)[s.index] = s.value;
@@ -509,7 +512,7 @@ async function runCase(c, mods) {
     exec(c.steps[i], c.steps[i].as || String(i));
     await new Promise(r => setImmediate(r));
   }
-  for (const id of c.show || []) trace.push(['show', id, desc(named.get(id))]);
+  for (const id of c.show || []) trace.push(['show', id, desc(named.get(id), new Map(), true)]);
   return { name: c.name, trace };
 }
 
