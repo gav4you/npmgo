@@ -4054,7 +4054,8 @@ Per package (the Go API; the exports and their identities are checked against th
   a non-integer mLen may differ from V8's in the last bit (the cases use integers). Math.log is V8's own: `log.go`
   translates fdlibm's, since the original's first guess of the exponent, `Math.floor(Math.log(value) / Math.LN2)`,
   decides the bytes of a subnormal number in a format wider than a double's, and Go's math.Log is not V8's (on the
-  toolchain of this module, Go 1.27.4 on windows/amd64, it is wrong for every subnormal number).
+  toolchain of this module, Go 1.27.4 on windows/amd64, it is off for subnormal numbers, by up to 35: -709.09 for
+  5e-324, where V8 gives -744.44; of 2,000,000 random subnormal numbers none had V8's value).
 - **deepmerge.** `MaxDepth` (25,000) bounds the nested merges of one call: the clones of values, the default merge
   function of a key and the default arrayMerge are counted from the call that makes them, whatever other goroutines
   do. A function of the caller's (a custom arrayMerge, a customMerge's function, an isMergeableObject) that calls back
@@ -4096,8 +4097,8 @@ the oracle, the cases generator and `tools/gen_camelcase.cjs` reproduce their ou
 module's tests in both builds, -race on the batch's packages in both builds. `tools/mutate_small_utils_2.cjs` has 460
 mutations (of the 21 ports, eventemitter3 now among them, of internal/jsfunc, jssort and jslocale and of
 `pkgs/ieee754/log.go`) and 11 claimed equivalents: it caught 460 of 460, and each of the 11 survived, with no timeout
-and no test binary ended for its memory (2026-12-10, at this batch's tip, beside a watchdog that the review corrected:
-the one of the runs below could end no binary, see the Review notes).
+and no test binary ended for its memory (2026-12-10, with the batch's code, cases and tools as they are at its tip,
+beside a watchdog that the review corrected: the one of the runs below could end no binary, see the Review notes).
 
 Before the review (the porter's runs):
 0 mismatches against the recording in both builds (12,823 call cases, 18 programs, pathe's calls in two processes
