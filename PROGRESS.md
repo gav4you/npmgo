@@ -4635,3 +4635,13 @@ one claimed equivalent, "jsre: lazy quantifiers greedy", a mutation that its tes
 the second in which Windows logged a low virtual memory condition (a test binary of other work on the machine used
 46 GB of virtual memory); run again alone four times, it was caught each time. No case of this batch gives a `sym` an
 id (the symbols it names are batch 2's `symx`), so batch 1's named symbols change none of its cases.
+
+On 2026-12-10 the batch was rebased again, onto main at the reviewed batch 2 (whose review changed batch 2's ports,
+internal/jslocale's checks of long tags and its recordings, but no exported signature, and neither internal/jsfunc
+nor internal/jssort). The runs above, and the checks after the first rebase, were made before it. After it, at this
+batch's tip: gofmt, vet and the module's tests in both builds, and the oracle reproduces the recording byte for byte;
+with batch 4 on top, the full run of `tools/mutate_small_utils_3.cjs` caught 268 of 268 mutations, with its 8 claimed
+equivalents surviving, under the 2 GB watchdog as fixed that day, which ended none of its binaries. Until that day
+the watchdog listed no process at all (tasklist rejected its filter), so where the runs above say that it ended no
+binary, none was watched. The ledger's fast-deep-equal row keeps batch 2's reviewed count of the "main" (2,964 calls)
+and its mark of review, with this batch's builds after them.
