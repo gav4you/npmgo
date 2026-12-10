@@ -234,14 +234,14 @@ func TestViewEdges(t *testing.T) {
 	if v := Uint8View(buf, 4, nil); v.ByteOffset() != 4 || v.Length() != 0 {
 		t.Errorf("a view at the end: offset %d, length %d", v.ByteOffset(), v.Length())
 	}
-	minusOne, minusHalf := -1.0, -0.5
+	minusOneAndAHalf, minusHalf := -1.5, -0.5
 	func() {
 		defer func() {
-			if e, ok := recover().(*jsvalue.RangeError); !ok || e.Message != "Invalid typed array length: -1" {
-				t.Errorf("a negative length: %v", e)
+			if e, ok := recover().(*jsvalue.RangeError); !ok || e.Message != "Invalid typed array length: -1.5" {
+				t.Errorf("a negative length is named as it was given: %v", e)
 			}
 		}()
-		Uint8View(buf, 0, &minusOne)
+		Uint8View(buf, 0, &minusOneAndAHalf)
 	}()
 	if v := Uint8View(buf, 1, &minusHalf); v.ByteOffset() != 1 || v.Length() != 0 {
 		t.Errorf("the length -0.5 is 0: offset %d, length %d", v.ByteOffset(), v.Length())
