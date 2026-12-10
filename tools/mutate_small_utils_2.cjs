@@ -23,21 +23,12 @@
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
-//   - wrappy: the properties copied onto the callback itself: ret[k] = cb[k] with ret === cb assigns each own property
-//     its own value, which changes nothing (a returned function is never a host object);
-//   - encodeUrl: # encoded: # is no character of ENCODE_CHARS_REGEXP, so no run that encodeURI gets holds one;
 //   - normalizePath: positions in bytes: the check matters only when the path begins with two backslashes and its
 //     third character is ? or ., so its first four characters are ASCII and their units are their bytes;
-//   - objectAssign: null sources not skipped: ownEnumerableKeys gives no key for null and undefined;
 //   - objectAssign: no +256 in ToUint8: byte() of a negative int64 wraps modulo 256 too;
 //   - camelCase: locale false is a locale: toLocaleLowerCase(false) reads an empty list (a Boolean object has no
 //     length) and maps as toLowerCase does;
 //   - camelCase: options of a string not spread: a string's keys are indices, and camelCase reads none;
-//   - tostring: Object.prototype.toString not recognized: its source text holds "[native code]", so the check
-//     that follows gives false too (only a host object could read differently, and none holds that function);
-//   - zeptomatch: slashes not collapsed: the path has been normalized, which leaves no run of slashes;
-//   - path: join always with a slash: the extra slash makes a run of slashes, which normalize collapses (and a leading
-//     run keeps its two-slash UNC reading);
 //   - zeptomatch: negation not lazy: .*? and .* before $ both match the rest of the path, and test asks only whether;
 //   - zeptomatch: ^ escaped in classes: a ^ that is not first in a class is a character, escaped or not (the first is
 //     read by Ar);
@@ -47,6 +38,15 @@
 //     (no expression of zeptomatch has a capture to read);
 //   - jsre: an empty iteration after the minimum: allowing one more empty iteration reaches no new position;
 //   - equal: the identity of NaN by isNaN only for numbers: a float64 NaN is a number either way.
+//
+// A review (2026-12-10) found six more changes in that list that a value does tell from the original (a % before a #
+// in encodeurl, join of "/" and a segment, a UNC path against a glob, and three values of the Go API: a host object
+// that inherits toString, a function that lists its keys and is its own callback, a nil *jsfunc.Func source); they
+// are mutations now, with the cases and tests that catch them. It also added the mutations of eventemitter3, which
+// had none, and of what it fixed. Changes it tried and found equivalent, by analysis and by a search of inputs, are
+// not listed: eventemitter3's emptied events object kept in place of a new one; fdlibm's four shortcuts for k == 0
+// in log.go; punycode's initial bias of 71 (k is a multiple of 36) and its overflow check of w (the check of the
+// digit before it fires first).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -74,6 +74,7 @@ const PC = 'pkgs/punycode/punycode.go';
 const DM = 'pkgs/deepmerge/deepmerge.go';
 const NP = 'pkgs/normalize-path/normalizepath.go';
 const IE = 'pkgs/ieee754/ieee754.go';
+const LOG = 'pkgs/ieee754/log.go';
 const ESR = 'pkgs/escape-string-regexp/escapestringregexp.go';
 const OA = 'pkgs/object-assign/objectassign.go';
 const RP = 'pkgs/range-parser/rangeparser.go';
@@ -111,6 +112,7 @@ const TESTS = {
   [DM]: ['./pkgs/deepmerge/'],
   [NP]: ['./pkgs/normalize-path/'],
   [IE]: ['./pkgs/ieee754/'],
+  [LOG]: ['./pkgs/ieee754/'],
   [ESR]: ['./pkgs/escape-string-regexp/'],
   [OA]: ['./pkgs/object-assign/'],
   [RP]: ['./pkgs/range-parser/'],
@@ -123,7 +125,7 @@ const TESTS = {
   [PU]: PATHE,
   [EE]: ['./pkgs/eventemitter3/'],
   [JF]: ['./internal/jsfunc/', './pkgs/once/', './pkgs/wrappy/', './pkgs/deepmerge/', './pkgs/fast-deep-equal/', ...CLASSNAMES,
-    './pkgs/fast-json-stable-stringify/', './pkgs/pathe/'],
+    './pkgs/fast-json-stable-stringify/', './pkgs/pathe/', './pkgs/object-assign/', './pkgs/camelcase/'],
   [JS]: ['./internal/jssort/', './pkgs/fast-json-stable-stringify/', './pkgs/pathe/', './pkgs/pathe/utils/'],
   [JL]: ['./internal/jslocale/', './pkgs/camelcase/'],
 };
@@ -267,13 +269,12 @@ const MUTATIONS = [
   ['deepmerge: symbols not merged', DM, '\t\tfor _, s := range x.SymbolKeys() {\n\t\t\tout = append(out, s)\n\t\t}\n\t\treturn out\n\tcase string:', '\t\treturn out\n\tcase string:'],
   ['deepmerge: unsafe keys merged', DM, '\t\tif propertyIsUnsafe(target, key) {\n\t\t\tcontinue\n\t\t}', ''],
   ['deepmerge: in without the prototype', DM, '\treturn js.Has(object, property.(string))', '\tif o, ok := object.(*jsvalue.Object); ok {\n\t\treturn o.Has(property.(string))\n\t}\n\treturn js.Has(object, property.(string))'],
-  ['deepmerge: the target not cloned', DM, '\tif jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", target)) {\n\t\tfor _, key := range getKeys(target) {\n\t\t\tput(destination, key, cloneUnlessOtherwiseSpecified(get(target, key), options))', '\tif jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", target)) {\n\t\tfor _, key := range getKeys(target) {\n\t\t\tput(destination, key, get(target, key))'],
+  ['deepmerge: the target not cloned', DM, '\tif jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", target)) {\n\t\tfor _, key := range getKeys(target) {\n\t\t\tput(destination, key, cloneUnlessOtherwiseSpecified(get(target, key), options, depth))', '\tif jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", target)) {\n\t\tfor _, key := range getKeys(target) {\n\t\t\tput(destination, key, get(target, key))'],
   ['deepmerge: options not assigned', DM, '\tset(options, "cloneUnlessOtherwiseSpecified", cloneFunc)', ''],
   ['deepmerge: a custom arrayMerge ignored', DM, '\tif !jsvalue.Truthy(am) {\n\t\tam = defaultArrayMergeFunc\n\t}', '\tam = defaultArrayMergeFunc'],
   ['deepmerge: types matched by array alone', DM, '\tif !sourceAndTargetTypesMatch {', '\tif !sourceAndTargetTypesMatch && sourceIsArray {'],
   ['deepmerge: __proto__ an own key', DM, '\tdestination.Put(key.(string), value)', '\tdestination.Set(key.(string), value)'],
   ['deepmerge: all with no array check', DM, '\tif !jsvalue.IsArray(array) {\n\t\tpanic(&Error{Message: "first argument should be an array"})', '\tif false {\n\t\tpanic(&Error{Message: "first argument should be an array"})'],
-  ['deepmerge: a shallow MaxDepth', DM, 'if depth.Add(1) > MaxDepth {', 'if depth.Add(1) > 3 {'],
   ['deepmerge: enumerable asked once of a host', DM, '\t\treturn x.HasOwnProperty(k) && x.HasOwnProperty(k)', '\t\treturn x.HasOwnProperty(k)'],
 
   // normalize-path
@@ -352,7 +353,7 @@ const MUTATIONS = [
   ['jslocale: numbers are language IDs', JL, 'if _, ok := kValue.(string); !ok && !js.IsObject(kValue) {', 'if _, ok := kValue.(string); !ok && !js.IsObject(kValue) && !jsvalue.IsNumber(kValue) {'],
   ['jslocale: messages in lower case', JL, 'panic(&jsvalue.RangeError{Message: "Invalid language tag: " + latin1(tag)})', 'panic(&jsvalue.RangeError{Message: "Invalid language tag: " + latin1(asciiLower(tag))})'],
   ['jslocale: the first stage skipped', JL, '\tif !startsWithUnicodeLanguageID(tag) {', '\tif false {'],
-  ['jslocale: duplicate variants allowed', JL, '\t\tif variants[parts[i]] {\n\t\t\treturn false\n\t\t}\n\t\tvariants[parts[i]] = true\n\t\ti++\n\t}\n\t// extensions', '\t\tvariants[parts[i]] = true\n\t\ti++\n\t}\n\t// extensions'],
+  ['jslocale: duplicate variants allowed', JL, '\t\tif variants[parts[i]] {\n\t\t\treturn false\n\t\t}\n\t\tvariants[parts[i]] = true\n\t\tl.variant(parts[i])', '\t\tvariants[parts[i]] = true\n\t\tl.variant(parts[i])'],
   ['jslocale: duplicate singletons allowed', JL, '\t\tif singletons[s] {\n\t\t\treturn false\n\t\t}', ''],
   ['jslocale: four-letter languages', JL, 'return allAlpha(s) && (len(s) >= 2 && len(s) <= 3 || len(s) >= 5 && len(s) <= 8)', 'return allAlpha(s) && len(s) >= 2 && len(s) <= 8'],
   ['jslocale: empty u extensions', JL, '\treturn n > 0\n}\n\n// tExtension', '\treturn true\n}\n\n// tExtension'],
@@ -463,19 +464,192 @@ const MUTATIONS = [
   ['jsre: \\w without _', ZR, '\treturn u >= \'a\' && u <= \'z\' || u >= \'A\' && u <= \'Z\' || u >= \'0\' && u <= \'9\' || u == \'_\'', '\treturn u >= \'a\' && u <= \'z\' || u >= \'A\' && u <= \'Z\' || u >= \'0\' && u <= \'9\''],
   ['jsre: { quantifies nothing', ZR, '\t\tif _, _, _, ok := p.quantifierAt(); ok {\n\t\t\tp.fail("Nothing to repeat")\n\t\t}', ''],
   ['camelCase: lone surrogates mapped', CC, '\tif utf16.IsSurrogate(rune(u)) {\n\t\tf("")\n\t\treturn []uint16{u}\n\t}', ''],
-];
 
-const EQUIVALENT = [
+  // eventemitter3
+  ['ee: a falsy context is kept', EE, '\tif !jsvalue.Truthy(ctx) {\n\t\tctx = emitter\n\t}', '\tif jsvalue.IsUndefined(ctx) {\n\t\tctx = emitter\n\t}'],
+  ['ee: any listener accepted', EE, '\tif !js.IsFunction(fn) {\n\t\tpanic(&TypeError{Message: "The listener must be a function"})\n\t}', '\t_ = js.IsFunction'],
+  ['ee: the count not incremented', EE, '\t\temitter.put(evt, listener)\n\t\temitter.eventsCount++', '\t\temitter.put(evt, listener)'],
+  ['ee: the second listener first', EE, 'emitter.put(evt, &list{items: []*EE{current, listener}})', 'emitter.put(evt, &list{items: []*EE{listener, current}})'],
+  ['ee: a third listener not added', EE, '\tcase *list:\n\t\tcurrent.items = append(current.items, listener)', '\tcase *list:\n\t\t_ = current'],
+  ['ee: a cleared event not deleted', EE, '\t\temitter.events.Delete(evt.(string))', '\t\t_ = evt'],
+  ['ee: a cleared symbol event not deleted', EE, '\t\temitter.events.DeleteSymbol(s)', '\t\t_ = s'],
+  ['ee: the count not decremented', EE, '\temitter.eventsCount--\n\tif emitter.eventsCount == 0 {', '\tif emitter.eventsCount == 0 {'],
+  ['ee: eventNames without symbols', EE, '\tfor _, s := range e.events.SymbolKeys() {\n\t\tnames = append(names, s)\n\t}\n\treturn names', '\treturn names'],
+  ['ee: listeners of one as none', EE, '\tcase *EE:\n\t\treturn []any{handlers.Fn}', '\tcase *EE:\n\t\treturn []any{}'],
+  ['ee: listeners gives the first only', EE, '\t\tfor i, h := range handlers.items {\n\t\t\tee[i] = h.Fn\n\t\t}', '\t\tfor i, h := range handlers.items {\n\t\t\tee[i], _ = handlers.items[0].Fn, h\n\t\t}'],
+  ['ee: listenerCount of one is 0', EE, '\tcase *EE:\n\t\treturn 1', '\tcase *EE:\n\t\treturn 0'],
+  ['ee: emit false with listeners', EE, '\treturn true\n}\n\n// On is', '\treturn false\n}\n\n// On is'],
+  ['ee: emit true without listeners', EE, '\tif e.get(evt) == nil {\n\t\treturn false\n\t}\n\n\tswitch listeners := e.get(evt).(type) {', '\tif e.get(evt) == nil {\n\t\treturn true\n\t}\n\n\tswitch listeners := e.get(evt).(type) {'],
+  ['ee: once listeners of a list not removed', EE, '\t\t\tif listeners.items[i].Once {\n\t\t\t\te.RemoveListener(event, listeners.items[i].Fn, jsvalue.Undefined{}, true)\n\t\t\t}', '\t\t\tif false {\n\t\t\t\te.RemoveListener(event, listeners.items[i].Fn, jsvalue.Undefined{}, true)\n\t\t\t}'],
+  ['ee: a once listener of a list removes every listener of its function', EE, 'e.RemoveListener(event, listeners.items[i].Fn, jsvalue.Undefined{}, true)', 'e.RemoveListener(event, listeners.items[i].Fn)'],
+  ['ee: a once listener of a list removed after its call', EE, '\t\t\tif listeners.items[i].Once {\n\t\t\t\te.RemoveListener(event, listeners.items[i].Fn, jsvalue.Undefined{}, true)\n\t\t\t}\n\t\t\tjsop.Call(listeners.items[i].Fn, listeners.items[i].Context, "listeners[i].fn.call", args...)', '\t\t\tjsop.Call(listeners.items[i].Fn, listeners.items[i].Context, "listeners[i].fn.call", args...)\n\t\t\tif listeners.items[i].Once {\n\t\t\t\te.RemoveListener(event, listeners.items[i].Fn, jsvalue.Undefined{}, true)\n\t\t\t}'],
+  ['ee: the context not given to a single listener', EE, 'jsop.Call(listeners.Fn, listeners.Context, "listeners.fn.call", args...)', 'jsop.Call(listeners.Fn, jsvalue.Undefined{}, "listeners.fn.call", args...)'],
+  ['ee: the context not given to a list\'s listener', EE, 'jsop.Call(listeners.items[i].Fn, listeners.items[i].Context, "listeners[i].fn.call", args...)', 'jsop.Call(listeners.items[i].Fn, jsvalue.Undefined{}, "listeners[i].fn.call", args...)'],
+  ['ee: the arguments not given to a single listener', EE, '"listeners.fn.call", args...)', '"listeners.fn.call")'],
+  ['ee: the arguments not given to a list\'s listener', EE, '"listeners[i].fn.call", args...)', '"listeners[i].fn.call")'],
+  ['ee: listeners added during emit are called', EE, '\t\tlength := len(listeners.items)\n\t\tfor i := 0; i < length; i++ {', '\t\tfor i := 0; i < len(listeners.items); i++ {'],
+  ['ee: once is on', EE, '\treturn addListener(e, event, fn, arg(context, 0), true)', '\treturn addListener(e, event, fn, arg(context, 0), false)'],
+  ['ee: on is once', EE, '\treturn addListener(e, event, fn, arg(context, 0), false)', '\treturn addListener(e, event, fn, arg(context, 0), true)'],
+  ['ee: on without its context', EE, '\treturn addListener(e, event, fn, arg(context, 0), false)', '\treturn addListener(e, event, fn, jsvalue.Undefined{}, false)'],
+  ['ee: once without its context', EE, '\treturn addListener(e, event, fn, arg(context, 0), true)', '\treturn addListener(e, event, fn, jsvalue.Undefined{}, true)'],
+  ['ee: addListener is once', EE, '\treturn e.On(event, fn, context...)', '\treturn e.Once(event, fn, context...)'],
+  ['ee: removeListener of an unknown event clears', EE, '\tif e.get(evt) == nil {\n\t\treturn e\n\t}\n\tif !jsvalue.Truthy(fn) {', '\tif !jsvalue.Truthy(fn) {'],
+  ['ee: removeListener without fn does nothing', EE, '\tif !jsvalue.Truthy(fn) {\n\t\tclearEvent(e, evt)\n\t\treturn e\n\t}', '\tif !jsvalue.Truthy(fn) {\n\t\treturn e\n\t}'],
+  ['ee: removeListener with a falsy fn other than undefined removes none', EE, '\tif !jsvalue.Truthy(fn) {\n\t\tclearEvent(e, evt)', '\tif jsvalue.IsUndefined(fn) {\n\t\tclearEvent(e, evt)'],
+  ['ee: a single listener removed whatever its function', EE, '\t\tif js.Same(listeners.Fn, fn) &&\n', '\t\tif true &&\n'],
+  ['ee: once not asked of a single listener', EE, '\t\t\t(!jsvalue.Truthy(once) || listeners.Once) &&\n', ''],
+  ['ee: the context not asked of a single listener', EE, '&&\n\t\t\t(!jsvalue.Truthy(context) || js.Same(listeners.Context, context)) {', '{'],
+  ['ee: a list\'s listeners removed whatever their function', EE, '\t\t\tif !js.Same(listeners.items[i].Fn, fn) ||\n', '\t\t\tif false ||\n'],
+  ['ee: once not asked of a list\'s listeners', EE, '\t\t\t\t(jsvalue.Truthy(once) && !listeners.items[i].Once) ||\n', ''],
+  ['ee: the context not asked of a list\'s listeners', EE, '||\n\t\t\t\t(jsvalue.Truthy(context) && !js.Same(listeners.items[i].Context, context)) {', '||\n\t\t\t\tfalse {'],
+  ['ee: one listener left stays a list', EE, '\t\t\tif len(events) == 1 {\n\t\t\t\te.put(evt, events[0])\n\t\t\t} else {\n\t\t\t\te.put(evt, &list{items: events})\n\t\t\t}', '\t\t\te.put(evt, &list{items: events})'],
+  ['ee: no listener left: the event stays', EE, '\t\t} else {\n\t\t\tclearEvent(e, evt)\n\t\t}\n\t}\n\n\treturn e\n}\n\n// Off is off', '\t\t} else {\n\t\t\te.put(evt, &list{})\n\t\t}\n\t}\n\n\treturn e\n}\n\n// Off is off'],
+  ['ee: off does nothing', EE, '\treturn e.RemoveListener(event, args...)', '\treturn e'],
+  ['ee: removeAllListeners of a name clears all', EE, '\t\tif e.get(evt) != nil {\n\t\t\tclearEvent(e, evt)\n\t\t}\n\t} else {', '\t\te.events, e.eventsCount, _ = jsvalue.NewObject(), 0, evt\n\t} else {'],
+  ['ee: removeAllListeners of an unknown name decrements', EE, '\t\tif e.get(evt) != nil {\n\t\t\tclearEvent(e, evt)\n\t\t}', '\t\tclearEvent(e, evt)'],
+  ['ee: removeAllListeners keeps the count', EE, '\t\te.events = jsvalue.NewObject()\n\t\te.eventsCount = 0\n\t}\n\n\treturn e', '\t\te.events = jsvalue.NewObject()\n\t}\n\n\treturn e'],
+  ['ee: removeAllListeners keeps the events', EE, '\t} else {\n\t\te.events = jsvalue.NewObject()\n\t\te.eventsCount = 0\n\t}', '\t} else {\n\t\te.eventsCount = 0\n\t}'],
+  ['ee: removeAllListeners of a falsy name clears that name', EE, '\tif ev := arg(event, 0); jsvalue.Truthy(ev) {', '\tif ev := arg(event, 0); !jsvalue.IsUndefined(ev) {'],
+  ['ee: symbols by their strings', EE, '\t\treturn s\n\t}\n\treturn jsvalue.ToString(event)', '\t\treturn s.String()\n\t}\n\treturn jsvalue.ToString(event)'],
+  ['ee: a new emitter shares nothing: New keeps a count', EE, 'return &EventEmitter{events: jsvalue.NewObject(), eventsCount: 0}', 'return &EventEmitter{events: jsvalue.NewObject(), eventsCount: 1}'],
+  ['ee: listenerCount of a list is at most 1', EE, '\t\treturn float64(len(listeners.items))', '\t\treturn float64(min(len(listeners.items), 1))'],
+  ['ee: a single once listener kept when emitted without arguments', EE, '\t\tif listeners.Once {\n\t\t\te.RemoveListener(event, listeners.Fn, jsvalue.Undefined{}, true)\n\t\t}\n\t\tjsop.Call(listeners.Fn, listeners.Context,', '\t\tif listeners.Once && len(args) > 0 {\n\t\t\te.RemoveListener(event, listeners.Fn, jsvalue.Undefined{}, true)\n\t\t}\n\t\tjsop.Call(listeners.Fn, listeners.Context,'],
+
+  // the review (2026-12-10): the fixes
+  ['deepmerge: a clone two deeper', DM, '\t\treturn deepmerge(emptyTarget(value), value, options, depth+1)', '\t\treturn deepmerge(emptyTarget(value), value, options, depth+2)'],
+  ['deepmerge: the nested merge of a key two deeper', DM, 'put(destination, key, deepmerge(t, s, options, depth+1))', 'put(destination, key, deepmerge(t, s, options, depth+2))'],
+  ['deepmerge: Deepmerge enters twice', DM, 'func Deepmerge(target, source, options any) any {\n\tenter()\n\tdefer leave()\n', 'func Deepmerge(target, source, options any) any {\n\tenter()\n\tenter()\n\tdefer leave()\n'],
+  ['deepmerge: All enters twice', DM, '\tenter()\n\tdefer leave()\n\tvar prev any = jsvalue.NewObject()', '\tenter()\n\tenter()\n\tdefer leave()\n\tvar prev any = jsvalue.NewObject()'],
+  ['deepmerge: the default arrayMerge called from the options enters twice', DM, '\t\tenter()\n\t\tdefer leave()\n\t\treturn defaultArrayMerge(arg(args, 0), arg(args, 1), arg(args, 2), 1)', '\t\tenter()\n\t\tenter()\n\t\tdefer leave()\n\t\treturn defaultArrayMerge(arg(args, 0), arg(args, 1), arg(args, 2), 1)'],
+  ['deepmerge: cloneUnlessOtherwiseSpecified called from the options enters twice', DM, '\t\tenter()\n\t\tdefer leave()\n\t\treturn cloneUnlessOtherwiseSpecified(arg(args, 0), arg(args, 1), 1)', '\t\tenter()\n\t\tenter()\n\t\tdefer leave()\n\t\treturn cloneUnlessOtherwiseSpecified(arg(args, 0), arg(args, 1), 1)'],
+  ['deepmerge: cloneUnlessOtherwiseSpecified called from the options does not clone', DM, '\t\treturn cloneUnlessOtherwiseSpecified(arg(args, 0), arg(args, 1), 1)', '\t\treturn arg(args, 0)'],
+  ['camelCase: a function\'s properties are no options', CC, '\tcase *jsfunc.Func:\n\t\tif x != nil {', '\tcase *jsfunc.Func:\n\t\tif x != nil && false {'],
+  ['jslocale: a NUL kept', JL, '\ttag = strings.ReplaceAll(tag, "\\x00", " ")\n', ''],
+  ['jslocale: variants of 180 accepted', JL, '\tmaxVariants = 179', '\tmaxVariants = 180'],
+  ['jslocale: variants of 179 rejected', JL, '\tmaxVariants = 179', '\tmaxVariants = 178'],
+  ['jslocale: 26 keywords accepted', JL, '\tmaxKeywords = 25', '\tmaxKeywords = 26'],
+  ['jslocale: 25 keywords rejected', JL, '\tmaxKeywords = 25', '\tmaxKeywords = 24'],
+  ['jslocale: the separators of variants not counted', JL, '\tif l.variants > 0 {\n\t\tl.variants++\n\t}\n', ''],
+  ['jslocale: a t language\'s variants added to the tag\'s', JL, '\t\tl.variants = 0 // this language\'s variants are measured on their own\n', ''],
+  ['jslocale: a t language\'s variants not measured', JL, '\t\t\tvariants[parts[*i]] = true\n\t\t\tl.variant(parts[*i])\n', '\t\t\tvariants[parts[*i]] = true\n'],
+  ['jslocale: the tag\'s variants not measured', JL, '\t\tvariants[parts[i]] = true\n\t\tl.variant(parts[i])\n', '\t\tvariants[parts[i]] = true\n'],
+  ['jslocale: va-posix a keyword in a tag without variants', JL, '\tif key == "va" && typ == "posix" && !l.hasVariants {\n\t\treturn\n\t}\n', ''],
+  ['jslocale: va-posix no keyword in a tag with variants', JL, 'if key == "va" && typ == "posix" && !l.hasVariants {', 'if key == "va" && typ == "posix" {'],
+  ['jslocale: va of any type no keyword', JL, 'if key == "va" && typ == "posix" && !l.hasVariants {', 'if key == "va" && !l.hasVariants {'],
+  ['jslocale: a key twice counts twice', JL, '\tif l.keys[key] {\n\t\treturn\n\t}\n', ''],
+  ['jslocale: attributes no keyword', JL, '\tif n > 0 {\n\t\tl.keywords++ // the attributes are one keyword\n\t}\n', ''],
+  ['jslocale: each attribute a keyword', JL, '\t\tl.keywords++ // the attributes are one keyword', '\t\tl.keywords += n // the attributes are one keyword'],
+  ['jslocale: x no keyword', JL, '\t\t\t\t}\n\t\t\t}\n\t\t\tl.keywords++\n\t\tcase "u":', '\t\t\t\t}\n\t\t\t}\n\t\tcase "u":'],
+  ['jslocale: t no keyword', JL, '\t\t\tif !tExtension(parts, &i, l) {\n\t\t\t\treturn false\n\t\t\t}\n\t\t\tl.keywords++', '\t\t\tif !tExtension(parts, &i, l) {\n\t\t\t\treturn false\n\t\t\t}'],
+  ['jslocale: another singleton no keyword', JL, '\t\t\tif n == 0 {\n\t\t\t\treturn false\n\t\t\t}\n\t\t\tl.keywords++', '\t\t\tif n == 0 {\n\t\t\t\treturn false\n\t\t\t}'],
+  ['jslocale: the type of a key is its first subtag', JL, 'l.key(key, strings.Join(parts[first:*i], "-"))', 'l.key(key, strings.Join(parts[first:min(first+1, *i)], "-"))'],
+  ['jslocale: too long variants accepted', JL, '\treturn !l.tooLong && l.keywords <= maxKeywords', '\treturn l.keywords <= maxKeywords'],
+  ['jslocale: too many keywords accepted', JL, '\treturn !l.tooLong && l.keywords <= maxKeywords', '\treturn !l.tooLong'],
+  ['log: Go\'s own logarithm', IE, 'e = math.Floor(log(v) / math.Ln2)', 'e = math.Floor(math.Log(v) / math.Ln2)'],
+  ['log: a subnormal number not scaled', LOG, '\t\tk -= 54\n', ''],
+  ['log: a subnormal number\'s exponent not corrected', LOG, '\t\tx *= two54 // subnormal number, scale up x\n', ''],
+  ['log: 0 is 0', LOG, '\t\t\treturn math.Inf(-1) // log(+-0)=-inf', '\t\t\treturn 0'],
+  ['log: a negative number is 0', LOG, '\t\t\treturn math.NaN() // log(-#) = NaN', '\t\t\treturn 0'],
+  ['log: Infinity not returned', LOG, '\tif hx >= 0x7ff00000 {\n\t\treturn x + x\n\t}\n', ''],
+  ['log: x never halved', LOG, '\ti := (hx + 0x95f64) & 0x100000', '\ti := (hx + 0x95f64) & 0'],
+  ['log: the halving not counted', LOG, '\tk += i >> 20\n', ''],
+  ['log: no short path for a tiny f', LOG, '\tif (0x000fffff & (2 + hx)) < 3 { // |f| < 2**-20', '\tif false { // |f| < 2**-20'],
+  ['log: f == 0 without ln2Lo', LOG, '\t\t\treturn float64(dk*ln2Hi) + float64(dk*ln2Lo)', '\t\t\treturn float64(dk * ln2Hi)'],
+  ['log: the tiny f\'s cubic term dropped', LOG, '(0.5 - float64(0.33333333333333333*f))', '(0.5)'],
+  ['log: lg6 dropped', LOG, 'float64(w*lg6)', 'float64(w*0)'],
+  ['log: lg7 dropped', LOG, 'float64(w*lg7)', 'float64(w*0)'],
+  ['log: always the first form', LOG, '\tif i > 0 {\n\t\thfsq :=', '\tif true {\n\t\thfsq :='],
+  ['log: never the first form', LOG, '\tif i > 0 {\n\t\thfsq :=', '\tif false {\n\t\thfsq :='],
+  ['log: ln2Lo with the other sign', LOG, '\treturn float64(dk*ln2Hi) - ((float64(s*(f-r)) - float64(dk*ln2Lo)) - f)', '\treturn float64(dk*ln2Hi) - ((float64(s*(f-r)) + float64(dk*ln2Lo)) - f)'],
+  ['deepmerge: a shallow MaxDepth', DM, '\tif depth > MaxDepth {\n\t\tpanic(overflow())\n\t}', '\tif depth > 3 {\n\t\tpanic(overflow())\n\t}'],
+  ['deepmerge: a deeper MaxDepth', DM, '\tif depth > MaxDepth {\n\t\tpanic(overflow())\n\t}', '\tif depth > MaxDepth+1 {\n\t\tpanic(overflow())\n\t}'],
+  ['deepmerge: few entries', DM, '\tif entries.Add(1) > MaxDepth {', '\tif entries.Add(1) > 3 {'],
+  ['deepmerge: one entry more', DM, '\tif entries.Add(1) > MaxDepth {', '\tif entries.Add(1) > MaxDepth+1 {'],
+  ['deepmerge: an entry not left', DM, 'func leave() { entries.Add(-1) }', 'func leave() {}'],
+  ['deepmerge: a refused entry kept', DM, '\t\tentries.Add(-1)\n\t\tpanic(overflow())', '\t\tpanic(overflow())'],
+  ['deepmerge: the default merge function is an entry', DM, 'if f, ok := merge.(*jsfunc.Func); ok && f == deepmergeFunc {', 'if f, ok := merge.(*jsfunc.Func); ok && f == nil {'],
+  ['deepmerge: the default arrayMerge is an entry', DM, 'if f, ok := arrayMerge.(*jsfunc.Func); ok && f == defaultArrayMergeFunc {', 'if f, ok := arrayMerge.(*jsfunc.Func); ok && f == nil {'],
+  ['deepmerge: any function is the default merge function', DM, 'if f, ok := merge.(*jsfunc.Func); ok && f == deepmergeFunc {', 'if f, ok := merge.(*jsfunc.Func); ok && f != nil {'],
+  ['deepmerge: any function is the default arrayMerge', DM, 'if f, ok := arrayMerge.(*jsfunc.Func); ok && f == defaultArrayMergeFunc {', 'if f, ok := arrayMerge.(*jsfunc.Func); ok && f != nil {'],
+  ['deepmerge: a function\'s name is enumerable', DM, '\tcase *jsfunc.Func:\n\t\t// a function\'s name and length are its own, but not enumerable\n\t\treturn x != nil && x.Props.Has(k)\n', ''],
+  ['bind: an inherited constructor by its property name', TS, '\tcase "constructor":\n\t\treturn "function Object() { [native code] }"\n', ''],
+
+  // the review (2026-12-10): changes that were claimed equivalent
   ['zeptomatch: slashes not collapsed', ZM, '\t\t\tif !slash {\n\t\t\t\tb.WriteByte(\'/\')\n\t\t\t}', '\t\t\tif !slash || true {\n\t\t\t\tb.WriteByte(\'/\')\n\t\t\t}'],
   ['tostring: Object.prototype.toString not recognized', TS, '\tif ts == ObjectToString {\n\t\treturn false\n\t}', '\t_ = ts'],
   ['wrappy: the properties copied onto the callback itself', WR, 'if js.IsFunction(ret) && !js.Same(ret, cb) {', 'if js.IsFunction(ret) {'],
   ['encodeUrl: # encoded', EU, 'strings.IndexByte("-_.!~*\'();/?:@&=+$,#", c) >= 0', 'strings.IndexByte("-_.!~*\'();/?:@&=+$,", c) >= 0'],
-  ['normalizePath: positions in bytes', NP, '\tif length > 4 && unitAt(p, 3) == `\\` {', '\tif length > 4 && len(p) > 3 && p[3] == \'\\\\\' {'],
   ['objectAssign: null sources not skipped', OA, '\t\tif jsvalue.IsNullish(source) {\n\t\t\tcontinue\n\t\t}', ''],
+  ['path: join always with a slash', PP, '\t\t\t} else if pathTrailing || segLeading {\n\t\t\t\tpath = jsop.Add(ps, seg)', '\t\t\t} else if false {\n\t\t\t\tpath = jsop.Add(ps, seg)'],
+
+  // the review (2026-12-10): more of the ports
+  ['camelCase: preserveCamelCase always', CC, '\tif hasUpperCase {', '\tif hasUpperCase || true {'],
+  ['path: parse name with the extension', PP, '"name", FromUnits(bu[:len(bu)-len(Units(extension))]),', '"name", FromUnits(bu[:len(bu)-0*len(Units(extension))]),'],
+  ['deepmerge: the nested merge of a key at the same depth', DM, 'put(destination, key, deepmerge(t, s, options, depth+1))', 'put(destination, key, deepmerge(t, s, options, depth))'],
+  ['equal: RegExp source not compared', FDE, 'return js.Same(get(a, "source"), get(b, "source")) && js.Same(get(a, "flags"), get(b, "flags"))', 'return js.Same(get(a, "flags"), get(b, "flags"))'],
+  ['equal: valueOf of a for b', FDE, 'return js.Same(call(a, "valueOf", "a.valueOf"), call(b, "valueOf", "b.valueOf"))', 'return js.Same(call(a, "valueOf", "a.valueOf"), call(a, "valueOf", "a.valueOf"))'],
+  ['equal: toString of a for b', FDE, 'return js.Same(call(a, "toString", "a.toString"), call(b, "toString", "b.toString"))', 'return js.Same(call(a, "toString", "a.toString"), call(a, "toString", "a.toString"))'],
+  ['contentType: the type before ; not trimmed', CT, '\t\ttyp = jsvalue.Trim(h[:index])', '\t\ttyp = h[:index]'],
+  ['contentType: the whole header not trimmed', CT, '\t\ttyp = jsvalue.Trim(h)', '\t\ttyp = h'],
+  ['contentType: parameters appended without a space', CT, 'str = jsop.Add(str, "; "+param+"="+qstring(jsop.Get(parameters, param)))', 'str = jsop.Add(str, ";"+param+"="+qstring(jsop.Get(parameters, param)))'],
+  ['contentType: parameters of any truthy value', CT, '\tif jsvalue.Truthy(parameters) && js.TypeOf(parameters) == "object" {', '\tif jsvalue.Truthy(parameters) {'],
+  ['contentType: an empty value is no text', CT, '\tif str != "" && !textRegExp.MatchString(str) {', '\tif !textRegExp.MatchString(str) {'],
+  ['contentType: the header of a function', CT, '\tif js.TypeOf(str) == "object" {\n\t\theader = getContentType(str)\n\t}', '\tif js.TypeOf(str) == "object" || js.IsFunction(str) {\n\t\theader = getContentType(str)\n\t}'],
+  ['rangeParser: never -1', RP, '\tif len(ranges.Ranges) < 1 {\n\t\t// unsatisifiable\n\t\treturn -1.0\n\t}', '\tif false {\n\t\treturn -1.0\n\t}'],
+  ['rangeParser: negative starts kept', RP, '|| start > end || start < 0 {', '|| start > end {'],
+  ['rangeParser: NaN ends kept', RP, 'if math.IsNaN(start) || math.IsNaN(end) || start > end', 'if math.IsNaN(start) || start > end'],
+  ['rangeParser: NaN starts kept', RP, 'if math.IsNaN(start) || math.IsNaN(end) || start > end', 'if math.IsNaN(end) || start > end'],
+  ['rangeParser: a range inside another shortens it', RP, '\t\t} else if rng.end > current.end {', '\t\t} else if true {'],
+  ['rangeParser: the type is the whole header', RP, 'ranges := &Ranges{Type: s[:index], Ranges: []Range{}}', 'ranges := &Ranges{Type: s, Ranges: []Range{}}'],
+  ['rangeParser: not sorted by start', RP, '\tsort.SliceStable(ordered, func(i, j int) bool { return ordered[i].start-ordered[j].start < 0 })', '\t_ = sort.SliceStable'],
+  ['rangeParser: a missing end is 0', RP, '\t\tend := math.NaN() // parseInt(undefined, 10)', '\t\tend := 0.0 // parseInt(undefined, 10)'],
+  ['rangeParser: the last range dropped', RP, '\tordered = ordered[:j+1]', '\tordered = ordered[:max(j, 1)]'],
+  ['punycode: skew 37', PC, '\tskew        = 38', '\tskew        = 37'],
+  ['punycode: damp 701', PC, '\tdamp        = 700', '\tdamp        = 701'],
+  ['punycode: tMax 25', PC, '\ttMax        = 26', '\ttMax        = 25'],
+  ['punycode: initialN 127', PC, '\tinitialN    = 128 // 0x80', '\tinitialN    = 127 // 0x80'],
+  ['punycode: no overflow check of n', PC, '\t\tif floor(i/out) > maxInt-n {', '\t\tif false {'],
+  ['punycode: no overflow check of the first delta', PC, '\t\tif m-n > floor((maxInt-delta)/handledCPCountPlusOne) {', '\t\tif false {'],
+  ['punycode: no overflow check of ++delta', PC, '\t\t\t\tif delta > maxInt {', '\t\t\t\tif false {'],
+  ['punycode: what follows a second @ kept', PC, '\t\td = parts[1]', '\t\td = strings.Join(parts[1:], "@")'],
+  ['punycode: the prefix xn-- in any case', PC, '\t\tif strings.HasPrefix(s, "xn--") {', '\t\tif strings.HasPrefix(strings.ToLower(s), "xn--") {'],
+  ['punycode: a digit past the end is an overflow', PC, '\t\t\tif index >= inputLength {\n\t\t\t\tfail("invalid-input")', '\t\t\tif index >= inputLength {\n\t\t\t\tfail("overflow")'],
+  ['punycode: the delimiter may be first', PC, '\tindex := 0\n\tif basic > 0 {\n\t\tindex = basic + 1\n\t}', '\tindex := 0\n\tif basic >= 0 {\n\t\tindex = basic + 1\n\t}'],
+  ['punycode: the first separator only', PC, 'string(rune(0xFF0E)), ".", string(rune(0xFF61)), ".")', 'string(rune(0xFF0E)), ".")'],
+  ['punycode: fromCodePoint takes a fraction', PC, 'if n != math.Trunc(n) || n < 0 || n > 0x10FFFF || math.IsNaN(n) {', 'if n < 0 || n > 0x10FFFF || math.IsNaN(n) {'],
+  ['stableStringify: a function option is no comparator', FJ, '\tif js.IsFunction(opts) {\n\t\topts = jsvalue.NewObject("cmp", opts)\n\t}', '\t_ = js.IsFunction'],
+  ['stableStringify: the default order by bytes', FJ, '\tcase jsop.Less(a, b):\n\t\treturn -1\n\tcase jsop.Less(b, a):\n\t\treturn 1', '\tcase a < b:\n\t\treturn -1\n\tcase b < a:\n\t\treturn 1'],
+  ['stableStringify: years past 9999 with four digits', FJ, '\tcase year >= 0 && year <= 9999:', '\tcase year >= 0:'],
+  ['stableStringify: negative years with four digits', FJ, '\t\ty = "-" + pad(-year, 6)', '\t\ty = "-" + pad(-year, 4)'],
+  ['stableStringify: toJSON read twice', FJ, 'jsvalue.Truthy(node) && jsvalue.Truthy(get(node, "toJSON")) && js.IsFunction(get(node, "toJSON")) {', 'jsvalue.Truthy(node) && js.IsFunction(get(node, "toJSON")) {'],
+  ['stableStringify: cycles read once', FJ, '\t\tcycles = jsop.Get(opts, "cycles").(bool)', '\t\tcycles = true'],
+  ['stableStringify: an infinite date', FJ, '\tif math.IsNaN(t) || math.IsInf(t, 0) {', '\tif math.IsInf(t, 0) {'],
+  ['stableStringify: the comparator\'s value read from the key\'s string of another node', FJ, 'bobj := jsvalue.NewObject("key", b, "value", jsop.Get(node, b.(string)))', 'bobj := jsvalue.NewObject("key", b, "value", jsop.Get(node, a.(string)))'],
+  ['camelCase: empty array items kept', CC, '\t\t\tif x != "" {\n\t\t\t\tkept = append(kept, x)\n\t\t\t}', '\t\t\tkept = append(kept, x)'],
+  ['camelCase: one character always lower', CC, '\t\tif jsvalue.Truthy(pascalCase) {\n\t\t\treturn toUpperCase(str)\n\t\t}\n\t\treturn toLowerCase(str)', '\t\treturn toLowerCase(str)'],
+  ['camelCase: no backtracking to an underscore (another way)', CC, '\t\t\tif k > i {\n\t\t\t\tb.WriteString(toUpperCase("_"))', '\t\t\tif false {\n\t\t\t\tb.WriteString(toUpperCase("_"))'],
+  ['camelCase: digits before what is no identifier not matched', CC, '\t\tcase j-i >= 2:', '\t\tcase false:'],
+  ['camelCase: a separator run before the end not replaced', CC, '\t\tcase j == len(rs):\n\t\t\t// the run, then $: the identifier is empty\n\t\t\tb.WriteString(toUpperCase(""))\n\t\t\ti = j', '\t\tcase j == len(rs):\n\t\t\tb.WriteString(string(rs[i:j]))\n\t\t\ti = j'],
+  ['path: a drive letter without a slash', PP, '\tif driveLetterRE.MatchString(p) {\n\t\tp += "/"\n\t}\n\tif isUNCPath {', '\tif isUNCPath {'],
+  ['path: UNC paths that are not absolute as the others', PP, '\t\tif !isPathAbsolute {\n\t\t\treturn "//./" + p\n\t\t}', '\t\t_ = isPathAbsolute'],
+  ['path: resolve goes on after an absolute path', PP, 'index >= -1 && !resolvedAbsolute; index--', 'index >= -1; index--'],
+  ['path: resolve without the working directory', PP, 'index >= -1 && !resolvedAbsolute; index--', 'index >= 0 && !resolvedAbsolute; index--'],
+  ['path: extname of .. is a dot', PP, '\tif p == ".." {\n\t\treturn ""\n\t}', '\t_ = p == ".."'],
+  ['path: relative of different drives', PP, 'if At(toParts[0], 1) == ":" && At(fromParts[0], 1) == ":" && fromParts[0] != toParts[0] {', 'if false {'],
+  ['path: dirname of a drive without a slash', PP, '\tif len(segments) == 1 && driveLetterRE.MatchString(segments[0]) {\n\t\tsegments[0] += "/"\n\t}', '\t_ = driveLetterRE'],
+  ['path: dirname of a relative path is /', PP, '\tif IsAbsolute(p) {\n\t\treturn "/"\n\t}\n\treturn "."', '\treturn "/"'],
+  ['path: format reads the root once', PP, '\tif jsvalue.Truthy(jsop.Get(p, "root")) {\n\t\treturn NormalizeWindowsPath(Resolve(segments...)).(string)', '\tif jsvalue.Truthy(root) {\n\t\treturn NormalizeWindowsPath(Resolve(segments...)).(string)'],
+  ['path: format of a root joins', PP, '\tif jsvalue.Truthy(jsop.Get(p, "root")) {\n\t\treturn NormalizeWindowsPath(Resolve(segments...)).(string)\n\t}', '\t_ = Resolve'],
+  ['path: basename keeps an extension that is the whole', PP, '\tif jsvalue.Truthy(extension) && endsWith(lastSegment, extension) {', '\tif jsvalue.Truthy(extension) && endsWith(lastSegment, extension) && lastSegment != jsvalue.ToString(extension) {'],
+  ['path: the drive letter kept in lower case', PP, '\t\ts = strings.ToUpper(s[:loc[1]]) + s[loc[1]:]', '\t\t_ = loc'],
+  ['path: relative stops at the first equal segment', PP, '\t\tfromParts = fromParts[1:]\n\t\ttoParts = toParts[1:]\n\t\tif len(toParts) == 0 {', '\t\tfromParts = fromParts[1:]\n\t\ttoParts = toParts[1:]\n\t\tif len(toParts) >= 0 {'],
+];
+
+const EQUIVALENT = [
+  ['normalizePath: positions in bytes', NP, '\tif length > 4 && unitAt(p, 3) == `\\` {', '\tif length > 4 && len(p) > 3 && p[3] == \'\\\\\' {'],
   ['objectAssign: no +256 in ToUint8', OA, 'return byte(int64(math.Mod(math.Trunc(f), 256)+256) % 256)', 'return byte(int64(math.Mod(math.Trunc(f), 256)) % 256)'],
   ['camelCase: locale false is a locale', CC, '\tif locale == false {', '\tif false {'],
   ['camelCase: options of a string not spread', CC, '\tcase string:\n\t\tfor i, u := range utf16.Encode([]rune(x)) {', '\tcase []string:\n\t\tfor i, u := range utf16.Encode([]rune(x[0])) {'],
-  ['path: join always with a slash', PP, '\t\t\t} else if pathTrailing || segLeading {\n\t\t\t\tpath = jsop.Add(ps, seg)', '\t\t\t} else if false {\n\t\t\t\tpath = jsop.Add(ps, seg)'],
   ['zeptomatch: negation not lazy', ZM, 'return str("(?!^" + stringOf(compileL(*g[0])) + "$).*?")', 'return str("(?!^" + stringOf(compileL(*g[0])) + "$).*")'],
   ['zeptomatch: ^ escaped in classes', ZM, '\tcrr := regexRule(one(func(u uint16) bool { return in(u, `$.*+?^(){}[|`) }), escape)', '\tcrr := regexRule(one(func(u uint16) bool { return in(u, `$.*+?(){}[|`) }), escape)'],
   ['zeptomatch: a repeat with a minimum of 0', ZM, '\t\treturn u >= min\n', '\t\treturn u >= 0\n'],
