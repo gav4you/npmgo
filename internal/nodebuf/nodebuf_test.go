@@ -226,3 +226,52 @@ func TestUint8View(t *testing.T) {
 		t.Errorf("FromArrayBuffer does not share the bytes: %v", b.At(0))
 	}
 }
+
+// What the views and the decoder take at their edges (Node v25.9.0): a view that starts at the buffer's end is empty,
+// a length left out views the rest, a negative length is refused, and a TextDecoder reads an ArrayBuffer's bytes.
+func TestViewEdges(t *testing.T) {
+	buf := jsvalue.NewArrayBuffer([]byte{1, 2, 3, 4})
+	if v := Uint8View(buf, 4, nil); v.ByteOffset() != 4 || v.Length() != 0 {
+		t.Errorf("a view at the end: offset %d, length %d", v.ByteOffset(), v.Length())
+	}
+	minusOne, minusHalf := -1.0, -0.5
+	func() {
+		defer func() {
+			if e, ok := recover().(*jsvalue.RangeError); !ok || e.Message != "Invalid typed array length: -1" {
+				t.Errorf("a negative length: %v", e)
+			}
+		}()
+		Uint8View(buf, 0, &minusOne)
+	}()
+	if v := Uint8View(buf, 1, &minusHalf); v.ByteOffset() != 1 || v.Length() != 0 {
+		t.Errorf("the length -0.5 is 0: offset %d, length %d", v.ByteOffset(), v.Length())
+	}
+	for _, c := range []struct {
+		offset, length any
+		want           []byte
+	}{
+		{1.0, jsvalue.Undefined{}, []byte{2, 3, 4}},
+		{4.0, jsvalue.Undefined{}, []byte{}},
+		{jsvalue.Undefined{}, 2.0, []byte{1, 2}},
+		{jsvalue.Undefined{}, jsvalue.Undefined{}, []byte{1, 2, 3, 4}},
+		{1.0, -3.0, []byte{}},
+		{"1", "2", []byte{2, 3}},
+	} {
+		v := FromArrayBuffer(buf, c.offset, c.length)
+		if got := v.Buffer().Bytes()[v.ByteOffset() : v.ByteOffset()+v.ByteLength()]; !bytes.Equal(got, c.want) || v.Buffer() != buf {
+			t.Errorf("FromArrayBuffer(%v, %v) = %v, want %v", c.offset, c.length, got, c.want)
+		}
+	}
+	if got := TextDecoderDecode(jsvalue.NewArrayBuffer([]byte{0x61, 0xC3, 0xA9})); got != "aé" {
+		t.Errorf("an ArrayBuffer's bytes: %q", got)
+	}
+	if got := TextDecoderDecode([]byte(nil)); got != "" {
+		t.Errorf("a nil []byte is an empty Uint8Array: %q", got)
+	}
+	// bytes that are no UTF-8 and no surrogate's generalized UTF-8 are U+FFFD each, whatever follows ED
+	for _, s := range []string{"\xED\xC0\x80", "\xED\xA0\xC0", "\xED\xBF\x7F"} {
+		if got := Units(s); len(got) != 3 || got[0] != 0xFFFD || got[1] != 0xFFFD || (got[2] != 0xFFFD && got[2] != 0x7F) {
+			t.Errorf("Units(%q) = %x", s, got)
+		}
+	}
+}

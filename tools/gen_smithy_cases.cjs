@@ -1340,7 +1340,8 @@ for (const [n, v] of [['URL object', urlSpec('https://h:81/p?a=1')], ['URL objec
   const SUR = [[0xD7FF], [0xD800], [0xDBFF], [0xDC00], [0xDFFF], [0xE000], [0xD800, 0xDC00], [0xD800, 0xDFFF], [0xDBFF, 0xDC00], [0xDBFF, 0xDFFF], [0xD7FF, 0xDC00], [0xD800, 0xE000],
     [0xD800, 0xDBFF], [0xDBFF, 0xDBFF], [0xDC00, 0xD800], [0xDFFF, 0xDC00], [0xDBFF, 0x41], [0x41, 0xDC00], [0xD800, 0xD800, 0xDC00], [0xD800, 0xDC00, 0xDC00], [0x41, 0xDBFF, 0xDFFF, 0x42],
     [0xDBFF, 0xDFFF, 0x3D, 0x3D], [0x51, 0x51, 0xDBFF, 0xDFFF], [0x3A, 0xD800], [0xDC00, 0x2F], [0xD800, 0x3A], [0x2F, 0xDC00],
-    [0xDC00, 0xDC00], [0xDC00, 0xDFFF], [0xD800, 0xDC01], [0xD801, 0xDC00], [0xDBFE, 0xDFFE], [0x41, 0xD800]];
+    [0xDC00, 0xDC00], [0xDC00, 0xDFFF], [0xD800, 0xDC01], [0xD801, 0xDC00], [0xDBFE, 0xDFFE], [0x41, 0xD800],
+    [0xDBFF, 0xE000], [0xD800, 0xFFFD], [0xD800, 0xDBFF, 0xE000], [0xD7FF, 0xDFFF]];
   for (const u of SUR) {
     const n = u.map(x => x.toString(16)).join(' ');
     const str = String.fromCharCode(...u);
@@ -1414,7 +1415,8 @@ for (const [n, v] of [['URL object', urlSpec('https://h:81/p?a=1')], ['URL objec
     const pairOf = v => ({ r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret(arr(obj([['split', fn('p')]])))] }, p: { seq: [ret(v)] } });
     for (const [n, v] of [['7', 7], ['0', 0], ['-0', NZERO], ['NaN', NaN_], ['1.5', 1.5], ['-1', -1], ['Infinity', INF], ['1e21', 1e21], ['false', false], ['an empty typed array', u8([])],
       ['a typed array of one', u8([9])], ['a low surrogate twice', units([0xDC00, 0xDC00, 0x61])], ['a pair at the bounds', units([0xDBFF, 0xDC00, 0xDBFF, 0xDFFF, 0x62])],
-      ['two high surrogates and a low', units([0xDBFF, 0xDBFF, 0xDC00])], ['a pair cut at the end', units([0x61, 0xD800])], ['an astral key', '\u{10000}\u{10FFFF}z']]) {
+      ['two high surrogates and a low', units([0xDBFF, 0xDBFF, 0xDC00])], ['a pair cut at the end', units([0x61, 0xD800])], ['an astral key', '\u{10000}\u{10FFFF}z'],
+      ['a high surrogate before U+E000', units([0xD800, 0xE000, 0x61])], ['a high surrogate before U+FFFD', units([0xDBFF, 0xFFFD, 0x62])], ['a unit before a low surrogate', units([0xD7FF, 0xDC00, 0x63])]]) {
       call(`R parseQueryString pair split ${n}`, 'querystring-parser/parseQueryString', [rep], { fns: pairOf(v) });
     }
     for (const [n, v] of [['an empty typed array', u8([])], ['an empty array', arr()], ['an empty set', set()], ['an empty map', map()], ['an empty Go slice', slice()], ['0', 0], ['7', 7]]) {
@@ -1440,13 +1442,32 @@ for (const [n, v] of [['URL object', urlSpec('https://h:81/p?a=1')], ['URL objec
     F('remove leaves the typed array it filtered', ta('Uint8Array', b8, 0, 3), [{ method: 'f', name: 'get', args: [], as: 'before' }, M('f', 'remove', 0), { method: 'f', name: 'get', args: [], as: 'after' }, { same: ['before', 'after'] }, { show: 'before' }]);
   }
   // URLs: surrogate pairs at their bounds, the digit 9, upper-case hexadecimal digits
-  for (const u of [[0x10000], [0x10FFFF], [0xD800, 0xDC00, 0x41], [0x41, 0xDBFF, 0xDFFF], [0xDC00, 0xDC00], [0xD800, 0xD800, 0xDC00], [0xD800, 0xDC00, 0xDC00], [0xD801, 0xDC01], [0xDBFF], [0xDC00], [0x41, 0xD800]]) {
+  for (const u of [[0x10000], [0x10FFFF], [0xD800, 0xDC00, 0x41], [0x41, 0xDBFF, 0xDFFF], [0xDC00, 0xDC00], [0xD800, 0xD800, 0xDC00], [0xD800, 0xDC00, 0xDC00], [0xD801, 0xDC01], [0xDBFF], [0xDC00], [0x41, 0xD800],
+    [0xD800, 0xE000], [0xDBFF, 0xE000], [0xD800, 0xFFFD], [0xD7FF, 0xDC00], [0xD800, 0xDFFF], [0xDBFF, 0xDC00], [0xD800, 0xDBFF], [0xDFFF, 0xDFFF], [0xDFFF], [0xD800]]) {
     const tail = u.map(x => (x > 0xFFFF ? String.fromCodePoint(x) : String.fromCharCode(x))).join('');
     for (const t of ['http://a/' + tail, 'http://a/?' + tail, 'http://a/#' + tail, 'sc:' + tail, 'http://u' + tail + '@a/']) url(t);
   }
   for (const s of ['http://a:9', 'http://a:9/', 'http://a:99', 'http://a:8999/x', 'http://a:19', 'http://a:90', 'sc://a:9', 'http://[::9]/', 'http://[9::]/', 'http://[::9.9.9.9]/', 'http://[::1.2.3.99]/', 'http://[::199.1.1.1]/',
     'http://[::1.2.3.249]/', 'http://[::259.1.1.1]/', 'http://9/', 'http://9.9.9.9/', 'http://09/', 'http://0x9/', 'http://019/', 'http://1.2.3.9/', 'http://0XAB.0xCD.0xeF.0x1/', 'http://0xABCDEF01/', 'http://0XA/', 'http://0xa/',
     'http://0xF.0xf.0XF.0Xf/', 'http://0xG/', 'http://[A:B:C:D:E:F:a:f]/', 'http://[::AbCd]/', 'http://[::g]/', 'http://[::G]/', 'file:///z:/..', 'file:///Z|/..', 'file://z:/x', 'file:Z|/x', 'z:x', 'Z:x', 'zZ9+-.:x', 'a9:x', '9a:x']) url(s);
+  // ---- what the scan of every remaining mutant showed uncovered ----
+  // base64 that leaves the fast path at a character outside the alphabets with six groups or more after it (the
+  // groups are counted again there), and strings of "=" and of one character
+  for (const s of ['=', '==', '===', 'A=', 'A', '=A', 'QUJD\nQUJDQUJDQUJDQUJDQUJDQUJDQUJD', 'Q*UJD' + 'QUJD'.repeat(6), 'QUJDQUJD ' + 'QUJD'.repeat(8), 'Q-UJD' + 'QUJD'.repeat(7) + 'QQ==',
+    'QU\u0141D' + 'QUJD'.repeat(7), '!' + 'QUJD'.repeat(6), '\t' + 'QUJD'.repeat(7) + 'QUI=', 'QUJ*' + 'QUJD'.repeat(5) + '*' + 'QUJD'.repeat(6), '*'.repeat(5) + 'QUJD'.repeat(10) + 'QQ']) {
+    for (const e of ['base64', 'base64url']) call(`R fromString ${e} ${JSON.stringify(s)}`, 'util-buffer-from/fromString', [s, e]);
+  }
+  // an IPv4 part of 255 that is not the last, and a piece of 255 in an IPv6 address; IPv6 addresses at the limits of
+  // "::" (it stands for one piece at least; none may follow the eighth piece; a ":" may not end the address) and of
+  // the IPv4 form (its pieces are split by "." only, there are four, and the address has room for them)
+  for (const h of ['255.255.255.255', '255.1', '1.255.1', '255.255.255', '1.2.255.4', '0xff.1', '0377.0377.0377.0377', '255.255.255.256', '255.256', '256.255', '[::255.255.255.255]', '[::ffff:1.2.3.255]',
+    '[::255.0.0.0]', '[::1.255.1.1]', '[::1.2.255.1]', '[::256.1.1.1]', '[::1.256.1.1]', '[:]', '[::1:]', '[1:2:3:4:5:6:7:8:]', '[1:2:3:4:5:6:7::8]', '[1::]', '[1:2:3:4:5:6::7]', '[1:2:3:4:5:6:7:]',
+    '[1:2:3:4:5:6:7:8::]', '[::1:2:3:4:5:6:7:]', '[::1.2x3.4]', '[::1.2:3.4]', '[::1.2.3.4x]', '[::1.2.3x4]', '[1:2:3:4:5:6:1.2.3.4.5]', '[1:2:3:4:5:6:1.2.3.4.]', '[::1.2.3.4:]', '[::1:2:3:4:5:1.2.3.4]',
+    '[::1:2:3:4:5:6:1.2.3.4]', '[1:2:3:4:5::1.2.3.4]', '[1:2:3:4:5:6::1.2.3.4]', '[1::2:3:4:5:6:7]', '[1:2::3:4:5:6:7]', '[1:2:3:4:5:6:7::]']) {
+    for (const t of [`http://${h}/`, `sc://${h}/`, `file://${h}/x`, `http://${h}:8/p?q#f`]) url(t);
+  }
+  // a lone surrogate first: the URL is refused (so no host needs IDNA), and the error's input has U+FFFD for it
+  for (const u of [[0xD800], [0xDFFF], [0xDBFF, 0x68], [0xDC00, 0xDC00], [0xD800, 0xE000]]) url(String.fromCharCode(...u) + 'http://a/', true);
 }
 
 process.stdout.write(JSON.stringify({ cases }) + '\n');

@@ -203,3 +203,91 @@ func TestOwnKeys(t *testing.T) {
 		}
 	}
 }
+
+// The lengths and indices at 2^53-1, the last ToIndex takes, and the order of setUint8's checks: the index first,
+// then the value, then the bounds (Node v25.9.0).
+func TestIndexLimits(t *testing.T) {
+	dv := jsvalue.NewDataView(jsvalue.NewArrayBuffer(make([]byte, 2)), 0)
+	sym := jsvalue.NewSymbol("s")
+	for _, c := range []struct {
+		f   func()
+		msg string
+	}{
+		{func() { NewArrayBuffer(float64(1<<53 - 1)) }, "RangeError: Array buffer allocation failed"},
+		{func() { SetUint8(dv, -1.0, sym) }, "RangeError: Offset is outside the bounds of the DataView"},
+		{func() { SetUint8(dv, -1.0, 0.0) }, "RangeError: Offset is outside the bounds of the DataView"},
+		{func() { SetUint8(dv, float64(1<<53), sym) }, "RangeError: Offset is outside the bounds of the DataView"},
+		{func() { SetUint8(dv, float64(1<<53-1), sym) }, "TypeError: Cannot convert a Symbol value to a number"},
+		{func() { SetUint8(dv, float64(1<<53-1), 0.0) }, "RangeError: Offset is outside the bounds of the DataView"},
+		{func() { SetUint8(dv, 5.0, sym) }, "TypeError: Cannot convert a Symbol value to a number"},
+	} {
+		if got := panicMessage(c.f); got != c.msg {
+			t.Errorf("%q, want %q", got, c.msg)
+		}
+	}
+	SetUint8(dv, -0.5, 7.0) // -0.5 is the index 0
+	if dv.Buffer().Bytes()[0] != 7 {
+		t.Errorf("setUint8(-0.5, 7) wrote %v", dv.Buffer().Bytes())
+	}
+}
+
+// forEach gives its callback the value, the index or key, and the collection, whoever's forEach it is; an array that
+// grows while it is walked is walked to the length it had.
+func TestForEachArguments(t *testing.T) {
+	type call struct{ v, k, c any }
+	var calls []call
+	record := func(v, k, c any) { calls = append(calls, call{v, k, c}) }
+	ta := jsvalue.NewTypedArray(jsvalue.Uint8Array, jsvalue.NewArrayBuffer([]byte{5, 6, 7}), 0)
+	ForEach(ta, "x.forEach", record)
+	if len(calls) != 3 || calls[0] != (call{5.0, 0.0, ta}) || calls[1] != (call{6.0, 1.0, ta}) || calls[2] != (call{7.0, 2.0, ta}) {
+		t.Errorf("a typed array's forEach: %v", calls)
+	}
+	calls = nil
+	host := jsvalue.NewObject()
+	host.Set("forEach", func(args ...any) any {
+		cb := args[0].(func(...any) any)
+		cb("v", "k", host)
+		cb("w")
+		return nil
+	})
+	ForEach(host, "x.forEach", record)
+	if len(calls) != 2 || calls[0] != (call{"v", "k", host}) || calls[1] != (call{"w", Undefined, Undefined}) {
+		t.Errorf("an object's own forEach: %v", calls)
+	}
+	calls = nil
+	a := jsvalue.NewArray(1.0, 2.0, 3.0)
+	ForEach(a, "a.forEach", func(v, k, c any) {
+		record(v, k, c)
+		if len(calls) == 1 {
+			a.Push(4.0)
+		}
+	})
+	if len(calls) != 3 || calls[2] != (call{3.0, 2.0, a}) {
+		t.Errorf("an array that grows: %v", calls)
+	}
+}
+
+// A nil pointer of a Go type is null: its properties cannot be read, it has no forEach, and it has no keys.
+func TestNilPointers(t *testing.T) {
+	for _, c := range []struct {
+		f   func()
+		msg string
+	}{
+		{func() { Get((*jsvalue.DataView)(nil), "buffer") }, "TypeError: Cannot read properties of null (reading 'buffer')"},
+		{func() { Get((*jsvalue.ArrayBuffer)(nil), "byteLength") }, "TypeError: Cannot read properties of null (reading 'byteLength')"},
+		{func() { Get((*jsvalue.TypedArray)(nil), "buffer") }, "TypeError: Cannot read properties of null (reading 'buffer')"},
+		{func() { ForEach((*jsvalue.Array)(nil), "x.forEach", nil) }, "TypeError: Cannot read properties of null (reading 'forEach')"},
+		{func() { ForEach((*jsvalue.Set)(nil), "x.forEach", nil) }, "TypeError: Cannot read properties of null (reading 'forEach')"},
+		{func() { ForEach((*jsvalue.Map)(nil), "x.forEach", nil) }, "TypeError: Cannot read properties of null (reading 'forEach')"},
+		{func() { ForEach((*jsvalue.TypedArray)(nil), "x.forEach", nil) }, "TypeError: Cannot read properties of null (reading 'forEach')"},
+	} {
+		if got := panicMessage(c.f); got != c.msg {
+			t.Errorf("%q, want %q", got, c.msg)
+		}
+	}
+	for _, v := range []any{(*jsvalue.Object)(nil), (*jsvalue.TypedArray)(nil), (*counting)(nil), []byte(nil)} {
+		if keys, values, syms, symValues := OwnEnumerable(v); len(keys)+len(values)+len(syms)+len(symValues) != 0 {
+			t.Errorf("OwnEnumerable(%#v) = %v", v, keys)
+		}
+	}
+}

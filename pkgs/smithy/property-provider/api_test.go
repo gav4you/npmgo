@@ -78,3 +78,36 @@ func TestHasOwnMessage(t *testing.T) {
 		t.Errorf("a constructed message is not enumerable: %v", e.Keys())
 	}
 }
+
+// A stack that from() assigns is kept and read back, as no enumerable property (V8's own stack, which is not
+// modelled, is one such); without an assignment it reads undefined.
+func TestStack(t *testing.T) {
+	e := propertyprovider.From(jsvalue.NewObject("message", "m", "stack", "st", "extra", 1.0))
+	if got := e.Get("stack"); got != "st" {
+		t.Errorf("the assigned stack reads %#v", got)
+	}
+	if keys := e.Keys(); len(keys) != 3 || keys[2] != "extra" {
+		t.Errorf("stack is not enumerable: %v", keys)
+	}
+	if !e.Has("stack") {
+		t.Errorf(`"stack" in error`)
+	}
+	if got := propertyprovider.NewProviderError("m").Get("stack"); !jsvalue.IsUndefined(got) {
+		t.Errorf("an error's own stack is not modelled: %#v", got)
+	}
+	if got := propertyprovider.From(e).Get("stack"); !jsvalue.IsUndefined(got) {
+		t.Errorf("a stack that is not enumerable is not copied: %#v", got)
+	}
+}
+
+// Chain keeps the providers it was given (JavaScript's rest parameter is an array of its own): a change of the
+// caller's slice afterwards does not reach it.
+func TestChainCopiesItsProviders(t *testing.T) {
+	loop := jsloop.NewVirtual(0)
+	list := []any{func() any { return "first" }}
+	chain := propertyprovider.Chain(loop, list...)
+	list[0] = func() any { return "changed" }
+	if st, v := settled(loop, chain()); st != jspromise.Fulfilled || v != "first" {
+		t.Errorf("chain: %v %v", st, v)
+	}
+}

@@ -54,3 +54,21 @@ func TestStandIns(t *testing.T) {
 		t.Errorf("Array.prototype.push: %#v", js.Get(q, "push"))
 	}
 }
+
+// A nil pointer of a Go type is null: a pair's split that returns one is not iterable, as null is not.
+func TestNilIterables(t *testing.T) {
+	for _, v := range []any{(*jsvalue.Set)(nil), (*jsvalue.Map)(nil), (*jsvalue.TypedArray)(nil), (*jsvalue.Array)(nil), nil} {
+		pair := jsvalue.NewObject("split", func(string) any { return v })
+		list := jsvalue.NewObject("split", func(string) any { return jsvalue.NewArray(pair) })
+		input := jsvalue.NewObject("replace", func(any, string) any { return list })
+		func() {
+			defer func() {
+				want := "object null is not iterable (cannot read property Symbol(Symbol.iterator))"
+				if e, _ := recover().(*jsvalue.TypeError); e == nil || e.Message != want {
+					t.Errorf("a pair's split returning %T: %v, want %q", v, e, want)
+				}
+			}()
+			querystringparser.ParseQueryString(input)
+		}()
+	}
+}

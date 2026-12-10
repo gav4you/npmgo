@@ -213,3 +213,43 @@ func TestMethodNames(t *testing.T) {
 		}
 	}
 }
+
+// A nil pointer of a Go type is null: the field's methods read a method of null, as JavaScript does.
+func TestNilValues(t *testing.T) {
+	for _, values := range []any{(*jsvalue.Array)(nil), (*jsvalue.TypedArray)(nil), nil} {
+		for method, call := range map[string]func(f *protocolhttp.Field){
+			"push":   func(f *protocolhttp.Field) { f.Add("x") },
+			"filter": func(f *protocolhttp.Field) { f.Remove("x") },
+			"map":    func(f *protocolhttp.Field) { f.ToString() },
+		} {
+			f := protocolhttp.NewField(jsvalue.NewObject("name", "n", "values", "v"))
+			f.Set(values)
+			func() {
+				defer func() {
+					want := "Cannot read properties of null (reading '" + method + "')"
+					if e, _ := recover().(*jsvalue.TypeError); e == nil || e.Message != want {
+						t.Errorf("%T values, %s: %v, want %q", values, method, e, want)
+					}
+				}()
+				call(f)
+			}()
+		}
+	}
+}
+
+// clone is a method of the request's class: `in` finds it, and read as a property it clones the request.
+func TestCloneAsAProperty(t *testing.T) {
+	r := protocolhttp.NewHttpRequest(jsvalue.NewObject("method", "PUT"))
+	for name, want := range map[string]bool{"clone": true, "method": true, "body": true, "isPrototypeOf": true, "clon": false, "statusCode": false} {
+		if got := js.Has(r, name); got != want {
+			t.Errorf("%q in request = %v", name, got)
+		}
+	}
+	c, ok := js.Call(js.Get(r, "clone"), "r.clone").(*protocolhttp.HttpRequest)
+	if !ok || c == r || c.Method != "PUT" {
+		t.Errorf("r.clone() read as a property: %#v", c)
+	}
+	if !jsvalue.IsUndefined(js.Get(r, "clon")) {
+		t.Errorf("a name that is no property reads undefined")
+	}
+}

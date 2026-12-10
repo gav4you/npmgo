@@ -18,6 +18,16 @@ func TestUnsupported(t *testing.T) {
 			Parse(s)
 		}()
 	}
+	func() {
+		defer func() {
+			e, _ := recover().(*Unsupported)
+			if e == nil || e.Input != "http://%C3%89.com/p" || e.Domain != "É.com" ||
+				e.Error() != `nodeurl: the domain "É.com" needs IDNA (UTS #46) processing, which is not ported` {
+				t.Errorf("the panic for a domain that needs IDNA: %#v", e)
+			}
+		}()
+		Parse("http://%C3%89.com/p")
+	}()
 	// an opaque host needs no IDNA processing
 	if u := Parse("sc://é/"); u.Hostname() != "%C3%A9" {
 		t.Errorf("sc://é/ has the host %q", u.Hostname())
