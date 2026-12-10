@@ -59,45 +59,69 @@ func TestConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
-// TestDepthPerCall runs a merge that is 20 deep while another goroutine is inside a merge that is 24,990 deep: the
-// nesting of one call is no other call's.
+// TestDepthPerCall runs merges that are 20 deep while another goroutine is inside a merge that is 24,990 deep: the
+// nesting of one call is no other call's. The deep merge is of each kind that the package counts from the call itself:
+// the clones of a source's values, the default merge function of a key that the target has too, and the default
+// arrayMerge.
 func TestDepthPerCall(t *testing.T) {
-	nested := func(n int, leaf any) *jsvalue.Object {
+	objects := func(n int, leaf any) any {
 		v := leaf
 		for i := 0; i < n; i++ {
 			v = jsvalue.NewObject("a", v)
 		}
-		return v.(*jsvalue.Object)
+		return v
 	}
-	reached, release, done := make(chan struct{}), make(chan struct{}), make(chan any, 1)
-	go func() {
-		defer func() { done <- recover() }()
-		options := jsvalue.NewObject("isMergeableObject", func(value any) any {
-			if value == "leaf" {
-				close(reached)
-				<-release
-				return false
-			}
-			_, isObject := value.(*jsvalue.Object)
-			return isObject
-		})
-		Deepmerge(jsvalue.NewObject(), nested(24990, "leaf"), options)
-	}()
-	<-reached
-	var got any
-	func() {
-		defer func() { got = recover() }()
-		Deepmerge(jsvalue.NewObject(), nested(20, 1.0), nil)
-	}()
-	close(release)
-	if r := <-done; r != nil {
-		t.Errorf("the deep merge failed: %v", r)
+	arrays := func(n int, leaf any) any {
+		v := leaf
+		for i := 0; i < n; i++ {
+			v = []any{v}
+		}
+		return v
 	}
-	if got != nil {
-		t.Errorf("a merge 20 deep failed while another goroutine merged: %v", got)
+	shallow := func() (failed any) {
+		defer func() { failed = recover() }()
+		Deepmerge(jsvalue.NewObject(), objects(20, 1.0), nil)
+		Deepmerge(objects(20, 1.0), objects(20, 2.0), nil)
+		Deepmerge([]any{}, arrays(20, 1.0), nil)
+		return nil
 	}
-	if entries.Load() != 0 {
-		t.Errorf("%d entries after the merges", entries.Load())
+	for name, deep := range map[string]func(options *jsvalue.Object){
+		"clones": func(o *jsvalue.Object) { Deepmerge(jsvalue.NewObject(), objects(24990, "leaf"), o) },
+		"the default merge function": func(o *jsvalue.Object) {
+			o.Set("clone", false)
+			Deepmerge(objects(24990, 1.0), objects(24990, "leaf"), o)
+		},
+		"the default arrayMerge": func(o *jsvalue.Object) { Deepmerge([]any{}, arrays(24990, "leaf"), o) },
+	} {
+		reached, release, done := make(chan struct{}), make(chan struct{}), make(chan any, 1)
+		go func() {
+			defer func() { done <- recover() }()
+			// the deep merge waits at its leaf, inside its 24,990 nested merges
+			deep(jsvalue.NewObject("isMergeableObject", func(value any) any {
+				if value == "leaf" {
+					close(reached)
+					<-release
+					return false
+				}
+				_, isObject := value.(*jsvalue.Object)
+				return isObject || jsvalue.IsArray(value)
+			}))
+		}()
+		select {
+		case <-reached:
+		case r := <-done:
+			t.Fatalf("%s: the deep merge ended before its leaf: %v", name, r)
+		}
+		if failed := shallow(); failed != nil {
+			t.Errorf("%s: a merge 20 deep failed while another goroutine merged: %v", name, failed)
+		}
+		close(release)
+		if r := <-done; r != nil {
+			t.Errorf("%s: the deep merge failed: %v", name, r)
+		}
+		if entries.Load() != 0 {
+			t.Errorf("%s: %d entries after the merges", name, entries.Load())
+		}
 	}
 }
 
