@@ -4188,14 +4188,13 @@ symbols change none of its cases.
   inside itself, and each was recorded as {}; with none for bind and fast-deep-equal either, no test reached MaxDepth
   in five packages. 177 mutations of the reviewer's own (51 of eventemitter3), run on a copy, left 23 uncaught: gaps
   in punycode (decode's overflow check of n and both of encode's were reached by no case, and damp could be 701),
-  eventemitter3 (an
-  event named by a symbol removed while others stay; a once listener among several that throws), camelcase (digits
-  before what is no identifier, which only a host locale's reads show) and the review's own new tests, and 10
-  equivalent changes, each with its reason in the review's notes. The statements that no test of a package ran
-  (fast-deep-equal 75% covered, wrappy 77%, comma-separated-tokens 82%) were the values that only Go builds and the
-  panics for what is not modelled: they have API tests now. Left unreachable: comma-separated-tokens' spread of a
-  string or a typed array (their last element is never ""), fast-deep-equal's keys of a function and of a typed
-  array (compared before by their kind and their string).
+  eventemitter3 (an event named by a symbol removed while others stay; a once listener among several that throws),
+  camelcase (digits before what is no identifier, which only a host locale's reads show) and the review's own new
+  tests, and 10 equivalent changes, each with its reason in the review's notes. The statements that no test of a
+  package ran (fast-deep-equal 75% covered, wrappy 77%, comma-separated-tokens 82%) were the values that only Go
+  builds and the panics for what is not modelled: they have API tests now. Left unreachable:
+  comma-separated-tokens' spread of a string or a typed array (their last element is never ""), fast-deep-equal's
+  keys of a function and of a typed array (compared before by their kind and their string).
 - The watchdog, and two tests of the review's own. The script that was to end a test binary above 2 GB beside each
   run of a mutation tool asked tasklist for the image name `*.test.exe`, a filter that tasklist rejects (a wildcard
   may only end the value): it saw no process and could end none, so "no binary ended by the 2 GB watchdog" says
