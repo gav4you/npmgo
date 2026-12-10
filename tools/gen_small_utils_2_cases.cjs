@@ -224,8 +224,8 @@ CN_ARGS.forEach((args, i) => call('classNamesBind styles ' + i, 'classNamesBind'
 for (const self of [null, 'xyz', 5, true, arr(['zero', 'one']), u8([7, 8]), host('styles', [['a', 'A'], ['b', 0]])]) {
   call('classNamesBind this ' + JSON.stringify(self), 'classNamesBind', [self, 'a', 'b', 0, 1, obj({ a: 1, b: 1 })]);
 }
-calls.push({ name: 'classNames self array', fn: 'classNames', vals: [arr(['a'], { id: 's' })], args: [ref('s')], overflow: true });
-calls.push({ name: 'classNamesDedupe self array', fn: 'classNamesDedupe', vals: [arr(['a'], { id: 's' })], args: [ref('s')], overflow: true });
+calls.push({ name: 'classNames self array', fn: 'classNames', vals: [arr(['a', ref('s')], { id: 's' })], args: [ref('s')], overflow: true });
+calls.push({ name: 'classNamesDedupe self array', fn: 'classNamesDedupe', vals: [arr(['a', ref('s')], { id: 's' })], args: [ref('s')], overflow: true });
 
 // ---- object-assign ----------------------------------------------------------------------------------------------------
 
@@ -453,7 +453,7 @@ calls.push({ name: 'stableStringify cycle self', fn: 'stableStringify', vals: [o
   calls.push({ name: 'stableStringify cycles', fn: 'stableStringify', vals: [cyc], args: [ref('c'), obj({ cycles: true })] });
   calls.push({ name: 'stableStringify shared', fn: 'stableStringify', vals: [obj({ v: 1 }, { id: 's' })], args: [arr([ref('s'), ref('s')])] });
 }
-calls.push({ name: 'stableStringify array cycle', fn: 'stableStringify', vals: [arr([1], { id: 'a' })], args: [ref('a')], overflow: true });
+calls.push({ name: 'stableStringify array cycle', fn: 'stableStringify', vals: [arr([1, ref('a')], { id: 'a' })], args: [ref('a')], overflow: true });
 for (const [name, cmp] of [['cmpkey', fnx({ id: 'c', op: 'cmpkey' })], ['cmpkeyrev', fnx({ id: 'c', op: 'cmpkeyrev' })],
   ['opts cmpkeyrev', obj({ cmp: fnx({ id: 'c', op: 'cmpkeyrev' }) })], ['throws', fnx({ id: 'c', throw: 'no' })],
   ['symbol', fnx({ id: 'c', rets: [sym('r')] })], ['bigint', fnx({ id: 'c', rets: [big(1)] })],
@@ -1306,6 +1306,47 @@ for (const g of ['!![\n**]', '{01..03}', '{001..10}', '{10..001}']) {
     rc(`pathe.utils.reverseResolveAlias random ${i}`, 'pathe.utils.reverseResolveAlias', [p, obj(aliases)]);
     rc(`pathe.utils.normalizeAliases random ${i}`, 'pathe.utils.normalizeAliases', [obj(aliases)]);
   }
+
+  // values that hold themselves (the recursion of each port ends in V8's RangeError)
+  rc('classNamesBind self array', 'classNamesBind', [U, ref('s')], { vals: [arr(['a', ref('s')], { id: 's' })], overflow: true });
+  rc('classNamesBind self array with styles', 'classNamesBind', [obj({ a: 'A' }), ref('s')], { vals: [arr(['a', ref('s')], { id: 's' })], overflow: true });
+  rc('equal arrays that hold themselves', 'equal', [ref('x'), ref('y')], { vals: [arr([ref('x')], { id: 'x' }), arr([ref('y')], { id: 'y' })], overflow: true });
+  rc('equal objects that hold themselves', 'equal', [ref('x'), ref('y')],
+    { vals: [objp([['self', ref('x')]], { id: 'x' }), objp([['self', ref('y')]], { id: 'y' })], overflow: true });
+  rc('equal an array that holds itself and one that does not', 'equal', [ref('x'), arr([arr([arr([])])])], { vals: [arr([ref('x')], { id: 'x' })], overflow: true });
+  rc('stableStringify an array that holds itself in an object', 'stableStringify', [obj({ k: ref('a') })], { vals: [arr([ref('a')], { id: 'a' })], overflow: true });
+
+  // punycode: each overflow check of decode and of encode, and deltas that the first adaptation (damp) decides
+  for (const s of ['w416146o', '9016146o', '8016146o', '7016146o', 'dn32g', 'en32g', 'ke024673a', '8t3j9c', 'ip1e411t', '5h67u56o', '9941qq11q']) {
+    rc('punycode.decode large ' + s, 'punycode.decode', [s]);
+    rc('punycode.toUnicode large ' + s, 'punycode.toUnicode', ['xn--' + s]);
+  }
+  for (const [name, s] of [['1927 basic, U+10FF70', 'a'.repeat(1927) + '\u{10FF70}'], ['1928 basic, U+10FFFF', 'a'.repeat(1928) + '\u{10FFFF}'],
+    ['U+10FFFF, 1928 basic', '\u{10FFFF}' + 'a'.repeat(1928)], ['U+10FF70, 1927 basic', '\u{10FF70}' + 'a'.repeat(1927)], ['1926 basic, U+10FF70', 'a'.repeat(1926) + '\u{10FF70}'],
+    ['two astral', '\u{23CDD}\u{23CAA}'], ['two astral reversed', '\u{23CAA}\u{23CDD}'], ['far apart', '\u{80}\u{10FFFF}'], ['far apart reversed', '\u{10FFFF}\u{80}a']]) {
+    rc('punycode.encode ' + name, 'punycode.encode', [s]);
+  }
+
+  // camelcase: a run of digits before what is no identifier is still matched (its last digit is the identifier),
+  // which only the reads of a host locale show
+  for (const s of ['a12!b', '12!', 'a-12', '1!', 'a_1!b', 'x123.', '9', '12', 'ab']) {
+    rc('camelCase digits host locale ' + JSON.stringify(s), 'camelCase', [s, obj({ locale: host('loc', [['length', 1], ['0', 'tr']]) })]);
+  }
+
+  // eventemitter3: events named by symbols removed while others stay; a once listener among several that throws (it
+  // is removed before it is called)
+  ee('review symbol events removed', [
+    M('on', symx('one', { for: true }), L('f')), M('on', 'a', L('g')), M('on', symx('two', { for: true }), ref('f')), M('eventNames'),
+    M('removeListener', symx('one', { for: true }), ref('f')), M('eventNames'), M('emit', symx('one', { for: true })), M('listenerCount', symx('one', { for: true })),
+    M('removeAllListeners', symx('two', { for: true })), M('eventNames'), M('emit', symx('two', { for: true })), M('emit', 'a'),
+    M('once', symx('one', { for: true }), ref('g')), M('on', symx('two', { for: true }), ref('g')), M('emit', symx('one', { for: true }), 1), M('eventNames'),
+    M('off', symx('two', { for: true })), M('eventNames'), M('off', 'a'), M('eventNames'),
+  ]);
+  ee('review a once listener among several throws', [
+    M('on', 'a', L('first')), M('once', 'a', L('thrower', { throw: 'boom' })), M('on', 'a', L('last')), M('emit', 'a', 1), M('listeners', 'a'),
+    M('listenerCount', 'a'), M('emit', 'a', 2), M('eventNames'),
+    M('once', 'b', L('t2', { throw: 'again' })), M('once', 'b', L('after')), M('emit', 'b'), M('listeners', 'b'), M('emit', 'b'), M('eventNames'),
+  ]);
 }
 
 // ---- output -----------------------------------------------------------------------------------------------------------
