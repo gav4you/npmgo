@@ -28,7 +28,14 @@
 //     (UTF-8, UCS-2, latin1 and hex give their exact byteLength at most; base64 gives at most floor(3m/4) bytes for m
 //     characters of the alphabet before the first "=", which base64ByteLength's floor(3n/4) bounds), and the decoded
 //     size only steers which groups nbytes decodes fast, whose bytes the slow path gives alike. Node's limits decide
-//     the size of the Buffer's own memory, which is not observable here (see the pool limit);
+//     the size of the Buffer's own memory, which the model does not have: here a Buffer's buffer is as long as its
+//     bytes (in Node a short string's is the 8 KiB pool, and a long string's is its byteLength, which is more than its
+//     bytes when the write stops early; see PROGRESS's limits);
+//   - nodeurl's IPv4 number parser reading the upper-case hexadecimal digits as 0: the host parser lower-cases a
+//     domain before it parses its numbers (the URL Standard's domain to ASCII), so the parser never meets "A" to "F"
+//     (nor "0X"); the branch is the standard's, kept for the transcription;
+//   - nodeurl's userinfo percent-encode set without "^": the set holds the path percent-encode set, which has "^"
+//     already (the standard lists it in both);
 //   - util-buffer-from's FromString giving Buffer.from its encoding even when falsy: Node's fromString takes a falsy
 //     encoding as utf8 itself (`!encoding ||`), which is what Buffer.from(input) gives;
 //   - util-utf8's FromUtf8 viewing from offset 0: the Buffer nodebuf.FromString gives always has a buffer of its own at
@@ -323,11 +330,10 @@ const MUTATIONS = [
   ['isAlpha: z is no letter', UR, "return c >= 'a' && c <= 'z' ||", "return c >= 'a' && c < 'z' ||"],
   ['isAlpha: Z is no letter', UR, "|| c >= 'A' && c <= 'Z' }", "|| c >= 'A' && c < 'Z' }"],
   ['toLower: Z kept', UR, "\tif c >= 'A' && c <= 'Z' {\n\t\treturn c + 32", "\tif c >= 'A' && c < 'Z' {\n\t\treturn c + 32"],
-  ['parseIPv4Number: upper-case hexadecimal digits are 0', UR, "\t\t\td = uint64(c-'A') + 10\n", '\t\t\td = 0\n'],
   ['file host: a drive letter is a host', UR, '\t\t\t\tcase isWindowsDriveLetter(buffer):\n\t\t\t\t\tstate = "path"', '\t\t\t\tcase false:\n\t\t\t\t\tstate = "path"'],
   ['isForbiddenDomain: U+001F taken', UR, 'isForbiddenHost(c) || c <= 0x1F ||', 'isForbiddenHost(c) || c < 0x1F ||'],
   ['userinfoSet: [ not escaped', UR, "(c >= '[' && c <= '^')", "(c > '[' && c <= '^')"],
-  ['userinfoSet: ^ not escaped', UR, "(c >= '[' && c <= '^')", "(c >= '[' && c < '^')"],
+  ['userinfoSet: ] not escaped', UR, "(c >= '[' && c <= '^')", "(c >= '[' && c < ']')"],
   ['Field.Remove: a typed array has no filter', HF, '\tif a := typedArray(f.Values); a != nil {\n\t\tsize :=', '\tif a := typedArray(f.Values); a != nil && false {\n\t\tsize :='],
   ['Field.Remove: a typed array\'s elements taken for bytes', HF, 'size := a.Kind().BytesPerElement()', 'size := a.Kind().BytesPerElement() / a.Kind().BytesPerElement()'],
   ['Field.Remove: what is kept of a typed array is a Uint8Array', HF, 'f.Values = jsvalue.NewTypedArray(a.Kind(), jsvalue.NewArrayBuffer(kept), 0)', 'f.Values = jsvalue.NewTypedArray(jsvalue.Uint8Array, jsvalue.NewArrayBuffer(kept), 0)'],
@@ -362,6 +368,9 @@ const EQUIVALENT = [
   ['base64DecodedSize: = not dropped', NC, "\tif units[size-1] == '=' {\n\t\tsize--\n\t\tif units[size-1] == '=' {\n\t\t\tsize--\n\t\t}\n\t}\n", ''],
   ['FromString: a falsy encoding given to Buffer.from', BF, '\tif jsvalue.Truthy(encoding) {\n\t\treturn nodebuf.FromString(s, encoding)\n\t}\n\treturn nodebuf.FromString(s, jsvalue.Undefined{})', '\treturn nodebuf.FromString(s, encoding)'],
   ['FromUtf8: from offset 0', U8, 'return jsx.Uint8ArrayOf(buf.Buffer(), float64(buf.ByteOffset()), float64(buf.ByteLength())/1)', 'return jsx.Uint8ArrayOf(buf.Buffer(), 0.0, float64(buf.ByteLength())/1)'],
+  ['parseIPv4Number: upper-case hexadecimal digits are 0', UR, "\t\t\td = uint64(c-'A') + 10\n", '\t\t\td = 0\n'],
+  ['parseIPv4Number: no 0X prefix', UR, 's[:2] == "0x" || s[:2] == "0X"', 's[:2] == "0x"'],
+  ['userinfoSet: ^ left to the path set', UR, "(c >= '[' && c <= '^')", "(c >= '[' && c < '^')"],
 ];
 
 // test runs the tests of the packages under the default build and, when they pass, under the development one: the
