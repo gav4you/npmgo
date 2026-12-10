@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gav4you/npmgo/internal/jsfunc"
+	"github.com/gav4you/npmgo/internal/jsop"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
 
@@ -161,5 +162,93 @@ func TestFunctionTarget(t *testing.T) {
 	out := Deepmerge(target, jsvalue.NewObject("name", "x", "length", 9.0, "own", 2.0, "other", 3.0), nil).(*jsvalue.Object)
 	if keys := out.Keys(); len(keys) != 2 || out.Get("own") != 2.0 || out.Get("other") != 3.0 {
 		t.Errorf("got the keys %v", keys)
+	}
+}
+
+// TestFunctionValues calls the original's functions that the options hold, as a program does: a custom arrayMerge
+// that clones each element through options.cloneUnlessOtherwiseSpecified, and the default arrayMerge that a merge
+// has left on the options.
+func TestFunctionValues(t *testing.T) {
+	element := jsvalue.NewObject("k", jsvalue.NewObject("deep", 1.0))
+	options := jsvalue.NewObject("arrayMerge", func(target, source, options any) any {
+		clone := jsop.Get(options, "cloneUnlessOtherwiseSpecified")
+		out := jsvalue.NewArray()
+		for _, item := range append(jsvalue.Items(target), jsvalue.Items(source)...) {
+			out.Push(jsop.Call(clone, options, "options.cloneUnlessOtherwiseSpecified", item, options))
+		}
+		return out
+	})
+	out := jsvalue.Items(Deepmerge([]any{"t"}, []any{element}, options))
+	if len(out) != 2 || out[0] != "t" {
+		t.Fatalf("a custom arrayMerge: %v", out)
+	}
+	cloned, ok := out[1].(*jsvalue.Object)
+	if !ok || cloned == element || cloned.Get("k") == element.Get("k") || cloned.Get("k").(*jsvalue.Object).Get("deep") != 1.0 {
+		t.Errorf("the element was not cloned deeply: %v", out[1])
+	}
+
+	options = jsvalue.NewObject()
+	Deepmerge(jsvalue.NewObject(), jsvalue.NewObject(), options)
+	merged := jsvalue.Items(jsop.Call(options.Get("arrayMerge"), options, "options.arrayMerge", []any{1.0}, []any{element}, options))
+	if len(merged) != 2 || merged[0] != 1.0 || merged[1] == any(element) || merged[1].(*jsvalue.Object).Get("k").(*jsvalue.Object).Get("deep") != 1.0 {
+		t.Errorf("the default arrayMerge: %v", merged)
+	}
+	if entries.Load() != 0 {
+		t.Errorf("%d entries after the calls", entries.Load())
+	}
+}
+
+// TestMaxDepthBoundary checks that nesting of exactly MaxDepth merges is merged and one more is V8's RangeError, for
+// each kind of nested merge: the clones of a source's values, the default merge function of a key, and the default
+// arrayMerge.
+func TestMaxDepthBoundary(t *testing.T) {
+	objects := func(n int, leaf any) any {
+		v := leaf
+		for i := 0; i < n; i++ {
+			v = jsvalue.NewObject("a", v)
+		}
+		return v
+	}
+	arrays := func(n int) any {
+		var v any = 1.0
+		for i := 0; i < n; i++ {
+			v = []any{v}
+		}
+		return v
+	}
+	for name, merge := range map[string]func(n int){
+		"clones":                     func(n int) { Deepmerge(jsvalue.NewObject(), objects(n, 1.0), nil) },
+		"the default merge function": func(n int) { Deepmerge(objects(n, 1.0), objects(n, 2.0), jsvalue.NewObject("clone", false)) },
+		"the default arrayMerge":     func(n int) { Deepmerge([]any{}, arrays(n), nil) },
+	} {
+		failed := func(n int) (r any) {
+			defer func() { r = recover() }()
+			merge(n)
+			return nil
+		}
+		if r := failed(MaxDepth); r != nil {
+			t.Errorf("%s: MaxDepth nested merges failed: %v", name, r)
+		}
+		if e, ok := failed(MaxDepth + 1).(*RangeError); !ok || e.Message != "Maximum call stack size exceeded" {
+			t.Errorf("%s: MaxDepth+1 nested merges: recovered %v", name, e)
+		}
+		if entries.Load() != 0 {
+			t.Errorf("%s: %d entries after the merges", name, entries.Load())
+		}
+	}
+}
+
+// TestAllEntry checks that All leaves no entry behind, with and without an array.
+func TestAllEntry(t *testing.T) {
+	out := All([]any{jsvalue.NewObject("a", 1.0), jsvalue.NewObject("b", 2.0)}, nil).(*jsvalue.Object)
+	if len(out.Keys()) != 2 || entries.Load() != 0 {
+		t.Errorf("keys %v, %d entries", out.Keys(), entries.Load())
+	}
+	func() {
+		defer func() { recover() }()
+		All("no array", nil)
+	}()
+	if entries.Load() != 0 {
+		t.Errorf("%d entries after the panic", entries.Load())
 	}
 }

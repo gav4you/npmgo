@@ -60,6 +60,15 @@ func TestLog(t *testing.T) {
 		{0x400921fb54442d18, 0x3ff250d048e7a1bd},
 		{0x7fe1ccf385ebc8a0, 0x40862991d5d62a5e},
 		{0x0008000000000000, 0xc08628b76e3a7b61}, // 2**-1023
+		// values that tell the algorithm's branches apart (found by changing each branch and sweeping)
+		{0x3ff0000099ffc258, 0x3ea33ff7ee5c4c81}, // |f| < 2**-20: the short series, not the long one
+		{0x3ff00000b9edf32e, 0x3ea73dbddeb63d72},
+		{0x3ff7fffffffffffe, 0x3fd9f323ecbf9846}, // the second form (i <= 0)
+		{0x3ff8000000000001, 0x3fd9f323ecbf984e},
+		{0x20061479ffffffff, 0xc0761e049d1703b4},
+		{0x00024f6cef5ec8dd, 0xc08632a7378d9b20}, // a subnormal number in the second form
+		{0x3ff6147afffffffc, 0x3fd49d0474ebef4b}, // the first form (i > 0)
+		{0x1fc6a09f00000001, 0xc07649fcd24c67b6},
 	} {
 		x, want := math.Float64frombits(c[0]), math.Float64frombits(c[1])
 		got := log(x)
