@@ -17,8 +17,9 @@
 //
 // Values are JavaScript values in npmgo's model (see internal/js): input is a string or an array of strings (an
 // element that is no string throws V8's TypeError when it is trimmed); options are spread into a new object
-// ({...options}: a *jsvalue.Object's own enumerable properties, a string's characters, a host object's through
-// OwnPropertyKeys, HasOwnProperty and Get), whose pascalCase, preserveConsecutiveUppercase and locale are read.
+// ({...options}: a *jsvalue.Object's own enumerable properties, a *jsfunc.Func's, a string's characters, a host
+// object's through OwnPropertyKeys, HasOwnProperty and Get), whose pascalCase, preserveConsecutiveUppercase and locale
+// are read.
 package camelcase
 
 import (
@@ -28,6 +29,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/gav4you/npmgo/internal/js"
+	"github.com/gav4you/npmgo/internal/jsfunc"
 	"github.com/gav4you/npmgo/internal/jslocale"
 	"github.com/gav4you/npmgo/internal/jsop"
 	"github.com/gav4you/npmgo/internal/jsvalue"
@@ -199,6 +201,12 @@ func spread(options any) (pascalCase, preserveConsecutive, locale any) {
 	case string:
 		for i, u := range utf16.Encode([]rune(x)) {
 			assign(strconv.Itoa(i), string(rune(u)))
+		}
+	case *jsfunc.Func:
+		if x != nil {
+			for _, k := range x.Keys() {
+				assign(k, x.Get(k))
+			}
 		}
 	case interface {
 		OwnPropertyKeys() []string

@@ -41,11 +41,15 @@ func init() {
 	}
 }
 
-// Source is the string of a built-in function read from Object.prototype (Function.prototype.toString of it), and
-// "[object Object]" for __proto__, which is Object.prototype itself.
+// Source is the string of a built-in function read from Object.prototype (Function.prototype.toString of it): the
+// property's name is the function's, but for constructor, which is Object; and "[object Object]" for __proto__, which
+// is Object.prototype itself.
 func Source(b *js.Builtin) string {
-	if b.Name == "__proto__" {
+	switch b.Name {
+	case "__proto__":
 		return "[object Object]"
+	case "constructor":
+		return "function Object() { [native code] }"
 	}
 	return "function " + b.Name + "() { [native code] }"
 }

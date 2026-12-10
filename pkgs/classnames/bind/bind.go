@@ -7,7 +7,11 @@
 //
 // The module is the function classNames, to be called with a this: Call(this, ...args) is classNames.call(this,
 // ...args) (and classNames.bind(this) is Bind(this)); ClassNames(...args) is a call with no this (undefined, the
-// module's code being strict). Values are as in pkgs/classnames; this is read with internal/jsop (this[name]).
+// module's code being strict). Values are as in pkgs/classnames; this is read with internal/jsop (this[name]): a plain
+// object's own properties, and the functions it inherits from Object.prototype, which are class names as their source
+// text ("function toString() { [native code] }"; constructor is Object). A this of another kind (an array, a function,
+// a Map, a Set, a RegExp, a Date, an error, a typed array, a primitive) gives what internal/jsop reads of it (its
+// elements, its length, an error's name and message), not the methods and accessors of its own prototype.
 package bind
 
 import (
