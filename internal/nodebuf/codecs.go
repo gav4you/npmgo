@@ -4,6 +4,9 @@
 // (lib/internal/encoding.js; EncodeUtf8String and DecodeUTF8 of src/encoding_binding.cc). V8's UTF-8 writer and
 // reader, which those call, and simdutf are not read: they are written to their observed behaviour (the WHATWG
 // decoder) and checked by differential tests against Node. Copyright Node.js contributors; MIT License (see LICENSE).
+// nbytes is a library of the Node.js project with a repository of its own, under the MIT license there; Node's LICENSE
+// (v25.9.0) has no entry of its own for deps/nbytes, so its code is carried here under Node's license, as Node ships
+// it.
 
 package nodebuf
 

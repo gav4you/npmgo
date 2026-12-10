@@ -427,9 +427,10 @@ func toLower(c rune) rune {
 	return c
 }
 
-// shorten is shorten a URL's path, as Ada does it (Node v25.9.0 has Ada 3.4.4). The URL Standard keeps a file URL's
-// only segment when it is a normalized Windows drive letter ("C:"); Ada keeps it when it starts with one, so that
-// new URL("file:///C:x/..").href is "file:///C:x/" in Node, where the standard's steps give "file:///".
+// shorten is shorten a URL's path, as Node v25.9.0 does it (its parser is Ada 3.4.4). The URL Standard keeps a file
+// URL's only segment when it is a normalized Windows drive letter ("C:"); Node keeps it when it starts with one, so
+// that new URL("file:///C:x/..").href is "file:///C:x/" in Node, where the standard's steps give "file:///". Seen in
+// a differential run against Node, not read in Ada's source.
 func (u *URL) shorten() {
 	if u.scheme == "file" && len(u.path) == 1 && startsWithNormalizedWindowsDriveLetter(u.path[0]) {
 		return
@@ -443,8 +444,8 @@ func isWindowsDriveLetter(b []rune) bool {
 	return len(b) == 2 && isAlpha(b[0]) && (b[1] == ':' || b[1] == '|')
 }
 
-// startsWithNormalizedWindowsDriveLetter is Ada's is_normalized_windows_drive_letter: a letter and ":", and
-// anything after them.
+// startsWithNormalizedWindowsDriveLetter reports whether s starts with a normalized Windows drive letter: a letter
+// and ":", and anything after them.
 func startsWithNormalizedWindowsDriveLetter(s string) bool {
 	return len(s) >= 2 && isAlpha(rune(s[0])) && s[1] == ':'
 }

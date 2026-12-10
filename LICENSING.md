@@ -155,9 +155,16 @@ for the whole repository:
   and, as Apache-2.0 §4(b) requires for modified files, every Go file carries the package's copyright line and SPDX
   identifier and states that it was translated to Go by the npmgo contributors, from which original files.
 - `internal/nodebuf/` translates parts of Node.js v25.9.0 (`lib/buffer.js`, `lib/internal/encoding.js`,
-  `src/string_bytes.cc`, `src/encoding_binding.cc` and `deps/nbytes`, which Node's licence covers) and is distributed
-  under the Node.js licence in `internal/nodebuf/LICENSE`; its `units.go` is written for this project (the last item
-  below).
+  `src/string_bytes.cc`, `src/encoding_binding.cc` and `deps/nbytes`) and is distributed under the Node.js licence in
+  `internal/nodebuf/LICENSE` (Node's own `LICENSE` file at v25.9.0, with its line ends as LF); its `units.go` is
+  written for this project (the last item below).
+  - nbytes is a library of the Node.js project that has a repository of its own, where it is under the MIT licence.
+    Node's `LICENSE` has no entry of its own for `deps/nbytes`, so the functions translated from it (`Base64Decode`,
+    `Base64DecodeGroupSlow`, `Base64DecodedSize`, `HexDecode` and their tables) are carried under Node's licence, as
+    Node ships them.
+  - Of `src/encoding_binding.cc`, only `EncodeUtf8String` and `DecodeUTF8` are translated. The file also holds code
+    adapted from Cloudflare's workerd under the Apache License 2.0 (`findBestFit` and its helpers, which `EncodeInto`
+    uses): none of that is translated.
 - `pkgs/opentelemetry/core/merge.go`'s `isPlainObject` is translated from core's `utils/lodash.merge.js`,
   which is based on lodash (MIT, Copyright OpenJS Foundation and other contributors); lodash's notice is
   reproduced at the top of that file.
@@ -177,7 +184,8 @@ for the whole repository:
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
   `internal/unistspec/`, `internal/mdastspec/`, `internal/tomarkdownspec/`, `internal/jsregexp/`, `internal/smallutilsspec/`, `internal/smallutils2spec/`, `internal/jsfunc/`,
-  `internal/jsx/`, `internal/nodeurl/` (written from the algorithms of the WHATWG URL Standard; no text of it is copied),
+  `internal/jsx/`, `internal/nodeurl/` (written from the algorithms of the WHATWG URL Standard, of which no text is
+  copied, and in one place from what Node's parser was seen to do; no source of that parser, Ada, was read),
   `internal/smithyspec/`, `internal/nodebuf/units.go`, `pkgs/dequal/internal/jsops/`, docs)
   are released under the MIT licence:
 
