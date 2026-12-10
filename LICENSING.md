@@ -133,6 +133,9 @@ for the whole repository:
   licence file as `LICENSE` (subpackages of an entry point a copy), and every translated Go file carries the copyright
   line and names the original files it translates. `pkgs/camelcase/tables.go` is generated from Node by
   `tools/gen_camelcase.cjs`.
+- `pkgs/ieee754/log.go` is translated from fdlibm's `e_log.c`, which V8 uses for `Math.log` (Copyright (C) 1993 Sun
+  Microsystems, Inc.; use, copying, modification and distribution freely granted provided the notice is preserved);
+  its notice is reproduced at the top of that file, as `internal/jsnum/fdlibm.go` has it (below).
 - `internal/jssort` translates V8's TimSort (`third_party/v8/builtins/array-sort.tq` of V8 14.1.146.11, the V8 of
   Node v25.9.0), which is under the PSF License Agreement (Copyright (c) 2001-2018 Python Software Foundation), kept as
   its `LICENSE`; V8's own licence (BSD-3-Clause, Copyright 2014 the V8 project authors) is kept as `LICENSE-V8`.

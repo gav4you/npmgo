@@ -23,7 +23,7 @@
 // characters, and a tag has at most 25 keywords). The list of locales ends at its first element, as V8 reads it for
 // these methods. The language of a valid tag is its first subtag, mapped through the aliases that V8 canonicalizes to
 // one of the four languages (specialLanguages, which tools/gen_camelcase.cjs reads from Node). Where ICU's parse
-// differs from that otherwise, the port answers as the grammar (a review compared 371,052 tags with Node: no other
+// differs from that otherwise, the port answers as the grammar (a review compared 426,405 tags with Node: no other
 // difference was found).
 package jslocale
 
