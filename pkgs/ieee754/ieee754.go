@@ -274,7 +274,7 @@ func Write(buffer, value, offset, isLE, mLen, nBytes any) {
 		}
 		e = eMax
 	} else {
-		e = math.Floor(math.Log(v) / math.Ln2)
+		e = math.Floor(log(v) / math.Ln2)
 		c = math.Pow(2, -e)
 		if v*c < 1 {
 			e--
