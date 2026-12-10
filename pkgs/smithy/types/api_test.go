@@ -37,3 +37,25 @@ func TestDefaultClientConfiguration(t *testing.T) {
 		t.Errorf("__proto__ became a property")
 	}
 }
+
+// The configuration's own properties are its two methods: `in` finds them and what every object inherits, and no
+// other name.
+func TestDefaultClientConfigurationIn(t *testing.T) {
+	c := types.GetDefaultClientConfiguration(jsvalue.NewObject())
+	for name, want := range map[string]bool{"addChecksumAlgorithm": true, "checksumAlgorithms": true, "toString": true,
+		"constructor": true, "checksumAlgorithm": false, "sha256": false, "": false} {
+		if got := js.Has(c, name); got != want {
+			t.Errorf("%q in configuration = %v", name, got)
+		}
+	}
+	if keys := c.Keys(); len(keys) != 2 || keys[0] != "addChecksumAlgorithm" || keys[1] != "checksumAlgorithms" {
+		t.Errorf("own keys: %v", keys)
+	}
+	js.Call(js.Get(c, "addChecksumAlgorithm"), "c.addChecksumAlgorithm", "algo")
+	if list := js.Call(js.Get(c, "checksumAlgorithms"), "c.checksumAlgorithms").(*jsvalue.Array); list.Len() != 1 || list.At(0) != "algo" {
+		t.Errorf("the methods read as properties share the list: %v", list.Items())
+	}
+	if !jsvalue.IsUndefined(js.Get(c, "sha256")) {
+		t.Errorf("a name that is no property reads undefined")
+	}
+}

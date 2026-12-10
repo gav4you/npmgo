@@ -1329,5 +1329,124 @@ for (const [n, v] of [['URL object', urlSpec('https://h:81/p?a=1')], ['URL objec
     for (const pkg of ['util-base64', 'util-base64 (browser)']) call(`R ${pkg} fromBase64 pad ${JSON.stringify(s)}`, `${pkg}/fromBase64`, [s]);
   }
 }
+{
+  // ---- what the review's mutation scan and its URL differential against Node showed uncovered ----
+  // names that are no encoding, of each length getEncodingOps switches on, and each name in another case
+  for (const e of ['x', 'he', 'heX', 'hey', 'hexx', 'utf9', 'ucs3', 'UCS3', 'utf-9', 'ascij', 'ucs-3', 'ASCIJ', 'latin2', 'binarz', 'base65', 'BASE65', 'utf16be', 'UTF16BE', 'utf-16be', 'UTF-16BE',
+    'base64urk', 'BASE64URK', 'abcdefghij', 'Ascii', 'Ucs2', 'uCS-2', 'UTF16LE', 'Utf-16le', 'Latin1', 'BINARY', 'Base64Url', 'hEx', 'UTF-8', 'Base64', 'utf8\u0000', '\u212Aex', 'utf\u017F']) {
+    call(`R fromString encoding ${JSON.stringify(e)}`, 'util-buffer-from/fromString', ['QUJD', e]);
+  }
+  // surrogates at the bounds of their ranges, alone and in pairs
+  const SUR = [[0xD7FF], [0xD800], [0xDBFF], [0xDC00], [0xDFFF], [0xE000], [0xD800, 0xDC00], [0xD800, 0xDFFF], [0xDBFF, 0xDC00], [0xDBFF, 0xDFFF], [0xD7FF, 0xDC00], [0xD800, 0xE000],
+    [0xD800, 0xDBFF], [0xDBFF, 0xDBFF], [0xDC00, 0xD800], [0xDFFF, 0xDC00], [0xDBFF, 0x41], [0x41, 0xDC00], [0xD800, 0xD800, 0xDC00], [0xD800, 0xDC00, 0xDC00], [0x41, 0xDBFF, 0xDFFF, 0x42],
+    [0xDBFF, 0xDFFF, 0x3D, 0x3D], [0x51, 0x51, 0xDBFF, 0xDFFF], [0x3A, 0xD800], [0xDC00, 0x2F], [0xD800, 0x3A], [0x2F, 0xDC00],
+    [0xDC00, 0xDC00], [0xDC00, 0xDFFF], [0xD800, 0xDC01], [0xD801, 0xDC00], [0xDBFE, 0xDFFE], [0x41, 0xD800]];
+  for (const u of SUR) {
+    const n = u.map(x => x.toString(16)).join(' ');
+    const str = String.fromCharCode(...u);
+    const v = str.isWellFormed() ? str : units(u);
+    for (const e of ['utf8', 'ucs2', 'latin1', 'base64', 'hex']) call(`R fromString units ${n} ${e}`, 'util-buffer-from/fromString', [v, e]);
+    for (const f of ['util-utf8/fromUtf8', 'util-utf8 (browser)/fromUtf8', 'util-utf8/toUint8Array', 'util-utf8 (browser)/toUint8Array', 'util-base64/toBase64', 'util-base64 (browser)/toBase64',
+      'util-base64/fromBase64', 'util-base64 (browser)/fromBase64', 'querystring-parser/parseQueryString', 'protocol-http/isValidHostname']) call(`R ${f} of units ${n}`, f, [v]);
+    add({ name: `R HttpRequest protocol and path of units ${n}`, steps: [{ new: 'protocol-http/HttpRequest', args: [obj([['protocol', v], ['path', v]])] }] });
+  }
+  // UTF-8 at the same bounds, and sequences cut at each length
+  for (const b of [[0xED, 0x9F, 0xBF], [0xED, 0xA0, 0x80], [0xED, 0xAF, 0xBF], [0xED, 0xB0, 0x80], [0xED, 0xBF, 0xBF], [0xEE, 0x80, 0x80], [0xF4, 0x8F, 0xB0, 0x80], [0xF4, 0x8F, 0xBF, 0xBF],
+    [0xF0, 0x90, 0x80, 0x80], [0xF0, 0x8F, 0x80, 0x80], [0xF4, 0x90], [0xF0, 0x90], [0xF0, 0x90, 0x80], [0xF0, 0x90, 0x80, 0x41], [0xE0, 0xA0], [0xE0, 0xA0, 0x41], [0xE0, 0x80, 0x80], [0xC2, 0x80],
+    [0xC2, 0xC2, 0x80], [0xDF, 0x80, 0x80], [0xEF, 0xBB, 0xBF], [0xEF, 0xBB], [0xEF, 0xBB, 0xBF, 0xEF, 0xBB, 0xBF], [0x41, 0xEF, 0xBB, 0xBF], [0xF8, 0x88, 0x80, 0x80, 0x80], [0xC0, 0xAF], [0xE0, 0x9F, 0x80],
+    [0x80, 0x80, 0x80], [0xF4, 0x8F, 0xBF, 0xC0], [0xF1, 0xC2, 0x80], [0xE1, 0xF0, 0x90, 0x80, 0x80]]) {
+    for (const pkg of ['util-utf8', 'util-utf8 (browser)']) call(`R ${pkg} toUtf8 bytes ${b.map(x => x.toString(16)).join(' ')}`, `${pkg}/toUtf8`, [u8(b)]);
+  }
+  // URLs
+  // sure: the generator's accept is cautious (it refuses a host that only holds "xn--" inside a label). A URL that
+  // one of the lists below already gave is not added again.
+  const url = (s, sure) => {
+    if (!sure && !accept(s)) throw new Error('URL case needs IDNA: ' + JSON.stringify(s));
+    const name = `R parseUrl ${JSON.stringify(s)}`;
+    if (names.has(name)) return;
+    const a = s.isWellFormed() ? s : units(Array.from({ length: s.length }, (_, i) => s.charCodeAt(i)));
+    add({ name, steps: [{ call: 'url-parser/parseUrl', args: [a] }, { new: 'node/URL', args: [a] }] });
+  };
+  // Node keeps a file URL's only path segment when it starts with a drive letter (the URL Standard: when it is one)
+  for (const s of ['file:///C:x/..', 'file:///C:x/../y', 'file:///a:b/%2e%2E/c', 'file:///c:x/y/../../..', 'file://host/C:x/..', 'file:C:x/..', 'file:/C:x/..', 'file:///C:/..', 'file:///C:/../x',
+    'file:///C|x/..', 'file:///C|/x/../..', 'file:///ab:/..', 'file:///1:x/..', 'file:///C%3Ax/..', 'file:///C:x/./..', 'file:///C:x/%2e/%2E%2e/z', 'file:///C::/..', 'file:///C:/x/../../..',
+    'file:///z:/../y/../../x', 'file:///C:x', 'file:///x/C:/..', 'file:///x/../C:y/..', 'file:///C:y/..?q#f', 'file://localhost/C:y/..', 'http://h/C:x/..', 'sc://h/C:x/..', 'sc:/C:x/..', 'ws://h/C:/..',
+    'file:///C:x\\..', 'file:\\\\\\C:x\\..\\y', 'file:///C|', 'file:///C|x', 'file:///c|/', 'file://h/C|/..', 'file:C|/x/../..', 'file:c:', 'file:c|', 'file:c:/', 'file:/c|/x', 'file://c:/x', 'file://c|/x',
+    'file://c:', 'file://C|', 'file://C|/', 'file://c:x/', 'file://ab|/', 'file:///cd|/..']) url(s);
+  // hosts: IPv4 in every number form, IPv6, the forbidden code points, percent escapes
+  const HOSTS = ['1.2.3.4', '0x7f.1', '0X7F.0x1', '017.0.0.1', '0x7f.0.0.0x1', '1.2.3', '1.2', '1', '0', '00', '0x', '0x.', '0X', '1.0x', '0x1.', '09', '08.1', '1.09', '0xffffffff', '0x100000000',
+    '037777777777', '040000000000', '4294967295', '4294967296', '1.16777215', '1.16777216', '1.2.65535', '1.2.65536', '256.1.1.1', '1.256.1.1', '1.1.256.1', '1.1.1.256', '1.1.1.255.', '1.1.1.1..', '1.2.3.4.5',
+    '1.2.3.4.', '0x1g', '1e2', '1_2', '+1', '-1', '1.-1', '..1', '0.', '0..', '00.00.00.00', '0x0.0x0', '1.2.3.0x', '1.2.3.08', '0xabcdefg', '99999999999999999999', '1.99999999999', '0x00000000000000001',
+    '00000000000000001', '%31', '%30%78%31', '1%2e2', 'a.1', 'a.0x1', 'a.b.c.1', 'a.1.', 'a.01', 'a.0x', '1.a', '0x7f.a', 'a..1', 'A.B', 'EXAMPLE.COM.', 'a..b', '.', '..', '.a', 'a.', 'x_y', 'a-b', '-a', 'a-',
+    'a_b.c', 'localhost', 'LOCALHOST', 'localhost.', 'xn', 'xn-', 'x.n--a', 'axn--b', '%41', 'a%2e', '%2E', 'a%2Fb', 'a%00b', 'a%09b', 'a%20b', 'a%23b', 'a%25b', 'a%2540', 'a%3Ab', 'a%40b', 'a%5Bb', 'a%7Cb',
+    'A%5a', '%61%62', '%zz', '%', '%4', 'a%', '[::1]', '[1:2::]', '[::ffff:1.2.3.4]', '[1:2:3:4:5:6:7:8]', '[1:2:3:4:5:6:7::]', '[::1:2:3:4:5:6:7]', '[0:0:0:0:0:0:0:0]', '[1:0:0:2:0:0:0:3]', '[1::2:0:0:3]',
+    '[1:0:0:0:2:0:0:3]', '[0:1:0:0:0:0:0:0]', '[1:0:0:0:0:0:0:0]', '[0:0:1:0:0:1:0:0]', '[::ffff:0:0]', '[1:2:3:4:5:6:1.2.3.4]', '[1:2:3:4:5:1.2.3.4]', '[1:2:3:4:5:6:7:1.2.3.4]', '[::1.2.3.4]', '[::1.2.3]',
+    '[::1.2.3.4.5]', '[::1.2.3.256]', '[::01.2.3.4]', '[::1.2.3.04]', '[::1.2.3.]', '[::.1.2.3]', '[::1..2.3]', '[1.2.3.4]', '[1:1.2.3.4]', '[::1%25eth0]', '[::G]', '[:::]', '[::1]x', '[', ']', '[]', '[::]',
+    '[:1]', '[1:]', '[1::2::3]', '[12345::]', '[1:2:3:4:5:6:7]', '[1:2:3:4:5:6:7:8:9]', '[::1:2:3:4:5:6:7:8]', '[FFFF::ffff]', '[0001:0002::]', '[::00000]', '[::0:0:0:0:0:0:0]', '[1::0:0:0:0:0:0]'];
+  for (const h of HOSTS) for (const t of [`http://${h}/`, `sc://${h}/`, `file://${h}/x`, `http://${h}:8/p?q#f`]) url(t, h === 'axn--b');
+  for (const c of ' !"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~\u0000\u0001\u0009\u000a\u000d\u001f\u007f') for (const t of [`http://a${c}b/`, `sc://a${c}b/`, `file://a${c}b/`]) if (!names.has(`R parseUrl ${JSON.stringify(t)}`)) url(t, c === '%');
+  // every ASCII character in each other part of a URL (the percent-encode sets, the scheme, the port, the drive letter)
+  for (let c = 0; c < 0x80; c++) {
+    const ch = String.fromCharCode(c);
+    const steps = [];
+    for (const t of [`http://h/a${ch}b`, `sc://h/a${ch}b`, `sc:a${ch}b`, `http://h/?a${ch}b`, `sc://h/?a${ch}b`, `http://h/#a${ch}b`, `http://u${ch}v:p${ch}w@h/`, `sc://u${ch}v:p${ch}w@h/`, `h${ch}ttp://h/`, `${ch}http://h/`,
+      `http://h/${ch}`, `http:${ch}//h/`, `http://h:8${ch}0/`, `file:///${ch}:/x/..`, `file:${ch}|/x`, `file://${ch}:/x`, `sc:x${ch}?y`, `sc:x${ch}#y`, `sc:x${ch}`, `sc:${ch}x`]) {
+      if (!accept(t)) throw new Error('URL case needs IDNA: ' + JSON.stringify(t));
+      steps.push({ call: 'url-parser/parseUrl', args: [t] }, { new: 'node/URL', args: [t] });
+    }
+    add({ name: `R parseUrl with the character ${c} in each part of a URL`, steps });
+  }
+  // schemes, separators, ports, credentials, paths, queries and fragments
+  for (const s of ['HTTP://A/', 'hTtP://a/', 'Ws://a/', 'FTP://a:21/', 'wSS://a:443/x', 'a+B-c.D://h/', 'A1:x', 'a:', 'a::', 'a:?', 'a:#', 'http:', 'http:/', 'http://', 'http:///', 'http:////a', 'http:a/b', 'http:/a/b',
+    'http:\\a', 'http:/\\a', 'http:\\/a', 'sc:\\\\a', 'sc:/\\a', 'sc://\\a', 'http://a:', 'http://a:/', 'http://a:0', 'http://a:00', 'http://a:080', 'http://a:65535', 'http://a:65536', 'http://a:99999999999999999999',
+    'http://a:8 0', 'http://a:80a', 'http://a:-1', 'http://a:+1', 'http://a:80:80', 'https://a:443', 'https://a:0443', 'http://a:443', 'ws://a:80', 'ws://a:443', 'wss://a:80', 'ftp://a:21', 'ftp://a:80', 'sc://a:80',
+    'sc://a:0', 'sc://a:', 'file://a:80/', 'file://:80/', 'http://:80/', 'http://@/', 'http://u@/', 'http://u:p@/', 'http://@a', 'http://:@a', 'http://u:@a', 'http://:p@a', 'http://u:p:q@a', 'http://u@v@a', 'http://u@@a',
+    'http://u/p@a', 'http://u?p@a', 'http://u#p@a', 'http://u%40p@a', 'http://%zz@a', 'http://u p@a', 'http://[@a', 'sc://u:p@a', 'sc://@', 'sc://u@', 'file://u@a/', 'file://u:p@/', 'http://a/./b', 'http://a/../b',
+    'http://a/b/..', 'http://a/b/.', 'http://a/b/./', 'http://a/b/../', 'http://a/b/..c', 'http://a/b/...', 'http://a/b/%2e', 'http://a/b/%2E/', 'http://a/b/%2e%2e', 'http://a/b/%2e%2E/', 'http://a/b/.%2e',
+    'http://a/b/%2e.', 'http://a/b/%2e%2e%2e', 'http://a/b/..%2e', 'http://a/%2E%2E/%2E%2E/c', 'http://a//', 'http://a///b', 'http://a/b//..', 'http://a/b\\..\\c', 'sc://a/b\\..\\c', 'sc://a/b/../c', 'sc://a/..',
+    'sc://a/.', 'sc://a', 'sc://a?q', 'sc://a#f', 'sc:/a/../b', 'sc:/..', 'sc:/.', 'sc:/', 'sc:/.//p', 'sc:/..//p', 'sc:/a/..//p', 'sc://h/..//p', 'sc:a/../b', 'sc:..', 'sc:a b', 'sc:a b ', 'sc:a b ?q', 'sc:a b #f',
+    'sc:a  ?q#f ', 'sc: ?', 'sc: #', 'sc:  ', 'sc:\t a\n ?\rq', 'sc:a?b c', 'sc:a#b c', 'http://a/?', 'http://a/#', 'http://a/?#', 'http://a?q#f', 'http://a#f?q', 'http://a/??', 'http://a/##', 'http://a/?a=1&b=2#',
+    'http://a/?q r', 'http://a/#f g', 'http://a/p q', 'ws://a/?\'', 'wss://a/?\'', 'ftp://a/?\'', 'file:///?\'', 'sc://a/?\'', 'sc:?\'', ' \t\n http://a/ \r\n', '\u0000http://a/\u001f', 'http://a/\u0020', 'ht\ntp:/\t/a\r/b',
+    'http://a/b\tc?d\ne#f\rg']) url(s);
+  // a pair's split that returns a number (V8 names the value in its TypeError), and iterables at their bounds
+  {
+    const rep = obj([['replace', fn('r')]]);
+    const pairOf = v => ({ r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret(arr(obj([['split', fn('p')]])))] }, p: { seq: [ret(v)] } });
+    for (const [n, v] of [['7', 7], ['0', 0], ['-0', NZERO], ['NaN', NaN_], ['1.5', 1.5], ['-1', -1], ['Infinity', INF], ['1e21', 1e21], ['false', false], ['an empty typed array', u8([])],
+      ['a typed array of one', u8([9])], ['a low surrogate twice', units([0xDC00, 0xDC00, 0x61])], ['a pair at the bounds', units([0xDBFF, 0xDC00, 0xDBFF, 0xDFFF, 0x62])],
+      ['two high surrogates and a low', units([0xDBFF, 0xDBFF, 0xDC00])], ['a pair cut at the end', units([0x61, 0xD800])], ['an astral key', '\u{10000}\u{10FFFF}z']]) {
+      call(`R parseQueryString pair split ${n}`, 'querystring-parser/parseQueryString', [rep], { fns: pairOf(v) });
+    }
+    for (const [n, v] of [['an empty typed array', u8([])], ['an empty array', arr()], ['an empty set', set()], ['an empty map', map()], ['an empty Go slice', slice()], ['0', 0], ['7', 7]]) {
+      call(`R parseQueryString split returning ${n}`, 'querystring-parser/parseQueryString', [rep], { fns: { r: { seq: [ret(obj([['split', fn('s')]]))] }, s: { seq: [ret(v)] } } });
+    }
+  }
+  // Field: a typed array from a host object's map is joined; remove on typed arrays of every element size
+  {
+    const M = (id, name, ...args) => ({ method: id, name, args });
+    const F = (n, values, steps, fns = {}) => add({ name: `R Field ${n}`, fns, steps: [{ new: 'protocol-http/Field', args: [obj([['name', 'n'], ['values', values]])], as: 'f' }, ...steps] });
+    const b8 = ab([1, 0, 2, 0, 1, 0, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+    for (const [n, v] of [['a typed array', u8([1, 2])], ['bytes', bytes([7])], ['an empty typed array', u8([])], ['an Int16Array', ta('Int16Array', b8, 0, 3)], ['a Float64Array', ta('Float64Array', ab([0, 0, 0, 0, 0, 0, 0xF8, 0x3F, 0, 0, 0, 0, 0, 0, 0xF8, 0x7F]), 0)],
+      ['a BigInt64Array', ta('BigInt64Array', b8, 0)], ['a Go slice', slice('a', null, 1)], ['a set', set(1)], ['a DataView', dv(ab([1]), 0)], ['an ArrayBuffer', ab([1])]]) {
+      F(`toString with a map returning ${n}`, obj([['map', fn('m')]]), [M('f', 'toString')], { m: { seq: [ret(v)] } });
+    }
+    F('remove from an Int16Array', ta('Int16Array', b8, 0, 5), [M('f', 'remove', 1), M('f', 'get'), M('f', 'remove', 3), M('f', 'get'), M('f', 'remove', '2'), M('f', 'get')]);
+    F('remove from an Int16Array at an offset', ta('Int16Array', b8, 2, 3), [M('f', 'remove', 1), M('f', 'get')]);
+    F('remove from a Uint32Array', ta('Uint32Array', b8, 0), [M('f', 'remove', 131073), M('f', 'get'), M('f', 'remove', 0), M('f', 'get')]);
+    F('remove from a Float64Array', ta('Float64Array', ab([0, 0, 0, 0, 0, 0, 0xF8, 0x3F, 0, 0, 0, 0, 0, 0, 0xF8, 0x7F, 0, 0, 0, 0, 0, 0, 0, 0x80]), 0), [M('f', 'remove', NaN_), M('f', 'get'), M('f', 'remove', 0), M('f', 'get'), M('f', 'remove', 1.5), M('f', 'get')]);
+    F('remove from a BigInt64Array', ta('BigInt64Array', b8, 0), [M('f', 'remove', 1), M('f', 'get'), M('f', 'remove', big(0)), M('f', 'get')]);
+    F('remove from an empty typed array', u8([]), [M('f', 'remove', 1), M('f', 'get')]);
+    F('remove all of a typed array', u8([5, 5]), [M('f', 'remove', 5), M('f', 'get'), M('f', 'toString')]);
+    F('remove leaves the typed array it filtered', ta('Uint8Array', b8, 0, 3), [{ method: 'f', name: 'get', args: [], as: 'before' }, M('f', 'remove', 0), { method: 'f', name: 'get', args: [], as: 'after' }, { same: ['before', 'after'] }, { show: 'before' }]);
+  }
+  // URLs: surrogate pairs at their bounds, the digit 9, upper-case hexadecimal digits
+  for (const u of [[0x10000], [0x10FFFF], [0xD800, 0xDC00, 0x41], [0x41, 0xDBFF, 0xDFFF], [0xDC00, 0xDC00], [0xD800, 0xD800, 0xDC00], [0xD800, 0xDC00, 0xDC00], [0xD801, 0xDC01], [0xDBFF], [0xDC00], [0x41, 0xD800]]) {
+    const tail = u.map(x => (x > 0xFFFF ? String.fromCodePoint(x) : String.fromCharCode(x))).join('');
+    for (const t of ['http://a/' + tail, 'http://a/?' + tail, 'http://a/#' + tail, 'sc:' + tail, 'http://u' + tail + '@a/']) url(t);
+  }
+  for (const s of ['http://a:9', 'http://a:9/', 'http://a:99', 'http://a:8999/x', 'http://a:19', 'http://a:90', 'sc://a:9', 'http://[::9]/', 'http://[9::]/', 'http://[::9.9.9.9]/', 'http://[::1.2.3.99]/', 'http://[::199.1.1.1]/',
+    'http://[::1.2.3.249]/', 'http://[::259.1.1.1]/', 'http://9/', 'http://9.9.9.9/', 'http://09/', 'http://0x9/', 'http://019/', 'http://1.2.3.9/', 'http://0XAB.0xCD.0xeF.0x1/', 'http://0xABCDEF01/', 'http://0XA/', 'http://0xa/',
+    'http://0xF.0xf.0XF.0Xf/', 'http://0xG/', 'http://[A:B:C:D:E:F:a:f]/', 'http://[::AbCd]/', 'http://[::g]/', 'http://[::G]/', 'file:///z:/..', 'file:///Z|/..', 'file://z:/x', 'file:Z|/x', 'z:x', 'Z:x', 'zZ9+-.:x', 'a9:x', '9a:x']) url(s);
+}
 
 process.stdout.write(JSON.stringify({ cases }) + '\n');

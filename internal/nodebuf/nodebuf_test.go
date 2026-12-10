@@ -168,7 +168,8 @@ func TestTextDecoderDecode(t *testing.T) {
 	if got := TextDecoderDecode(jsvalue.NewArrayBuffer(nil)); got != "" {
 		t.Errorf("an empty ArrayBuffer: %q", got)
 	}
-	for _, v := range []any{(*jsvalue.TypedArray)(nil), (*jsvalue.ArrayBuffer)(nil), nil, "x", 1.0, jsvalue.NewObject()} {
+	for _, v := range []any{(*jsvalue.TypedArray)(nil), (*jsvalue.ArrayBuffer)(nil), (*jsvalue.DataView)(nil), nil, "x", 1.0,
+		jsvalue.NewObject()} {
 		func() {
 			defer func() {
 				if e, ok := recover().(*Error); !ok || e.Code != "ERR_INVALID_ARG_TYPE" {
@@ -209,6 +210,14 @@ func TestUint8View(t *testing.T) {
 			}()
 			Uint8View(buf, c.off, c.length)
 		}()
+	}
+	// NaN is 0, as ToIndex takes it
+	nan := math.NaN()
+	if v := Uint8View(buf, nan, &nan); v.ByteOffset() != 0 || v.Length() != 0 {
+		t.Errorf("NaN: offset %d, length %d", v.ByteOffset(), v.Length())
+	}
+	if v := Uint8View(buf, nan, nil); v.ByteOffset() != 0 || v.Length() != 4 {
+		t.Errorf("a NaN offset and no length: offset %d, length %d", v.ByteOffset(), v.Length())
 	}
 	// FromArrayBuffer views the buffer's own bytes
 	b := FromArrayBuffer(buf, 1.0, 2.0)

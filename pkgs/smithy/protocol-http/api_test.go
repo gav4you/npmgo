@@ -154,3 +154,62 @@ func TestFieldOfCollection(t *testing.T) {
 		t.Errorf("an object's own values: %#v", got)
 	}
 }
+
+// The instances as host objects: `in` finds their own properties, their class's methods and what every object
+// inherits; the methods read as properties are the methods.
+func TestHostObjects(t *testing.T) {
+	f := protocolhttp.NewField(jsvalue.NewObject("name", "n", "values", jsvalue.NewArray("a")))
+	for name, want := range map[string]bool{"name": true, "kind": true, "values": true, "add": true, "set": true, "remove": true,
+		"toString": true, "get": true, "valueOf": true, "push": false, "value": false, "": false} {
+		if got := js.Has(f, name); got != want {
+			t.Errorf("%q in field = %v", name, got)
+		}
+	}
+	js.Call(js.Get(f, "add"), "f.add", "b")
+	js.Call(js.Get(f, "remove"), "f.remove", "a")
+	if got := js.Call(js.Get(f, "get"), "f.get").(*jsvalue.Array); got.Len() != 1 || got.At(0) != "b" {
+		t.Errorf("add, remove and get read as properties: %v", got.Items())
+	}
+	js.Call(js.Get(f, "set"), "f.set", jsvalue.NewArray("x y"))
+	if got := js.Call(js.Get(f, "toString"), "f.toString"); got != `"x y"` {
+		t.Errorf("set and toString read as properties: %v", got)
+	}
+	if keys := f.Keys(); len(keys) != 3 || keys[0] != "name" || keys[1] != "kind" || keys[2] != "values" {
+		t.Errorf("a field's own keys: %v", keys)
+	}
+	r := protocolhttp.NewHttpResponse(jsvalue.NewObject())
+	for name, want := range map[string]bool{"statusCode": true, "reason": true, "headers": true, "body": true, "hasOwnProperty": true,
+		"status": false, "method": false} {
+		if got := js.Has(r, name); got != want {
+			t.Errorf("%q in response = %v", name, got)
+		}
+	}
+	if keys := r.Keys(); len(keys) != 4 || keys[0] != "statusCode" || keys[3] != "body" {
+		t.Errorf("a response's own keys: %v", keys)
+	}
+	c := protocolhttp.GetHttpHandlerExtensionConfiguration(jsvalue.NewObject("httpHandler", "h"))
+	for name, want := range map[string]bool{"setHttpHandler": true, "httpHandler": true, "updateHttpClientConfig": true,
+		"httpHandlerConfigs": true, "toString": true, "handler": false} {
+		if got := js.Has(c, name); got != want {
+			t.Errorf("%q in configuration = %v", name, got)
+		}
+	}
+	js.Call(js.Get(c, "setHttpHandler"), "c.setHttpHandler", "h2")
+	if got := js.Call(js.Get(c, "httpHandler"), "c.httpHandler"); got != "h2" {
+		t.Errorf("the configuration's methods read as properties: %v", got)
+	}
+	if protocolhttp.ObjectPrototype.String() != "Object.prototype" {
+		t.Errorf("Object.prototype's name")
+	}
+}
+
+// Each kind of collection's values method names where it comes from.
+func TestMethodNames(t *testing.T) {
+	for of, v := range map[string]any{"Array.prototype": []any{}, "%TypedArray%.prototype": jsvalue.NewTypedArray(jsvalue.Int16Array, jsvalue.NewArrayBuffer(make([]byte, 2)), 0),
+		"Set.prototype": jsvalue.NewSet(), "Map.prototype": jsvalue.NewMap()} {
+		m, _ := protocolhttp.NewField(v).Values.(*protocolhttp.Method)
+		if m == nil || m.Of != of || m.Name != "values" || m.JSTypeOf() != "function" {
+			t.Errorf("new Field(%T).values = %#v", v, m)
+		}
+	}
+}

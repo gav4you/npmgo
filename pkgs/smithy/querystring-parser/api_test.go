@@ -42,3 +42,15 @@ func TestMalformed(t *testing.T) {
 	}()
 	querystringparser.ParseQueryString("a=%E0%A4%A")
 }
+
+// The stand-ins for JavaScript's built-in objects name themselves, and are functions or objects to typeof.
+func TestStandIns(t *testing.T) {
+	if querystringparser.ObjectPrototype.String() != "Object.prototype" {
+		t.Errorf("Object.prototype's name: %q", querystringparser.ObjectPrototype.String())
+	}
+	q := querystringparser.ParseQueryString("__proto__=a")
+	m, ok := js.Get(q, "push").(*querystringparser.ArrayMethod)
+	if !ok || m.Name != "push" || jsvalue.TypeOf(m) != "function" || js.Get(q, "push") != any(m) {
+		t.Errorf("Array.prototype.push: %#v", js.Get(q, "push"))
+	}
+}

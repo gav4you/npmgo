@@ -107,6 +107,14 @@ func TestConstructors(t *testing.T) {
 	if got := NewUint8Array(func(a, b any) {}); got.Length() != 2 {
 		t.Errorf("a function of two parameters gives %d elements", got.Length())
 	}
+	// a length left out views the rest of the buffer; one given is taken, with ToNumber
+	four := jsvalue.NewArrayBuffer(make([]byte, 4))
+	if v := Uint8ArrayOf(four, 1.0, Undefined); v.ByteOffset() != 1 || v.Length() != 3 {
+		t.Errorf("no length: offset %d, length %d", v.ByteOffset(), v.Length())
+	}
+	if v := Uint8ArrayOf(four, "1", "2"); v.ByteOffset() != 1 || v.Length() != 2 || v.Buffer() != four {
+		t.Errorf("a length: offset %d, length %d", v.ByteOffset(), v.Length())
+	}
 	dv := jsvalue.NewDataView(jsvalue.NewArrayBuffer(make([]byte, 2)), 1)
 	SetUint8(dv, 0.0, 300.0)
 	if dv.Buffer().Bytes()[1] != 44 {
