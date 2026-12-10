@@ -16,7 +16,9 @@
 // does not return, so such a mutation is a failing test; each test run also has a timeout, and a watchdog that ends a
 // test binary whose memory grows past 2 GB should run beside the tool. Neither counts as caught: a run that the timeout
 // ends is "TIMEOUT", and one that ends without a failing test or a panic is "ENDED WITHOUT A FAILING TEST", both
-// unexpected.
+// unexpected. A watchdog that polls is too slow for a change that allocates inside an endless loop (in the review, one
+// such change, not in this list, took 63 GB within minutes): run the tool under a memory limit the system enforces
+// (on Windows, a job object with a limit for each process) when adding a change to a loop's condition or step.
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
@@ -356,6 +358,39 @@ const MUTATIONS = [
   ['notIterable: a number without its value', QS, 'return "number " + jsvalue.ToString(v)', 'return "number"'],
   ['iterate: U+DC00 begins a pair', QS, '\t\t\tif units[i] >= 0xD800 && units[i] <= 0xDBFF && i+1 < len(units)', '\t\t\tif units[i] >= 0xD800 && units[i] <= 0xDC00 && i+1 < len(units)'],
   ['iterate: a typed array read one past its end', QS, '\t\t\tfor i := 0; i < n; i++ {\n\t\t\t\titems = append(items, jsx.Get(v, jsvalue.ToString(i)))', '\t\t\tfor i := 0; i <= n; i++ {\n\t\t\t\titems = append(items, jsx.Get(v, jsvalue.ToString(i)))'],
+  // Added by the review's second scan (2026-12-10), which ran every single-token change the first had only sampled:
+  // one entry for each kind of change it found no test for and that is no equivalent.
+  ['base64Decode: the groups after a slow one counted in fives', NC, 'maxI = i + (srclen-i)/4*4', 'maxI = i + (srclen-i)/5*4'],
+  ['base64DecodedSize: a string of one unit measured', NC, '\tif size < 2 {\n\t\treturn 0\n\t}\n', ''],
+  ['TextDecoderDecode: an ArrayBuffer is empty', NC, '\t\t\tb = x.Bytes()\n', '\t\t\tb = x.Bytes()[:0]\n'],
+  ['isBytes: a nil []byte is no bytes', NC, '\tcase []byte:\n\t\treturn true', '\tcase []byte:\n\t\treturn x != nil'],
+  ['surrogateAt: ED C0 begins a surrogate', NU, 's[i+1] >= 0xA0 && s[i+1] <= 0xBF', 's[i+1] >= 0xA0 && s[i+1] <= 0xC0'],
+  ['Uint8View: a view at the buffer\'s end refused', NB, 'if bufferLength-offset < 0 {', 'if bufferLength-offset <= 0 {'],
+  ['Uint8View: a negative length taken', NB, 'if n < 0 || n > maxIndex || offset+n > bufferLength {', 'if n > maxIndex || offset+n > bufferLength {'],
+  ['FromArrayBuffer: a length left out is 0', NB, '\tif jsvalue.IsUndefined(length) {\n\t\treturn Uint8View(buffer, offset, nil)\n\t}\n', ''],
+  ['SetUint8: a negative index is in bounds', JX, 'if i < 0 || i > maxIndex {\n\t\tpanic(outside)', 'if i > maxIndex {\n\t\tpanic(outside)'],
+  ['SetUint8: the index 2^53-1 refused before the value is read', JX, 'if i < 0 || i > maxIndex {\n\t\tpanic(outside)', 'if i < 0 || i >= maxIndex {\n\t\tpanic(outside)'],
+  ['NewArrayBuffer: the length 2^53-1 is no length', JX, 'if n < 0 || n > maxIndex {\n\t\tpanic(&jsvalue.RangeError{Message: "Invalid array buffer length"})', 'if n < 0 || n >= maxIndex {\n\t\tpanic(&jsvalue.RangeError{Message: "Invalid array buffer length"})'],
+  ['ForEach: every other element of a typed array', JX, 'for k := 0; k < x.Length(); k++ {\n\t\t\t\tfn(x.At(k), float64(k), x)', 'for k := 0; k < x.Length(); k += 2 {\n\t\t\t\tfn(x.At(k), float64(k), x)'],
+  ['ForEach: an object\'s forEach gives its third argument twice', JX, 'fn(at(0), at(1), at(2))', 'fn(at(0), at(2), at(2))'],
+  ['ForEach: an array walked one past the length it had', JX, '\t\t\tfor k := 0; k < n; k++ {\n\t\t\t\tif k < x.Len() {', '\t\t\tfor k := 0; k <= n; k++ {\n\t\t\t\tif k < x.Len() {'],
+  ['Get: a nil DataView is not null', JX, '\tcase *jsvalue.DataView:\n\t\tif x == nil {\n\t\t\tpanic(js.ReadError(nil, key))\n\t\t}\n', '\tcase *jsvalue.DataView:\n'],
+  ['parseIPv4: a part of 255 before the last refused', UR, '\t\tif n > 255 {', '\t\tif n >= 255 {'],
+  ['parseIPv6: an IPv4 piece of 255 refused', UR, 'if ipv4Piece > 255 {', 'if ipv4Piece >= 255 {'],
+  ['parseIPv6: ":" alone read past its end', UR, "if p+1 >= len(in) || in[p+1] != ':' {", "if p+1 > len(in) || in[p+1] != ':' {"],
+  ['parseIPv6: "::" after a piece stands for none', UR, '\t\t\tp++\n\t\t\tpieceIndex++\n\t\t\tcompress = pieceIndex\n\t\t\tcontinue', '\t\t\tp++\n\t\t\tcompress = pieceIndex\n\t\t\tcontinue'],
+  ['parseIPv6: any character between IPv4 pieces', UR, "if c() == '.' && numbersSeen < 4 {", "if c() == '.' || numbersSeen < 4 {"],
+  ['parseIPv6: a fifth IPv4 piece read', UR, "if c() == '.' && numbersSeen < 4 {", "if c() == '.' && numbersSeen < 5 {"],
+  ['parseIPv6: a ":" may end the address', UR, '\t\t\tp++\n\t\t\tif c() == -1 {\n\t\t\t\treturn address, false\n\t\t\t}\n', '\t\t\tp++\n'],
+  ['usv: a lone U+DFFF kept', UR, '\t\tif u >= 0xD800 && u <= 0xDFFF {\n\t\t\tout[i] = 0xFFFD', '\t\tif u >= 0xD800 && u < 0xDFFF {\n\t\t\tout[i] = 0xFFFD'],
+  ['usv: any unit from U+DC00 ends a pair', UR, 'out[i+1] >= 0xDC00 && out[i+1] <= 0xDFFF {\n\t\t\ti++', 'out[i+1] >= 0xDC00 {\n\t\t\ti++'],
+  ['usv: the first unit not looked at', UR, '\tfor i := 0; i < len(out); i++ {\n\t\tu := out[i]', '\tfor i := 1; i < len(out); i++ {\n\t\tu := out[i]'],
+  ['Unsupported: another text', UR, 'needs IDNA (UTS #46) processing, which is not ported', 'needs IDNA processing, which is not ported'],
+  ['iterate: any unit from U+DC00 ends a pair', QS, 'units[i+1] >= 0xDC00 && units[i+1] <= 0xDFFF {\n\t\t\t\tn = 2', 'units[i+1] >= 0xDC00 {\n\t\t\t\tn = 2'],
+  ['ProviderError: an assigned stack not kept', PE, 'e.stack, e.hasStack = value, true', 'e.stack, e.hasStack = value, false'],
+  ['Chain: the caller\'s slice kept', PP, '\tproviders = append([]any(nil), providers...)\n\treturn func() *jspromise.Promise {\n\t\treturn async(q, func(ret, throw func(any)) {\n\t\t\tif len(providers) == 0 {', '\treturn func() *jspromise.Promise {\n\t\treturn async(q, func(ret, throw func(any)) {\n\t\t\tif len(providers) == 0 {'],
+  ['HttpRequest.Get: no clone', HH, '\tcase "clone":\n\t\treturn func() any { return r.Clone() }\n', ''],
+  ['HttpRequest.Has: no clone', HH, 'return name == "clone" || js.ObjectPrototypeNames[name]', 'return js.ObjectPrototypeNames[name]'],
 ];
 
 const EQUIVALENT = [
