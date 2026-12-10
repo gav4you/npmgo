@@ -16,9 +16,10 @@
 // does not return, so such a mutation is a failing test; each test run also has a timeout, and a watchdog that ends a
 // test binary whose memory grows past 2 GB should run beside the tool. Neither counts as caught: a run that the timeout
 // ends is "TIMEOUT", and one that ends without a failing test or a panic is "ENDED WITHOUT A FAILING TEST", both
-// unexpected. A watchdog that polls is too slow for a change that allocates inside an endless loop (in the review, one
-// such change, not in this list, took 63 GB within minutes): run the tool under a memory limit the system enforces
-// (on Windows, a job object with a limit for each process) when adding a change to a loop's condition or step.
+// unexpected. A change that allocates inside an endless loop takes memory fast (in the review, one such change, not in
+// this list, took 63 GB within minutes, beside a watchdog that had a fault then and ended nothing): when adding a
+// change to a loop's condition or step, also run the tool under a memory limit that the system enforces (on Windows,
+// a job object with a limit for each process).
 //
 // The changes in EQUIVALENT cannot be told from the original by any input of the Go API, and the tool applies them too
 // and requires that each survives (so that the claim is checked, not only made):
