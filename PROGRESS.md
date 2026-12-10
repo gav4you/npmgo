@@ -4310,7 +4310,10 @@ own objects, the limits below). `tools/mutate_smithy.cjs` applies 291 mutations 
 packages: all are caught, and the 12 changes its header lists as equivalent survive (six of them are nodebuf's write
 limits and nbytes' decoded size, which never cut what the writers give: Node's limits size the Buffer's own memory,
 which the model does not have; see the limits). A case runs with a deadline (as does nodebuf's UTF-8 fuzz test), so that
-a mutation making a loop endless fails a test, as the tool's one such mutation shows.
+a mutation making a loop endless fails a test, as the tool's one such mutation shows. The other tests of
+`internal/nodebuf`, and those of `internal/jsx` and `internal/nodeurl`, have no deadline of their own: a change that
+makes a loop endless on an input they use is ended by the run's timeout, which the tool reports as TIMEOUT and not as
+caught (17 of the review's mechanical changes ended so, none of the tool's).
 
 ### Known limits
 - **Buffer.** A Buffer is returned as the Uint8Array it is (`*jsvalue.TypedArray`): its own methods and
