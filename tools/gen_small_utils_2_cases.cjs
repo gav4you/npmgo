@@ -896,6 +896,418 @@ for (const g of ['!![\n**]', '{01..03}', '{001..10}', '{10..001}']) {
   call(`pathe.matchesGlobEach ${JSON.stringify(g)}`, 'pathe.matchesGlobEach', [arr(['\n', '!!\n', 'x', '01', '1', '003', '010', '10', '*']), g]);
 }
 
+// ---- cases of the review (2026-12-10) -----------------------------------------------------------------------------------
+// What the review's probes against Node showed to be untested or wrong, and seeded random cases of each package.
+
+{
+  const r = rng(20261210);
+  const int = n => Math.floor(r() * n);
+  const rs = (alphabet, max) => {
+    let s = '';
+    for (let i = int(max + 1); i > 0; i--) s += alphabet[int(alphabet.length)];
+    return s;
+  };
+  const rc = (name, fn, args, extra = {}) => calls.push({ name: 'review ' + name, fn, args, ...extra });
+
+  // encodeurl: a % that begins no percent-encoding takes the character after it into the run that encodeURI gets, so
+  // the characters that encodeURI keeps (# among them) are met there
+  for (const c of "#;,/?:@&=+$-_.!~*'()%aZ09g \"<>[]\\^`{|}é😀\u0000\u007f") {
+    for (const pre of ['%', '%2', 'x%']) rc(`encodeUrl ${JSON.stringify(pre + c)}`, 'encodeUrl', [pre + c]);
+  }
+  const EU = ['%', '#', 'a', 'F', '2', 'g', ' ', 'é', '😀', '/', '?', '[', ']', '\\', '^', '|', '`', '{', '}', '"', '<', '>', '\u007f', '\u0000', ';', '=', '&', '+'];
+  for (let i = 0; i < 150; i++) rc('encodeUrl random ' + i, 'encodeUrl', [rs(EU, 7)]);
+
+  // normalize-path, escape-string-regexp, statuses, tokens
+  const NP = ['\\', '/', '?', '.', 'a', 'é', '😀', '\\\\', '//'];
+  for (let i = 0; i < 100; i++) {
+    const s = rs(NP, 8);
+    rc('normalizePath random ' + i, 'normalizePath', [s]);
+    rc('normalizePath random keep ' + i, 'normalizePath', [s, false]);
+  }
+  for (let i = 0; i < 50; i++) rc('escapeStringRegexp random ' + i, 'escapeStringRegexp', [rs([...'|\\{}()[]^$+*?.-ab', 'é', '😀', '\n', '/'], 10)]);
+  for (let c = 99; c <= 512; c++) if (c < 104 || c > 196) rc('status code ' + c, 'status', [c]);
+  for (const s of ['100', '599', '0200', '200abc', '2e2', ' 200 ', '\t404', '404\n', 'OK', 'Ok', 'NOT FOUND', "I'M A TEAPOT", 'i̇', 'unknown', 'Infinity', 'NaN',
+    '9007199254740993', '0x1A4', '+404', '-404', '404.0', '.404', '4 04', 'early hints', 'URI Too Long']) rc('status string ' + JSON.stringify(s), 'status', [s]);
+  for (const n of [100.0000001, num('Infinity'), num('-Infinity'), 1e21, 5e-324, -100]) rc('status number ' + JSON.stringify(n), 'status', [n]);
+  const TK = [',', ' ', 'a', 'b', '\t', '\n', '\r', '\f', '\v', '\u00a0', '\ufeff', '\u2028', 'é', '😀', ',,', ', '];
+  for (let i = 0; i < 100; i++) {
+    const s = rs(TK, 9);
+    rc('commaTokens.parse random ' + i, 'commaTokens.parse', [s]);
+    rc('spaceTokens.parse random ' + i, 'spaceTokens.parse', [s]);
+  }
+  for (let i = 0; i < 60; i++) {
+    const list = Array.from({ length: int(5) }, () => (int(5) === 0 ? pick(r, [1, null, U, true, 0, num('NaN'), arr(['x', 'y']), obj({})]) : rs(TK, 3)));
+    const o = pick(r, [U, obj({ padLeft: false }), obj({ padRight: true }), obj({ padLeft: false, padRight: true }), obj({ padLeft: null }), obj({ padRight: 0 })]);
+    rc('commaTokens.stringify random ' + i, 'commaTokens.stringify', [arr(list), o]);
+    rc('spaceTokens.stringify random ' + i, 'spaceTokens.stringify', [arr(list)]);
+  }
+
+  // content-type, range-parser
+  const CT = ['text/html', 'a/b', 'A/B', ';', ' ', 'x=1', 'x="a b"', 'x="\\""', 'y="\\\\"', '=', '"', '\\', 'é', '😀', '\t', 'X=Y', 'charset=utf-8', '; ', ';;', 'a', '/',
+    'x=', '=1', 'x = 1', 'x="', '""', 'x=""', '\u000b', '\u00ff', '\u0100', 'x="\u00ff"', 'x="\u0100"', "x='y'", 'x=a/b', '!#$%&', "'*+.^_`|~"];
+  for (let i = 0; i < 200; i++) {
+    let s = '';
+    for (let k = 1 + int(7); k > 0; k--) s += pick(r, CT);
+    rc('contentType.parse random ' + i, 'contentType.parse', [s]);
+  }
+  const PV = ['utf-8', 'a b', 'q"x', 'b\\s', '', 'é', '😀', '\u0001', '\u000b', '\t', '\u00ff', '\u0100', 'tok', 5, null, U, true, num('NaN'), arr(['a', 'b']), obj({}), big(7)];
+  const PK = ['charset', 'a', 'B', 'x-y', 'bad name', 'é', '10', '9', '', '__proto__', 'constructor', 'a=b', '!#$', 'Z'];
+  for (let i = 0; i < 100; i++) {
+    const params = {};
+    for (let k = int(4); k > 0; k--) params[pick(r, PK)] = pick(r, PV);
+    const type = pick(r, ['text/html', 'a/b', 'TEXT/Plain', 'a/b/c', 'a', '', ' a/b', 'a/b ', 'é/b', 5, arr(['a/b']), arr(['a/b', 'c']), 'x-a/y.b+c']);
+    const props = [['type', type]];
+    if (int(6)) props.push(['parameters', int(8) ? objp(Object.entries(params), { own: true }) : pick(r, [null, 5, 'str', arr(['v1', 'v 2']), true])]);
+    rc('contentType.format random ' + i, 'contentType.format', [objp(props)]);
+  }
+  const RP = ['bytes', '=', ',', '-', '0', '5', '10', '999', '1000', 'x', ' ', '1.5', '-1', '00', '9', '99', '500', 'items', '', '=', ',', '-'];
+  for (let i = 0; i < 150; i++) {
+    let s = int(8) ? 'bytes=' : '';
+    for (let k = 1 + int(9); k > 0; k--) s += pick(r, RP);
+    const size = pick(r, [1000, 1000, 1000, 100, 10, 1, 0, 6, 501, num('Infinity'), num('NaN'), '1000', null, U, true, -1, 2.5, arr([50])]);
+    const o = pick(r, [U, obj({ combine: true }), obj({ combine: true }), obj({ combine: false }), null, true, 5]);
+    rc('rangeParser random ' + i, 'rangeParser', [size, s, o]);
+  }
+  for (let i = 0; i < 100; i++) {
+    const parts = Array.from({ length: 1 + int(8) }, () => {
+      const a = int(120), b = a + int(40) - 5;
+      return pick(r, [`${a}-${b}`, `${a}-`, `-${b}`, `${a}-${a}`, `${b}-${a}`]);
+    });
+    rc('rangeParser combine random ' + i, 'rangeParser', [pick(r, [100, 150, 1000]), 'bytes=' + parts.join(pick(r, [',', ', ', ','])), obj({ combine: true })]);
+  }
+
+  // classnames: the names that an object inherits from Object.prototype as class names and as keys (bind writes an
+  // inherited function as its source text: constructor is Object); random arguments
+  const PROTO_NAMES = ['constructor', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString',
+    '__proto__', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__'];
+  for (const n of PROTO_NAMES) {
+    rc('classNamesBind inherited ' + n, 'classNamesBind', [obj({}), n]);
+    rc('classNamesBind inherited key ' + n, 'classNamesBind', [obj({ a: 'A' }), objp([[n, 1]], { own: true }), 'a']);
+    rc('classNames key ' + n, 'classNames', [objp([[n, 1]], { own: true })]);
+    rc('classNamesDedupe key ' + n, 'classNamesDedupe', [objp([[n, 1]], { own: true }), n]);
+    rc('classNamesDedupe string ' + n, 'classNamesDedupe', [n, 'x', objp([[n, 0]], { own: true })]);
+  }
+  const CNP = ['a', 'b', 'a b', ' c ', '', 0, 1, 2.5, -1, null, U, true, false, num('NaN'), 'x\ty', '\u00a0d', 'e\u2028f', '😀', 'a', 'b'];
+  const cnValue = depth => {
+    const k = int(depth > 2 ? 6 : 10);
+    if (k < 6) return pick(r, CNP);
+    if (k < 8) return arr(Array.from({ length: int(4) }, () => cnValue(depth + 1)));
+    const props = {};
+    for (let i = int(4); i > 0; i--) props[pick(r, ['a', 'b', 'c d', '1', '0', 'x', '', 'toString2'])] = pick(r, [true, false, 1, 0, 'y', '', null, U, arr([]), obj({})]);
+    return obj(props);
+  };
+  for (let i = 0; i < 80; i++) {
+    const args = Array.from({ length: int(5) }, () => cnValue(0));
+    rc('classNames random ' + i, 'classNames', args);
+    rc('classNamesDedupe random ' + i, 'classNamesDedupe', args);
+    rc('classNamesBind random ' + i, 'classNamesBind', [obj({ a: 'A', b: 0, 'a b': 'AB', '1': 'one', x: 'X X', 'c d': '' }), ...args]);
+  }
+
+  // object-assign: random sources; targets that are arrays, typed arrays and functions
+  const oaValue = () => pick(r, [1, 'v', null, U, true, arr([1]), obj({ n: 1 })]);
+  const oaSource = () => {
+    if (int(10) < 5) {
+      const props = [];
+      for (let i = int(5); i > 0; i--) props.push([pick(r, ['a', 'b', '0', '1', '2', '10', 'z', '', '-1', '1.5']), oaValue()]);
+      return objp(props);
+    }
+    return pick(r, ['ab', '', arr(['p', 'q']), arr([]), u8([9, 8]), null, U, 7, true, objx([['s', 1], [symx('sym'), 2]]), map([[1, 2]]), fnx({ props: [['fp', 1]] })]);
+  };
+  for (let i = 0; i < 60; i++) {
+    const args = [pick(r, [obj({}), obj({ a: 0, '5': 5 }), obj({}), obj({ z: 1 })]), ...Array.from({ length: int(4) }, oaSource)];
+    rc('objectAssign random ' + i, 'objectAssign', args);
+    rc('objectAssignPonyfill random ' + i, 'objectAssignPonyfill', args);
+  }
+  for (const [t, s] of [[arr(['a', 'b', 'c']), obj({ '1': 'x' })], [arr(['a']), arr(['p', 'q', 'r'])], [arr([]), obj({ '3': 'far' })], [u8([1, 2, 3]), obj({ '0': 256, '1': -1, '2': 1.9, '5': 9 })],
+    [u8([1, 2]), arr(['7', null, U])], [u8([1]), obj({ '0': num('NaN') })], [u8([1]), obj({ '0': num('Infinity') })], [u8([1]), obj({ '0': num('-Infinity') })], [u8([1]), obj({ '0': -255.5 })],
+    [u8([1]), obj({ '0': 4294967297 })], [u8([1]), obj({ '0': num('-1e20') })], [u8([1]), obj({ '0': true })], [u8([1]), obj({ '0': 'x' })], [fnx({ id: 'ft', props: [['p', 0]] }), obj({ p: 1, q: 2 })]]) {
+    rc('objectAssign target ' + JSON.stringify([t, s]), 'objectAssign', [t, s]);
+    rc('objectAssignPonyfill target ' + JSON.stringify([t, s]), 'objectAssignPonyfill', [t, s]);
+  }
+
+  // punycode
+  const PU = ['a', 'b', 'z', 'A', '-', '0', '9', 'ü', 'é', 'ß', '日', '本', '😀', '𐐷', '.', '@', '\u3002', '\uff0e', '\uff61', 'xn--', ' ', '\u0080', '\u007f', '\uffff'];
+  for (let i = 0; i < 100; i++) {
+    const s = rs(PU, 9);
+    rc('punycode.encode random ' + i, 'punycode.encode', [s]);
+    rc('punycode.toASCII random ' + i, 'punycode.toASCII', [s]);
+    rc('punycode.toUnicode random ' + i, 'punycode.toUnicode', [s]);
+    rc('punycode.ucs2.decode random ' + i, 'punycode.ucs2.decode', [s]);
+  }
+  const PD = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', '-', '-', '-', 'é', '.', ' '];
+  for (let i = 0; i < 200; i++) rc('punycode.decode random ' + i, 'punycode.decode', [rs(PD, 12)]);
+  for (let i = 0; i < 80; i++) rc('punycode.toUnicode random xn ' + i, 'punycode.toUnicode', [(int(2) ? 'xn--' : 'XN--') + rs(PD, 9) + (int(3) ? '' : '.xn--' + rs(PD, 6))]);
+  for (let i = 0; i < 40; i++) {
+    const cps = Array.from({ length: int(5) }, () => pick(r, [65, 0x1f600, 0xd800, 0xdc00, 0x10ffff, 0x110000, -1, 0.5, 0, '66', null, U, true, num('NaN'), 0xffff, 0x10000]));
+    rc('punycode.ucs2.encode random ' + i, 'punycode.ucs2.encode', [arr(cps)]);
+  }
+
+  // ieee754: random numbers and bytes in twelve formats; subnormal doubles in formats with a wider exponent than a
+  // double's, where the first guess of the exponent (Math.floor(Math.log(value) / Math.LN2)) decides what is written
+  const FORMATS = [[23, 4], [52, 8], [10, 2], [112, 16], [64, 10], [7, 2], [3, 1], [23, 8], [52, 4], [0, 1], [8, 2], [15, 2]];
+  for (let i = 0; i < 150; i++) {
+    const [mLen, nBytes] = pick(r, FORMATS);
+    const le = int(2) === 1;
+    const v = pick(r, [(r() - 0.5) * 10 ** int(40), (r() - 0.5) * 10 ** -int(320), r(), int(1 << 30), -int(1 << 30), 2 ** (int(2100) - 1070), -(2 ** (int(2100) - 1070)),
+      (1 + r()) * 2 ** (int(300) - 150), 3.4028234663852886e38, 3.4028235677973366e38, 1.1754943508222875e-38, 1.401298464324817e-45, 7.006492321624085e-46,
+      1.7976931348623157e308, 5e-324, 2.2250738585072014e-308, 65504, 65520, 6.1035e-5, 5.96e-8]);
+    rc('ieee754.write random ' + i, 'ieee754.write', [u8(new Array(nBytes + 2).fill(0)), v, 1, le, mLen, nBytes]);
+    rc('ieee754.read random ' + i, 'ieee754.read', [u8(Array.from({ length: nBytes + 2 }, () => int(256))), 1, le, mLen, nBytes]);
+  }
+  for (const [mLen, nBytes] of [[64, 10], [112, 16], [63, 10], [52, 9], [40, 8]]) {
+    for (const v of [5e-324, -5e-324, 1e-323, 1.5e-323, 1.0609978955e-314, 1.6434e-319, 1e-310, -3e-309, 2.225073858507201e-308, 2.2250738585072014e-308, 4.450147717014403e-308, 1.1125369292536007e-308]) {
+      for (const le of [true, false]) rc(`ieee754.write subnormal ${v} ${mLen} ${nBytes} ${le}`, 'ieee754.write', [u8(new Array(nBytes).fill(0)), v, 0, le, mLen, nBytes]);
+    }
+    for (let i = 0; i < 15; i++) {
+      const v = (int(2) ? 1 : -1) * (1 + int(0xfffff)) * 2 ** (int(53) - 1074 - 20 + int(20)) || 5e-324;
+      rc(`ieee754.write subnormal random ${mLen} ${nBytes} ${i}`, 'ieee754.write', [u8(new Array(nBytes).fill(0)), v, 0, int(2) === 1, mLen, nBytes]);
+    }
+  }
+
+  // fast-deep-equal: random values against changed copies of themselves
+  const eqLeaf = () => pick(r, [0, 1, num('-0'), num('NaN'), '', 'a', true, false, null, U, big(1), date(0), date(1), re('a'), re('a', 'gi'), re('a', 'ig'), u8([1]), u8([2]), map([]), set([]), err('m'), err('n')]);
+  const eqValue = depth => {
+    const k = int(depth > 3 ? 5 : 9);
+    if (k < 5) return eqLeaf();
+    if (k < 7) return arr(Array.from({ length: int(4) }, () => eqValue(depth + 1)));
+    const props = [];
+    const keys = new Set();
+    for (let i = int(4); i > 0; i--) {
+      const key = pick(r, ['a', 'b', 'c', '0', '1', 'length']);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      props.push([key, eqValue(depth + 1)]);
+    }
+    return objp(props);
+  };
+  const eqMutate = v => {
+    if (v === null || typeof v !== 'object' || !v.$) return int(4) ? v : eqLeaf();
+    if (v.$ === 'arr') {
+      const items = v.items.map(x => (int(5) ? x : eqMutate(x)));
+      if (!int(8)) items.push(eqLeaf());
+      if (!int(8)) items.pop();
+      return arr(items);
+    }
+    if (v.$ === 'obj') {
+      let props = v.props.map(([k, x]) => [k, int(5) ? x : eqMutate(x)]);
+      if (!int(8)) props = props.slice().reverse();
+      if (!int(8)) props.push(['z', eqLeaf()]);
+      if (!int(10)) props.pop();
+      return objp(props);
+    }
+    return int(6) ? v : eqLeaf();
+  };
+  for (let i = 0; i < 200; i++) {
+    const a = eqValue(0);
+    const b = int(3) ? eqMutate(a) : eqValue(0);
+    rc('equal random ' + i, 'equal', [a, b]);
+    if (i % 4 === 0) rc('equal random swapped ' + i, 'equal', [b, a]);
+  }
+
+  // fast-json-stable-stringify: random values (an invalid Date only where no comparator is given it)
+  const jsLeaf = dates => pick(r, [0, 1, -1, 1.5, num('-0'), num('NaN'), num('Infinity'), 1e21, 1e-7, 123456789012345680000, '', 'a', 'é😀', '"\\\n\u0001\u2028', true, false, null, U, date(0),
+    date(1e12), dates ? date(8640000000000001) : date(-1), FN, sym('s'), map([[1, 2]]), set([1]), re('x'), err('e'), u8([2, 1])]);
+  const jsValue = (depth, dates) => {
+    const k = int(depth > 3 ? 5 : 9);
+    if (k < 5) return jsLeaf(dates);
+    if (k < 7) return arr(Array.from({ length: int(4) }, () => jsValue(depth + 1, dates)));
+    const props = [];
+    const keys = new Set();
+    for (let i = int(6); i > 0; i--) {
+      const key = pick(r, ['a', 'b', 'B', '10', '9', '1', 'é', '😀', '\uffff', '', 'aa', 'a b', '"', 'toJSON2', '__proto__2', 'z', '\u0000']);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      props.push([key, jsValue(depth + 1, dates)]);
+    }
+    return objp(props);
+  };
+  for (let i = 0; i < 150; i++) {
+    rc('stableStringify random ' + i, 'stableStringify', [jsValue(0, true)]);
+    if (i % 3 === 0) rc('stableStringify random cmp ' + i, 'stableStringify', [jsValue(0, false), fnx({ id: 'c', op: pick(r, ['cmpkey', 'cmpkeyrev']) })]);
+    if (i % 7 === 0) rc('stableStringify random rets ' + i, 'stableStringify', [jsValue(0, false), fnx({ id: 'c', rets: Array.from({ length: 40 }, () => pick(r, [-1, 0, 1, num('NaN'), '1', U, null, true])) })]);
+  }
+  for (const o of [obj({ cmp: num('-0') }), obj({ cmp: big(0) }), obj({ cmp: 1 }), obj({ cmp: obj({}) }), obj({ cmp: arr([]) }), obj({ cmp: true }), obj({ cmp: sym('c') }), obj({ cmp: big(1) }),
+    obj({ cycles: 'true' }), obj({ cycles: false }), obj({ cycles: null }), arr([]), map([[1, 2]]), 'opts', sym('o'), big(2), FN]) {
+    for (const v of [obj({}), obj({ a: 1 }), obj({ b: 1, a: 2 }), arr([obj({ b: 1, a: 2 })]), 5, obj({ a: obj({}) })]) {
+      rc('stableStringify opts ' + JSON.stringify([o, v]), 'stableStringify', [v, o]);
+    }
+  }
+
+  // deepmerge: a function target (its name and length are not enumerable: unsafe keys); options of each primitive
+  // kind; random merges (no own __proto__ key: the prototype of the result is not modelled)
+  rc('deepmerge function target', 'deepmerge', [fnx({ id: 'tf', props: [['a', 'own']] }), obj({ name: 'x', length: 9, a: obj({ v: 1 }), b: 2, call: 3, toString: 4 })]);
+  rc('deepmerge function target clone', 'deepmerge', [fnx({ id: 'tf', props: [['a', obj({ t: 1 })]] }), obj({ name: obj({ n: 1 }), a: obj({ v: 1 }) }), obj({ clone: false }, { id: 'o' })]);
+  for (const o of [5, 'opts', true, sym('o'), big(1), num('NaN'), 0, '', false]) {
+    rc('deepmerge options kinds ' + JSON.stringify(o), 'deepmerge', [obj({ a: 1 }), obj({ b: 2 }), o]);
+    rc('deepmerge.all options kinds ' + JSON.stringify(o), 'deepmerge.all', [arr([obj({ a: 1 }), obj({ b: 2 })]), o]);
+  }
+  const dmLeaf = () => pick(r, [0, 1, 'a', '', true, null, U, date(1), re('x'), u8([1]), map([[1, 2]]), set([2]), err('e'), sym('s'), big(1)]);
+  const dmValue = depth => {
+    const k = int(depth > 3 ? 5 : 10);
+    if (k < 5) return dmLeaf();
+    if (k < 7) return arr(Array.from({ length: int(3) }, () => dmValue(depth + 1)));
+    const props = [];
+    const keys = new Set();
+    for (let i = int(5); i > 0; i--) {
+      const key = pick(r, ['a', 'b', 'c', '1', '0', 'toString', 'constructor', 'x', 'hasOwnProperty']);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      props.push([key, dmValue(depth + 1)]);
+    }
+    return objp(props);
+  };
+  for (let i = 0; i < 200; i++) {
+    const args = [obj({ r: dmValue(1) }), obj({ r: dmValue(1) })];
+    const k = int(8);
+    if (k === 0) args.push(obj({ clone: false }, { id: 'o' }));
+    if (k === 1) args.push(obj({ arrayMerge: fnx({ id: 'am', op: 'arg0' }) }, { id: 'o' }));
+    if (k === 3) args.push(obj({ customMerge: fnx({ id: 'cm', rets: [U, fnx({ id: 'merger', rets: ['custom', obj({ m: 1 })] }), null, 5, U] }) }, { id: 'o' }));
+    rc('deepmerge random ' + i, 'deepmerge', args);
+    if (i % 5 === 0) rc('deepmerge.all random ' + i, 'deepmerge.all', [arr([obj({ r: dmValue(1) }), obj({ r: dmValue(1) }), obj({ r: dmValue(1) })])]);
+  }
+
+  // eventemitter3: random programs
+  const NAMES = ['a', 'b', '', 0, 1, '1', '01', null, U, false, true, 'undefined', 'null', '__proto__', 'constructor', 'toString', 'hasOwnProperty', sym('x'),
+    symx('shared', { for: true }), 1.5, num('-0'), num('NaN'), arr([1]), obj({})];
+  for (let p = 0; p < 30; p++) {
+    const ops = [];
+    const fns = [];
+    const ctxs = [];
+    const fnRef = () => {
+      if (fns.length === 0 || int(3) === 0) {
+        const id = 'f' + fns.length;
+        fns.push(id);
+        const kind = int(14);
+        const extra = {};
+        if (kind === 0) extra.throw = 'boom ' + id;
+        if (kind === 1) extra.do = [M(pick(r, ['off', 'removeListener']), pick(r, NAMES.slice(0, 6)), fns.length > 1 ? ref(pick(r, fns.slice(0, -1))) : U)];
+        if (kind === 2) extra.do = [M('removeAllListeners', ...(int(2) ? [pick(r, NAMES.slice(0, 6))] : []))];
+        if (kind === 3) extra.do = [M(pick(r, ['on', 'once']), pick(r, NAMES.slice(0, 6)), fnx({ name: 'late' + id }))];
+        return L(id, extra);
+      }
+      return ref(pick(r, fns));
+    };
+    const ctxRef = () => {
+      const k = int(8);
+      if (k < 3) return U;
+      if (k < 5) return pick(r, [null, 0, '', false, 'ctx', 5, true]);
+      if (ctxs.length === 0 || k === 5) {
+        const id = 'c' + ctxs.length;
+        ctxs.push(id);
+        return obj({ c: ctxs.length }, { id });
+      }
+      return ref(pick(r, ctxs));
+    };
+    for (let i = 6 + int(30); i > 0; i--) {
+      const name = pick(r, p % 3 === 0 ? NAMES : NAMES.slice(0, 7));
+      const k = int(20);
+      if (k < 5) ops.push(M(pick(r, ['on', 'addListener']), name, fnRef(), ...(int(2) ? [ctxRef()] : [])));
+      else if (k < 8) ops.push(M('once', name, fnRef(), ...(int(2) ? [ctxRef()] : [])));
+      else if (k < 12) ops.push(M('emit', name, ...Array.from({ length: int(8) }, (_, j) => j)));
+      else if (k < 15 && fns.length) ops.push(M(pick(r, ['off', 'removeListener']), name, int(6) ? ref(pick(r, fns)) : pick(r, [U, null, 0, '']), ...(int(2) ? [ctxRef(), ...(int(2) ? [pick(r, [true, false, 1, 0, U])] : [])] : [])));
+      else if (k < 16) ops.push(M('removeAllListeners', ...(int(3) ? [name] : [])));
+      else if (k < 17) ops.push(M('eventNames'));
+      else if (k < 19) ops.push(M('listeners', name));
+      else ops.push(M('listenerCount', name));
+    }
+    ops.push(M('eventNames'));
+    for (const nm of NAMES.slice(0, 7)) ops.push(M('listeners', nm), M('listenerCount', nm));
+    ee('review random ' + p, ops);
+  }
+
+  // camelcase: random strings with each option; options that are a function with properties (which {...options}
+  // copies) and of other kinds
+  const CA = ['a', 'b', 'A', 'B', 'z', 'Z', '1', '2', '-', '_', '.', ' ', 'i', 'I', 'İ', 'ı', 'ß', 'ǅ', 'é', 'É', 'σ', 'Σ', 'ς', 'ά', 'Ά', 'ι', 'ϊ', 'ή', '\u0301', '\u0307', '\u0345', '😀', '𝐀', '𝐚', '𐐀', '𐐨',
+    '²', '٣', 'ⅷ', '!', '\t', 'J', 'Į', 'Ì', 'ŉ', 'ﬁ', '中', 'ǰ'];
+  const COPT = [U, obj({ pascalCase: true }), obj({ preserveConsecutiveUppercase: true }), obj({ pascalCase: true, preserveConsecutiveUppercase: true }), obj({ locale: false }),
+    obj({ locale: 'tr' }), obj({ locale: 'lt' }), obj({ locale: 'el' }), obj({ locale: 'az', pascalCase: true }), obj({ locale: 'en-US' }), obj({ locale: arr(['tr']) }),
+    obj({ locale: 'tr-TR', preserveConsecutiveUppercase: true }), obj({ locale: 'el', pascalCase: true, preserveConsecutiveUppercase: true }), obj({ locale: 'lt', pascalCase: true })];
+  for (let i = 0; i < 400; i++) rc('camelCase random ' + i, 'camelCase', [rs(CA, 9), pick(r, COPT)]);
+  for (let i = 0; i < 50; i++) rc('camelCase random array ' + i, 'camelCase', [arr(Array.from({ length: int(4) }, () => rs(CA, 5))), pick(r, COPT)]);
+  for (const o of [fnx({ id: 'of', props: [['pascalCase', true]] }), fnx({ id: 'of', props: [['locale', 'tr'], ['preserveConsecutiveUppercase', 1]] }), u8([1]), map([['pascalCase', true]]),
+    objx([['pascalCase', true], [symx('q'), 1]]), arr([]), date(0), re('x'), err('e'), set([1]), sym('s'), big(1), num('NaN')]) {
+    rc('camelCase options kinds ' + JSON.stringify(o), 'camelCase', ['foo-bar-Iİ', o]);
+  }
+
+  // language tags at ICU's limits: a U+0000 (a space in V8's messages); variants of a joined length of 179 and of
+  // 180, the tag's and those of the language of a t extension; 25 and 26 keywords of each kind; the key va
+  const variants = (n, from = 0) => Array.from({ length: n }, (_, i) => 'v' + (i + from).toString(36).padStart(7, '0')).join('-');
+  const keysOf = (n, type = 'abc') => Array.from({ length: n }, (_, i) => String.fromCharCode(97 + i) + 'b-' + type).join('-');
+  const singletons = n => [...'abcdefghijklmnopqrsvwyz0123456789'].slice(0, n).map(c => c + '-bb').join('-');
+  for (const tag of ['tr\u0000', 'tr-x-\u0000', '\u0000', 'TR-X-\u0000A', 'tr\u0000-TR', 'tr-TR\u0000',
+    'tr-' + variants(20), 'tr-' + variants(19) + '-vv00000-1abc', 'TR-' + variants(20).toUpperCase(), 'tr-' + variants(21), 'TR-' + variants(21).toUpperCase(),
+    'tr-' + variants(19) + '-posix', 'tr-' + variants(19) + '-posix-1abc', 'lt-Latn-LT-' + variants(20), 'el-GR-' + variants(21) + '-u-ca-gregory', 'tr-' + variants(19) + '-1234-5678',
+    'tr-' + variants(19) + '-12345', 'tr-' + variants(19) + '-123456', 'tr-' + variants(20) + '-x-' + variants(3, 50), 'tr-' + variants(21) + '-x-a',
+    'tr-t-en-' + variants(20), 'tr-t-en-' + variants(21), 'tr-t-en-' + variants(19) + '-12345', 'tr-t-en-' + variants(19) + '-123456', 'tr-t-en-Latn-US-' + variants(20) + '-h0-hybrid',
+    'tr-t-en-' + variants(21) + '-h0-hybrid', 'tr-' + variants(20) + '-t-en-' + variants(20, 30), 'tr-' + variants(20) + '-t-en-' + variants(21, 30), 'tr-' + variants(21) + '-t-en-' + variants(20, 30),
+    'tr-t-en-h0-hybrid-' + 'abcdefgh-'.repeat(30) + 'abc', 'tr-x-' + 'abcdefgh-'.repeat(40) + 'a',
+    'tr-u-' + keysOf(25), 'tr-u-' + keysOf(26), 'TR-U-' + keysOf(26).toUpperCase(), 'tr-u-attr-' + keysOf(25), 'tr-u-attr-' + keysOf(24), 'tr-u-attr1-attr2-' + keysOf(24),
+    'tr-u-attr1-attr2-' + keysOf(25), 'tr-t-en-u-' + keysOf(25), 'tr-t-en-u-' + keysOf(24), 'tr-u-' + keysOf(25) + '-x-p', 'tr-u-' + keysOf(24) + '-x-p', 'tr-a-bb-u-' + keysOf(25),
+    'tr-a-bb-u-' + keysOf(24), 'tr-u-' + keysOf(25) + '-ab-xyz', 'tr-u-' + keysOf(25) + '-ab-xyz-bb-xyz', 'tr-u-' + keysOf(26, 'true'), 'tr-u-' + keysOf(25, 'true'),
+    'tr-' + singletons(25), 'tr-' + singletons(26), 'tr-' + singletons(23) + '-u-' + keysOf(2), 'tr-' + singletons(23) + '-u-' + keysOf(3), 'tr-' + singletons(22) + '-t-en-u-' + keysOf(2) + '-x-p',
+    'tr-' + singletons(21) + '-t-en-u-' + keysOf(2) + '-x-p', 'tr-' + variants(20) + '-u-' + keysOf(25), 'tr-' + variants(21) + '-u-' + keysOf(26),
+    'tr-u-' + keysOf(25) + '-va-posix', 'tr-u-va-posix-' + keysOf(25), 'tr-u-' + keysOf(25) + '-va-abc', 'tr-u-' + keysOf(25) + '-va', 'tr-u-' + keysOf(25) + '-va-posix-abc',
+    'tr-u-' + keysOf(25) + '-va-posix-va-posix', 'tr-u-' + keysOf(25) + '-va-posix-va-abc', 'tr-u-va-abc-' + keysOf(25) + '-va-posix', 'tr-u-va-posix-' + keysOf(25) + '-va-abc',
+    'tr-u-' + keysOf(24) + '-va-posix-va-abc', 'tr-v1234567-u-' + keysOf(25) + '-va-posix', 'tr-v1234567-u-' + keysOf(24) + '-va-posix', 'tr-posix-u-' + keysOf(25) + '-va-posix',
+    'tr-posix-u-' + keysOf(24) + '-va-posix', 'tr-' + variants(20) + '-u-va-posix', 'tr-' + singletons(25) + '-u-va-posix', 'tr-v1234567-' + singletons(25) + '-u-va-posix',
+    'tr-t-en-v1234567-u-' + keysOf(24) + '-va-posix']) {
+    const label = JSON.stringify(tag.length > 40 ? tag.slice(0, 18) + '...' + tag.slice(-18) : tag) + ' ' + tag.length;
+    rc('camelCase tag ' + label, 'camelCase', ['Iİ-ii', obj({ locale: tag })]);
+    rc('toLocaleLowerCase tag ' + label, 'toLocaleLowerCase', [arr(['I\u0301', 'I']), tag]);
+    rc('toLocaleUpperCase tag ' + label, 'toLocaleUpperCase', [arr(['i', '\u03ac']), tag]);
+  }
+
+  // pathe: a segment after "/" (no second slash is put before it, which would make a UNC path); UNC paths against
+  // globs (matchesGlob collapses the two slashes that normalize keeps); random paths, globs and aliases
+  for (const args of [['/', 'a'], ['\\', 'a'], ['/', 'a', 'b'], ['/', '', 'a'], ['a/', 'b/', 'c'], ['/', '.', 'a'], ['/', '/', 'a'], ['C:/', 'a']]) P('join', args);
+  for (const [p, g] of [['//a/b', '/a/b'], ['//a/b', '//a/b'], ['\\\\a\\b', '/a/b'], ['//a/b', '**/b'], ['//a', '/a'], ['//./a', '/./a'], ['//./a', '/a'], ['///a', '/a'], ['//a//b', '/a/b'],
+    ['//server/share/x', '/server/**'], ['//a/b/', '/a/b/'], ['//a/b/', '/a/b'], ['/a//b', '/a/b'], ['a//b', 'a/b'], ['//', '/'], ['//', ''], ['//.', '/.'], ['//..', '/..']]) {
+    P('matchesGlob', [p, g]);
+  }
+  const PP = ['a', 'b', '.', '..', '/', '\\', '//', 'C:', 'c:', ':', 'ab.txt', '.x', 'x.', ' ', 'é', '😀', '\n', '\u2028', '', '/', 'D:\\', '..\\', './'];
+  const rp = () => {
+    let s = '';
+    for (let i = int(7); i > 0; i--) s += pick(r, PP);
+    return s;
+  };
+  for (let i = 0; i < 40; i++) {
+    const p = rp(), q = rp(), t = rp();
+    for (const fn of ['normalize', 'dirname', 'extname', 'isAbsolute', 'parse', 'basename', 'resolve', 'utils.filename', 'toNamespacedPath']) P(fn, [p]);
+    P('normalizeString', [p, int(2) === 0]);
+    P('join', [p, q]);
+    P('join', [p, q, t]);
+    P('resolve', [p, q]);
+    P('resolve', [p, q, t]);
+    P('relative', [p, q]);
+    P('basename', [p, pick(r, ['.txt', 'txt', 'b', '.', 'x', q, U])]);
+  }
+  for (let i = 0; i < 30; i++) {
+    const props = [];
+    if (int(2)) props.push(['root', pick(r, ['/', '', 'C:\\', 'C:/', 'r', U, null, 0])]);
+    if (int(2)) props.push(['dir', pick(r, [rp(), 'a/b', '/a', '', U, null])]);
+    if (int(2)) props.push(['base', pick(r, ['b.txt', 'b', '', U, null, 0])]);
+    if (int(2)) props.push(['name', pick(r, ['n', '', U, null, 5])]);
+    if (int(2)) props.push(['ext', pick(r, ['.e', 'e', '', U, null, '.', '..e'])]);
+    P('format', [objp(props)]);
+  }
+  const GA = ['*', '**', '?', '/', 'a', 'b', '.', '{', '}', ',', '[', ']', '!', '^', '-', '\\', '..', '1', '3', 'c', 'A', '|', '(', ')', '$', '+', ' ', 'js', '**/', '/**', '{a,b}', '[a-c]', '[!a]', '{1..3}', '*.js', 'é'];
+  const GP = ['a', 'b', 'c', 'ab', 'a.js', 'b.js', 'a/b', 'a/b/c', 'x/a.js', 'a/', '/a', '', '1', '2', '3', '.', '..', 'a.b', '!a', 'A', 'é', 'a b', 'a,b', '{', '[', '*', 'abjs', 'a/a/a', 'b/a', 'js', '$', 'a|b', '(a)',
+    '/', 'a/b/', '-', '^', 'a-c', '\\'];
+  for (let i = 0; i < 100; i++) {
+    let g = '';
+    for (let k = 1 + int(6); k > 0; k--) g += pick(r, GA);
+    rc(`pathe.matchesGlobEach ${i} ${JSON.stringify(g)}`, 'pathe.matchesGlobEach', [arr(GP.slice()), g]);
+  }
+  for (let i = 0; i < 40; i++) {
+    const aliases = {};
+    for (let k = int(5); k > 0; k--) aliases[pick(r, ['@', '~', '@/a', '~/b', 'a', 'a/b', '#x', '/src', '@/', 'b', '1', '0'])] = pick(r, ['/src', '@/x', '~/y', '/home', 'a/z', '#x/q', '/src/', 'b', '@', '~', '']);
+    const p = pick(r, ['@/a/x', '@', '~/b/c', 'a/b/c', '#x', '/src/f', '/home/q', '@x', 'b', '1/2', '/src', 'a', '@/', '', '~', 'a/z/w']);
+    rc(`pathe.utils.resolveAlias random ${i}`, 'pathe.utils.resolveAlias', [p, obj(aliases)]);
+    rc(`pathe.utils.reverseResolveAlias random ${i}`, 'pathe.utils.reverseResolveAlias', [p, obj(aliases)]);
+    rc(`pathe.utils.normalizeAliases random ${i}`, 'pathe.utils.normalizeAliases', [obj(aliases)]);
+  }
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const patheEnv = [
