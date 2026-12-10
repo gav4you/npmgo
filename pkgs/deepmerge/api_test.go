@@ -60,11 +60,24 @@ func TestConcurrent(t *testing.T) {
 	wg.Wait()
 }
 
+// cloneFalseKeeps ends a test at once unless clone false keeps a target's value as it is. The tests that nest merges
+// through the default merge function rely on it: with clones, each of n nested merges first copies what is left of
+// its target (n*n/2 objects, 312 million for MaxDepth), which no test should be left to allocate.
+func cloneFalseKeeps(t *testing.T) {
+	t.Helper()
+	kept := jsvalue.NewObject("b", 1.0)
+	merged := Deepmerge(jsvalue.NewObject("a", kept), jsvalue.NewObject(), jsvalue.NewObject("clone", false))
+	if jsop.Get(merged, "a") != any(kept) {
+		t.Fatal("clone false: the target's value was copied")
+	}
+}
+
 // TestDepthPerCall runs merges that are 20 deep while another goroutine is inside a merge that is 24,990 deep: the
 // nesting of one call is no other call's. The deep merge is of each kind that the package counts from the call itself:
 // the clones of a source's values, the default merge function of a key that the target has too, and the default
 // arrayMerge.
 func TestDepthPerCall(t *testing.T) {
+	cloneFalseKeeps(t)
 	objects := func(n int, leaf any) any {
 		v := leaf
 		for i := 0; i < n; i++ {
@@ -202,6 +215,7 @@ func TestFunctionValues(t *testing.T) {
 // each kind of nested merge: the clones of a source's values, the default merge function of a key, and the default
 // arrayMerge.
 func TestMaxDepthBoundary(t *testing.T) {
+	cloneFalseKeeps(t)
 	objects := func(n int, leaf any) any {
 		v := leaf
 		for i := 0; i < n; i++ {
