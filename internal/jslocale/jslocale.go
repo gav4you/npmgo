@@ -19,10 +19,12 @@
 //
 // A language tag is checked as V8 checks one: first its beginning (V8's StartsWithUnicodeLanguageId), then, in lower
 // case, the whole of it as ICU parses it (here: UTS #35's unicode_locale_id, with no duplicate variant and no duplicate
-// singleton). The list of locales ends at its first element, as V8 reads it for these methods. The language of a valid
-// tag is its first subtag, mapped through the aliases that V8 canonicalizes to one of the four languages
-// (specialLanguages, which tools/gen_camelcase.cjs reads from Node). Where ICU's parse differs from UTS #35's grammar
-// (which the parity cases test on 60 tags), the port answers as the grammar.
+// singleton, within the two limits ICU 78.2 was measured to have: a language's variants, joined, are at most 179
+// characters, and a tag has at most 25 keywords). The list of locales ends at its first element, as V8 reads it for
+// these methods. The language of a valid tag is its first subtag, mapped through the aliases that V8 canonicalizes to
+// one of the four languages (specialLanguages, which tools/gen_camelcase.cjs reads from Node). Where ICU's parse
+// differs from that otherwise, the port answers as the grammar (a review compared 371,052 tags with Node: no other
+// difference was found).
 package jslocale
 
 import (
@@ -117,8 +119,10 @@ func hasProperty(o any, key string) bool {
 
 // check is V8's ValidateAndCanonicalizeUnicodeLocaleId as far as it throws: first StartsWithUnicodeLanguageId on the
 // tag (its message holds the tag), then, on the tag in lower case, ICU's parse of the whole tag (its message holds the
-// tag in lower case). V8 writes the tag's UTF-8 bytes into the message one character each.
+// tag in lower case). V8 writes the tag's UTF-8 bytes into the message one character each, and reads the tag with a
+// space for each U+0000 in it (String::ToStdString), which both checks and both messages then see.
 func check(tag string) {
+	tag = strings.ReplaceAll(tag, "\x00", " ")
 	if !startsWithUnicodeLanguageID(tag) {
 		panic(&jsvalue.RangeError{Message: "Invalid language tag: " + latin1(tag)})
 	}
@@ -198,8 +202,55 @@ func startsWithUnicodeLanguageID(value string) bool {
 	return true
 }
 
-// IsStructurallyValidLanguageTag reports whether tag is a unicode_locale_id of UTS #35 (case-insensitively, with "-"
-// between subtags) with no duplicate variant and no duplicate singleton.
+// ICU's limits on a tag that the grammar allows (measured on Node v25.9.0's ICU 78.2: 179 is accepted and 180
+// rejected, 25 accepted and 26 rejected, whatever else the tag holds).
+const (
+	// maxVariants is the greatest length of a language's variants joined by one separator each: the tag's own, and
+	// those of the language of a t extension, each on its own.
+	maxVariants = 179
+	// maxKeywords is the greatest number of keywords ICU keeps of a tag: the different keys of its u extension, one for
+	// the attributes of the u extension, however many, and one for each other extension (t, x and the other
+	// singletons). The key va with the type posix is no keyword of a tag without variants (ICU reads it as the variant
+	// POSIX there).
+	maxKeywords = 25
+)
+
+// limits is what ICU's limits are measured on while a tag is parsed.
+type limits struct {
+	variants    int             // the length of the variants of the language being read, joined
+	tooLong     bool            // whether the variants of some language were longer than maxVariants
+	hasVariants bool            // whether the tag itself has a variant
+	keywords    int             // the keywords so far
+	keys        map[string]bool // the keys of the u extension counted so far
+}
+
+// variant counts one more variant of the language being read.
+func (l *limits) variant(v string) {
+	if l.variants > 0 {
+		l.variants++
+	}
+	l.variants += len(v)
+	if l.variants > maxVariants {
+		l.tooLong = true
+	}
+}
+
+// key counts a key of the u extension with its type (the type's subtags joined by "-"): a key counts once, and
+// va-posix not at all in a tag without variants.
+func (l *limits) key(key, typ string) {
+	if key == "va" && typ == "posix" && !l.hasVariants {
+		return
+	}
+	if l.keys[key] {
+		return
+	}
+	l.keys[key] = true
+	l.keywords++
+}
+
+// IsStructurallyValidLanguageTag reports whether ICU parses tag: whether it is a unicode_locale_id of UTS #35
+// (case-insensitively, with "-" between subtags) with no duplicate variant and no duplicate singleton, within ICU's
+// limits (maxVariants, maxKeywords).
 func IsStructurallyValidLanguageTag(tag string) bool {
 	if tag == "" {
 		return false
@@ -216,6 +267,7 @@ func IsStructurallyValidLanguageTag(tag string) bool {
 			return false
 		}
 	}
+	l := &limits{keys: map[string]bool{}}
 	i := 0
 	// unicode_language_id: language (script)? (region)? (variant)*
 	if !isLanguage(parts[i]) {
@@ -234,6 +286,8 @@ func IsStructurallyValidLanguageTag(tag string) bool {
 			return false
 		}
 		variants[parts[i]] = true
+		l.variant(parts[i])
+		l.hasVariants = true
 		i++
 	}
 	// extensions, then a private use extension
@@ -259,15 +313,16 @@ func IsStructurallyValidLanguageTag(tag string) bool {
 					return false
 				}
 			}
-			return true
+			l.keywords++
 		case "u":
-			if !uExtension(parts, &i) {
+			if !uExtension(parts, &i, l) {
 				return false
 			}
 		case "t":
-			if !tExtension(parts, &i) {
+			if !tExtension(parts, &i, l) {
 				return false
 			}
+			l.keywords++
 		default:
 			// other_extensions: [alphanum-[tTuUxX]] (sep alphanum{2,8})+
 			n := 0
@@ -278,9 +333,10 @@ func IsStructurallyValidLanguageTag(tag string) bool {
 			if n == 0 {
 				return false
 			}
+			l.keywords++
 		}
 	}
-	return true
+	return !l.tooLong && l.keywords <= maxKeywords
 }
 
 func isAlpha(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
@@ -323,18 +379,24 @@ func isVariant(s string) bool {
 // uExtension is unicode_locale_extensions after the u: (sep keyword)+ | (sep attribute)+ (sep keyword)*, where
 // keyword = key (sep type)?, key = alphanum alpha, type = alphanum{3,8} (sep alphanum{3,8})*, attribute =
 // alphanum{3,8}.
-func uExtension(parts []string, i *int) bool {
+func uExtension(parts []string, i *int, l *limits) bool {
 	n := 0
 	for *i < len(parts) && len(parts[*i]) >= 3 && len(parts[*i]) <= 8 {
 		*i++
 		n++
 	}
+	if n > 0 {
+		l.keywords++ // the attributes are one keyword
+	}
 	for *i < len(parts) && len(parts[*i]) == 2 && isAlpha(parts[*i][1]) {
+		key := parts[*i]
 		*i++
 		n++
+		first := *i
 		for *i < len(parts) && len(parts[*i]) >= 3 && len(parts[*i]) <= 8 {
 			*i++
 		}
+		l.key(key, strings.Join(parts[first:*i], "-"))
 	}
 	return n > 0
 }
@@ -342,7 +404,7 @@ func uExtension(parts []string, i *int) bool {
 // tExtension is transformed_extensions after the t: ((sep tlang (sep tfield)*) | (sep tfield)+), where tlang =
 // unicode_language_subtag (sep script)? (sep region)? (sep variant)*, tfield = tkey tvalue, tkey = alpha digit, tvalue
 // = alphanum{3,8} (sep alphanum{3,8})*.
-func tExtension(parts []string, i *int) bool {
+func tExtension(parts []string, i *int, l *limits) bool {
 	n := 0
 	if *i < len(parts) && isLanguage(parts[*i]) {
 		*i++
@@ -354,11 +416,13 @@ func tExtension(parts []string, i *int) bool {
 			*i++
 		}
 		variants := map[string]bool{}
+		l.variants = 0 // this language's variants are measured on their own
 		for *i < len(parts) && isVariant(parts[*i]) {
 			if variants[parts[*i]] {
 				return false
 			}
 			variants[parts[*i]] = true
+			l.variant(parts[*i])
 			*i++
 		}
 	}
