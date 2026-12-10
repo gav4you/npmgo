@@ -44,8 +44,8 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | math-intrinsics | 1.1.0 | MIT | N/A: intrinsic shim, cached `Math` / `Number` built-ins (`abs`, `floor`, `isNaN`, `MAX_SAFE_INTEGER` …) and one-line helpers on them; Go uses `math` | - |
 | dunder-proto | 1.0.1 | MIT | N/A: intrinsic shim, call-bound `__proto__` getter and setter | - |
 | set-function-length | 1.2.2 | MIT | N/A: intrinsic shim, sets a function's `length` property; Go functions have none | - |
-| safe-buffer | 5.2.1 | MIT | N/A: re-export of Node's `buffer` (a polyfill on old Node); covered by a future Phase 1b `Buffer` port (not started) | - |
-| safe-buffer | 5.1.2 | MIT | N/A: as 5.2.1 (re-export of `buffer`); covered by the future Phase 1b `Buffer` port (not started) | - |
+| safe-buffer | 5.2.1 | MIT | N/A: re-export of Node's `buffer` (a polyfill on old Node); covered by a future Phase 1b `Buffer` port (begun in `internal/nodebuf` for the @smithy ports: Buffer.from of a string and of an ArrayBuffer, and toString in two encodings) | - |
+| safe-buffer | 5.1.2 | MIT | N/A: as 5.2.1 (re-export of `buffer`); covered by the future Phase 1b `Buffer` port (begun in `internal/nodebuf`) | - |
 | @jest/types | 29.6.3 | MIT | N/A: types-only (`build/index.js` is just `'use strict'`) | - |
 | inherits | 2.0.4 | ISC | N/A: re-export of Node's `util.inherits` (prototype-chain wiring, with a browser fallback); Go types have no prototype chain | - |
 | define-properties | 1.2.1 | MIT | N/A: intrinsic shim, defines non-enumerable data properties unless a predicate says otherwise (used by es-shim polyfills); Go has no mutable built-ins | - |
@@ -267,16 +267,17 @@ Run all checks: `go test ./...`  ·  Re-record a package's originals: see the he
 | camelcase (`pkgs/camelcase`) | 6.3.0 | MIT | ✅ match | 3,463 calls: 130 strings with each option, 49 strings in 22 locales, 158 language tags (ICU's limits among them), locale lists of every kind, options of every kind, 450 random strings; plus internal/jslocale's 15,756 mappings in 5 languages; reviewed |
 | pathe (`pkgs/pathe`, with `pathe/utils`) | 2.0.3 | MIT | ✅ match (both builds of both entry points) | 4,730 calls in a Linux and a Windows process, each through both builds: every function on 53 paths, on random paths and on values of every kind, matchesGlob of 327 globs (18,406 path matches; UNC paths among them), aliases, the Proxies; plus 56 regular expressions as V8 parses and matches them; reviewed |
 | eventemitter3 (`pkgs/eventemitter3`) | 5.0.4 | MIT | ✅ match (both builds) | 41 programs, 1,376 ops (30 of the programs random): names of every kind, contexts, once, removal by function, context and once, listeners that change the emitter during emit; reviewed |
-| @smithy/types (`pkgs/smithy/types`) | 4.13.0 | Apache-2.0 | ✅ match | 37 cases: the seven enums and SMITHY_CONTEXT_KEY as recorded exports, 207/207 mutations caught (with the nine packages below and internal/nodebuf, jsx and nodeurl); getDefaultClientConfiguration over 13 runtime configurations and a program that changes one (the constructors read late), resolveDefaultRuntimeConfig over 18 lists of algorithms of every kind (keys of every type, Sets, Maps, throwing and missing methods) and 4 configurations without the method; see the @smithy section |
-| @smithy/is-array-buffer (`pkgs/smithy/is-array-buffer`) | 4.2.2 | Apache-2.0 | ✅ match | 29 cases: values of every kind |
-| @smithy/util-buffer-from (`pkgs/smithy/util-buffer-from`) | 4.2.2 | Apache-2.0 | ✅ match | 1,899 cases: fromArrayBuffer over a grid of 22 offsets (and none) and 18 lengths (397 calls), and of 27 other inputs with no, one and two more arguments (aliasing checked); fromString of 23 strings under 42 encodings (names in every case, falsy and unknown ones; 966), 12 long strings, 400 random ones, and 40 calls with values that are no string |
-| @smithy/util-utf8 (`pkgs/smithy/util-utf8`, browser build `browser`) | 4.2.2 | Apache-2.0 | ✅ match | 367 cases under each build: fromUtf8, toUint8Array (views, ArrayBuffers, arrays, array-likes, primitives; aliasing checked) and toUtf8 (views, objects, logged reads, 200 random byte strings and 27 at the bounds of the UTF-8 decoder) |
-| @smithy/util-base64 (`pkgs/smithy/util-base64`, browser build `browser`) | 4.3.2 | Apache-2.0 | ✅ match | 426 cases of the Node build, 427 of the browser build (the react-native composition checked to give the same): 36 strings to bytes and 8 to base64, 37 values of every kind to bytes (38 for the browser build, which can take a function) and 45 to base64, 150 random strings and 150 random byte strings, logged reads |
-| @smithy/util-middleware (`pkgs/smithy/util-middleware`) | 4.2.11 | Apache-2.0 | ✅ match | 21 cases: getSmithyContext of 13 contexts (strict-mode assignment), normalizeProvider of 8 values with the promises it returns |
-| @smithy/property-provider (`pkgs/smithy/property-provider`) | 4.2.11 | Apache-2.0 | ✅ match | 272 cases: the three error classes over messages and 21 options (the logger's debug call), `from` over 12 sources, 17 chain programs, 4 fromStatic and 18 memoize programs, 6 groups of calls in one macrotask, with every promise settlement in order |
-| @smithy/protocol-http (`pkgs/smithy/protocol-http`) | 5.3.11 | Apache-2.0 | ✅ match | 154 cases: Field and its methods, Fields (inherited names, a "__proto__" field), HttpRequest over 22 options with clone and isInstance, isInstance of 40 values, HttpResponse, the handler extension configuration, isValidHostname |
-| @smithy/querystring-parser (`pkgs/smithy/querystring-parser`) | 4.2.11 | Apache-2.0 | ✅ match | 380 cases: 47 query strings (inherited names, "__proto__" and the prototype it makes, malformed escapes, a lone surrogate), 24 values used through their methods, 300 random strings, and 9 clones of HttpRequest that read queries |
-| @smithy/url-parser (`pkgs/smithy/url-parser`) | 4.2.11 | Apache-2.0 | ✅ match | 1,704 cases: 187 URLs and 1,500 random ones (each also through `new URL(s).href`, Node's WHATWG parser, ported as `internal/nodeurl`; domains that need IDNA are not ported), 17 values destructured |
+| @smithy/types (`pkgs/smithy/types`) | 4.13.0 | Apache-2.0 | ✅ match (reviewed) | 64 cases: the seven enums and SMITHY_CONTEXT_KEY as recorded exports, 291/291 mutations caught (with the nine packages below and internal/nodebuf, jsx and nodeurl); getDefaultClientConfiguration over runtime configurations of every kind and a program that changes one (the constructors read late), resolveDefaultRuntimeConfig over lists of algorithms of every kind (keys of every type, Sets, Maps, throwing and missing methods) and configurations without the method; see the @smithy section |
+| @smithy/is-array-buffer (`pkgs/smithy/is-array-buffer`) | 4.2.2 | Apache-2.0 | ✅ match (reviewed) | 77 cases: values of every kind, views of every typed-array kind |
+| @smithy/util-buffer-from (`pkgs/smithy/util-buffer-from`) | 4.2.2 | Apache-2.0 | ✅ match (reviewed) | 2,993 cases: fromArrayBuffer over two grids of offsets and lengths and of other inputs with no, one and two more arguments (aliasing checked); fromString of strings under encoding names in every case, falsy ones and unknown ones of each length, long strings, random ones, surrogates at the bounds of their ranges, and values that are no string |
+| @smithy/util-utf8 (`pkgs/smithy/util-utf8`, browser build `browser`) | 4.2.2 | Apache-2.0 | ✅ match (reviewed) | 1,000 cases under each build: fromUtf8, toUint8Array (views of every kind, ArrayBuffers, arrays, array-likes, primitives; aliasing checked) and toUtf8 (views, objects that look like views, logged reads, random byte strings and the bounds of the UTF-8 decoder) |
+| @smithy/util-base64 (`pkgs/smithy/util-base64`, browser build `browser`) | 4.3.2 | Apache-2.0 | ✅ match (reviewed) | 1,312 cases of the Node build, 1,313 of the browser build (the react-native composition checked to give the same): strings of every padding shape to bytes, values of every kind to bytes and to base64, array-likes, random strings and random byte strings, logged reads |
+| @smithy/util-middleware (`pkgs/smithy/util-middleware`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 45 cases: getSmithyContext of contexts of every kind (strict-mode assignment), normalizeProvider of values with the promises it returns |
+| @smithy/property-provider (`pkgs/smithy/property-provider`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 368 cases: the three error classes over messages and options (the logger's debug call), `from` over sources of every kind, chain, fromStatic and memoize programs, groups of calls in one macrotask, with every promise settlement in order |
+| @smithy/protocol-http (`pkgs/smithy/protocol-http`) | 5.3.11 | Apache-2.0 | ✅ match (reviewed) | 473 cases: Field and its methods (over arrays, typed arrays, collections and host objects), Fields (inherited names, a "__proto__" field), HttpRequest over options of every kind with clone and isInstance, HttpResponse, the handler extension configuration, isValidHostname |
+| @smithy/querystring-parser (`pkgs/smithy/querystring-parser`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 535 cases: query strings (inherited names, "__proto__" and the prototype it makes, malformed escapes, lone surrogates), values used through their methods (what replace and split return, of every kind), random strings, and clones of HttpRequest that read queries |
+| @smithy/url-parser (`pkgs/smithy/url-parser`) | 4.2.11 | Apache-2.0 | ✅ match (reviewed) | 3,092 cases: 5,406 URLs (each also through `new URL(s)`, Node's parser, ported as `internal/nodeurl`; domains that need IDNA are not ported), values destructured |
+
 Licences of the N/A rows were checked in each tarball (`LICENSE` with the MIT/ISC text and copyright, and the
 `package.json` licence field). For the 136 `@types` rows added on 2026-12-06, a script read each tarball's package.json
 and file list: each says MIT and holds no JavaScript, and each but @types/json5 0.0.29 has a licence file. A row quotes
@@ -4227,7 +4228,7 @@ symbols change none of its cases.
   holds one); tags against another ICU than 78.2; internal/smallutilsspec cannot describe an invalid Date in a log
   (62 of the review's probes of fast-json-stable-stringify passed one to a comparator and could not be compared).
 
-## @smithy foundation (`pkgs/smithy/*`, with `internal/nodebuf`, `internal/jsx`, `internal/nodeurl`; smithy-1, 2026-12-06)
+## @smithy foundation (`pkgs/smithy/*`, with `internal/nodebuf`, `internal/jsx`, `internal/nodeurl`; smithy-1, 2026-12-06, reviewed 2026-12-10)
 Ten packages of the Smithy TypeScript runtime, the base of the AWS SDK for JavaScript v3: `@smithy/types` (ranked #10)
 and nine small packages that stand on it or on Node's `Buffer` and `URL`. All ten are Apache-2.0, with a LICENSE file
 each (four texts: their copyright lines differ) and no NOTICE file; their only other dependency is tslib (N/A, above),
@@ -4261,7 +4262,11 @@ code (the oracle checks it, statement by statement). util-utf8 and util-base64 a
 - **protocol-http 5.3.11**: `Field`, `Fields` (whose entries read what they inherit, and whose prototype a field named
   "__proto__" becomes), `HttpRequest` (with `CloneHttpRequest`, `IsHttpRequest`), `HttpResponse` (`IsHttpResponse`),
   `GetHttpHandlerExtensionConfiguration`, `ResolveHttpHandlerRuntimeConfig` and `IsValidHostname`. The instances are
-  host objects, so that clone's spread and isInstance's `in` checks see the original's own properties.
+  host objects, so that clone's spread and isInstance's `in` checks see the original's own properties. `Field`'s
+  methods take a typed array where JavaScript does (`remove` filters one, a value that is one has an `includes`);
+  `ToString` is `toString()`, which returns what the values' `join` returns (a string, unless the values are an object
+  with a `map` of its own), and `String` is its string; `new Field` of an array, a typed array, a Set or a Map has the
+  collection's inherited `values` method as the field's values (a `*Method`), as in JavaScript.
 - **querystring-parser 4.2.11**: `ParseQueryString` gives a `*Query`, the result object with its prototype: `key in
   query` finds the names an object inherits, and the first "__proto__" key makes the prototype an array
   (`[Object.prototype, value]`, onto which a later "__proto__" pushes), through which `in` and the reads then go
@@ -4283,43 +4288,53 @@ Three internal packages carry what the ports stand on, none shared before (no ex
 - `internal/nodeurl`: Node's `new URL(input)` without a base, written from the WHATWG URL Standard as Ada runs it: the
   basic URL parser's state machine, the host parser (IPv4 in every number form, IPv6 with an embedded IPv4, opaque
   hosts), the percent-encode sets ("^" in paths, as the current standard has it) and the serializers, with the getters
-  href, protocol, hostname, port, pathname and search.
+  href, protocol, hostname, port, pathname and search. In one place Node does not do what the standard says, and Node
+  is followed: a file URL's only path segment is kept by ".." when it starts with a drive letter
+  (`new URL("file:///C:x/..").href` is "file:///C:x/"), where the standard keeps it only when it is one.
 
 Verification: `parity/oracle_smithy.cjs` loads the ten packages by name from a node_modules layout (each at its
 version, each importing the others from there), checks that every dist-es file holds the same statements as dist-cjs,
 and loads the browser builds as a bundler composes them for a browser (the dist-es files the "browser" field maps to,
 imported from data: URLs with their imports pointed where the browser condition resolves them); util-base64's
 "react-native" composition (its dist-cjs .browser.js files, with util-utf8's Node build) runs every browser case too
-and must give the same trace. It runs `tools/gen_smithy_cases.cjs`'s 6,072 cases (seeded random ones among them) under
+and must give the same trace. It runs `tools/gen_smithy_cases.cjs`'s 12,226 cases (seeded random ones among them) under
 the default and the development conditions, which must agree, and records every outcome, scripted-function call (with
 its this and arguments), read and `in` check of logged objects (Proxies; host objects in Go), and promise settlement,
-in order (`parity/smithy/`). `internal/smithyspec` is its Go twin, and each package's parity test runs the cases that
-call it, with 0 mismatches in both builds: types 37, is-array-buffer 29, util-buffer-from 1,899, util-utf8 367 and its
-browser build 367, util-base64 426 and its browser build 427, util-middleware 21, property-provider 272, protocol-http
-154, querystring-parser 380, url-parser 1,704 (each URL also through `new URL(s).href`). API tests cover what the cases
-cannot build (Go slices and funcs, `[]byte` views and their aliasing, the limits below). `tools/mutate_smithy.cjs`
-applies 207 mutations to the ten ports and the three internal packages: all are caught, and the 9 changes its
-header lists as equivalent survive (six of them are nodebuf's write limits, which never cut what the writers give:
-Node's limits size the Buffer's own memory, which the pool limit leaves unobserved). A case runs with a deadline (as
-does nodebuf's UTF-8 fuzz test), so that a mutation making a loop endless fails a test, as the tool's one such mutation
-shows. Checked outside the recordings, each against Node v25.9.0 with no
-difference: 30,300 random strings through the encodings and 30,000 random byte strings through the decoders; 60,000
-random URLs through the URL parser (href and the five getters).
+in order (22,775 trace entries, `parity/smithy/`); a show step records what a named value holds at that moment, and
+an invalid URL's error its `input`. `internal/smithyspec` is its Go twin, and each package's parity test runs the cases
+that call it, with 0 mismatches in both builds: types 64, is-array-buffer 77, util-buffer-from 2,993, util-utf8 1,000 and its
+browser build 1,000, util-base64 1,312 and its browser build 1,313, util-middleware 45, property-provider 368,
+protocol-http 473, querystring-parser 535, url-parser 3,092 (5,406 URLs, each also through `new URL(s)`). API tests cover
+what the cases cannot build (Go slices and funcs, `[]byte` views and their aliasing, `in` and method reads on the ports'
+own objects, the limits below). `tools/mutate_smithy.cjs` applies 291 mutations to the ten ports and the three internal
+packages: all are caught, and the 12 changes its header lists as equivalent survive (six of them are nodebuf's write
+limits and nbytes' decoded size, which never cut what the writers give: Node's limits size the Buffer's own memory,
+which the model does not have; see the limits). A case runs with a deadline (as does nodebuf's UTF-8 fuzz test), so that
+a mutation making a loop endless fails a test, as the tool's one such mutation shows.
 
 ### Known limits
 - **Buffer.** A Buffer is returned as the Uint8Array it is (`*jsvalue.TypedArray`): its own methods and
-  `Buffer.isBuffer` are not modelled. Node cuts a Buffer of a short string (under 4,096 units) from an 8 KiB pool, at
-  an offset that depends on everything the process allocated before; here each has a buffer of its own at offset 0
-  (the cases record such a buffer's bytes, not its offset or its buffer). Only the encodings' writers that
-  Buffer.from(string) uses and `toString("utf8")` and `("base64")` are ported, not the rest of Buffer. Lengths above
-  2^32-1 throw V8's RangeError before anything is allocated (V8 may instead end the process for an array-like that
-  long); a length below that is allocated, whatever the memory.
+  `Buffer.isBuffer` are not modelled. Here every Buffer made from a string has a buffer of its own, as long as its
+  bytes, at offset 0 (the cases record such a buffer's bytes, not its offset or its buffer). Node does that for the
+  empty string. It also gives a buffer of its own, at offset 0, to the Buffer of a string of 4,096 units or more, and
+  of one of 1,024 units or more whose encoding's `byteLength(string)` is 4,096 or more, but that buffer is as long as
+  the byteLength, which is more than the Buffer's bytes when the write stops early (hex at a character that is no
+  digit, base64 with characters outside the alphabet or after a "="); its bytes past the written ones are not
+  initialized. The Buffer of any other string is cut from an 8 KiB pool, at an offset that depends on everything the
+  process allocated before. Only the encodings' writers that Buffer.from(string) uses and `toString("utf8")` and
+  `("base64")` are ported, not the rest of Buffer.
+- **Lengths.** `new Uint8Array(n)`, `new ArrayBuffer(n)` and a typed array from an array-like are made up to 2^32-1
+  elements, whatever the memory, and panic above that with V8's RangeError for memory it cannot have ("Array buffer
+  allocation failed"), before anything is allocated. The bound is the model's: V8 takes any length up to 2^53-1 and
+  throws that error only when the allocation fails (Node v25.9.0 makes `new Uint8Array(2 ** 33)` on a machine with the
+  memory, and throws for `2 ** 37` on one without).
 - **Bytes.** A `[]byte` is a Uint8Array over a buffer of its own bytes: its `buffer` is a new `*jsvalue.ArrayBuffer`
   at each read (sharing the bytes, but not the same object twice), and a sub-slice of a larger array is not seen at its
   offset in it.
 - **Strings.** A lone surrogate is held as its generalized UTF-8 (WTF-8), as the mdast-util-to-markdown port holds one;
   any other byte that is not valid UTF-8 reads as U+FFFD. A function's string is the model's (`function () { [native
-  code] }`), not its source text; the cases leave such conversions out.
+  code] }`), not its source text; the cases leave such conversions out. A Go func has no `name` (`new Field(fn)` reads
+  undefined where JavaScript reads the function's name).
 - **is-array-buffer.** Its second clause (`Object.prototype.toString` is "[object ArrayBuffer]") also holds in
   JavaScript for an object whose `Symbol.toStringTag` is "ArrayBuffer" and for an ArrayBuffer of another realm; the
   model has neither, and no SharedArrayBuffer.
@@ -4329,7 +4344,9 @@ random URLs through the URL parser (href and the five getters).
   `*jsvalue.Object` and on a host object with a Set method; on an array, a function or another Go value it is not
   (`getSmithyContext` makes a new object at each call on one, `setHttpHandler` on one does nothing), where JavaScript
   adds a property. The classes' prototypes are modelled as far as their methods: `constructor` reads Object's, a
-  property a program adds to an instance is not kept, and `HttpRequest`'s `clone` is a new function at each read.
+  property a program adds to an instance is not kept (a ProviderError too: `error.statusCode = 500` is lost), and
+  `HttpRequest`'s `clone` is a new function at each read. A method that an array, a typed array, a Set or a Map inherits
+  reads as undefined when a port reads it as a property, `values` in `new Field` excepted.
 - **Collections.** `forEach` of a Set or a Map visits the entries it held when the call started (JavaScript also
   visits entries added during the call).
 - **Promises.** The async functions take the microtask queue they run on (`q`); an object whose `then` is a function is
@@ -4346,3 +4363,89 @@ random URLs through the URL parser (href and the five getters).
   `new URL(input, base)` is not ported.
 - **Endless inputs.** The browser `toBase64` of an object whose length is Infinity never returns, in Node as here
   (its string grows until memory runs out).
+
+### Review notes (2026-12-07 to 2026-12-10)
+The review read each original against its port (both builds of util-utf8 and util-base64, and dist-es against dist-cjs
+line by line), ran its own cases through the oracle (probe sets of 455 and 9,676 cases, and 13,500 random programs of
+providers and promises), compared `internal/nodebuf` and `internal/nodeurl` with Node's built-ins outside the
+recordings, and ran the tests on every mechanical single-token change of the batch's code. The numbers above are the
+batch's after it.
+
+- **Where the ports differed** (fixed, with cases):
+  - `internal/nodeurl` followed the URL Standard where Node does not: ".." keeps a file URL's only path segment when
+    the segment starts with a drive letter ("file:///C:x/.." is "file:///C:x/" in Node v25.9.0, "file:///" by the
+    standard's steps). It was the one kind of difference in 513,347 URLs (189 of them).
+  - `Field.Remove` threw "this.values.filter is not a function" for a typed array (a `[]byte` too), which JavaScript
+    filters; `Field.String` threw for a typed array among the values (it has an `includes`), and for an array that a
+    host object's `map` returns (it has a `join`), and made what `join` returns a string (`ToString` returns it as it
+    is); `new Field(array)` had an empty array for its values, where JavaScript reads the array's inherited `values`
+    method.
+  - `HttpRequest.clone` read each value of a host object's query twice (`Object.keys` reads none).
+  - `ProviderError.HasOwnMessage` was false for an error made without a message to which `from` then assigned one.
+  - `jsx.NewUint8Array` panicked "Invalid array length" past 2^32-1, which V8 does not say there; the comments said V8
+    stops at 2^32, which was the porter's machine on the day (see the Lengths limit).
+- **The cases' generator repeated itself.** Its `rnd` multiplied two 31-bit numbers as doubles; the product lost its
+  low bits, and the sequence fell into a cycle of 10,466 values. Of the 400 "random" fromString cases 347 were
+  distinct, of the 150 random fromBase64 strings 46, of the 1,500 random URLs 1,293. The checks "outside the
+  recordings" that this section first reported used the same `rnd`: their 30,300 strings were 1,187 distinct ones,
+  their 30,000 byte strings 8, their 60,000 URLs 1,618. The generator multiplies with `Math.imul` now; with nothing
+  else changed, three of its 1,500 URLs showed the file-URL difference above.
+- **A show step recorded nothing.** The oracle described a named value as a reference to itself, so 48 of the 60 show
+  records were `{"$":"ref"}` of their own name: the bytes after a poke, a Field after its methods, a context after
+  getSmithyContext were not compared. A show step now describes what the value holds, in the oracle and its Go twin.
+  The oracle also reads a provider error's class from its prototype (an own "constructor" key that `from` copies hid
+  it) and records an invalid URL's `input`.
+- **Written but not recorded.** querystring-parser's "number 7 is not iterable (cannot read property
+  Symbol(Symbol.iterator))" had no case (its scripted function was never called a fifth time); V8 says it, for every
+  number tried.
+- **Outside the recordings**, against Node v25.9.0 with an exact generator, and with no difference left:
+  Buffer.from(string, encoding) over 60,000 strings of every encoding (lone surrogates, characters whose low byte is a
+  base64 or hexadecimal digit, lengths about the pool's bounds), TextEncoder over a quarter of them, and
+  `toString("utf8")`, TextDecoder and `toString("base64")` over 60,000 byte strings (101,847 distinct records in all);
+  every sequence of one, two and three bytes and grids of four and five through both UTF-8 decoders, by SHA-256;
+  513,347 distinct URLs through `new URL` (href, protocol, hostname, port, pathname, search, or the error with its
+  input): 497,995 compared, the other 15,352 needing IDNA.
+- **The mutation tool.** Its verdicts are strict as written (a timeout, and a run that ends without a failing test, are
+  unexpected). Three of its texts occur more than once in their file, and two entries changed only the first
+  occurrence while their names said more ("ucs2 is utf8" left three other returns of UCS-2; the scheme's lower-casing,
+  its later letters): entries for the others were added. The nine changes it claimed equivalent hold, by reading and
+  on a tree that runs the batch over Node's own results (the differentials above and 20,238 recorded cases).
+- **Every single-token change.** The review made each change of 27 mechanical kinds (a comparison moved by one,
+  `&&` for `||`, a constant changed, a condition made true or false, a statement removed, and so on) to the batch's 21
+  Go files, 3,260 in all, and ran the batch's tests on each, in two passes (a sample of 698, then, after the cases that
+  the sample asked for, the rest): 273 do not build, 2,719 failed a test, 17 ran into the time limit (a loop made
+  endless) and 251 failed none. The two passes showed what the cases did not hold: an encoding name of nine units
+  could be made base64url unseen; U+DBFF, U+DC00 and U+DFFF at the bounds of the surrogate ranges, and a high
+  surrogate before U+E000, wherever surrogates are paired; the digit 9, the letters z and Z; a drive letter in a file
+  URL's host position; U+001F in a domain; "[" in credentials; IPv4 parts and IPv4-in-IPv6 pieces of exactly 255;
+  IPv6 addresses at the limits of "::" ("[1:2:3:4:5:6:7::8]" and "[::1:]" are refused, "[:]" must not be read past
+  its end); base64 with six groups or more after a character outside the alphabets (Buffer's decoder counts its
+  groups again there, and a wrong count lost the last of them); a typed array from a host object's `map`. Each has
+  cases now, and what only Go reaches has API tests (`in` and method reads on the ports' own objects, nil typed
+  pointers, the order of setUint8's checks, lengths at 2^53-1). None of these gaps hid a defect: the code passes every
+  case and test added for them as it was. 181 changes still fail no test, and each was read. 173 pass every test:
+  they are equivalent (the claims of the tool's header met again in other tokens; Go's `utf8.AppendRune` writing
+  U+FFFD for a surrogate by itself; a check that a later check repeats; values returned beside a failure; sentinels;
+  code of the standard that no input reaches, such as the step back at "path start" for a URL that is not special),
+  or differ only for a nil pointer of a Go type, which no JavaScript value is, or cannot be told apart here (the
+  2^32-1 bound moved by one, which a test would need 4 GB to see; `jsx`'s guard for NaN and the infinities in ToUint8,
+  which another architecture needs). The other 8 remove the 2^32-1 bound, and the tests then allocate until the run's
+  memory limit ends them, which is no failing test. The 243 of the second pass that ran to their end were also run
+  over Node's own results (the differentials above and 22,047 recorded cases): 13 differ, each one of the gaps above,
+  and the other 230 agree with Node on all of it. The tool
+  has 291 mutations now (291 of 291 caught), and 12 changes claimed equivalent: the nine it had and three that
+  the scans met (the IPv4 number parser's upper-case digits and "0X", which the lower-casing of a domain keeps from
+  it, and "^" in the userinfo set, which the path set already has).
+- **Memory.** A mechanical mutant can make a loop endless while it appends: one in `nodebuf.Units` took 63 GB of
+  commit within minutes, in a test binary whose tests have no deadline. The watchdog beside it ended nothing (it had a
+  fault then, found and fixed since: it saw no process, so "no kills" in a watchdog log of this review says nothing).
+  The review's later runs were made in a job object that limits each process to 3 GB, which did act. None of the
+  tool's mutations allocates so, and its header now advises a limit that the system enforces beside the watchdog.
+- **Licences.** The twelve LICENSE files equal the tarballs' byte for byte, and `internal/nodebuf/LICENSE` equals
+  Node v25.9.0's own (with LF line ends). LICENSING.md now says that nbytes is MIT in its own repository and is
+  carried under Node's licence here, and that the Cloudflare-licensed part of `src/encoding_binding.cc` is not
+  translated.
+- **Not checked.** URLs whose domain needs IDNA (not ported); a platform other than windows/amd64 (vet passes for 386;
+  `jsx`'s guard for NaN and the infinities in ToUint8 is what another architecture would need); allocations between
+  2 GB and the 2^32-1 bound; the shared packages this batch stands on (`internal/js`, `jsvalue`, `jsop`, `jspromise`),
+  reviewed with their own batches.
