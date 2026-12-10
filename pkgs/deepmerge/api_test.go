@@ -4,6 +4,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/gav4you/npmgo/internal/jsfunc"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
 
@@ -31,8 +32,8 @@ func TestMaxDepth(t *testing.T) {
 		if e, ok := recover().(*RangeError); !ok || e.Message != "Maximum call stack size exceeded" {
 			t.Errorf("recovered %v", e)
 		}
-		if depth.Load() != 0 {
-			t.Errorf("depth %d after the panic", depth.Load())
+		if entries.Load() != 0 {
+			t.Errorf("%d entries after the panic", entries.Load())
 		}
 	}()
 	Deepmerge(jsvalue.NewObject(), self, nil)
@@ -56,4 +57,85 @@ func TestConcurrent(t *testing.T) {
 		}(i)
 	}
 	wg.Wait()
+}
+
+// TestDepthPerCall runs a merge that is 20 deep while another goroutine is inside a merge that is 24,990 deep: the
+// nesting of one call is no other call's.
+func TestDepthPerCall(t *testing.T) {
+	nested := func(n int, leaf any) *jsvalue.Object {
+		v := leaf
+		for i := 0; i < n; i++ {
+			v = jsvalue.NewObject("a", v)
+		}
+		return v.(*jsvalue.Object)
+	}
+	reached, release, done := make(chan struct{}), make(chan struct{}), make(chan any, 1)
+	go func() {
+		defer func() { done <- recover() }()
+		options := jsvalue.NewObject("isMergeableObject", func(value any) any {
+			if value == "leaf" {
+				close(reached)
+				<-release
+				return false
+			}
+			_, isObject := value.(*jsvalue.Object)
+			return isObject
+		})
+		Deepmerge(jsvalue.NewObject(), nested(24990, "leaf"), options)
+	}()
+	<-reached
+	var got any
+	func() {
+		defer func() { got = recover() }()
+		Deepmerge(jsvalue.NewObject(), nested(20, 1.0), nil)
+	}()
+	close(release)
+	if r := <-done; r != nil {
+		t.Errorf("the deep merge failed: %v", r)
+	}
+	if got != nil {
+		t.Errorf("a merge 20 deep failed while another goroutine merged: %v", got)
+	}
+	if entries.Load() != 0 {
+		t.Errorf("%d entries after the merges", entries.Load())
+	}
+}
+
+// TestMaxDepthThroughFunctions merges values that hold themselves through a merge function of the caller's that calls
+// Deepmerge again: the package cannot count through it, and bounds the calls in flight instead.
+func TestMaxDepthThroughFunctions(t *testing.T) {
+	target, source := jsvalue.NewObject(), jsvalue.NewObject()
+	target.Set("self", target)
+	source.Set("self", source)
+	calls := 0
+	options := jsvalue.NewObject("clone", false)
+	options.Set("customMerge", func(key any) any {
+		return func(a, b, o any) any {
+			calls++
+			return Deepmerge(a, b, o)
+		}
+	})
+	defer func() {
+		if e, ok := recover().(*RangeError); !ok || e.Message != "Maximum call stack size exceeded" {
+			t.Errorf("recovered %v", e)
+		}
+		if calls != MaxDepth {
+			t.Errorf("%d calls of the merge function, want MaxDepth", calls)
+		}
+		if entries.Load() != 0 {
+			t.Errorf("%d entries after the panic", entries.Load())
+		}
+	}()
+	Deepmerge(target, source, options)
+}
+
+// TestFunctionTarget merges into a *jsfunc.Func: its name and length are its own but not enumerable, so a source's
+// keys of those names are unsafe and skipped, as its own enumerable properties are not.
+func TestFunctionTarget(t *testing.T) {
+	target := jsfunc.New("f", 2, func(any, ...any) any { return nil })
+	target.Set("own", 1.0)
+	out := Deepmerge(target, jsvalue.NewObject("name", "x", "length", 9.0, "own", 2.0, "other", 3.0), nil).(*jsvalue.Object)
+	if keys := out.Keys(); len(keys) != 2 || out.Get("own") != 2.0 || out.Get("other") != 3.0 {
+		t.Errorf("got the keys %v", keys)
+	}
 }

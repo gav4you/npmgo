@@ -44,20 +44,28 @@ type (
 // MaxDepth bounds the nested merges: past it, the functions panic with V8's RangeError "Maximum call stack size
 // exceeded", as the original runs out of stack on values that hold themselves (V8 does at a depth of some thousands, by
 // what it has compiled).
+//
+// The merges that one call makes of itself (an object's values, an array's elements, the default merge function of a
+// key and the default arrayMerge) are counted from that call, whatever other goroutines do. A function of the caller
+// (a custom arrayMerge, the function a customMerge gives, an isMergeableObject) that calls back into the package
+// begins a count of its own, as the package cannot follow a call through it: for those, MaxDepth also bounds the calls
+// of the exported functions and of the function values (deepmerge, the default arrayMerge,
+// cloneUnlessOtherwiseSpecified) that are running at one time, on every goroutine together.
 const MaxDepth = 25000
 
-// depth counts the nested calls of deepmerge (which can be reached through the options' functions, so it cannot be
-// passed down): calls on several goroutines at once share the bound.
-var depth atomic.Int64
+func overflow() *RangeError { return &RangeError{Message: "Maximum call stack size exceeded"} }
+
+// entries counts the calls in flight of the exported functions and of the function values.
+var entries atomic.Int64
 
 func enter() {
-	if depth.Add(1) > MaxDepth {
-		depth.Add(-1)
-		panic(&RangeError{Message: "Maximum call stack size exceeded"})
+	if entries.Add(1) > MaxDepth {
+		entries.Add(-1)
+		panic(overflow())
 	}
 }
 
-func leave() { depth.Add(-1) }
+func leave() { entries.Add(-1) }
 
 // isMergeableObject is the bundled is-mergeable-object: a non-null object that is no RegExp, no Date and no React
 // element.
@@ -96,18 +104,20 @@ func call(fn any, this any, expr string, args ...any) any {
 	return jsop.Call(fn, this, expr, args...)
 }
 
-func cloneUnlessOtherwiseSpecified(value any, options any) any {
+// depth, in the functions below, is the number of nested merges that the call is in (see MaxDepth).
+
+func cloneUnlessOtherwiseSpecified(value any, options any, depth int) any {
 	if !js.Same(jsop.Get(options, "clone"), false) &&
 		jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", value)) {
-		return deepmerge(emptyTarget(value), value, options)
+		return deepmerge(emptyTarget(value), value, options, depth+1)
 	}
 	return value
 }
 
-func defaultArrayMerge(target, source, options any) any {
+func defaultArrayMerge(target, source, options any, depth int) any {
 	out := jsvalue.NewArray()
 	for _, element := range concat(target, source) {
-		out.Push(cloneUnlessOtherwiseSpecified(element, options))
+		out.Push(cloneUnlessOtherwiseSpecified(element, options, depth))
 	}
 	return out
 }
@@ -135,18 +145,26 @@ var deepmergeFunc *jsfunc.Func
 // assigns to the options.
 var defaultArrayMergeFunc, isMergeableObjectFunc, cloneFunc *jsfunc.Func
 
+// The function values are called by a function of the caller's (the package itself calls the functions they stand
+// for): each call is an entry, and counts its merges from 1.
 func init() {
 	deepmergeFunc = jsfunc.New("deepmerge", 3, func(this any, args ...any) any {
-		return deepmerge(arg(args, 0), arg(args, 1), arg(args, 2))
+		enter()
+		defer leave()
+		return deepmerge(arg(args, 0), arg(args, 1), arg(args, 2), 1)
 	})
 	defaultArrayMergeFunc = jsfunc.New("defaultArrayMerge", 3, func(this any, args ...any) any {
-		return defaultArrayMerge(arg(args, 0), arg(args, 1), arg(args, 2))
+		enter()
+		defer leave()
+		return defaultArrayMerge(arg(args, 0), arg(args, 1), arg(args, 2), 1)
 	})
 	isMergeableObjectFunc = jsfunc.New("isMergeableObject", 1, func(this any, args ...any) any {
 		return isMergeableObject(arg(args, 0))
 	})
 	cloneFunc = jsfunc.New("cloneUnlessOtherwiseSpecified", 2, func(this any, args ...any) any {
-		return cloneUnlessOtherwiseSpecified(arg(args, 0), arg(args, 1))
+		enter()
+		defer leave()
+		return cloneUnlessOtherwiseSpecified(arg(args, 0), arg(args, 1), 1)
 	})
 }
 
@@ -265,6 +283,9 @@ func hasOwnEnumerable(target any, key any) bool {
 	switch x := target.(type) {
 	case *jsvalue.Object:
 		return x.Has(k)
+	case *jsfunc.Func:
+		// a function's name and length are its own, but not enumerable
+		return x != nil && x.Props.Has(k)
 	case interface{ HasOwnProperty(string) bool }:
 		// hasOwnProperty and propertyIsEnumerable each ask the descriptor
 		return x.HasOwnProperty(k) && x.HasOwnProperty(k)
@@ -292,11 +313,11 @@ func put(destination *jsvalue.Object, key any, value any) {
 	destination.Put(key.(string), value)
 }
 
-func mergeObject(target, source, options any) any {
+func mergeObject(target, source, options any, depth int) any {
 	destination := jsvalue.NewObject()
 	if jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", target)) {
 		for _, key := range getKeys(target) {
-			put(destination, key, cloneUnlessOtherwiseSpecified(get(target, key), options))
+			put(destination, key, cloneUnlessOtherwiseSpecified(get(target, key), options, depth))
 		}
 	}
 	for _, key := range getKeys(source) {
@@ -306,10 +327,16 @@ func mergeObject(target, source, options any) any {
 
 		if propertyIsOnObject(target, key) &&
 			jsvalue.Truthy(call(jsop.Get(options, "isMergeableObject"), options, "options.isMergeableObject", get(source, key))) {
-			put(destination, key, call(getMergeFunction(key, options), jsvalue.Undefined{}, "getMergeFunction(...)",
-				get(target, key), get(source, key), options))
+			merge := getMergeFunction(key, options)
+			t, s := get(target, key), get(source, key)
+			if f, ok := merge.(*jsfunc.Func); ok && f == deepmergeFunc {
+				// deepmerge itself: the nested merge is counted from this call
+				put(destination, key, deepmerge(t, s, options, depth+1))
+			} else {
+				put(destination, key, call(merge, jsvalue.Undefined{}, "getMergeFunction(...)", t, s, options))
+			}
 		} else {
-			put(destination, key, cloneUnlessOtherwiseSpecified(get(source, key), options))
+			put(destination, key, cloneUnlessOtherwiseSpecified(get(source, key), options, depth))
 		}
 	}
 	return destination
@@ -333,9 +360,10 @@ func set(options any, key string, value any) {
 	panic(js.TypeError("Cannot create property '" + key + "' on " + js.TypeOf(options) + " '" + js.Describe(options) + "'"))
 }
 
-func deepmerge(target, source, options any) any {
-	enter()
-	defer leave()
+func deepmerge(target, source, options any, depth int) any {
+	if depth > MaxDepth {
+		panic(overflow())
+	}
 	if !jsvalue.Truthy(options) {
 		options = jsvalue.NewObject()
 	}
@@ -358,18 +386,25 @@ func deepmerge(target, source, options any) any {
 	sourceAndTargetTypesMatch := sourceIsArray == targetIsArray
 
 	if !sourceAndTargetTypesMatch {
-		return cloneUnlessOtherwiseSpecified(source, options)
+		return cloneUnlessOtherwiseSpecified(source, options, depth)
 	} else if sourceIsArray {
-		return call(jsop.Get(options, "arrayMerge"), options, "options.arrayMerge", target, source, options)
+		arrayMerge := jsop.Get(options, "arrayMerge")
+		if f, ok := arrayMerge.(*jsfunc.Func); ok && f == defaultArrayMergeFunc {
+			// the default arrayMerge: its merges are counted from this call
+			return defaultArrayMerge(target, source, options, depth)
+		}
+		return call(arrayMerge, options, "options.arrayMerge", target, source, options)
 	}
-	return mergeObject(target, source, options)
+	return mergeObject(target, source, options, depth)
 }
 
 // Deepmerge is the module, deepmerge(target, source, options): a new value with the enumerable properties of target and
 // source merged deeply (source's winning), arrays concatenated (options.arrayMerge); values that options.clone (unless
 // false) and options.isMergeableObject allow are cloned. options.customMerge(key) may give the merge function of a key.
 func Deepmerge(target, source, options any) any {
-	return deepmerge(target, source, options)
+	enter()
+	defer leave()
+	return deepmerge(target, source, options, 1)
 }
 
 // All is deepmerge.all(array, options): the elements of array merged into a new object in turn. It panics with an
@@ -378,9 +413,11 @@ func All(array any, options any) any {
 	if !jsvalue.IsArray(array) {
 		panic(&Error{Message: "first argument should be an array"})
 	}
+	enter()
+	defer leave()
 	var prev any = jsvalue.NewObject()
 	for _, next := range jsvalue.Items(array) {
-		prev = deepmerge(prev, next, options)
+		prev = deepmerge(prev, next, options, 1)
 	}
 	return prev
 }
