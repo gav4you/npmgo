@@ -114,3 +114,31 @@ func TestCountText(t *testing.T) {
 		t.Errorf("[-2]: %v", r)
 	}
 }
+
+// lineReads is a this whose line is read through its Get, which counts the reads.
+type lineReads struct{ n *int }
+
+func (h lineReads) Get(key string) any {
+	if key == "line" {
+		*h.n++
+		return strings.Repeat("x", 30)
+	}
+	return jsvalue.Undefined{}
+}
+
+// TestLinesStopAtTheLength checks that the general loop throws at the concatenation that passes V8's longest string,
+// not after the loop: a this that counts the reads of its line is read three times for a thousand lines of 30 units
+// (each with the 4 of cursor.up()) where 101 fit.
+func TestLinesStopAtTheLength(t *testing.T) {
+	saved := maxStringLength
+	defer func() { maxStringLength = saved }()
+	maxStringLength = 101
+	n := 0
+	var re *RangeError
+	if r := panicOf(func() { Lines(lineReads{&n}, 1000.0) }); !errors.As(asError(r), &re) || re.Message != "Invalid string length" {
+		t.Errorf("1000 lines: %v", r)
+	}
+	if n != 3 {
+		t.Errorf("this.line read %d times, want 3", n)
+	}
+}

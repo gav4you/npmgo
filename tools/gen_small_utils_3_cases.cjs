@@ -1995,6 +1995,14 @@ programs.push({ name: 'memoize recursive', pkg: 'emotionMemoize', vals: [fnx({ i
     call('jsonSchema own properties of a primitive', 'jsonSchema', [instance,
       obj({ properties: obj({ length: obj({ type: 'number' }), 0: obj({ type: 'string' }), 5: obj({ required: true }), x: obj({ required: true }) }) })]);
   }
+  // cases that the tool's new mutations asked for: \c with a digit or an underscore outside a class (no control
+  // character there), and an own length that is not what its schema asks
+  for (const source of ['\\c9', '\\c_', '\\c0x', 'a\\c_b']) {
+    call('jsre.test control escape of ' + JSON.stringify(source), 'jsre.test', [source, '', arr(['\\c9', '\u0019', '\\c_', '\u001f', '\\c0x', '\u0010x', 'a\\c_b', 'a\u001fb', 'c9', '9', '_'])]);
+  }
+  for (const instance of ['abc', arr([7, 8])]) {
+    call('jsonSchema own length of another type', 'jsonSchema', [instance, obj({ properties: obj({ length: obj({ type: 'string' }) }) })]);
+  }
 }
 
 // ---- output -----------------------------------------------------------------------------------------------------------
