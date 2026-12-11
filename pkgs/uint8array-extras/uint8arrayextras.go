@@ -17,12 +17,13 @@
 // gives a *jsvalue.TypedArray over the value's bytes (which it shares with the value, as the original's view does).
 //
 // The globals the original uses are Node's, translated: TextDecoder (the encodings utf-8, utf-16le, utf-16be and
-// windows-1252, with every label of each that the WHATWG Encoding standard gives, decoded as it says, a byte order mark
-// removed; Node's other encodings, which its ICU supplies, panic with an Error that says they are not modelled, and an
-// unknown label throws Node's RangeError), TextEncoder (UTF-8), btoa, and atob (WHATWG's forgiving Base64, with
-// Node's DOMException InvalidCharacterError). The cache of decoders is the original's plain object, so an encoding
-// that names a property of Object.prototype ("constructor", "toString", ...) finds that property and throws V8's
-// TypeError, as in the original.
+// windows-1252, decoded as Node v25.9.0 decodes them, a byte order mark removed; the labels are Node's 228, in
+// labels.go: those of its 35 other encodings that it decodes panic with an Error that says the encoding is not
+// modelled, those of its "replacement" encoding throw its RangeError, which names that encoding, and an unknown label
+// throws its RangeError, which names the label), TextEncoder (UTF-8), btoa, and atob (Node v25.9.0's forgiving Base64,
+// with its DOMException InvalidCharacterError and its two messages). The cache of decoders is the original's plain
+// object, so an encoding that names a property of Object.prototype ("constructor", "toString", ...) finds that
+// property and throws V8's TypeError, as in the original.
 package uint8arrayextras
 
 import (
@@ -422,37 +423,36 @@ func decoderFor(encoding any) func([]byte) string {
 		// Object.prototype's property, which is no decoder
 		panic(js.TypeError("cachedDecoders[encoding].decode is not a function"))
 	}
-	if key == "utf8" {
+	switch name := encodingOf(key); name {
+	case "utf-8":
 		return decodeUTF8
-	}
-	switch label := strings.ToLower(strings.Trim(key, "\t\n\f\r ")); label {
-	case "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8", "x-unicode20utf8":
-		return decodeUTF8
-	case "csunicode", "iso-10646-ucs-2", "ucs-2", "unicode", "unicodefeff", "utf-16", "utf-16le":
+	case "utf-16le":
 		return func(b []byte) string { return decodeUTF16(b, false) }
-	case "unicodefffe", "utf-16be":
+	case "utf-16be":
 		return func(b []byte) string { return decodeUTF16(b, true) }
-	case "ansi_x3.4-1968", "ascii", "cp1252", "cp819", "csisolatin1", "ibm819", "iso-8859-1", "iso-ir-100", "iso8859-1",
-		"iso88591", "iso_8859-1", "iso_8859-1:1987", "l1", "latin1", "us-ascii", "windows-1252", "x-cp1252":
+	case "windows-1252":
 		return decodeWindows1252
 	default:
-		if otherEncodings[label] {
-			panic(&Error{Message: "uint8array-extras: the encoding " + label + " is not modelled"})
-		}
+		panic(&Error{Message: "uint8array-extras: the encoding " + name + " is not modelled"})
 	}
-	panic(&RangeError{Message: `The "` + key + `" encoding is not supported`})
 }
 
-// otherEncodings are the labels of the WHATWG encodings that Node's ICU decodes and this package does not.
-var otherEncodings = map[string]bool{
-	"iso-8859-2": true, "iso-8859-3": true, "iso-8859-4": true, "iso-8859-5": true, "iso-8859-6": true,
-	"iso-8859-7": true, "iso-8859-8": true, "iso-8859-8-i": true, "iso-8859-10": true, "iso-8859-13": true,
-	"iso-8859-14": true, "iso-8859-15": true, "iso-8859-16": true, "koi8-r": true, "koi8-u": true, "macintosh": true,
-	"windows-874": true, "windows-1250": true, "windows-1251": true, "windows-1253": true, "windows-1254": true,
-	"windows-1255": true, "windows-1256": true, "windows-1257": true, "windows-1258": true, "x-mac-cyrillic": true,
-	"gbk": true, "gb18030": true, "big5": true, "euc-jp": true, "iso-2022-jp": true, "shift_jis": true, "euc-kr": true,
-	"latin2": true, "latin3": true, "latin4": true, "latin6": true, "cyrillic": true, "arabic": true, "greek": true,
-	"hebrew": true, "sjis": true, "gb2312": true, "x-gbk": true, "korean": true, "ibm866": true, "x-user-defined": true,
+// encodingOf is new TextDecoder(label).encoding: the name of the label's encoding as Node finds it (the label as it
+// is, or in lower case without the ASCII whitespace around it), or Node's RangeError for a label it does not know
+// (which names the label) and for the labels of "replacement", the one encoding it knows and has no decoder for (which
+// names the encoding).
+func encodingOf(label string) string {
+	name, known := encodingLabels[label]
+	if !known {
+		name, known = encodingLabels[strings.Trim(jsvalue.ToLowerCase(label), "\t\n\f\r ")]
+	}
+	if !known {
+		panic(&RangeError{Message: `The "` + label + `" encoding is not supported`})
+	}
+	if name == "replacement" {
+		panic(&RangeError{Message: `The "replacement" encoding is not supported`})
+	}
+	return name
 }
 
 // decodeUTF8 is WHATWG's UTF-8 decode: a byte order mark removed, and each maximal ill-formed subsequence replaced
@@ -516,7 +516,8 @@ func decodeUTF8(b []byte) string {
 }
 
 // decodeUTF16 is WHATWG's UTF-16LE (or BE) decode: a byte order mark removed, a lone surrogate and an odd last byte
-// replaced with U+FFFD.
+// replaced with U+FFFD. A lead surrogate that ends the whole units, with an odd byte after it, is one error, not two
+// (the end of the bytes finds both pending, and reports once).
 func decodeUTF16(b []byte, bigEndian bool) string {
 	units := make([]uint16, 0, len(b)/2)
 	for i := 0; i+1 < len(b); i += 2 {
@@ -530,7 +531,8 @@ func decodeUTF16(b []byte, bigEndian bool) string {
 		units = units[1:]
 	}
 	s := string(utf16.Decode(units)) // a lone surrogate is U+FFFD
-	if len(b)%2 == 1 {
+	pendingLead := len(units) > 0 && units[len(units)-1] >= 0xD800 && units[len(units)-1] <= 0xDBFF
+	if len(b)%2 == 1 && !pendingLead {
 		s += "�"
 	}
 	return s
@@ -655,7 +657,11 @@ func subarray(array any, begin, end int) []byte {
 	return b[begin:min(end, len(b))]
 }
 
-// atob is Node's atob: WHATWG's forgiving Base64 decode, as a byte string, or Node's DOMException.
+// atob is Node's atob (v25.9.0, where it is simdutf's decoder): WHATWG's forgiving Base64 decode, as a byte string, or
+// Node's DOMException. ASCII whitespace is skipped anywhere; up to two "=" may end the string; any other character
+// outside the alphabet (an "=" elsewhere too) is "Invalid character"; what is left with one character more than whole
+// groups of four is "The string to be decoded is not correctly encoded.", whatever padding follows it; and padding
+// that does not complete a group of four is "Invalid character".
 func atob(input string) []byte {
 	units := utf16.Encode([]rune(input))
 	data := make([]byte, 0, len(units))
@@ -682,16 +688,14 @@ func atob(input string) []byte {
 		}
 		data = append(data, byte(u))
 	}
-	reminder := nonWhitespace % 4
-	if reminder == 0 {
-		// Remove all trailing `=` characters and get the new reminder.
-		reminder = (nonWhitespace - equals) % 4
-	} else if equals > 0 {
-		// `=` should not in the input if there's a reminder.
-		panic(&DOMException{Name: "InvalidCharacterError", Message: "Invalid character"})
-	}
-	if reminder == 1 {
+	// what is left without the padding
+	remainder := (nonWhitespace - equals) % 4
+	if remainder == 1 {
 		panic(&DOMException{Name: "InvalidCharacterError", Message: "The string to be decoded is not correctly encoded."})
+	}
+	if equals > 0 && remainder+equals != 4 {
+		// the padding does not complete a group of four
+		panic(&DOMException{Name: "InvalidCharacterError", Message: "Invalid character"})
 	}
 	data = data[:len(data)-equals]
 	out := make([]byte, 0, len(data)*3/4+1)
