@@ -145,11 +145,13 @@ func (EraseCodes) Down(c ...any) string { return repeat(csi+"J", count(c)) }
 func (e EraseCodes) Lines(count any) string { return Lines(e, count) }
 
 // Lines is erase.lines called with any this (erase.lines.call(this, count)): it reads this.line, as JavaScript reads
-// it, for each line (EraseCodes' Line is erase's own line; a this of no object throws V8's TypeError at the read, when
-// count asks for a line).
+// it, for each line (an EraseCodes' Line is its own line, whatever a program set it to; a this of no object throws
+// V8's TypeError at the read, when count asks for a line).
 func Lines(this any, count any) string {
-	if c, ok := count.(float64); ok && isErase(this) {
-		return eraseLines(c)
+	if c, ok := count.(float64); ok {
+		if l, ok := eraseLine(this); ok {
+			return eraseLines(l, c)
+		}
 	}
 	var clear strings.Builder
 	units := 0
@@ -167,42 +169,57 @@ func Lines(this any, count any) string {
 		clear.WriteString(part)
 	}
 	if jsvalue.Truthy(count) {
+		// clear += cursor.left
+		if float64(units+jsvalue.Len16(Cursor.Left)) > maxStringLength {
+			panic(&RangeError{Message: "Invalid string length"})
+		}
 		clear.WriteString(Cursor.Left)
 	}
 	return clear.String()
 }
 
-// isErase reports whether this is erase, whose line reads have no effect and give Erase.Line.
-func isErase(this any) bool {
+// eraseLine is this.line of an erase (an EraseCodes, or a pointer to one): a read with no effect, of a string.
+func eraseLine(this any) (string, bool) {
 	switch e := this.(type) {
 	case EraseCodes:
-		return true
+		return e.Line, true
 	case *EraseCodes:
-		return e != nil
+		if e != nil {
+			return e.Line, true
+		}
 	}
-	return false
+	return "", false
 }
 
-// eraseLines is the loop of Lines for erase and a number count, which it runs at once: ceil(count) lines when count
-// is above 0 (none for NaN), each but the last followed by cursor.up(), and the RangeError of the concatenation where
-// the result would be longer than V8's longest string (an infinite count's, after 2^29 units, as the loop reaches it).
-func eraseLines(count float64) string {
+// eraseLines is the loop of Lines for an erase whose line is line and a number count, which it runs at once:
+// ceil(count) lines when count is above 0 (none for NaN), each but the last followed by cursor.up(), then cursor.left
+// for a count that is not 0 or NaN, and the RangeError of the concatenation where the result would be longer than V8's
+// longest string (an infinite count's, after 2^29 units, as the loop reaches it).
+func eraseLines(line string, count float64) string {
 	n := 0.0
 	if count > 0 {
 		n = math.Ceil(count)
 	}
 	up := Cursor.Up()
-	if n > 0 && (n-1)*float64(len(Erase.Line)+len(up))+float64(len(Erase.Line)) > maxStringLength {
+	left := count != 0 && !math.IsNaN(count)
+	units := 0.0
+	if n > 0 {
+		units = (n-1)*float64(jsvalue.Len16(line)+jsvalue.Len16(up)) + float64(jsvalue.Len16(line))
+	}
+	if left {
+		units += float64(jsvalue.Len16(Cursor.Left))
+	}
+	if units > maxStringLength {
 		panic(&RangeError{Message: "Invalid string length"})
 	}
 	var clear strings.Builder
 	for i := 0.0; i < n; i++ {
-		clear.WriteString(Erase.Line)
+		clear.WriteString(line)
 		if i < count-1 {
 			clear.WriteString(up)
 		}
 	}
-	if count != 0 && !math.IsNaN(count) {
+	if left {
 		clear.WriteString(Cursor.Left)
 	}
 	return clear.String()
@@ -251,6 +268,19 @@ func minusOne(v any) any {
 // that the tests can reach the limit with less memory).
 var maxStringLength float64 = 1<<29 - 24
 
+// countText is the count as V8 writes it in its RangeError (Object::NoSideEffectsToString): a primitive by its string,
+// but an array as "[object Array]" and a typed array as "[object Int8Array]", not by the string that made it a number
+// ("x".repeat([-1]) is "Invalid count value: [object Array]").
+func countText(count any) string {
+	if t, ok := count.(*jsvalue.TypedArray); ok && t != nil {
+		return "[object " + t.Kind().String() + "]"
+	}
+	if jsvalue.IsArray(count) {
+		return "[object Array]"
+	}
+	return jsvalue.ToString(count)
+}
+
 // repeat is s.repeat(count), String.prototype.repeat as V8 runs it: count is read by ToIntegerOrInfinity (a BigInt or
 // a symbol throws V8's TypeError), a negative or infinite count throws "Invalid count value", and a result longer than
 // V8's longest string "Invalid string length".
@@ -261,7 +291,7 @@ func repeat(s string, count any) string {
 		n = 0
 	}
 	if n < 0 || math.IsInf(n, 1) {
-		panic(&RangeError{Message: "Invalid count value: " + jsvalue.ToString(count)})
+		panic(&RangeError{Message: "Invalid count value: " + countText(count)})
 	}
 	if n == 0 || s == "" {
 		return ""
