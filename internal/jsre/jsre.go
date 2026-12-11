@@ -3,7 +3,10 @@
 // pkgs/pathe/internal/zeptomatch's matcher (written for the pathe port), which stays as it is, extended with the
 // flags a caller gives: the s flag (a dot that also matches line terminators; without it a dot matches no line
 // terminator), and g, y and d, which change nothing of whether a match exists from the start of the string (y: at
-// it). The flags i, m, u and v, and backreferences, are not modelled: Compile panics with an Error that says so.
+// it). The flags i, m, u and v, backreferences, lookbehinds ((?<=x), (?<!x)), named groups ((?<name>x)) and groups
+// of modifiers ((?i:x), (?-s:x)) are not modelled: Compile panics with an Error that says so (an Error, not V8's
+// SyntaxError: V8 accepts them; where V8 would refuse one that is malformed, such as (?<1>x) or (?ii:x), the Error
+// comes first).
 //
 // Written for the small-utils-3 batch (json-schema's patterns; MIT, Copyright (c) 2026 npmgo contributors).
 package jsre
@@ -76,8 +79,8 @@ func (p *parser) fail(msg string) {
 }
 
 // Compile is new RegExp(source, flags) for flags of d, g, s and y (each once: V8's SyntaxError "Invalid flags
-// supplied to RegExp constructor" for others); the flags i, m, u and v panic with an Error that says they are not
-// modelled.
+// supplied to RegExp constructor" for others); the flags i, m, u and v, a backreference, a lookbehind, a named
+// group and a group of modifiers panic with an Error that says they are not modelled.
 func Compile(source, flags string) *RegExp {
 	for i, f := range flags {
 		if !strings.ContainsRune("dgimsuvy", f) || strings.ContainsRune(flags[i+1:], f) ||
@@ -241,6 +244,15 @@ func (p *parser) term() node {
 				negate := p.peek() == '!'
 				p.pos++
 				atom = &lookahead{body: p.disjunction(), negate: negate}
+			case '<':
+				// (?<= and (?<! are lookbehinds and (?<name> is a named group: V8 parses and matches them
+				if p.pos+1 < len(p.src) && (p.src[p.pos+1] == '=' || p.src[p.pos+1] == '!') {
+					panic(&jsvalue.Error{Message: "jsre: a lookbehind is not modelled"})
+				}
+				panic(&jsvalue.Error{Message: "jsre: a named group is not modelled"})
+			case 'i', 'm', 's', '-':
+				// (?i:x), (?-s:x), (?im-s:x): the modifiers of ECMAScript 2025, which V8 parses and applies
+				panic(&jsvalue.Error{Message: "jsre: a group of modifiers is not modelled"})
 			default:
 				p.fail("Invalid group")
 			}

@@ -18,8 +18,12 @@
 // original). A schema that is a constructor is checked with instanceof: internal/jsglobal's constructors (String,
 // Number, Boolean, Object, Array, Date, ...) as JavaScript's globals check, and any other function by a prototype
 // chain that no value of the model has. A pattern is matched by internal/jsre (no flags i, m, u, v, nor
-// backreferences). A host object, which stands for a Proxy of an object with no prototype, has no hasOwnProperty and
-// is no instance of Object; a for-in over one (an instance or a schema's properties of a host) is not modelled.
+// backreferences, lookbehinds, named groups or groups of modifiers: each panics with an Error that says it is not
+// modelled). A pattern
+// that is a RegExp value with the y flag keeps, in JavaScript, its lastIndex from one match to the next; the model's
+// RegExp has no lastIndex, and each match here starts at 0. A host object, which stands for a Proxy of an object with
+// no prototype, has no hasOwnProperty and is no instance of Object; a for-in over one (an instance or a schema's
+// properties of a host) is not modelled.
 package jsonschema
 
 import (
@@ -32,6 +36,7 @@ import (
 	"github.com/gav4you/npmgo/internal/jsglobal"
 	"github.com/gav4you/npmgo/internal/jsnum"
 	"github.com/gav4you/npmgo/internal/jsop"
+	"github.com/gav4you/npmgo/internal/jspromise"
 	"github.com/gav4you/npmgo/internal/jsre"
 	"github.com/gav4you/npmgo/internal/jsvalue"
 )
@@ -154,7 +159,9 @@ func arrayMethod(v any, name, expr string) {
 // isArray is v instanceof Array.
 func isArray(v any) bool { return jsvalue.IsArray(v) }
 
-// instanceOf is value instanceof schema for a function schema.
+// instanceOf is value instanceof schema for a function schema: by the kind of the value, as the prototype chain of a
+// value of the model has it (instanceof reads no property of the value, so an own constructor property does not
+// count, and a host object is asked nothing).
 func instanceOf(value, schema any) bool {
 	if !js.IsObject(value) {
 		return false
@@ -187,8 +194,30 @@ func instanceOf(value, schema any) bool {
 			return true
 		}
 		return false
-	case "Uint8Array", "ArrayBuffer", "Promise", "String", "Number", "Boolean":
-		return js.Same(jsglobal.ConstructorOf(value), schema)
+	case "TypeError":
+		_, ok := value.(*jsvalue.TypeError)
+		return ok
+	case "RangeError":
+		_, ok := value.(*jsvalue.RangeError)
+		return ok
+	case "ArrayBuffer":
+		_, ok := value.(*jsvalue.ArrayBuffer)
+		return ok
+	case "DataView":
+		_, ok := value.(*jsvalue.DataView)
+		return ok
+	case "Promise":
+		_, ok := value.(*jspromise.Promise)
+		return ok
+	case "Uint8Array":
+		if _, ok := value.([]byte); ok {
+			return true
+		}
+	}
+	// a typed array is an instance of its own constructor; String, Number, Boolean, Symbol and BigInt have only their
+	// wrapper objects for instances, which the model has not
+	if t, ok := value.(*jsvalue.TypedArray); ok {
+		return t.Kind().String() == jsglobal.NameOf(schema)
 	}
 	return false
 }
