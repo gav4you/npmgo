@@ -57,7 +57,9 @@
 // Changes that the review found equivalent, and that are therefore not here: base-x's two loops that skip leading
 // zeroes (the top byte written is never 0) and its `i < length` (a turn more writes zeroes that are skipped), jsre's
 // refusal of an iteration that matches nothing (Test reads only whether a match exists; the refusal is what ends the
-// search), and guards that internal/jsop repeats (a null check before a read).
+// search), json-schema's own length of an array (an array is never checked as an object, and a for-in over a schema's
+// properties that are an array does not list length), universalify's own name of a wrapper (the function it asks has
+// one too), and guards that internal/jsop repeats (a null check before a read).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -503,7 +505,6 @@ const MUTATIONS = [
   ['jsonSchema: a function no instance of Function', JS, '\tcase "Function":\n\t\treturn js.IsFunction(value)', '\tcase "Function":\n\t\treturn false'],
   ['jsonSchema: a falsy type checked', JS, '\t\tif jsvalue.Truthy(typ) {', '\t\tif true {'],
   ['jsonSchema: a string has no length of its own', JS, '\t\t\treturn n < uint64(jsvalue.Len16(x))\n\t\t}\n\t\treturn key == "length"', '\t\t\treturn n < uint64(jsvalue.Len16(x))\n\t\t}\n\t\treturn false'],
-  ['jsonSchema: an array has no length of its own', JS, '\t\t\treturn n < uint64(len(jsvalue.Items(v)))\n\t\t}\n\t\treturn key == "length"', '\t\t\treturn n < uint64(len(jsvalue.Items(v)))\n\t\t}\n\t\treturn false'],
   // json-schema/lib/links
   ['links: always cached', LK, '\t\tif jsvalue.Truthy(CacheLinks) {', '\t\tif true {'],
   ['links: the cache not read', LK, '\tif !jsvalue.Truthy(links) {', '\tif true {'],
