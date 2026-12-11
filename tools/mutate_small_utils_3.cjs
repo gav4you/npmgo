@@ -33,8 +33,10 @@
 //     primitiveConstructors, whose names are compared with ==), so the global Object is always a type;
 //   - jsre: lazy quantifiers greedy: Test asks only whether a match exists, which the order of the tries cannot change
 //     (no caller reads a capture);
-//   - sisteransi: erase.lines by the general loop for every finite count: the fast path of erase builds the same string
-//     as the loop of Lines, only faster;
+//   - sisteransi: erase.lines by the general loop for every finite count: the loop of an erase builds the same string
+//     as the general loop of Lines, from the line of the erase it is called on, and throws for the same lengths, only
+//     faster (before the review it took the package's line, and the claim was false for a copy of Erase with another
+//     line);
 //   - stripJsonComments: CRLF as LF: the \r\n branch strips the comment up to and with the \r and keeps the \n; the \n
 //     branch strips up to the \n, the \r included, and keeps the \n; strip keeps a whitespace character as it is, so
 //     the \r is kept either way;
@@ -49,6 +51,13 @@
 //
 // natural-compare's parity test runs its calls in a goroutine and fails when they do not return within a minute, so
 // that the mutations that make two codes stay equal (where the original loops for ever) are caught, not TIMEOUTs.
+//
+// Where a text occurs twice in its file, the first is the one changed, and the second has a mutation of its own with
+// the lines before it (base-x's DataView after its typed array, the stable walk's limits after the plain walk's).
+// Changes that the review found equivalent, and that are therefore not here: base-x's two loops that skip leading
+// zeroes (the top byte written is never 0) and its `i < length` (a turn more writes zeroes that are skipped), jsre's
+// refusal of an iteration that matches nothing (Test reads only whether a match exists; the refusal is what ends the
+// search), and guards that internal/jsop repeats (a null check before a read).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -79,6 +88,7 @@ const UN = 'pkgs/universalify/universalify.go';
 const YL = 'pkgs/yallist/yallist.go';
 const JG = 'internal/jsglobal/jsglobal.go';
 const U8 = 'pkgs/uint8array-extras/uint8arrayextras.go';
+const UL = 'pkgs/uint8array-extras/labels.go';
 const FV = 'pkgs/fast-deep-equal/internal/variant/variant.go';
 const F6 = 'pkgs/fast-deep-equal/es6/es6.go';
 const FR = 'pkgs/fast-deep-equal/react/react.go';
@@ -117,6 +127,7 @@ const TESTS = {
   [YL]: ['./pkgs/yallist/'],
   [JG]: ['./internal/jsglobal/', './internal/smallutils3spec/', './pkgs/uint8array-extras/', './pkgs/json-schema/', ...FDE],
   [U8]: ['./pkgs/uint8array-extras/'],
+  [UL]: ['./pkgs/uint8array-extras/'],
   [FV]: FDE,
   [F6]: ['./pkgs/fast-deep-equal/es6/'],
   [FR]: ['./pkgs/fast-deep-equal/react/'],
@@ -151,12 +162,17 @@ const MUTATIONS = [
   ['move: y below 0 as above', SA, '\tif jsop.Less(y, 0.0) {', '\tif jsop.Greater(y, 0.0) {'],
   ['count: undefined not 1', SA, 'if len(c) == 0 || jsvalue.IsUndefined(c[0]) {', 'if len(c) == 0 {'],
   ['repeat: a negative count allowed', SA, 'if n < 0 || math.IsInf(n, 1) {', 'if n < -1 || math.IsInf(n, 1) {'],
-  ['repeat: the count message', SA, '"Invalid count value: " + jsvalue.ToString(count)', '"Invalid count value"'],
+  ['repeat: the count message', SA, '"Invalid count value: " + countText(count)', '"Invalid count value"'],
+  ['repeat: an array count by its string', SA, '\tif jsvalue.IsArray(count) {\n\t\treturn "[object Array]"', '\tif false {\n\t\treturn "[object Array]"'],
+  ['repeat: a typed array count by its string', SA, '\tif t, ok := count.(*jsvalue.TypedArray); ok && t != nil {', '\tif t, ok := count.(*jsvalue.TypedArray); ok && t != nil && false {'],
   ['lines: every line followed by up', SA, '\t\tif jsop.Less(i, minusOne(count)) {', '\t\tif true {'],
   ['lines: the general length unchecked', SA, '\t\tif units += jsvalue.Len16(part); float64(units) > maxStringLength {', '\t\tif units += jsvalue.Len16(part); false {'],
   ['eraseLines: the last line followed by up', SA, '\t\tif i < count-1 {', '\t\tif i < count {'],
-  ['eraseLines: left for every count', SA, '\tif count != 0 && !math.IsNaN(count) {', '\tif true {'],
-  ['eraseLines: its own length check removed', SA, '\tif n > 0 && (n-1)*float64(len(Erase.Line)+len(up))+float64(len(Erase.Line)) > maxStringLength {', '\tif n > 0 && math.IsInf(n, 1) {'],
+  ['eraseLines: left for every count', SA, '\tleft := count != 0 && !math.IsNaN(count)', '\tleft := true || count != 0 && !math.IsNaN(count)'],
+  ['eraseLines: cursor.left not counted', SA, '\t\tunits += float64(jsvalue.Len16(Cursor.Left))', '\t\tunits += 0'],
+  ['eraseLines: the package\'s line', SA, '\t\t\treturn eraseLines(l, c)', '\t\t\treturn eraseLines(Erase.Line+l[:0], c)'],
+  ['lines: cursor.left unchecked', SA, '\t\tif float64(units+jsvalue.Len16(Cursor.Left)) > maxStringLength {', '\t\tif false {'],
+  ['eraseLines: its own length check removed', SA, '\tif units > maxStringLength {\n\t\tpanic(&RangeError{Message: "Invalid string length"})\n\t}\n\tvar clear', '\tif math.IsInf(units, 1) {\n\t\tpanic(&RangeError{Message: "Invalid string length"})\n\t}\n\tvar clear'],
   ['negate: a BigInt as a number', SA, '\tcase *big.Int:\n\t\treturn new(big.Int).Neg(n)', '\tcase *big.Int:\n\t\treturn -jsvalue.ToNumber(n)'],
   // web-namespaces
   ['webNamespaces: xlink', WN, '"xlink", "http://www.w3.org/1999/xlink",', '"xlink", "http://www.w3.org/1999/xlink/",'],
@@ -169,6 +185,8 @@ const MUTATIONS = [
   ['naturalCompare: the sign', NC, '\t\t\t\tif jsop.Less(codeA, codeB) {\n\t\t\t\t\treturn -1', '\t\t\t\tif jsop.Greater(codeA, codeB) {\n\t\t\t\t\treturn -1'],
   ['naturalCompare: alphabet ignored', NC, '\t\tif jsvalue.Truthy(alphabet) {\n\t\t\tcode = jsop.IndexOf(', '\t\tif false {\n\t\t\tcode = jsop.IndexOf('],
   ['naturalCompare: alphabet codes after 76', NC, 'return jsop.Add(code, 76.0)', 'return jsop.Add(code, 77.0)'],
+  ['naturalCompare: the position in a not moved past the number', NC, '\t\t\t\tposA = i\n', '\t\t\t\t_ = i\n'],
+  ['naturalCompare: the position in b not moved past the number', NC, '\t\t\t\tposB = i\n', '\t\t\t\t_ = i\n'],
   // strip-json-comments
   ['stripJsonComments: escaped quote ignored', SJ, 'escaped := isEscaped(s, i)', 'escaped := false'],
   ['stripJsonComments: backslashes counted not by parity', SJ, 'return backslashCount%2 != 0', 'return backslashCount > 0'],
@@ -184,8 +202,9 @@ const MUTATIONS = [
   ['base-x: the decode message', BX, '"Non-base" + js.Number(c.base) + " character"', '"Non-base character"'],
   ['base-x: array elements not modulo 256', BX, 'return byte(int64(math.Mod(math.Trunc(f), 256)) & 0xff)', 'return byte(int64(math.Trunc(f)) % 255)'],
   ['base-x: a view from its start', BX, '[s.ByteOffset() : s.ByteOffset()+s.ByteLength()]', '[:s.ByteLength()]'],
+  ['base-x: a DataView from its start', BX, 'case *jsvalue.DataView:\n\t\tif s == nil {\n\t\t\tpanic(&TypeError{Message: "Expected Uint8Array"})\n\t\t}\n\t\tsrc = s.Buffer().Bytes()[s.ByteOffset() : s.ByteOffset()+s.ByteLength()]', 'case *jsvalue.DataView:\n\t\tif s == nil {\n\t\t\tpanic(&TypeError{Message: "Expected Uint8Array"})\n\t\t}\n\t\tsrc = s.Buffer().Bytes()[:s.ByteLength()]'],
   ['base-x: ambiguous characters accepted', BX, 'if xc > 255 || c.baseMap[xc] != 255 {', 'if xc > 255 {'],
-  ['log: the small-f polynomial', LG, 'R := f * f * (0.5 - float64(0.33333333333333333*f))', 'R := f * f * (0.25 - float64(0.33333333333333333*f))'],
+  ['log: the small-f polynomial', LG, 'R := float64(float64(f*f) * (0.5 - float64(0.33333333333333333*f)))', 'R := float64(float64(f*f) * (0.25 - float64(0.33333333333333333*f)))'],
   ['log: the i > 0 branch never taken', LG, '\tif i > 0 {\n\t\thfsq', '\tif i > 0 && false {\n\t\thfsq'],
   ['log: subnormal scaling', LG, 'k -= 54', 'k -= 53'],
   ['log: Lg7', LG, 'lg7   = 1.479819860511658591e-01', 'lg7   = 1.479819860511658591e-02'],
@@ -220,6 +239,7 @@ const MUTATIONS = [
   ['emotion: empty styles given', EU, 'if !m.isBrowser && jsvalue.Len16(stylesForSSR.(string)) != 0 {', 'if !m.isBrowser {'],
   ['emotion: insert with this undefined', EU, 'jsop.Call(insert, cache, "cache.insert"', 'jsop.Call(insert, jsvalue.Undefined{}, "cache.insert"'],
   ['emotion: a primitive registered silently', EU, '\tpanic(js.TypeError("Cannot create property \'" + key', '\treturn\n\tpanic(js.TypeError("Cannot create property \'" + key'],
+  ['emotion: push read after its argument', EU, '\t\t\tpush := pushOf(registeredStyles) // registeredStyles.push is read before its argument is made\n\t\t\tpush(jsop.Add(jsop.Get(registered, className), ";"))', '\t\t\tvalue := jsop.Add(jsop.Get(registered, className), ";")\n\t\t\tpushOf(registeredStyles)(value)'],
   // domelementtype
   ['isTag: script not a tag', DE, 'js.Same(jsop.Get(elem, "type"), ElementType.Get("Script")) ||', 'false ||'],
   ['isTag: the constant, not the enum', DE, 'js.Same(jsop.Get(elem, "type"), ElementType.Get("Tag")) ||', 'js.Same(jsop.Get(elem, "type"), Tag) ||'],
@@ -227,13 +247,18 @@ const MUTATIONS = [
   // internal/jsjson
   ['jsjson: replacer this undefined', JJ, 'jsop.Call(st.replacerFunction, holder, "replacer"', 'jsop.Call(st.replacerFunction, jsvalue.Undefined{}, "replacer"'],
   ['jsjson: property list duplicates', JJ, '\t\t\t\tif !seen[item] {', '\t\t\t\tif true {'],
-  ['jsjson: gap of 11', JJ, 'n := math.Min(10, toIntegerOrInfinity(jsvalue.Float(space)))', 'n := math.Min(11, toIntegerOrInfinity(jsvalue.Float(space)))'],
+  ['jsjson: gap of 11', JJ, 'st.gap = strings.Repeat(" ", int(math.Min(f, 10)))', 'st.gap = strings.Repeat(" ", int(math.Min(f, 11)))'],
+  ['jsjson: a space below 1 no gap', JJ, 'if f := jsvalue.Float(space); f > 0 {', 'if f := jsvalue.Float(space); f >= 1 {'],
+  ['jsjson: an empty string a gap', JJ, '\t\tst.hasGap = len(units) > 0', '\t\tst.hasGap = true'],
+  ['jsjson: other replacer items as the empty name', JJ, '\t\t\t\tdefault:\n\t\t\t\t\tcontinue\n\t\t\t\t}', '\t\t\t\tdefault:\n\t\t\t\t}'],
+  ['jsjson: arrays not counted in the depth', JJ, 'return st.serializeArray(key, value, depth+1), true', 'return st.serializeArray(key, value, depth), true'],
+  ['jsjson: objects not counted in the depth', JJ, 'return st.serializeObject(key, value, depth+1), true', 'return st.serializeObject(key, value, depth), true'],
   ['jsjson: string gap of 11 units', JJ, 'if len(units) > 10 {', 'if len(units) > 11 {'],
   ['jsjson: toJSON without its key', JJ, 'return jsop.Call(toJSON, value, "toJSON", key)', 'return jsop.Call(toJSON, value, "toJSON", "")'],
   ['jsjson: an invalid Date as a string', JJ, '\t\tif math.IsNaN(t) || math.IsInf(t, 0) {\n\t\t\treturn nil', '\t\tif false {\n\t\t\treturn nil'],
   ['jsjson: circle prefix of 3', JJ, 'const prefixCount, postfixCount = 2, 1', 'const prefixCount, postfixCount = 3, 1'],
   ['jsjson: undefined array elements', JJ, '\t\t\tstrP = "null"', '\t\t\tstrP = "undefined"'],
-  ['jsjson: a member without space', JJ, '\t\tif st.gap != "" {\n\t\t\tmember += " "', '\t\tif false {\n\t\t\tmember += " "'],
+  ['jsjson: a member without space', JJ, '\t\tif st.hasGap {\n\t\t\tmember += " "', '\t\tif false {\n\t\t\tmember += " "'],
   ['jsjson: BigInt serialized', JJ, 'panic(js.TypeError("Do not know how to serialize a BigInt"))', 'return "0", true'],
   ['jsjson: number replacer items', JJ, '\t\t\t\tcase jsvalue.IsNumber(v):\n\t\t\t\t\titem = jsvalue.ToString(v)', '\t\t\t\tcase false:\n\t\t\t\t\titem = jsvalue.ToString(v)'],
   ['jsjson: host keys not filtered', JJ, '\t\t\tif x.HasOwnProperty(k) {\n\t\t\t\tout = append(out, k)', '\t\t\tif true {\n\t\t\t\tout = append(out, k)'],
@@ -255,6 +280,10 @@ const MUTATIONS = [
   ['fastSafeStringify: no descriptor of undefined', FSS, 'panic(js.TypeError("Cannot convert undefined or null to object"))', 'return'],
   ['fastSafeStringify: keys of equal prefix', FSS, '\treturn len(x) - len(y)', '\treturn 0'],
   ['fastSafeStringify: a Date has no toJSON', FSS, '\tif _, ok := val.(*jsvalue.Date); ok {\n\t\treturn true', '\tif _, ok := val.(*jsvalue.Date); ok {\n\t\treturn false'],
+  ['fastSafeStringify: a toJSON read that throws not caught', FSS, '\t\t\tleave = true', '\t\t\tpanic(r)'],
+  ['fastSafeStringify: a failure of Go caught', FSS, '\t\t\tif !isJSError(r) {\n\t\t\t\tpanic(r)\n\t\t\t}\n\t\t\tres = unserializable', '\t\t\tres = unserializable'],
+  ['fastSafeStringify: stable no depth limit', FSS, '\t\t\treturn jsvalue.Undefined{}\n\t\t}\n\n\t\tif limit(options, "depthLimit", depth) {', '\t\t\treturn jsvalue.Undefined{}\n\t\t}\n\n\t\tif false {'],
+  ['fastSafeStringify: stable edges limit off by one', FSS, '\t\t\treturn jsvalue.Undefined{}\n\t\t}\n\n\t\tif limit(options, "edgesLimit", edgeIndex+1) {', '\t\t\treturn jsvalue.Undefined{}\n\t\t}\n\n\t\tif limit(options, "edgesLimit", edgeIndex) {'],
   // universalify
   ['universalify: no callback path', UN, 'if len(args) > 0 && js.IsFunction(args[len(args)-1]) {', 'if false {'],
   ['universalify: a falsy error rejects not', UN, '\t\t\t\tif !jsvalue.IsNullish(err) {', '\t\t\t\tif jsvalue.Truthy(err) {'],
@@ -264,6 +293,8 @@ const MUTATIONS = [
   ['universalify: the then message', UN, 'panic(js.NotAFunction("fn.apply(...).then"))', 'panic(js.NotAFunction("then"))'],
   ['universalify: the name not copied', UN, '\treturn &Wrapper{Name: name, call: func(this any, args ...any) any {\n\t\tif len(args) > 0', '\t_ = name\n\treturn &Wrapper{Name: "", call: func(this any, args ...any) any {\n\t\tif len(args) > 0'],
   ['universalify: unhandled without reporter not raised', UN, '\t\t\tq.QueueMicrotask(func() { panic(reason) })', '\t\t\t_ = q'],
+  ['universalify: the callback appended in place', UN, 'args = append(args[:len(args):len(args)], ', 'args = append(args, '],
+  ['universalify: the callback of another length', UN, 'args = append(args[:len(args):len(args)], jsfunc.New("", 2, ', 'args = append(args[:len(args):len(args)], jsfunc.New("", 3, '],
   // yallist
   ['yallist: removeNode of a foreign node', YL, '\tif !js.Same(get(node, "list"), y) {', '\tif false {'],
   ['yallist: removeNode keeps the head', YL, '\tif js.Same(node, y.Get("head")) {\n\t\ty.Set("head", next)', '\tif false {\n\t\ty.Set("head", next)'],
@@ -291,10 +322,21 @@ const MUTATIONS = [
   ['u8x: E0 overlong accepted', U8, '\t\t\t\t\tlower = 0xA0', '\t\t\t\t\tlower = 0x80'],
   ['u8x: an ill-formed byte not read again', U8, '\t\t\tout.WriteRune(utf8.RuneError)\n\t\t\tcontinue // the byte is read again', '\t\t\tout.WriteRune(utf8.RuneError)\n\t\t\ti++\n\t\t\tcontinue'],
   ['u8x: UTF-16 BOM kept', U8, 'if len(units) > 0 && units[0] == 0xFEFF {', 'if false {'],
-  ['u8x: odd last byte dropped', U8, '\tif len(b)%2 == 1 {', '\tif false {'],
+  ['u8x: odd last byte dropped', U8, '\tif len(b)%2 == 1 && !pendingLead {', '\tif false && !pendingLead {'],
+  ['u8x: a lead surrogate and an odd byte twice', U8, '\tif len(b)%2 == 1 && !pendingLead {', '\tif len(b)%2 == 1 && (true || !pendingLead) {'],
   ['u8x: cp1252 euro', U8, '0x20AC, 0x0081', '0x0080, 0x0081'],
   ['u8x: = inside allowed', U8, '\t\t\tif equals > 0 {\n\t\t\t\t// The `=` char', '\t\t\tif false {\n\t\t\t\t// The `=` char'],
-  ['u8x: a reminder of 1 decoded', U8, '\tif reminder == 1 {', '\tif reminder == 5 {'],
+  ['u8x: a remainder of 1 decoded', U8, '\tif remainder == 1 {', '\tif remainder == 5 {'],
+  ['u8x: a remainder of 1 with padding an invalid character', U8, '\tif remainder == 1 {', '\tif remainder == 1 && equals == 0 {'],
+  ['u8x: padding that completes no group accepted', U8, '\tif equals > 0 && remainder+equals != 4 {', '\tif false {'],
+  ['u8x: labels in their own case only', U8, 'encodingLabels[strings.Trim(jsvalue.ToLowerCase(label), ', 'encodingLabels[strings.Trim((label), '],
+  ['u8x: labels with whitespace unknown', U8, 'strings.Trim(jsvalue.ToLowerCase(label), "\\t\\n\\f\\r ")', 'jsvalue.ToLowerCase(label)'],
+  ['u8x: a vertical tab trimmed from a label', U8, 'jsvalue.ToLowerCase(label), "\\t\\n\\f\\r ")', 'jsvalue.ToLowerCase(label), "\\t\\n\\v\\f\\r ")'],
+  ['u8x: replacement not modelled', U8, '\tif name == "replacement" {', '\tif false {'],
+  ['u8x: an unknown label without its name', U8, 'panic(&RangeError{Message: `The "` + label + `" encoding is not supported`})', 'panic(&RangeError{Message: `The "` + name + `" encoding is not supported`})'],
+  ['u8x: utf-16be as utf-16le', U8, 'return func(b []byte) string { return decodeUTF16(b, true) }', 'return func(b []byte) string { return decodeUTF16(b, false) }'],
+  ['u8x: a label of another encoding', UL, '	"latin1": ', '	"latin1": "iso-8859-2", "latin1x": '],
+  ['u8x: a label left out', UL, '	"x-user-defined": ', '	"x-user-defined-": '],
   ['u8x: no padding added', U8, 'padding := (4 - (jsvalue.Len16(base64) % 4)) % 4', 'padding := 0'],
   ['u8x: url-safe keeps =', U8, '\treturn strings.TrimRight(s, "=")', '\treturn s'],
   ['u8x: the hex position', U8, '"Invalid Hex character encountered at position " + strconv.Itoa(index*2)', '"Invalid Hex character encountered at position " + strconv.Itoa(index)'],
@@ -304,6 +346,13 @@ const MUTATIONS = [
   ['u8x: concat at offset 0', U8, '\t\toffset = jsop.Add(offset, get(array, "length"))', '\t\t_ = offset'],
   ['u8x: prototype encodings decoded', U8, '\tif js.ObjectPrototypeNames[key] {', '\tif false {'],
   ['u8x: the urlSafe option ignored', U8, '\tif jsvalue.Truthy(urlSafe) {\n\t\treturn base64ToBase64Url', '\tif _ = urlSafe; false {\n\t\treturn base64ToBase64Url'],
+  ['u8x: ED\'s bound for every lead of three bytes', U8, '\t\t\t\tif c == 0xED {', '\t\t\t\tif true {'],
+  ['u8x: F0\'s bound for every lead of four bytes', U8, '\t\t\t\tif c == 0xF0 {', '\t\t\t\tif true {'],
+  ['u8x: F4\'s bound for every lead of four bytes', U8, '\t\t\t\tif c == 0xF4 {', '\t\t\t\tif true {'],
+  ['u8x: a total that is no number of one byte', U8, '\tif math.IsNaN(f) {\n\t\treturn 0\n\t}\n\treturn math.Trunc(f) + 0', '\tif math.IsNaN(f) {\n\t\treturn 1\n\t}\n\treturn math.Trunc(f) + 0'],
+  ['u8x: cp1252 at 0x9F', U8, '0x017E, 0x0178,', '0x017E, 0x0179,'],
+  ['u8x: cp1252 at 0x8E', U8, '0x008D, 0x017D,', '0x008D, 0x017E,'],
+  ['u8x: a negative offset allowed', U8, '\tif off < 0 {\n\t\tpanic(&RangeError{Message: "offset is out of bounds"})\n\t}', '\tif off < 0 {\n\t\toff = 0\n\t}'],
   // fast-deep-equal's builds
   ['variant: Map values not compared', FV, '\t\t\t\t\tif !e.equal(values[i], bm.Get(keys[i]), depth+1) {', '\t\t\t\t\tif _, _ = values, i; false {'],
   ['variant: Map keys not looked up', FV, '\t\t\t\t\tif !bm.Has(k) {', '\t\t\t\t\tif _ = k; false {'],
@@ -344,6 +393,7 @@ const MUTATIONS = [
   ['dom: a host has a prototype', FD, '\treturn !host\n', '\treturn !host || true\n'],
   ['dom: the window message', FD, 'panic(&ReferenceError{Message: "window is not defined"})', 'panic(&ReferenceError{Message: "window"})'],
   ['dom: willChange words', FD, '"perspective", "filter"}', '"perspective"}'],
+  ['dom: contain words', FD, '"strict", "content"}', '"strict"}'],
   // istanbul-lib-coverage
   ['istanbul: percent not floored', IO, '\t\treturn math.Floor(tmp/10) / 100', '\t\treturn tmp/1000 + 0*math.Floor(0)'],
   ['istanbul: summary pct elsewhere', IC, 'set(target, "pct", percent(', 'set(target, "pct2", percent('],
@@ -363,6 +413,8 @@ const MUTATIONS = [
   ['istanbul: filter deletes nothing', IC, '\t\t\tdel(m.Data, k)', '\t\t\t_ = k'],
   ['istanbul: a coverage made again', IC, '\t\tif f, ok := cov.(*FileCoverage); ok {\n\t\t\tfc = f', '\t\tif f, ok := cov.(*FileCoverage); ok && false {\n\t\t\tfc = f'],
   ['istanbul: a null object inherits', IO, 'func (o *NullObject) Get(key string) any { return o.Object.Get(key) }', 'func (o *NullObject) Get(key string) any { return jsop.Get(o.Object, key) }'],
+  ['istanbul: a BigInt with a number divided', IO, '\t\tif xBig != yBig {\n\t\t\tpanic(js.TypeError("Cannot mix BigInt and other types, use explicit conversions"))\n\t\t}', '\t\tif xBig != yBig {\n\t\t\treturn 0\n\t\t}'],
+  ['istanbul: a statement the map lacks read', IC, '\t\tif !jsvalue.Truthy(get(statementMap, st)) {\n\t\t\tcontinue\n\t\t}', '\t\tif false {\n\t\t\tcontinue\n\t\t}'],
   ['istanbul: the spread message', IO, 'panic(js.TypeError(expr + " is not iterable (cannot read property " + jsvalue.ToString(v) + ")"))', 'panic(js.TypeError(expr + " is not iterable"))'],
   ['istanbul: keys of a summary data', IC, 'func (s *CoverageSummary) Keys() []string { return []string{"data"} }', 'func (s *CoverageSummary) Keys() []string { return []string{} }'],
   ['istanbul: the method values', IC, '\tif m, ok := fileMethods[key]; ok {\n\t\treturn m', '\tif m, ok := fileMethods[key]; ok && false {\n\t\treturn m'],
@@ -397,6 +449,20 @@ const MUTATIONS = [
   ['jsre: negative lookahead as positive', RE, '\t\tif found == x.negate {', '\t\tif found != x.negate {'],
   ['jsre: \\B as \\b', RE, '\t\treturn (a != b) != x.negate && k(pos)', '\t\treturn (a != b) && k(pos)'],
   ['jsre: the flags of a message', RE, '"Invalid regular expression: /" + p.source + "/" + p.flags + ": " + msg', '"Invalid regular expression: /" + p.source + "/: " + msg'],
+  ['jsre: a lookbehind or a named group an invalid group', RE, "\t\t\tcase '<':", '\t\t\tcase 0:'],
+  ['jsre: a lookbehind as a named group', RE, "(p.src[p.pos+1] == '=' || p.src[p.pos+1] == '!') {", "(p.src[p.pos+1] == '=') {"],
+  ['jsre: modifiers an invalid group', RE, "\t\t\tcase 'i', 'm', 's', '-':", '\t\t\tcase 1:'],
+  ['jsre: a star no quantifier', RE, "\tcase '*':\n\t\treturn 0, -1, 1, true", "\tcase '*':\n\t\treturn 0, -1, 1, false"],
+  ['jsre: \\D of a zero', RE, "\t\treturn !(u >= '0' && u <= '9')", "\t\treturn !(u > '0' && u <= '9')"],
+  ['jsre: four octal digits', RE, '\t\tfor n < 3 && p.pos < len(p.src)', '\t\tfor n < 4 && p.pos < len(p.src)'],
+  ['jsre: groups that capture nothing counted', RE, "\t\t\tif i+1 < len(src) && src[i+1] == '?' {", '\t\t\tif false {'],
+  ['jsre: \\x with one digit', RE, 'if p.pos+2 < len(p.src) && isHex(int(p.src[p.pos+1])) && isHex(int(p.src[p.pos+2])) {', 'if p.pos+2 < len(p.src) && isHex(int(p.src[p.pos+1])) {'],
+  ['jsre: \\u with three digits', RE, 'isHex(int(p.src[p.pos+3])) && isHex(int(p.src[p.pos+4])) {', 'isHex(int(p.src[p.pos+3])) {'],
+  ['jsre: a word boundary takes a character', RE, "atom, quantifiable = wordBoundary{negate: p.src[p.pos+1] == 'B'}, false\n\t\t\tp.pos += 2", "atom, quantifiable = wordBoundary{negate: p.src[p.pos+1] == 'B'}, false\n\t\t\tp.pos += 3"],
+  ['jsre: an escaped dash of a class read again', RE, "\tcase '-':\n\t\tp.pos++\n\t\treturn '-', 0", "\tcase '-':\n\t\treturn '-', 0"],
+  ['jsre: a quantifier\'s digits read past the end', RE, "\t\t\tfor i < len(p.src) && p.src[i] >= '0' && p.src[i] <= '9' {", "\t\t\tfor p.src[i] >= '0' && p.src[i] <= '9' {"],
+  ['jsre: \\c of any character', RE, "if l >= 'a' && l <= 'z' || l >= 'A' && l <= 'Z' || inClass && (l >= '0' && l <= '9' || l == '_') {", 'if true {'],
+  ['jsre: \\c of a digit outside a class', RE, "inClass && (l >= '0' && l <= '9' || l == '_') {", "(l >= '0' && l <= '9' || l == '_') {"],
   // json-schema
   ['jsonSchema: an index path as a name', JS, 'path = jsop.Add(path, jsop.Add(jsop.Add("[", i), "]"))', 'path = jsop.Add(path, jsop.Add(".", i))'],
   ['jsonSchema: readonly without changing', JS, 'if jsvalue.Truthy(v.changing) && jsvalue.Truthy(get(schema, "readonly")) {', 'if jsvalue.Truthy(get(schema, "readonly")) {'],
@@ -423,6 +489,21 @@ const MUTATIONS = [
   ['jsonSchema: existingOnly ignored', JS, 'if jsvalue.IsUndefined(value) && jsvalue.Truthy(get(v.options, "existingOnly")) {', 'if false {'],
   ['jsonSchema: maximum inverted', JS, 'jsop.Less(get(schema, "maximum"), value) {', 'jsop.Greater(get(schema, "maximum"), value) {'],
   ['jsonSchema: union path', JS, '\t\t\tpath = jsop.Add(path, "")', '\t\t\tpath = jsop.Add(path, ".")'],
+  ['jsonSchema: a typed array of any kind an instance', JS, '\t\treturn t.Kind().String() == jsglobal.NameOf(schema)', '\t\treturn t != nil'],
+  ['jsonSchema: a Uint8Array no instance', JS, '\t\tif _, ok := value.([]byte); ok {\n\t\t\treturn true', '\t\tif _, ok := value.([]byte); ok {\n\t\t\treturn false'],
+  ['jsonSchema: a RegExp no instance', JS, '\t\t_, ok := value.(*jsvalue.RegExp)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.RegExp)\n\t\treturn ok && false'],
+  ['jsonSchema: a Map no instance', JS, '\t\t_, ok := value.(*jsvalue.Map)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.Map)\n\t\treturn ok && false'],
+  ['jsonSchema: a Set no instance', JS, '\t\t_, ok := value.(*jsvalue.Set)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.Set)\n\t\treturn ok && false'],
+  ['jsonSchema: an ArrayBuffer no instance', JS, '\t\t_, ok := value.(*jsvalue.ArrayBuffer)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.ArrayBuffer)\n\t\treturn ok && false'],
+  ['jsonSchema: a DataView no instance', JS, '\t\t_, ok := value.(*jsvalue.DataView)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.DataView)\n\t\treturn ok && false'],
+  ['jsonSchema: a promise no instance', JS, '\t\t_, ok := value.(*jspromise.Promise)\n\t\treturn ok', '\t\t_, ok := value.(*jspromise.Promise)\n\t\treturn ok && false'],
+  ['jsonSchema: a TypeError no instance', JS, '\t\t_, ok := value.(*jsvalue.TypeError)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.TypeError)\n\t\treturn ok && false'],
+  ['jsonSchema: a RangeError no instance', JS, '\t\t_, ok := value.(*jsvalue.RangeError)\n\t\treturn ok', '\t\t_, ok := value.(*jsvalue.RangeError)\n\t\treturn ok && false'],
+  ['jsonSchema: an error no instance of Error', JS, '\t\tcase *jsvalue.Error, *jsvalue.TypeError, *jsvalue.RangeError:\n\t\t\treturn true', '\t\tcase *jsvalue.Error, *jsvalue.TypeError, *jsvalue.RangeError:\n\t\t\treturn false'],
+  ['jsonSchema: a function no instance of Function', JS, '\tcase "Function":\n\t\treturn js.IsFunction(value)', '\tcase "Function":\n\t\treturn false'],
+  ['jsonSchema: a falsy type checked', JS, '\t\tif jsvalue.Truthy(typ) {', '\t\tif true {'],
+  ['jsonSchema: a string has no length of its own', JS, '\t\t\treturn n < uint64(jsvalue.Len16(x))\n\t\t}\n\t\treturn key == "length"', '\t\t\treturn n < uint64(jsvalue.Len16(x))\n\t\t}\n\t\treturn false'],
+  ['jsonSchema: an array has no length of its own', JS, '\t\t\treturn n < uint64(len(jsvalue.Items(v)))\n\t\t}\n\t\treturn key == "length"', '\t\t\treturn n < uint64(len(jsvalue.Items(v)))\n\t\t}\n\t\treturn false'],
   // json-schema/lib/links
   ['links: always cached', LK, '\t\tif jsvalue.Truthy(CacheLinks) {', '\t\tif true {'],
   ['links: the cache not read', LK, '\tif !jsvalue.Truthy(links) {', '\tif true {'],
@@ -437,7 +518,7 @@ const EQUIVALENT = [
   ['jestRegexUtil: dot matches line terminators', JR, 'if !lineTerminator(s[i]) && i+1 < len(s)', 'if i+1 < len(s)'],
   ['links: no match stops the scan', LK, '\t\t\tcontinue // no closing brace: no match here', '\t\t\tbreak'],
   ['u8x: the tag not read', U8, '\treturn jsglobal.Tag(value) == typeStringified', '\treturn false'],
-  ['sisteransi: erase by the general loop', SA, 'if c, ok := count.(float64); ok && isErase(this) {', 'if c, ok := count.(float64); ok && isErase(this) && c > 1e300 {'],
+  ['sisteransi: erase by the general loop', SA, '\tif c, ok := count.(float64); ok {\n\t\tif l, ok := eraseLine(this); ok {', '\tif c, ok := count.(float64); ok && c > 1e300 {\n\t\tif l, ok := eraseLine(this); ok {'],
   ['dom: isNode past the window check', FD, '\tif !hasWindow() {\n\t\treturn false\n\t}\n\tpanic(&Error{Message: "@floating-ui/utils/dom: a window is not modelled"})\n}\n\n// IsElement', '\tif !hasWindow() {\n\t\treturn false\n\t}\n\treturn true\n}\n\n// IsElement'],
   ['jsre: lazy quantifiers greedy', RE, '\tif q.greedy {\n\t\treturn more() || k(pos)\n\t}', '\tif true {\n\t\treturn more() || k(pos)\n\t}'],
 ];
