@@ -76,6 +76,8 @@ func TestParityCalls(t *testing.T) {
 		"u8x.getUintBE":          one(GetUintBE),
 		"u8x.indexOf":            func(a []any) any { return IndexOf(spec.Arg(a, 0), spec.Arg(a, 1)) },
 		"u8x.includes":           func(a []any) any { return Includes(spec.Arg(a, 0), spec.Arg(a, 1)) },
+		// new TextDecoder(label).encoding, for the table of labels
+		"TextDecoder.encoding": one(func(v any) any { return encodingOf(jsvalue.ToString(v)) }),
 	}
 	if n := spec.RunCalls(t, fns, own); n == 0 {
 		t.Fatal("no calls")

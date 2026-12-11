@@ -40,7 +40,7 @@ func init() {
 		"fuidom.isOverflowElement", "fuidom.isContainingBlock", "fuidom.getOverflowAncestors",
 		"domhandler.cloneNode", "domhandler.cloneNodeImport", "jsre.test", "jsonSchema", "jsonSchema.checkPropertyChange",
 		"jsonSchema._validate", "jsonSchema.mustBeValid", "jsonSchema.mustBeValidOf", "links.getLink", "links.substitute",
-		"jsglobal.tag", "jsglobal.constructor",
+		"jsglobal.tag", "jsglobal.constructor", "TextDecoder.encoding",
 	} {
 		tested[f] = true
 	}

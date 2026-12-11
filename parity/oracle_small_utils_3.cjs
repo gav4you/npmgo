@@ -28,9 +28,8 @@
 //   - "path" rows pin the path module's sep ("/" or "\\"), which jest-regex-util reads at each call and
 //     module-details-from-path when it is loaded, and run their calls;
 //   - "emotion" rows load @emotion/memoize and @emotion/utils under export conditions (--conditions), with a
-//     globalThis.document or without, and with process.env.NODE_ENV, and run their calls;
-//   - "window" rows load @floating-ui/utils/dom under a scripted globalThis.window (and the constructors it names) or
-//     none, and run their programs.
+//     globalThis.document or without, and with process.env.NODE_ENV, and run their calls.
+// (@floating-ui/utils/dom is recorded as it runs in Node, with no window: there are no rows with one.)
 //
 // Recorded (the case language and the description of values are documented in internal/smallutils3spec/spec.go):
 //   - exports: each module's export names, with their typeof, and the length and name of the functions;
@@ -740,6 +739,8 @@ async function runCases(hang) {
   identities['@floating-ui/utils constants'] = ['sides', 'alignments', 'placements'].map(k => [k, lib['@floating-ui/utils'][k], esm['@floating-ui/utils'][k]]);
   identities['@floating-ui/utils Math'] = ['min', 'max', 'round', 'floor'].map(k => [k, lib['@floating-ui/utils'][k] === Math[k], esm['@floating-ui/utils'][k] === Math[k]]);
   for (const k of Object.keys(esm['uint8array-extras'])) FNS['u8x.' + k] = esm['uint8array-extras'][k];
+  // what Node's TextDecoder, which uint8array-extras decodes with, makes of a label (pkgs/uint8array-extras' table)
+  FNS['TextDecoder.encoding'] = label => new TextDecoder(label).encoding;
   Object.assign(FNS, {
     // bs58, and base-x of an alphabet
     'bs58.encode': lib.bs58.encode,

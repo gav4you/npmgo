@@ -1740,6 +1740,263 @@ programs.push({ name: 'memoize recursive', pkg: 'emotionMemoize', vals: [fnx({ i
   call('emotion.insertStyles symbol styles', 'emotion.insertStyles', [cache({}, [sym('s')]), ser('a', 's0'), false]);
 }
 
+// ---- cases of the review (2026-12-10) ---------------------------------------------------------------------------------
+
+{
+  // sisteransi: a count that V8's RangeError writes as an object ("[object Array]"), not by the string that made it a
+  // number
+  for (const fn of ['cursor.nextLine', 'scroll.up', 'erase.down']) {
+    for (const v of [arr([-1]), arr(['-3']), arr([num('Infinity')]), arr([arr([-2])]), view('Int8Array', ab([255])), '-Infinity', ' -7 ', -1.5]) {
+      call(fn + ' count the error writes', fn, [v]);
+    }
+  }
+
+  // JSON.stringify: a space between 0 and 1 is a gap of no spaces in V8 (line breaks and ": ", no indentation)
+  for (const s of [0.9, 0.5, 5e-324, 0.999999, 1e-7, 1, 1.5]) {
+    call('JSON.stringify space below 1', 'JSON.stringify', [NESTED, U, s]);
+    call('JSON.stringify space below 1 array', 'JSON.stringify', [arr([1, arr([2]), arr([]), obj({})]), null, s]);
+    call('jsonStringifySafe space below 1', 'jsonStringifySafe', [NESTED, null, s]);
+    call('fastSafeStringify space below 1', 'fastSafeStringify', [NESTED, U, s]);
+    call('fastSafeStringify.stable space below 1', 'fastSafeStringify.stable', [NESTED, U, s]);
+  }
+  call('JSON.stringify replacer names an own __proto__', 'JSON.stringify',
+    [objp([['__proto__', 5], ['x', 3], ['y', arr([objp([['__proto__', 'own'], ['x', 4]], { own: true })])]], { own: true }), arr(['__proto__', 'y', 'x'])]);
+
+  // uint8array-extras: atob's two errors (one character more than whole groups of four, whatever padding follows it,
+  // is "not correctly encoded"; the package pads by the length with the whitespace), on every string of up to three
+  // of these characters and on longer ones
+  const all = (alphabet, length, prefix, f) => {
+    if (length === 0) { f(prefix); return; }
+    for (const c of alphabet) all(alphabet, length - 1, prefix + c, f);
+  };
+  for (let length = 1; length <= 3; length++) {
+    all(['A', '/', '=', ' ', '\n', '-', 'é'], length, '', s => call('u8x.base64ToUint8Array short ' + JSON.stringify(s), 'u8x.base64ToUint8Array', [s]));
+  }
+  for (const s of ['AAAAA=', 'AAAAA==', 'AAAAA ==', 'AAAAA  =', 'AAAAA===', 'A=\n\n', 'A  =', 'AAAAAA=', 'AAAAAA==', 'AAAAAAA=', 'AAAAAAA==', 'AAAAAAAA=',
+    'AAAA=', 'AAAA==', 'A ', 'A\u000b==', 'AAAAAĀ', 'AAAAA=A', 'AAAAA==A', 'A = =', 'AAAAAAAAA', 'AAAAAAAAA  =', 'A\t\r\f=']) {
+    call('u8x.base64ToUint8Array padding ' + JSON.stringify(s), 'u8x.base64ToUint8Array', [s]);
+    call('u8x.base64ToString padding ' + JSON.stringify(s), 'u8x.base64ToString', [s]);
+  }
+
+  // uint8array-extras: utf-16, a lead surrogate as the last whole unit with an odd byte after it (one U+FFFD)
+  for (const b of [[0x00, 0xD8, 0x41], [0xD8, 0x00, 0x41], [0x3D, 0xD8, 0x00], [0xD8, 0x3D, 0x00], [0x41, 0x00, 0x00, 0xD8, 0x41], [0x00, 0x41, 0xD8, 0x00, 0x41],
+    [0x00, 0xD8, 0x00, 0xD8, 0x41], [0xD8, 0x00, 0xD8, 0x00, 0x41], [0x00, 0xDC, 0x41], [0xDC, 0x00, 0x41], [0x3D, 0xD8, 0x00, 0xDE, 0x41], [0xD8, 0x3D, 0xDE, 0x00, 0x41],
+    [0xFF, 0xFE, 0x00, 0xD8, 0x41], [0xFE, 0xFF, 0xD8, 0x00, 0x41], [0x41], [0xFF, 0xDB, 0xFF], [0xDB, 0xFF, 0xFF], [0x00, 0xD8], [0xD8, 0x00]]) {
+    for (const enc of ['utf-16le', 'utf-16be']) call('u8x.uint8ArrayToString utf-16 ends', 'u8x.uint8ArrayToString', [u8(b), enc]);
+  }
+
+  // uint8array-extras: every label Node v25.9.0's TextDecoder knows, with its encoding (the table of its own
+  // lib/internal/encoding.js, the WHATWG Encoding Standard's); what new TextDecoder(label).encoding is for each, and
+  // for labels in other cases, with whitespace, and unknown; and the decoders of the labels this batch decodes
+  const LABELS = [
+    ['unicode-1-1-utf-8', 'utf-8'], ['unicode11utf8', 'utf-8'], ['unicode20utf8', 'utf-8'], ['utf8', 'utf-8'],
+    ['utf-8', 'utf-8'], ['x-unicode20utf8', 'utf-8'], ['866', 'ibm866'], ['cp866', 'ibm866'], ['csibm866', 'ibm866'],
+    ['ibm866', 'ibm866'], ['csisolatin2', 'iso-8859-2'], ['iso-8859-2', 'iso-8859-2'], ['iso-ir-101', 'iso-8859-2'],
+    ['iso8859-2', 'iso-8859-2'], ['iso88592', 'iso-8859-2'], ['iso_8859-2', 'iso-8859-2'],
+    ['iso_8859-2:1987', 'iso-8859-2'], ['l2', 'iso-8859-2'], ['latin2', 'iso-8859-2'], ['csisolatin3', 'iso-8859-3'],
+    ['iso-8859-3', 'iso-8859-3'], ['iso-ir-109', 'iso-8859-3'], ['iso8859-3', 'iso-8859-3'],
+    ['iso88593', 'iso-8859-3'], ['iso_8859-3', 'iso-8859-3'], ['iso_8859-3:1988', 'iso-8859-3'],
+    ['l3', 'iso-8859-3'], ['latin3', 'iso-8859-3'], ['csisolatin4', 'iso-8859-4'], ['iso-8859-4', 'iso-8859-4'],
+    ['iso-ir-110', 'iso-8859-4'], ['iso8859-4', 'iso-8859-4'], ['iso88594', 'iso-8859-4'],
+    ['iso_8859-4', 'iso-8859-4'], ['iso_8859-4:1988', 'iso-8859-4'], ['l4', 'iso-8859-4'], ['latin4', 'iso-8859-4'],
+    ['csisolatincyrillic', 'iso-8859-5'], ['cyrillic', 'iso-8859-5'], ['iso-8859-5', 'iso-8859-5'],
+    ['iso-ir-144', 'iso-8859-5'], ['iso8859-5', 'iso-8859-5'], ['iso88595', 'iso-8859-5'],
+    ['iso_8859-5', 'iso-8859-5'], ['iso_8859-5:1988', 'iso-8859-5'], ['arabic', 'iso-8859-6'],
+    ['asmo-708', 'iso-8859-6'], ['csiso88596e', 'iso-8859-6'], ['csiso88596i', 'iso-8859-6'],
+    ['csisolatinarabic', 'iso-8859-6'], ['ecma-114', 'iso-8859-6'], ['iso-8859-6', 'iso-8859-6'],
+    ['iso-8859-6-e', 'iso-8859-6'], ['iso-8859-6-i', 'iso-8859-6'], ['iso-ir-127', 'iso-8859-6'],
+    ['iso8859-6', 'iso-8859-6'], ['iso88596', 'iso-8859-6'], ['iso_8859-6', 'iso-8859-6'],
+    ['iso_8859-6:1987', 'iso-8859-6'], ['csisolatingreek', 'iso-8859-7'], ['ecma-118', 'iso-8859-7'],
+    ['elot_928', 'iso-8859-7'], ['greek', 'iso-8859-7'], ['greek8', 'iso-8859-7'], ['iso-8859-7', 'iso-8859-7'],
+    ['iso-ir-126', 'iso-8859-7'], ['iso8859-7', 'iso-8859-7'], ['iso88597', 'iso-8859-7'],
+    ['iso_8859-7', 'iso-8859-7'], ['iso_8859-7:1987', 'iso-8859-7'], ['sun_eu_greek', 'iso-8859-7'],
+    ['csiso88598e', 'iso-8859-8'], ['csisolatinhebrew', 'iso-8859-8'], ['hebrew', 'iso-8859-8'],
+    ['iso-8859-8', 'iso-8859-8'], ['iso-8859-8-e', 'iso-8859-8'], ['iso-ir-138', 'iso-8859-8'],
+    ['iso8859-8', 'iso-8859-8'], ['iso88598', 'iso-8859-8'], ['iso_8859-8', 'iso-8859-8'],
+    ['iso_8859-8:1988', 'iso-8859-8'], ['visual', 'iso-8859-8'], ['csiso88598i', 'iso-8859-8-i'],
+    ['iso-8859-8-i', 'iso-8859-8-i'], ['logical', 'iso-8859-8-i'], ['csisolatin6', 'iso-8859-10'],
+    ['iso-8859-10', 'iso-8859-10'], ['iso-ir-157', 'iso-8859-10'], ['iso8859-10', 'iso-8859-10'],
+    ['iso885910', 'iso-8859-10'], ['l6', 'iso-8859-10'], ['latin6', 'iso-8859-10'], ['iso-8859-13', 'iso-8859-13'],
+    ['iso8859-13', 'iso-8859-13'], ['iso885913', 'iso-8859-13'], ['iso-8859-14', 'iso-8859-14'],
+    ['iso8859-14', 'iso-8859-14'], ['iso885914', 'iso-8859-14'], ['csisolatin9', 'iso-8859-15'],
+    ['iso-8859-15', 'iso-8859-15'], ['iso8859-15', 'iso-8859-15'], ['iso885915', 'iso-8859-15'],
+    ['iso_8859-15', 'iso-8859-15'], ['l9', 'iso-8859-15'], ['iso-8859-16', 'iso-8859-16'], ['cskoi8r', 'koi8-r'],
+    ['koi', 'koi8-r'], ['koi8', 'koi8-r'], ['koi8-r', 'koi8-r'], ['koi8_r', 'koi8-r'], ['koi8-ru', 'koi8-u'],
+    ['koi8-u', 'koi8-u'], ['csmacintosh', 'macintosh'], ['mac', 'macintosh'], ['macintosh', 'macintosh'],
+    ['x-mac-roman', 'macintosh'], ['dos-874', 'windows-874'], ['iso-8859-11', 'windows-874'],
+    ['iso8859-11', 'windows-874'], ['iso885911', 'windows-874'], ['tis-620', 'windows-874'],
+    ['windows-874', 'windows-874'], ['cp1250', 'windows-1250'], ['windows-1250', 'windows-1250'],
+    ['x-cp1250', 'windows-1250'], ['cp1251', 'windows-1251'], ['windows-1251', 'windows-1251'],
+    ['x-cp1251', 'windows-1251'], ['ansi_x3.4-1968', 'windows-1252'], ['ascii', 'windows-1252'],
+    ['cp1252', 'windows-1252'], ['cp819', 'windows-1252'], ['csisolatin1', 'windows-1252'],
+    ['ibm819', 'windows-1252'], ['iso-8859-1', 'windows-1252'], ['iso-ir-100', 'windows-1252'],
+    ['iso8859-1', 'windows-1252'], ['iso88591', 'windows-1252'], ['iso_8859-1', 'windows-1252'],
+    ['iso_8859-1:1987', 'windows-1252'], ['l1', 'windows-1252'], ['latin1', 'windows-1252'],
+    ['us-ascii', 'windows-1252'], ['windows-1252', 'windows-1252'], ['x-cp1252', 'windows-1252'],
+    ['cp1253', 'windows-1253'], ['windows-1253', 'windows-1253'], ['x-cp1253', 'windows-1253'],
+    ['cp1254', 'windows-1254'], ['csisolatin5', 'windows-1254'], ['iso-8859-9', 'windows-1254'],
+    ['iso-ir-148', 'windows-1254'], ['iso8859-9', 'windows-1254'], ['iso88599', 'windows-1254'],
+    ['iso_8859-9', 'windows-1254'], ['iso_8859-9:1989', 'windows-1254'], ['l5', 'windows-1254'],
+    ['latin5', 'windows-1254'], ['windows-1254', 'windows-1254'], ['x-cp1254', 'windows-1254'],
+    ['cp1255', 'windows-1255'], ['windows-1255', 'windows-1255'], ['x-cp1255', 'windows-1255'],
+    ['cp1256', 'windows-1256'], ['windows-1256', 'windows-1256'], ['x-cp1256', 'windows-1256'],
+    ['cp1257', 'windows-1257'], ['windows-1257', 'windows-1257'], ['x-cp1257', 'windows-1257'],
+    ['cp1258', 'windows-1258'], ['windows-1258', 'windows-1258'], ['x-cp1258', 'windows-1258'],
+    ['x-mac-cyrillic', 'x-mac-cyrillic'], ['x-mac-ukrainian', 'x-mac-cyrillic'], ['chinese', 'gbk'],
+    ['csgb2312', 'gbk'], ['csiso58gb231280', 'gbk'], ['gb2312', 'gbk'], ['gb_2312', 'gbk'], ['gb_2312-80', 'gbk'],
+    ['gbk', 'gbk'], ['iso-ir-58', 'gbk'], ['x-gbk', 'gbk'], ['gb18030', 'gb18030'], ['big5', 'big5'],
+    ['big5-hkscs', 'big5'], ['cn-big5', 'big5'], ['csbig5', 'big5'], ['x-x-big5', 'big5'],
+    ['cseucpkdfmtjapanese', 'euc-jp'], ['euc-jp', 'euc-jp'], ['x-euc-jp', 'euc-jp'], ['csiso2022jp', 'iso-2022-jp'],
+    ['iso-2022-jp', 'iso-2022-jp'], ['csshiftjis', 'shift_jis'], ['ms932', 'shift_jis'], ['ms_kanji', 'shift_jis'],
+    ['shift-jis', 'shift_jis'], ['shift_jis', 'shift_jis'], ['sjis', 'shift_jis'], ['windows-31j', 'shift_jis'],
+    ['x-sjis', 'shift_jis'], ['cseuckr', 'euc-kr'], ['csksc56011987', 'euc-kr'], ['euc-kr', 'euc-kr'],
+    ['iso-ir-149', 'euc-kr'], ['korean', 'euc-kr'], ['ks_c_5601-1987', 'euc-kr'], ['ks_c_5601-1989', 'euc-kr'],
+    ['ksc5601', 'euc-kr'], ['ksc_5601', 'euc-kr'], ['windows-949', 'euc-kr'], ['csiso2022kr', 'replacement'],
+    ['hz-gb-2312', 'replacement'], ['iso-2022-cn', 'replacement'], ['iso-2022-cn-ext', 'replacement'],
+    ['iso-2022-kr', 'replacement'], ['replacement', 'replacement'], ['unicodefffe', 'utf-16be'],
+    ['utf-16be', 'utf-16be'], ['csunicode', 'utf-16le'], ['iso-10646-ucs-2', 'utf-16le'], ['ucs-2', 'utf-16le'],
+    ['unicode', 'utf-16le'], ['unicodefeff', 'utf-16le'], ['utf-16le', 'utf-16le'], ['utf-16', 'utf-16le'],
+    ['x-user-defined', 'x-user-defined'],
+  ];
+  const MODELLED = ['utf-8', 'utf-16le', 'utf-16be', 'windows-1252', 'replacement'];
+  for (const [label, encoding] of LABELS) {
+    call('TextDecoder.encoding ' + label, 'TextDecoder.encoding', [label]);
+    if (MODELLED.includes(encoding)) call('u8x.uint8ArrayToString label ' + label, 'u8x.uint8ArrayToString', [u8([0xE9, 0x41, 0x80, 0x00]), label]);
+  }
+  for (const label of ['L2', ' l2\n', '\tLatin5\f\r', '\u000bl2', 'l2 ', 'İso-8859-1', 'İso-8859-1', 'Koi8-r', 'KOI8-R', 'nope', '', ' ', 'utf8 ', 'UTF-16', 'Utf-16BE',
+    'replacement', ' ISO-2022-KR ', 'HZ-GB-2312', 'unicode', 'UNICODEFFFE', 'x-user-defined', 'X-SJIS', 'utf-7', 'utf-32', 'latin-1', 'iso-8859-12', 'binary', 'hex', 'ucs2', 'l 2',
+    'iso_8859-1:1987', 'ISO_8859-1:1987 ', 'csisolatin1\n\n', ' utf-8', 'utf-8 ', 'utf-8', 'ſjis', 'SJIS', '﻿utf-8']) {
+    call('TextDecoder.encoding of ' + JSON.stringify(label), 'TextDecoder.encoding', [label]);
+  }
+  for (const label of [' ISO-2022-KR ', 'replacement', 'HZ-GB-2312', ' Latin1 ', 'UTF-16', '\tUnicodeFFFE\n', 'utf-7']) {
+    call('u8x.uint8ArrayToString label of ' + JSON.stringify(label), 'u8x.uint8ArrayToString', [u8([0x41, 0x00]), label]);
+  }
+
+  // json-schema: a constructor as a schema, with instances and other values of every kind (instanceof, which reads no
+  // property: an object whose own constructor is the class is no instance, and a host is asked nothing)
+  const INSTANCES = [re('a', 'g'), map([[1, 2]]), set([1]), err('e'), FN, fnx(), u8([1]), view('Int16Array', ab([1, 0])), view('Uint8Array', ab([1, 2, 3]), 1, 1), ab([1]),
+    view('DataView', ab([1])), obj({}), arr([1]), date(0), 'str', 5, true, null, big(1), sym('s'), obj({ constructor: ctor('RegExp') }), obj({ constructor: ctor('Uint8Array') }),
+    obj({ constructor: ctor('ArrayBuffer') }), obj({ constructor: ctor('Promise') }), obj({ constructor: ctor('Map') }), host('h', [['a', 1]])];
+  for (const c of ['RegExp', 'Function', 'Map', 'Set', 'Error', 'Uint8Array', 'ArrayBuffer', 'Promise']) {
+    INSTANCES.forEach((v, i) => {
+      call(`jsonSchema instance of ${c} ${i}`, 'jsonSchema', [obj({ p: v }), obj({ properties: obj({ p: ctor(c) }) })]);
+      if (i % 3 === 0) call(`jsonSchema item instance of ${c} ${i}`, 'jsonSchema', [arr([v]), obj({ items: ctor(c) })]);
+      if (i % 3 === 1) call(`jsonSchema additional instance of ${c} ${i}`, 'jsonSchema', [obj({ q: v }), obj({ additionalProperties: ctor(c) })]);
+    });
+  }
+
+  // @emotion/utils: registeredStyles.push is read before registered[className] is read the second time
+  call('emotion.getRegisteredStyles hosts', 'emotion.getRegisteredStyles',
+    [host('h', [['a', 'x'], ['b', 'y']]), host('rs', [['push', fnx({ id: 'push' })]]), 'a c b']);
+  call('emotion.getRegisteredStyles host and no push', 'emotion.getRegisteredStyles', [host('h', [['a', 'x']]), null, 'a']);
+  call('emotion.getRegisteredStyles host and a push that is no function', 'emotion.getRegisteredStyles', [host('h', [['a', sym('s')]]), obj({ push: 1 }), 'a']);
+  // ---- cases that the review's mutations asked for ---------------------------------------------------------------------
+  // natural-compare: equal numbers of several digits with more after them (the position past each number)
+  for (const [a, b] of [['x10y', 'x10z'], ['x10z', 'x10y'], ['a12b', 'a12a'], ['a100', 'a100b'], ['v1.10.2', 'v1.10.10'], ['10a', '10b'], ['a10b20c', 'a10b20d'],
+    ['a10b20d', 'a10b20c'], ['file123.txt', 'file123.png'], ['a123b45', 'a123b6'], ['12ab', '12'], ['a12', 'a12 '], ['x100y', 'x10y'], ['x12a', 'x12b3'], ['n20a9', 'n20a10']]) {
+    call('naturalCompare numbers then more', 'naturalCompare', [a, b]);
+  }
+  // JSON.stringify: an element of a replacer array that is no string and no number names nothing (not the empty name)
+  call('JSON.stringify replacer items of other kinds', 'JSON.stringify', [obj({ '': 1, a: 2, b: obj({ '': 3 }) }), arr([true, null, obj({}), 'a', U, 'b'])]);
+  // uint8array-extras: utf-8 bytes at the bounds of each lead byte's second byte; windows-1252's every byte
+  for (const b of [[0xE2, 0xA0, 0x80], [0xEF, 0xBF, 0xBD], [0xEE, 0xA0, 0x80], [0xE1, 0x80, 0x80], [0xE1, 0xBF, 0xBF], [0xED, 0x9F, 0xBF], [0xED, 0xA0, 0x80], [0xE0, 0x9F, 0xBF],
+    [0xE0, 0xA0, 0x80], [0xF1, 0x80, 0x80, 0x80], [0xF3, 0x8F, 0xBF, 0xBF], [0xF3, 0xB0, 0x80, 0x80], [0xF0, 0xBF, 0xBF, 0xBF], [0xF0, 0x8F, 0xBF, 0xBF], [0xF0, 0x90, 0x80, 0x80],
+    [0xF4, 0x8F, 0xBF, 0xBF], [0xF4, 0x90, 0x80, 0x80], [0xF5, 0x80, 0x80, 0x80], [0xC2, 0x80], [0xDF, 0xBF], [0xC1, 0xBF], [0xE2, 0x82, 0x41], [0xF1, 0x80, 0x41, 0x80]]) {
+    call('u8x.uint8ArrayToString utf-8 bounds', 'u8x.uint8ArrayToString', [u8(b)]);
+  }
+  call('u8x.uint8ArrayToString windows-1252 every byte', 'u8x.uint8ArrayToString', [u8(Array.from({ length: 256 }, (_, i) => i)), 'windows-1252']);
+  call('u8x.uint8ArrayToString utf-8 every ASCII byte', 'u8x.uint8ArrayToString', [u8(Array.from({ length: 128 }, (_, i) => i))]);
+  // uint8array-extras: a total length that is no number, and an offset below 0 (an object that passes for a Uint8Array
+  // with a negative length)
+  for (const total of [num('NaN'), 'x', 1.9, '2', -0.5]) call('u8x.concatUint8Arrays total of another kind', 'u8x.concatUint8Arrays', [arr([u8([7])]), total]);
+  call('u8x.concatUint8Arrays negative offset', 'u8x.concatUint8Arrays',
+    [arr([obj({ constructor: ctor('Uint8Array'), length: -1 }), u8([1])]), 5]);
+  for (const n of [5, 3, 6, 2]) {
+    call('u8x.getUintBE of an object with its methods ' + n, 'u8x.getUintBE',
+      [obj({ byteLength: n, getUint8: fnx({ id: 'g8', rets: [1] }), getUint16: fnx({ id: 'g16', rets: [2] }), getUint32: fnx({ id: 'g32', rets: [3] }) })]);
+  }
+  // @floating-ui/utils: a side that names a property of Object.prototype (the map of opposite sides is a plain object)
+  for (const name of ['constructor', '__defineGetter__', '__defineSetter__', 'hasOwnProperty', '__lookupGetter__', '__lookupSetter__', 'isPrototypeOf', 'propertyIsEnumerable',
+    'toString', 'valueOf', '__proto__', 'toLocaleString']) {
+    call('fui.getOppositePlacement of ' + name, 'fui.getOppositePlacement', [name + '-start']);
+    call('fui.getExpandedPlacements of ' + name, 'fui.getExpandedPlacements', [name]);
+  }
+  // @floating-ui/utils/dom: every word of the two expressions of isContainingBlock; a chain of frames that never ends
+  for (const word of ['transform', 'translate', 'scale', 'rotate', 'perspective', 'filter']) call('fuidom.isContainingBlock will change ' + word, 'fuidom.isContainingBlock', [obj({ willChange: 'x ' + word })]);
+  for (const word of ['paint', 'layout', 'strict', 'content', 'conten', 'size']) call('fuidom.isContainingBlock contain ' + word, 'fuidom.isContainingBlock', [obj({ contain: word + ' x' })]);
+  calls.push({ name: 'fuidom.getOverflowAncestors frames without end', fn: 'fuidom.getOverflowAncestors', overflow: true,
+    vals: [objp([['getComputedStyle', fnx({ rets: [obj({ overflow: 'visible' })] })], ['visualViewport', 0], ['parent', obj({})],
+      ['frameElement', objp([['parentNode', obj({})], ['ownerDocument', objp([['defaultView', ref('win')],
+        ['body', objp([['ownerDocument', objp([['defaultView', ref('win')]])]], { id: 'body' })]], { id: 'doc' })]])]], { id: 'win' })],
+    args: [obj({ ownerDocument: ref('doc'), parentNode: obj({}) })] });
+  // istanbul-lib-coverage: a statement with a count and no entry in the statement map; a summary with a BigInt total
+  // (the percentage divides a number by it)
+  const loc = (sl, sc, el, ec) => obj({ start: obj({ line: sl, column: sc }), end: obj({ line: el, column: ec }) });
+  programs.push({ name: 'istanbul review: a statement the map lacks', pkg: 'istanbul', vals: [], ops: [
+    ['call', 'createFileCoverage', [obj({ path: 'a.js', statementMap: obj({ 0: loc(1, 0, 1, 5) }), fnMap: obj({}), branchMap: obj({}), s: obj({ 0: 2, 7: 3 }), f: obj({}), b: obj({}) })], 'fc'],
+    ['method', 'fc', 'getLineCoverage', []],
+    ['method', 'fc', 'getUncoveredLines', []],
+  ] });
+  const part = total => obj({ total, covered: 2, skipped: 0, pct: 50 });
+  programs.push({ name: 'istanbul review: a summary with a BigInt total', pkg: 'istanbul', vals: [], ops: [
+    ['call', 'createCoverageSummary', [obj({ lines: part(big(4)), statements: part(4), functions: part(4), branches: part(4) })], 's'],
+    ['method', 's', 'merge', [obj({ lines: part(big(4)), statements: part(4), functions: part(4), branches: part(4) })]],
+    ['method', 's', 'toJSON', []],
+  ] });
+  // domhandler: attribs of other kinds copied by each build (a string by its units, an array by its indices)
+  for (const attribs of ['ab', arr(['x', 'y']), 5, true, obj({ a: '1' }), 'é']) {
+    for (const fn of ['domhandler.cloneNode', 'domhandler.cloneNodeImport']) {
+      call(fn + ' attribs of another kind', fn, [objp([['type', 'tag'], ['name', 'p'], ['attribs', attribs]])]);
+    }
+  }
+
+  // internal/jsre: forms that end early or need the count of groups (a quantifier's digits at the end of the pattern,
+  // \c with more after it, \x and \u without their digits, a decimal escape after groups that capture nothing, a
+  // word boundary with more after it)
+  const RE_SUBJECTS = ['', 'a', 'aa', 'aaa', 'ab', 'b', 'a{2', 'a{2,', 'a{2,3', 'x{12', 'a{2}{', 'aa{', '{2', '\u0001B', '\u0001\u0002', '\u0002B', 'x4', 'xg', 'x', 'x4g', 'u004', 'u',
+    'u00g0', 'a\u0001', 'a\u0002', 'ab c', 'xab', 'a b', 'A', 'A', 'Ab', '{', 'a{', '12', 'x12',
+    '\u001a', '\u0019', '\u0010', '\u001f', '\u0000', '\u001b', '\\', 'c', '!', '9', '_', 'z', '-', ',', '+', '\\c', 'c@', '\\c@', '\\c[', 'cZ',
+    '\u0000a', '8a', '\na', '\u0001a', '\u0007', 'ÿ', ' 0', ' 0', 'aab', 'c', 'abc', 'bbc', 'x', 'aax',
+    '0', '9', ' ', '\n3', 'S4', 'ba', 'baa', '\n', 'a\nb', '\t', ' ', '﻿', ' ', '/', ':', '@', '[', '`', '{', 'é'];
+  for (const source of ['a{2', 'a{2,', 'a{2,3', 'x{12', 'a{2}{', '{2', 'a{2,3}{', 'a{12', '\\cAB', '\\cA\\cB', '[\\cA-\\cC]B', '\\cA', '\\x4', '\\xg', '\\x', '\\x4g', '\\x41b', '\\u004',
+    '\\u', '\\u00g0', '\\u0041b', '(?:a)\\1', '(?=a)a\\1', '(?!b)a\\1', '(?:a)(?:b)\\2', '(a)(?:b)\\2', '\\bab', 'a\\Bb', '\\b\\w+\\b c', 'x\\b', '\\Bb', 'a{1', 'a{1,2', '\\d{2', 'x\\d{1,',
+    '\\cZ', '\\cz', '\\ca', '\\c@', '\\c[', '[\\c9]', '[\\c0]', '[\\c_]', '[\\c!]', '[\\c]', '[\\cA]', '[\\cZ]', '[a\\-z]', '[\\-a]', '[+\\--]', '[\\--a]',
+    '\\0a', '\\8a', '\\12a', '\\1a', '\\00a', '\\07', '\\377', '\\400', '(a*)*', '(a*)*b', '(a|b*)*c', '(?:a?)*b', '(a*)+$', '(?:a*)*?b', '(a?){2,}x',
+    'a*', 'ba*', '^a*$', 'a*?b', '[ab]*c', '.*', '^.*$', 'a+?', '^a+?$', 'a??b', 'a{2}?', '\\0123', '\\1234', '\\D', '^\\D$', '^\\d$', '\\S', '^\\S$', '\\W', '^\\W$', '^\\w$', '^\\s$']) {
+    call('jsre.test ' + JSON.stringify(source), 'jsre.test', [source, '', arr(RE_SUBJECTS)]);
+    call('jsre.test sticky ' + JSON.stringify(source), 'jsre.test', [source, 'y', arr(RE_SUBJECTS)]);
+  }
+
+  // internal/jsre: the review's expressions of every form of Annex B, on its strings (without the forms that are not
+  // modelled: lookbehinds, named groups, modifiers, backreferences)
+  const REVIEW_PATTERNS = ['a', '^a', 'a$', '^a$', 'a|b', 'a*', 'a+?', '(a)(b)?', '[a-c]', '[^a-c]', '\\d+', '\\w', '\\s', '\\b', '\\B', '.', 'a.c', '^$', '', 'a{2}', 'a{2,}', 'a{2,3}', 'a{,3}', 'a{', '{', '}', ']',
+    '(?:a)', '(?=a)', '(?!a)', '(?<=a)b', '(?<!a)b', '(?<n>a)', '\\1', '(a)\\1', '\\2(a)', '\\0', '\\00', '\\012', '\\8', '\\x41', '\\x4', '\\u0041', '\\u004', '\\cA', '\\c', '\\ca', '[\\b]', '[\\d-x]', '[a-\\d]',
+    '[z-a]', '(', ')', '[', 'a**', '?', '+', '*', 'a|*', '\\', '(?<a', '\\k<a>', '(?<a>x)\\k<a>', '\\/', '/', 'a\\-b', '[\\-]', '\\t\\n\\r\\f\\v', '\\p{L}', '\\P{L}', '\\u{41}', '\\d{2,}?x', '(a|ab)(c|bcd)(d*)',
+    '^(?:a|b)+$', '(a*)*', '(a+)+b', '^[\\w.+-]+@\\w+\\.\\w{2,}$', '^\\d{3}-\\d{4}$', '[\\s\\S]', '[^]', '[]', '\\S+', 'é', '😀', '[😀]', '\\ud83d', '^.$', '\\.', 'A', '(?i)a', '$^', 'x*?y', '\\W', '\\D', 'a{0}', 'a{1,0}',
+    'a{2147483648}', 'a{99999999999999999999}', '(?:)', '()', '(|a)', 'a||b', '[a-]', '[-a]', '[a-b-c]', '\\_', '\\e', '\\-', '\\ ', '^*', '$*', '\\b*', '(?=a)*', '(?!a)+', '(?<=a)*', 'a{1}{2}', 'a{1}?', 'a?*'];
+  const REVIEW_SUBJECTS = ['', 'a', 'b', 'ab', 'abc', 'aa', 'aaa', 'aaab', 'A', '1', '12', '123-4567', 'a b', 'a\nb', '\n', ' ', 'x@y.zz', 'é', '😀', 'a.c', 'axc', '{', '}', ']', '-', '\\', '/', 'a-b', '\t\n\r\f\v', '\u0000',
+    '\n1', '8', 'u0041', 'cA', '\u0001', 'x', 'xy', 'xxy', 'abcd', 'abbcd', 'a{', 'a{,3}', 'aa{2,}', '_', 'e', 'k<a>', 'xx', 'a*', '*'];
+  const NOT_MODELLED = ['(?<=a)b', '(?<!a)b', '(?<n>a)', '(a)\\1', '(?<a', '(?<a>x)\\k<a>', '(?<=a)*', '(?i)a'];
+  for (const source of REVIEW_PATTERNS.concat(['\\ug041', '\\u0g41', '\\u00g1', '\\u004g', '\\u00e9x', '\\xg1', '\\x4g'])) {
+    if (NOT_MODELLED.includes(source)) continue;
+    call('jsre.test of the review ' + JSON.stringify(source), 'jsre.test', [source, '', arr(REVIEW_SUBJECTS.concat(['ug041', 'u0g41', 'u00g1', 'u004g', 'éx', 'xg1', 'x4g']))]);
+  }
+  for (const [source, flags] of [['a.c', 's'], ['^.$', 's'], ['a', 'gy'], ['b', 'y'], ['a|b', 'dgsy'], ['x*?y', 'y'], ['(a|ab)(c|bcd)(d*)', 'g'], ['^$', 'y'], ['\\S+', 's']]) {
+    call('jsre.test of the review ' + JSON.stringify(source) + ' ' + flags, 'jsre.test', [source, flags, arr(REVIEW_SUBJECTS)]);
+  }
+
+  // json-schema: a type that is falsy is no type
+  for (const type of ['', 0, null, false, num('NaN')]) {
+    call('jsonSchema falsy type', 'jsonSchema', [1, obj({ type })]);
+    call('jsonSchema falsy type in a union', 'jsonSchema', ['s', obj({ type: arr(['number', type]) })]);
+  }
+  // json-schema: the own properties of a string and of an array that is checked as an object
+  for (const instance of ['abc', arr([7, 8]), 5]) {
+    call('jsonSchema own properties of a primitive', 'jsonSchema', [instance,
+      obj({ properties: obj({ length: obj({ type: 'number' }), 0: obj({ type: 'string' }), 5: obj({ required: true }), x: obj({ required: true }) }) })]);
+  }
+}
+
 // ---- output -----------------------------------------------------------------------------------------------------------
 
 const rows = [
