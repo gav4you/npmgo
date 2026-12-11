@@ -15,7 +15,11 @@
 //     date's ISO string, or null for an invalid date); a Map, a Set, a RegExp, an Error, an ArrayBuffer and a DataView
 //     have no enumerable properties ("{}");
 //   - the wrapper objects of primitives (new Number(1)) are not modelled, so a replacer array's elements and space are
-//     read as primitives.
+//     read as primitives;
+//   - the model has no prototypes: a replacer array that names "__proto__" reads, in JavaScript, the prototype of each
+//     object (and writes it: "__proto__":{"__proto__":null} for a plain object); here the name reads as the function
+//     that internal/js gives every inherited name, which is no value, so the key is left out. An own "__proto__"
+//     property is a property like any other.
 //
 // A Go value of any other kind (a map, a struct) is an object with no properties.
 //
@@ -63,6 +67,7 @@ type state struct {
 	propertyList     []string
 	hasList          bool
 	gap              string
+	hasGap           bool // V8 writes line breaks and ": " for any gap, an empty one too (a space between 0 and 1)
 	indent           string
 	stack            []frame
 }
@@ -97,9 +102,12 @@ func Stringify(value, replacer, space any) (string, bool) {
 		}
 	}
 	if jsvalue.IsNumber(space) {
-		n := math.Min(10, toIntegerOrInfinity(jsvalue.Float(space)))
-		if n >= 1 {
-			st.gap = strings.Repeat(" ", int(n))
+		// V8's JsonStringifier::InitializeGap, which is not the specification's ToIntegerOrInfinity: any number above 0
+		// makes a gap, of min(space, 10) spaces truncated to a whole number, so a space between 0 and 1 gives the
+		// line breaks and the ": " of an indented text with an indentation of no spaces.
+		if f := jsvalue.Float(space); f > 0 {
+			st.hasGap = true
+			st.gap = strings.Repeat(" ", int(math.Min(f, 10)))
 		}
 	} else if s, ok := space.(string); ok {
 		units := utf16.Encode([]rune(s))
@@ -107,6 +115,7 @@ func Stringify(value, replacer, space any) (string, bool) {
 			units = units[:10]
 		}
 		st.gap = string(utf16.Decode(units))
+		st.hasGap = len(units) > 0
 	}
 	wrapper := jsvalue.NewObject()
 	wrapper.Set("", value)
@@ -329,7 +338,7 @@ func (st *state) serializeObject(key, value any, depth int) string {
 			continue
 		}
 		member := jsvalue.JSONQuote(p) + ":"
-		if st.gap != "" {
+		if st.hasGap {
 			member += " "
 		}
 		partial = append(partial, member+strP)
@@ -338,7 +347,7 @@ func (st *state) serializeObject(key, value any, depth int) string {
 	switch {
 	case len(partial) == 0:
 		final = "{}"
-	case st.gap == "":
+	case !st.hasGap:
 		final = "{" + strings.Join(partial, ",") + "}"
 	default:
 		separator := ",\n" + st.indent
@@ -367,7 +376,7 @@ func (st *state) serializeArray(key, value any, depth int) string {
 	switch {
 	case len(partial) == 0:
 		final = "[]"
-	case st.gap == "":
+	case !st.hasGap:
 		final = "[" + strings.Join(partial, ",") + "]"
 	default:
 		separator := ",\n" + st.indent
