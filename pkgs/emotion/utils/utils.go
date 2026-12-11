@@ -75,7 +75,8 @@ func (m *Module) GetRegisteredStyles(registered, registeredStyles, classNames an
 	rawClassName := ""
 	for _, className := range split(classNames) {
 		if !jsvalue.IsUndefined(jsop.Get(registered, className)) {
-			push(registeredStyles, jsop.Add(jsop.Get(registered, className), ";"))
+			push := pushOf(registeredStyles) // registeredStyles.push is read before its argument is made
+			push(jsop.Add(jsop.Get(registered, className), ";"))
 		} else if className != "" {
 			rawClassName += className + " "
 		}
@@ -156,11 +157,12 @@ func split(classNames any) []string {
 	panic(js.NotAFunction("classNames.split"))
 }
 
-// push is registeredStyles.push(value): an array's own push, or a push method of the value's (called with it as this).
-func push(registeredStyles, value any) {
+// pushOf is the read of registeredStyles.push, which JavaScript makes before it evaluates the call's argument: what
+// the call then does with the value (an array's own push, or a push method of the value's, called with it as this;
+// V8's TypeError for a value whose push is no function, when it is called).
+func pushOf(registeredStyles any) func(value any) {
 	if a, ok := registeredStyles.(*jsvalue.Array); ok && a != nil {
-		a.Push(value)
-		return
+		return func(value any) { a.Push(value) }
 	}
 	if jsvalue.IsNullish(registeredStyles) {
 		panic(js.ReadError(registeredStyles, "push"))
@@ -168,7 +170,8 @@ func push(registeredStyles, value any) {
 	if jsvalue.IsArray(registeredStyles) {
 		panic(&Error{Message: "@emotion/utils: push onto a Go slice is not modelled (give a *jsvalue.Array)"})
 	}
-	jsop.Call(jsop.Get(registeredStyles, "push"), registeredStyles, "registeredStyles.push", value)
+	method := jsop.Get(registeredStyles, "push")
+	return func(value any) { jsop.Call(method, registeredStyles, "registeredStyles.push", value) }
 }
 
 // set is the assignment o[key] = value of strict code: a plain object's (*jsvalue.Object) or a host object's (its Set),

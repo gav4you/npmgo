@@ -274,11 +274,22 @@ func decirc(val, k any, edgeIndex float64, stack []any, parent any, depth float6
 	}
 }
 
-// hasToJSON is typeof val.toJSON === 'function': a property of the value's own, or a Date's Date.prototype.toJSON.
-func hasToJSON(val any) bool {
+// hasToJSON is the original's try { if (typeof val.toJSON === 'function') return } catch (_) { return }: whether the
+// walk leaves val alone, because it has a toJSON function (a property of the value's own, or a Date's
+// Date.prototype.toJSON) or because the read of its toJSON throws (a host object's Get that panics with a JavaScript
+// error).
+func hasToJSON(val any) (leave bool) {
 	if _, ok := val.(*jsvalue.Date); ok {
 		return true
 	}
+	defer func() {
+		if r := recover(); r != nil {
+			if !isJSError(r) {
+				panic(r)
+			}
+			leave = true
+		}
+	}()
 	return js.TypeOf(jsop.Get(val, "toJSON")) == "function"
 }
 

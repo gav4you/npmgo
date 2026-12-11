@@ -47,3 +47,31 @@ func TestWrapper(t *testing.T) {
 		t.Error("wrapper properties")
 	}
 }
+
+// TestCallersArguments checks that the callback fromCallback's wrapper adds to its arguments (args.push on its own
+// array, ...args) is not written into the caller's slice, and that it is the function (err, res) => ... of length 2.
+func TestCallersArguments(t *testing.T) {
+	q := &queue{}
+	var got []any
+	fn := jsfunc.New("f", 0, func(_ any, args ...any) any { got = args; return jsvalue.Undefined{} })
+	backing := []any{1.0, 2.0, "kept"}
+	FromCallback(q, fn).CallJS(backing[:2]...)
+	if backing[2] != "kept" {
+		t.Errorf("the caller's slice was written: %v", backing)
+	}
+	if len(got) != 3 || got[0] != 1.0 || got[1] != 2.0 {
+		t.Fatalf("fn got %v", got)
+	}
+	cb, ok := got[2].(*jsfunc.Func)
+	if !ok || cb.Get("length") != 2.0 || cb.Get("name") != "" {
+		t.Errorf("the callback: %v", got[2])
+	}
+}
+
+// TestWrapperHas checks the `in` operator of a wrapper for its own name and length and for what it has not.
+func TestWrapperHas(t *testing.T) {
+	w := FromPromise(&queue{}, jsfunc.New("named", 0, nil))
+	if !w.Has("name") || !w.Has("length") || w.Has("nope") {
+		t.Error("Has")
+	}
+}

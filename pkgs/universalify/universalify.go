@@ -105,7 +105,8 @@ func FromCallback(q jsloop.Microtasks, fn any) *Wrapper {
 			return jsvalue.Undefined{}
 		}
 		return jspromise.New(q, func(resolve, reject func(any)) {
-			args = append(args, jsfunc.New("", 2, func(_ any, a ...any) any {
+			// args.push(...) on the wrapper's own array (...args): the caller's slice is not written past its length
+			args = append(args[:len(args):len(args)], jsfunc.New("", 2, func(_ any, a ...any) any {
 				err, res := arg(a, 0), arg(a, 1)
 				if !jsvalue.IsNullish(err) {
 					reject(err)
