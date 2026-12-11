@@ -131,7 +131,8 @@ func (c *Codec) Encode(source any) string {
 		zeroes++
 	}
 	// Allocate enough space in big-endian base58 representation.
-	size := int(toUint32(float64(pend-pbegin)*c.iFactor + 1))
+	// (the product is rounded before the sum, as in JavaScript: a fused multiply-add would not round it)
+	size := int(toUint32(float64(float64(pend-pbegin)*c.iFactor) + 1))
 	b58 := make([]byte, size)
 	// Process the bytes.
 	for pbegin != pend {
@@ -226,7 +227,7 @@ func (c *Codec) DecodeUnsafe(source any) any {
 		psz++
 	}
 	// Allocate enough space in big-endian base256 representation.
-	size := int(toUint32(float64(len(src)-psz)*c.factor + 1)) // log(58) / log(256), rounded up.
+	size := int(toUint32(float64(float64(len(src)-psz)*c.factor) + 1)) // log(58) / log(256), rounded up.
 	b256 := make([]byte, size)
 	// Process the characters.
 	for {

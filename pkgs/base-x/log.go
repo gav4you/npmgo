@@ -9,8 +9,9 @@
 //
 // Translated to Go by the npmgo contributors from fdlibm's e_log.c (__ieee754_log), the logarithm V8 computes Math.log
 // with (base::ieee754::log). Every product that feeds an addition or subtraction is wrapped in an explicit float64
-// conversion, as in internal/jsnum's fdlibm.go: Go may otherwise fuse it into a fused multiply-add on some platforms,
-// which changes the last bit.
+// conversion, as in internal/jsnum's fdlibm.go and pkgs/ieee754's log.go (the same routine): Go may otherwise fuse it
+// into a fused multiply-add (on arm64, ppc64le, s390x and riscv64, and on amd64 built with GOAMD64=v3), which changes
+// the last bit.
 
 package basex
 
@@ -71,7 +72,7 @@ func jsLog(x float64) float64 {
 			dk := float64(k)
 			return float64(dk*ln2Hi) + float64(dk*ln2Lo)
 		}
-		R := f * f * (0.5 - float64(0.33333333333333333*f))
+		R := float64(float64(f*f) * (0.5 - float64(0.33333333333333333*f)))
 		if k == 0 {
 			return f - R
 		}
@@ -84,12 +85,12 @@ func jsLog(x float64) float64 {
 	i = hx - 0x6147a
 	w := z * z
 	j := 0x6b851 - hx
-	t1 := w * (lg2 + float64(w*(lg4+float64(w*lg6))))
-	t2 := z * (lg1 + float64(w*(lg3+float64(w*(lg5+float64(w*lg7))))))
+	t1 := float64(w * (lg2 + float64(w*(lg4+float64(w*lg6)))))
+	t2 := float64(z * (lg1 + float64(w*(lg3+float64(w*(lg5+float64(w*lg7)))))))
 	i |= j
 	R := t2 + t1
 	if i > 0 {
-		hfsq := 0.5 * f * f
+		hfsq := float64(float64(0.5*f) * f)
 		if k == 0 {
 			return f - (hfsq - float64(s*(hfsq+R)))
 		}
