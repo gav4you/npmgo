@@ -178,7 +178,8 @@ for the whole repository:
   bs58 5.0.0 (MIT, Copyright (c) 2018 cryptocoinjs), base-x 4.0.1 (MIT, Copyright (c) 2018 base-x contributors,
   Copyright (c) 2014-2018 The Bitcoin Core developers; its `LICENSE.md` kept as `LICENSE`), yallist 4.0.0 and
   json-stringify-safe 5.0.1 (ISC, Copyright (c) Isaac Z. Schlueter and Contributors), fast-safe-stringify 2.1.1 (MIT,
-  Copyright (c) 2016 David Mark Clements, Copyright (c) 2017 David Mark Clements & Matteo Collina), jest-regex-util
+  Copyright (c) 2016 David Mark Clements, Copyright (c) 2017 David Mark Clements & Matteo Collina, Copyright (c) 2018
+  David Mark Clements, Matteo Collina & Ruben Bridgewater), jest-regex-util
   29.6.3 (MIT, Copyright (c) Meta Platforms, Inc. and affiliates), @emotion/memoize 0.9.0 and @emotion/utils 1.4.2 (MIT,
   Copyright (c) Emotion team and other contributors), universalify 2.0.1 (MIT, Copyright (c) 2017, Ryan Zimmerman),
   web-namespaces 2.0.1 (MIT, Copyright (c) 2016 Titus Wormer), module-details-from-path 1.0.4 (MIT, Copyright (c)
@@ -192,6 +193,10 @@ for the whole repository:
 - `pkgs/base-x/log.go` is translated from fdlibm's `e_log.c` (the logarithm V8 computes Math.log with; Copyright (C)
   1993 Sun Microsystems, Inc.; use, copying, modification and distribution freely granted provided the notice is
   preserved); its notice is reproduced at the top of that file.
+- `pkgs/uint8array-extras/labels.go` lists the labels of the WHATWG Encoding Standard with the names of their
+  encodings. It was generated from the table of Node v25.9.0's own `lib/internal/encoding.js`, as its binary carries
+  it (Node.js is MIT licensed; the table is the Standard's list of labels), and the recording checks it against
+  Node's TextDecoder.
 - `internal/jsjson`, `internal/jsglobal`, `internal/jsre` (a copy, extended, of pathe's zeptomatch matcher in
   `pkgs/pathe/internal/zeptomatch`, which was written for this project) and `internal/smallutils3spec` are written for
   this project (the last item below).
