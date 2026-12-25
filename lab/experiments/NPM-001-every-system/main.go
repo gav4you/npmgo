@@ -85,6 +85,7 @@ func test(packages string, flags ...string) (result, error) {
 		return r, err
 	}
 	output := map[string]*strings.Builder{} // of every test
+	running := map[string]string{}          // tests that haven't ended, and their package
 	lines := bufio.NewScanner(out)
 	lines.Buffer(nil, 64<<20)
 	for lines.Scan() {
@@ -100,6 +101,12 @@ func test(packages string, flags ...string) (result, error) {
 			output[name] = &strings.Builder{}
 		}
 		switch e.Action {
+		case "run":
+			running[name] = e.Package
+		case "pass", "skip", "fail":
+			delete(running, name)
+		}
+		switch e.Action {
 		case "output", "build-output":
 			output[name].WriteString(e.Output)
 		case "pass":
@@ -113,9 +120,14 @@ func test(packages string, flags ...string) (result, error) {
 				r.skipped[name] = reason(output[name].String())
 			}
 		case "fail", "build-fail":
-			text := output[name].String()
-			r.failed[name] = text[:min(len(text), 3000)]
+			r.failed[name] = short(output[name].String())
 			r.noticed = r.noticed || e.Test != ""
+			for test, of := range running {
+				if e.Test == "" && of == e.Package { // the program stopped in the middle of it
+					r.failed[test] = short(output[test].String())
+					r.noticed = true
+				}
+			}
 		}
 	}
 	if err := lines.Err(); err != nil {
@@ -126,6 +138,14 @@ func test(packages string, flags ...string) (result, error) {
 		return r, err
 	}
 	return r, nil
+}
+
+// short leaves out the middle of a long text.
+func short(text string) string {
+	if len(text) > 8000 {
+		return text[:4000] + "\n[…]\n" + text[len(text)-4000:]
+	}
+	return text
 }
 
 // reason is the line in which a skipped test says why.
