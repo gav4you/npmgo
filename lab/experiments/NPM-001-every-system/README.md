@@ -3,12 +3,12 @@
 | | |
 |---|---|
 | **Question** | Do all ports pass their tests on Linux, Windows, a Mac and a computer with an ARM processor, and do the tests notice a mistake there? |
-| **Answer** | On Linux, yes: all 736 tests pass in both builds, and the three mistakes are noticed. GitHub is repeating it on the other systems |
-| **Evidence** | Level 2: one run on Linux |
+| **Answer** | On Linux, a Mac and ARM, yes: all 736 tests pass in both builds. On Windows all 737 passed in one run, and in another the tests of `graceful-fs` stopped. The three mistakes are noticed on every system |
+| **Evidence** | Level 3: two runs on each of four systems, on GitHub |
 | **Decision** | From now on, GitHub runs all tests on the four systems every week |
 | **Repeat it** | `go run .` on Linux, Windows, Mac and ARM, every week |
 | **Date** | 25 December 2026 |
-| **Next** | Q-01 |
+| **Next** | Q-09: why did the tests of `graceful-fs` stop? |
 
 A port counts as done when it gives the same answers as the original package in Node.js. The answers of
 the originals are recorded in `parity`, and `go test ./...` compares each port with them. Until now, only
@@ -45,13 +45,29 @@ are recorded.
 
 ## Result
 
+GitHub ran it twice on each system, on 25 December 2026.
+
 | | Packages with tests | Tests passed | Skipped | Failed | The three mistakes |
 |---|---|---|---|---|---|
-| Linux, default build | 158 | 736 | 3 | None | All noticed |
-| Linux, development build | 158 | 736 | 3 | None | |
+| Linux | 158 | 736 | 3 | None | All noticed |
+| Linux on ARM | 158 | 736 | 3 | None | All noticed |
+| Mac with an Intel processor | 158 | 736 | 3 | None | All noticed |
+| Windows, first run | 157 | 736 | 2 | **`graceful-fs` stopped, in both builds** | All noticed |
+| Windows, second run | 158 | 737 | 2 | None | All noticed |
 
-One of the three skipped tests is for a file lock that only Windows has. The other two are programs that
-another test starts by itself. The raw output is in [result.txt](result.txt).
+The numbers are the same in both builds. On Windows one more test runs, for a file lock that only Windows has.
+The other two skipped tests are programs that another test starts by itself.
+
+**The prediction was wrong twice.** On the Mac all tests of `graceful-fs` pass, and I expected one or two to
+fail there. On Windows I expected none.
+
+**What happened on Windows** isn't clear from these runs. Of 737 tests only the last one of `graceful-fs` is
+missing, in both builds, and no test says that it failed. So the program stopped in the middle. This
+experiment only printed what failed tests say, and now also prints what a test says that has no end. The next
+run was on another computer of the same kind, and passed. [NPM-002](../NPM-002-graceful-fs-stops) looks for
+the reason.
+
+[result.txt](result.txt) has the raw output of the first run on Linux and of the one that failed.
 
 ## What this doesn't show
 

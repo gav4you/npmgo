@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Question** | How often do the tests of graceful-fs stop in the middle, and why? |
-| **Answer** | Open |
-| **Evidence** | Level 0: an idea |
+| **Answer** | On Linux never, in 300 runs. GitHub is repeating it on the other systems |
+| **Evidence** | Level 2: 300 runs on one computer with Linux |
 | **Decision** | None yet |
 | **Repeat it** | `go run .` on Linux, Windows, Mac and ARM, every week |
 | **Date** | 25 December 2026 |
@@ -46,3 +46,14 @@ Then it plants a mistake: a timer that panics. That stops the program in the mid
 experiment has to say so.
 
 It needs Go 1.26.5 or newer.
+
+## Result
+
+| | Runs | Passed | Stopped | The timer that panics |
+|---|---|---|---|---|
+| Linux | 300, four at a time, in 30 s | 300 | None | Noticed |
+
+## What this doesn't show
+
+It runs the tests of one package. In NPM-001 the tests of other packages ran at the same time, and Go was
+compiling. If the reason is something that these take away, such as memory, it won't show here.
