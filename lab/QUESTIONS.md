@@ -49,6 +49,7 @@ been measured, and no program uses one yet.
 | | Question | How we find out | What it needs |
 |---|---|---|---|
 | Q-01 | Do all ports pass their tests on Linux, Windows, a Mac and a computer with an ARM processor? | [NPM-001](experiments/NPM-001-every-system) runs them all on each, and plants three mistakes | Nothing |
+| Q-09 | Why did the tests of `graceful-fs` stop on one Windows computer and pass on the next? | [NPM-002](experiments/NPM-002-graceful-fs-stops) runs them 300 times on each system, and shows what a run prints that stops | Nothing |
 | Q-02 | Is a port better than its original in Node, and which result would make us stop? | micromark, chalk and React's rendering in both, with the same inputs: the time for one call and for the first one, the memory, and the size of what has to be installed | Nothing |
 | Q-03 | Is a port better than the other ways to do this from Go? | The same inputs through a JavaScript engine that is written in Go, such as goja, and for Markdown through goldmark. How many answers are right, and how long they take | Nothing |
 | Q-04 | Do new inputs find a difference that the recorded ones don't show? | A program makes random inputs, and asks the original in Node and the port at the same time. Every week it takes others | Nothing |
