@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Question** | How often do the tests of graceful-fs stop in the middle, and why? |
-| **Answer** | Never, in 300 runs on each of four systems. Whether a known mistake of Go is the reason is being tested |
-| **Evidence** | Level 3: 300 runs on each of four systems, on GitHub |
-| **Decision** | None yet |
+| **Answer** | They did it once, on one of GitHub's Windows computers, and never again in 2,700 runs on five others. Why isn't known. A known mistake of Go would fit, but it didn't show up either |
+| **Evidence** | Level 3: 2,700 runs on Windows, and 900 on each of the other systems, on GitHub |
+| **Decision** | The port and its tests stay as they are. NPM-001 now shows what a program says when it stops, and GitHub repeats it every week, so the next time shows the reason |
 | **Repeat it** | `go run .` on Linux, Windows, Mac and ARM, every week |
 | **Date** | 25 December 2026 |
 | **Next** | Q-09 |
@@ -76,21 +76,37 @@ It needs Go 1.26.5 or newer.
 
 ## Result
 
-All runs with one file, on 25 December 2026 with Go 1.27.5:
+On 25 December 2026 with Go 1.27.5, on GitHub's computers. Every run passed, and the timer that panics was
+noticed every time.
 
-| | Runs | Passed | Stopped | The timer that panics |
-|---|---|---|---|---|
-| Linux | 300, four at a time, in 36 s | 300 | None | Noticed |
-| Windows, on an AMD processor (family 25, model 1) | 300, four at a time, in 59 s | 300 | None | Noticed |
-| Mac | 300, four at a time, in 1 min 34 s | 300 | None | Noticed |
-| ARM | 300, four at a time, in 31 s | 300 | None | Noticed |
+| | From one file | From a new copy | Calls of a missing function in 20 seconds, all caught |
+|---|---|---|---|
+| Linux | 600 of 600 | 300 of 300 | 13 million |
+| ARM | 600 of 600 | 300 of 300 | 13 million |
+| Mac | 600 of 600 | 300 of 300 | 3 million |
+| Windows, AMD family 25, model 1 | 300 of 300 | | |
+| Windows, AMD family 26, model 2 | 300 of 300 | 300 of 300 | 35 million |
+| Windows, AMD family 26, model 2, another computer | 300 of 300 | 300 of 300 | 35 million |
+| Windows, AMD family 25, model 17 | 300 of 300 | 300 of 300 | 25 million |
+| Windows, AMD family 25, model 1, another computer | 300 of 300 | 300 of 300 | 19 million |
 
-With new copies, and with the calls of a missing function, only Linux has run yet: 300 of 300 passed, and the
-program went on for 20 seconds in both ways, with 14 million calls each.
+The numbers of calls are those with Go's interruptions. Without them they are about the same.
+
+[result.txt](result.txt) has the output of the last run on Windows.
+
+**What the predictions were worth**
+
+- *It depends on the computer, not on luck.* It looks like that: both builds stopped on one computer, and
+  nothing stopped in 2,700 runs on five others. But the first computer isn't there any more, and nobody wrote
+  down its processor.
+- *A few of 300 new copies stop on Windows:* wrong. None did.
+- *The small program stops within 20 seconds on Windows:* wrong, on AMD's processors from 2021 on. People saw
+  Go's mistake mostly on those of 2019, and GitHub didn't give us one here. So this neither proves nor rules
+  out that it was the reason.
 
 ## What this doesn't show
 
-- Why the tests stopped the first time. What that program printed is lost, and NPM-001 only shows it since then.
+- Why the tests stopped the first time. What that program printed is lost.
 - What happens when other programs run at the same time. In NPM-001 the tests of other packages ran next to
   these, and Go was compiling.
-- Other processors. GitHub gives every run another computer.
+- Processors that GitHub didn't give us, such as those of Intel and AMD's older ones.

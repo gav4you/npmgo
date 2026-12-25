@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Question** | Do all ports pass their tests on Linux, Windows, a Mac and a computer with an ARM processor, and do the tests notice a mistake there? |
-| **Answer** | On Linux, a Mac and ARM, yes: all 736 tests pass in both builds. On Windows all 737 passed in one run, and in another the tests of `graceful-fs` stopped. The three mistakes are noticed on every system |
-| **Evidence** | Level 3: two runs on each of four systems, on GitHub |
+| **Answer** | On Linux, a Mac and ARM, yes: all 736 tests pass in both builds. On Windows all 737 passed in two runs, and in the first one the tests of `graceful-fs` stopped. The three mistakes are noticed on every system |
+| **Evidence** | Level 3: GitHub's first three runs on each of the four systems |
 | **Decision** | From now on, GitHub runs all tests on the four systems every week |
 | **Repeat it** | `go run .` on Linux, Windows, Mac and ARM, every week |
 | **Date** | 25 December 2026 |
@@ -45,7 +45,7 @@ are recorded.
 
 ## Result
 
-GitHub ran it twice on each system, on 25 December 2026.
+GitHub ran it three times on each system, on 25 December 2026.
 
 | | Packages with tests | Tests passed | Skipped | Failed | The three mistakes |
 |---|---|---|---|---|---|
@@ -53,7 +53,7 @@ GitHub ran it twice on each system, on 25 December 2026.
 | Linux on ARM | 158 | 736 | 3 | None | All noticed |
 | Mac with an Intel processor | 158 | 736 | 3 | None | All noticed |
 | Windows, first run | 157 | 736 | 2 | **`graceful-fs` stopped, in both builds** | All noticed |
-| Windows, second run | 158 | 737 | 2 | None | All noticed |
+| Windows, second and third run | 158 | 737 | 2 | None | All noticed |
 
 The numbers are the same in both builds. On Windows one more test runs, for a file lock that only Windows has.
 The other two skipped tests are programs that another test starts by itself.
@@ -64,8 +64,8 @@ fail there. On Windows I expected none.
 **What happened on Windows** isn't clear from these runs. Of 737 tests only the last one of `graceful-fs` is
 missing, in both builds, and no test says that it failed. So the program stopped in the middle. This
 experiment only printed what failed tests say, and now also prints what a test says that has no end. The next
-run was on another computer of the same kind, and passed. [NPM-002](../NPM-002-graceful-fs-stops) looks for
-the reason.
+two runs were on other computers, and passed. [NPM-002](../NPM-002-graceful-fs-stops) looked for the reason in
+2,700 more runs on Windows, and it never happened again.
 
 [result.txt](result.txt) has the raw output of the first run on Linux and of the one that failed.
 
