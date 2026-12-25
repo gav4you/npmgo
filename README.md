@@ -153,6 +153,12 @@ ported in order of how many other packages depend on each one.
 | `parity/` | value specs, Node oracle scripts, test cases, recorded Node outputs |
 | `tools/` | generators that derive data tables from Node, and the mutation checks of the parity tests (`mutate_*.cjs`) |
 
+## The lab
+
+[`lab`](lab) says how we find out whether a port is right, reliable and worth using: the questions, the steps of an
+experiment, the rules and the order of operations. Its [board](lab/QUESTIONS.md) shows where npmgo stands and what comes
+next, and GitHub repeats its [experiments](lab/experiments).
+
 ## Re-recording the originals' outputs
 
 The `parity/oracle_*.cjs` scripts run the original JavaScript and write `parity/<pkg>/expected.json`.
