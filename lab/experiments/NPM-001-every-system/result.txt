@@ -1,0 +1,17 @@
+NPM-001: Do all ports pass their tests on Linux, Windows, a Mac and a computer with an ARM processor, and do the tests notice a mistake there?
+linux/amd64, 4 processors, go1.27.5, commit 69457e7d9f0e, 25 December 2026, 10:15 UTC
+
+Default build: 158 packages with tests, 736 tests passed, 3 skipped, 0 failed, in 31s
+	skipped: pkgs/babel/types TestBreaking8Child: parity_test.go:667: run by TestParityBreaking8
+	skipped: pkgs/graceful-fs TestBlockingRenameRetry: api_test.go:247: a Windows file lock
+	skipped: pkgs/picocolors TestProcessModuleChild: api_test.go:135: run by TestProcessModule
+Development build: 158 packages with tests, 736 tests passed, 3 skipped, 0 failed, in 24s
+	skipped: pkgs/babel/types TestBreaking8Child: parity_test.go:667: run by TestParityBreaking8
+	skipped: pkgs/graceful-fs TestBlockingRenameRetry: api_test.go:247: a Windows file lock
+	skipped: pkgs/picocolors TestProcessModuleChild: api_test.go:135: run by TestProcessModule
+pkgs/ms/ms.go with "d = h * 12" instead of "d = h * 24": its tests notice
+pkgs/escape-html/escapehtml.go with "escape = \"&apos;\"" instead of "escape = \"&#39;\"": its tests notice
+pkgs/range-parser/rangeparser.go with "start >= end" instead of "start > end": its tests notice
+
+NPM-001 gave the recorded result in 1 of 1 runs, in 56s.
+What fails less than 95% of the time can still look like this (95% confidence).
