@@ -162,3 +162,15 @@ them from the npm registry.
 ## Licensing
 
 See [`LICENSING.md`](LICENSING.md). Each translated package keeps its original licence.
+
+---
+
+## Sponsors
+
+If this project saves you time, consider [sponsoring my work on GitHub](https://github.com/sponsors/gav4you) to help keep it actively maintained.
+
+<p align="center">
+  <a href="https://github.com/sponsors/gav4you">
+    <img src="https://raw.githubusercontent.com/gav4you/sponsors/main/sponsors.svg" alt="Sponsors" />
+  </a>
+</p>
