@@ -1,0 +1,16 @@
+NPM-002: How often do the tests of graceful-fs stop in the middle, and why?
+windows/amd64, 4 processors, go1.27.5, commit ffd696f5ccf9, 25 December 2026, 11:27 UTC
+
+Processor: AMD64 Family 25 Model 1 Stepping 1, AuthenticAMD
+go: downloading golang.org/x/sys v0.31.0
+go: downloading golang.org/x/text v0.23.0
+With one file: 300 of 300 runs passed, 4 at a time, in 59s
+With a new copy for each run: 300 of 300 runs passed, 4 at a time, in 1m7s
+With a timer that panics, it stopped: panic: planted
+
+Calls of a missing function, while Go interrupts the program all the time:
+asyncpreemptoff=0: it went on for 20s, with 19242268 calls and 264 garbage collections
+asyncpreemptoff=1: it went on for 20s, with 19364943 calls and 268 garbage collections
+
+NPM-002 gave the recorded result in 1 of 1 runs, in 3m1s.
+What fails less than 95% of the time can still look like this (95% confidence).

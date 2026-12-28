@@ -215,6 +215,10 @@ for the whole repository:
   `Math.sin` and `Math.cos` (Copyright (C) 1993 Sun Microsystems, Inc.; use, copying, modification
   and distribution freely granted provided the notice is preserved); its notice is reproduced at
   the top of that file.
+- `lab/` and `.github/workflows/lab.yml` are a copy from
+  [Golang-Development-Project](https://github.com/gav4you/Golang-Development-Project) and keep its licence, the
+  MPL-2.0, but for the board (`lab/QUESTIONS.md`) and the experiments, which are written for this project (the item
+  below).
 - Files written for this project (`parity/`, `tools/`, `internal/jsnum/`, `internal/jsvalue/`,
   `internal/jsloop/`, `internal/jspromise/`, `internal/js/`, `internal/modstate/`, `internal/parityspec/`,
   `internal/reactspec/`, `internal/preactspec/`, `internal/devlopspec/`, `internal/micromarkspec/`, `internal/jsop/`,
